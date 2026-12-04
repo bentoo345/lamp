@@ -1,0 +1,39 @@
+{
+  "name": "gideon",
+  "version": "0.1.0",
+  "description": "Gideon - worship song presentation with live chord sync",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "postinstall": "electron-builder install-app-deps",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.0.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.gideon.app",
+    "productName": "Gideon",
+    "files": [
+      "**/*"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.productivity"
+    },
+    "linux": {
+      "target": "AppImage"
+    }
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
+}

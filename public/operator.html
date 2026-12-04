@@ -1,0 +1,67 @@
+<!doctype html><meta charset="utf-8"><title>Gideon</title>
+<style>
+:root{--bg:#14161a;--p:#1d2026;--b:#2c313a;--t:#e8eaed;--m:#8b93a1;--a:#e0a63a}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:14px system-ui,sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr}
+header{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--p);border-bottom:1px solid var(--b)}header h1{font-size:18px;margin:0 12px 0 0;color:var(--a)}
+button,input,textarea{background:#262a32;color:var(--t);border:1px solid var(--b);border-radius:6px;padding:6px 10px;font:inherit}button{cursor:pointer}button:hover{border-color:var(--a)}
+main{display:grid;grid-template-columns:300px 240px 1fr;min-height:0}section{border-right:1px solid var(--b);padding:10px;overflow:auto}
+.row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px;border-radius:6px;cursor:pointer}.row:hover,.row.on{background:#262a32}.row small,.m{color:var(--m)}.row small{display:block}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.card{background:var(--p);border:2px solid var(--b);border-radius:8px;padding:8px;cursor:pointer;font-size:13px}.card.on{border-color:var(--a)}.card h4{margin:0 0 4px;color:var(--m);font-size:11px;text-transform:uppercase}
+.ln{white-space:pre-wrap}.ln.c{display:flex;flex-wrap:wrap}.sg{display:inline-flex;flex-direction:column;white-space:pre}.ch{font-style:normal;color:var(--a);font-weight:700;padding-right:.4em;min-height:1.1em}
+dialog{background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:10px;width:min(1000px,95vw)}dialog::backdrop{background:#0008}
+.ed{display:grid;grid-template-columns:1fr 1fr;gap:12px}textarea{width:100%;height:340px;font:14px ui-monospace,monospace}#pv{height:380px;overflow:auto;background:var(--bg);padding:8px;border-radius:6px}#pal button{margin:2px}
+</style>
+<header><h1>Gideon</h1><button id="prev">◀ Prev</button><button id="next">Next ▶</button><button id="blank">Blank (B)</button><button id="out">Output screen</button>
+<span class="m" id="url"></span><span style="flex:1"></span><button id="new">+ New song</button><button onclick="imp.click()">Import files…</button>
+<input id="imp" type="file" multiple hidden accept=".txt,.pro,.cho,.crd,.chordpro,.onsong"></header>
+<main><section><input id="q" placeholder="Search title, author or lyrics…" style="width:100%;margin-bottom:8px"><div id="list"></div></section>
+<section><b>Set list</b><div id="set"></div></section><section><div id="grid"></div></section></main>
+<dialog id="dlg"><div class="ed"><div>
+<p><input id="f_title" placeholder="Title" style="width:65%"> <input id="f_key" list="keys" placeholder="Key" size="5"></p>
+<p><input id="f_author" placeholder="Author / copyright" style="width:100%"></p>
+<div id="pal"></div><textarea id="f_body" placeholder="Paste a chord chart (chords above lyrics) and it converts automatically.&#10;Or type chords in brackets: [G]Amazing [C]grace&#10;Start sections with a line like: Verse 1 / Chorus. Blank line = new slide."></textarea></div>
+<div><b class="m">Preview</b><div id="pv"></div></div></div>
+<p><button id="save">Save</button> <button id="conv">Convert chords-over-lyrics</button> <button id="del">Delete</button> <button onclick="dlg.close()">Cancel</button></p></dialog>
+<datalist id="keys"></datalist>
+<script src="chords.js"></script>
+<script>
+const $=s=>document.querySelector(s),api=(u,o)=>fetch(u,o).then(r=>r.json()),E=Chords.esc;
+let songs=[],set=JSON.parse(localStorage.gset||'[]'),cur=null,idx=0,blank=false,ws,editing=null;
+$('#keys').innerHTML=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'].flatMap(k=>[k,k+'m']).map(k=>`<option value="${k}">`).join('');
+api('/api/info').then(i=>$('#url').textContent='Phones: '+(i.ips[0]?`http://${i.ips[0]}:${i.port}`:'(no network found)'));
+async function load(){songs=await api('/api/songs?q='+encodeURIComponent($('#q').value));
+  $('#list').innerHTML=songs.map(s=>`<div class="row" data-id="${s.id}"><div><b>${E(s.title)}</b><small>${E(s.author)} ${s.key||''}</small></div><span><button data-a="add">+</button> <button data-a="edit">✎</button></span></div>`).join('')||'<p class="m">No songs yet — add or import some.</p>'}
+function renderSet(){localStorage.gset=JSON.stringify(set);
+  $('#set').innerHTML=set.map((s,i)=>`<div class="row${cur&&cur.id===s.id?' on':''}" data-i="${i}"><b>${E(s.title)}</b><button data-a="rm">×</button></div>`).join('')||'<p class="m">Add songs with +</p>'}
+function renderSlides(){renderSet();const sl=cur?Chords.slides(cur.body):[];
+  $('#grid').innerHTML=sl.map((s,i)=>`<div class="card${i===idx?' on':''}" data-i="${i}"><h4>${E(s.name)}</h4>${Chords.html(s,0,true)}</div>`).join('')}
+const live=id=>go({songId:id}),go=o=>ws.send(JSON.stringify({type:'go',...o}));
+function next(){const n=cur?Chords.slides(cur.body).length:0;if(idx<n-1)return go({slide:idx+1});
+  const p=cur?set.findIndex(s=>s.id===cur.id):-1;if(p>=0&&set[p+1])live(set[p+1].id)}
+function prev(){if(idx>0)go({slide:idx-1})}
+(function conn(){ws=new WebSocket('ws://'+location.host);ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state'){cur=m.song;idx=m.slide;blank=m.blank;renderSlides()}};ws.onclose=()=>setTimeout(conn,1000)})();
+$('#q').oninput=load;$('#next').onclick=next;$('#prev').onclick=prev;$('#blank').onclick=()=>go({blank:!blank});
+$('#out').onclick=()=>window.gideon&&gideon.toggleOutput();
+$('#grid').onclick=e=>{const c=e.target.closest('.card');if(c)go({slide:+c.dataset.i})};
+$('#set').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const i=+r.dataset.i;if(e.target.dataset.a==='rm'){set.splice(i,1);renderSet()}else live(set[i].id)};
+$('#list').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const s=songs.find(x=>x.id==r.dataset.id),a=e.target.dataset.a;
+  if(a==='add'){set.push({id:s.id,title:s.title});renderSet()}else if(a==='edit')edit(s.id);else live(s.id)};
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)||$('#dlg').open)return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()}else if(e.key==='b'||e.key==='B')go({blank:!blank})});
+// ---- song editor ----
+const dlg=$('#dlg'),F=k=>$('#f_'+k);
+const pv=()=>$('#pv').innerHTML=Chords.slides(F('body').value).map(s=>`<div class="m">${E(s.name)}</div>${Chords.html(s,0,true)}<hr>`).join('');
+const pal=()=>$('#pal').innerHTML=Chords.diatonic(F('key').value).map(c=>`<button type="button">${c}</button>`).join('');
+async function edit(id){editing=id?await api('/api/songs/'+id):{};for(const k of['title','author','key','body'])F(k).value=editing[k]||'';$('#del').hidden=!id;pal();pv();dlg.showModal()}
+$('#new').onclick=()=>edit(0);F('body').oninput=pv;F('key').oninput=pal;
+$('#pal').onclick=e=>{if(e.target.tagName!=='BUTTON')return;const t=F('body');t.setRangeText('['+e.target.textContent+']',t.selectionStart,t.selectionEnd,'end');t.focus();pv()};
+F('body').onpaste=e=>{const t=e.clipboardData.getData('text');if(t.split('\n').some(Chords.isChordLine)){e.preventDefault();document.execCommand('insertText',false,Chords.toChordPro(t));pv()}};
+$('#conv').onclick=()=>{F('body').value=Chords.toChordPro(F('body').value);pv()};
+$('#save').onclick=async()=>{await api('/api/songs',{method:'POST',body:JSON.stringify({id:editing.id,title:F('title').value.trim()||'Untitled',author:F('author').value,key:F('key').value.trim(),tempo:editing.tempo,tags:editing.tags,body:F('body').value})});dlg.close();load();if(cur&&cur.id===editing.id)live(cur.id)};
+$('#del').onclick=async()=>{if(confirm('Delete this song?')){await api('/api/songs/'+editing.id,{method:'DELETE'});set=set.filter(s=>s.id!==editing.id);dlg.close();load();renderSet()}};
+$('#imp').onchange=async e=>{const all=[];for(const f of e.target.files)all.push(Chords.parseImport(await f.text(),f.name));
+  for(let i=0;i<all.length;i+=200)await api('/api/songs',{method:'POST',body:JSON.stringify(all.slice(i,i+200))});
+  e.target.value='';alert(all.length+' song(s) imported');load()};
+load();renderSet();
+</script>

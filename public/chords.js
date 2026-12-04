@@ -1,0 +1,71 @@
+(function (r) {
+  const S = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], F = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+  const I = { C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11 };
+  const FLATKEYS = ['F','Bb','Eb','Ab','Db','Gb'];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+  const tr = (c, n, fl) => c.replace(/[A-G][#b]?/g, m => I[m] === undefined ? m : (fl ? F : S)[((I[m] + n) % 12 + 12) % 12]);
+  const keyInfo = k => { const m = /^([A-G][#b]?)(m(?!aj))?/.exec(k || ''); return m && I[m[1]] !== undefined ? ((I[m[1]] + (m[2] ? 3 : 0)) % 12) : null; };
+  const useFlat = (key, n) => { const i = keyInfo(key); return i !== null && FLATKEYS.includes(F[((i + n) % 12 + 12) % 12]); };
+  const diatonic = key => {
+    const i = keyInfo(key); if (i === null) return [];
+    const N = FLATKEYS.includes(F[i]) ? F : S;
+    return [[0,''],[2,'m'],[4,'m'],[5,''],[7,''],[9,'m']].map(([d, q]) => N[(i + d) % 12] + q).concat(N[(i + 7) % 12] + '7');
+  };
+  const CH = /^[A-G][#b]?(maj|min|dim|aug|sus|add|m|M)?\d{0,2}((sus|add|b|#)?\d{1,2})*(\/[A-G][#b]?)?$/;
+  const isChordLine = l => l.trim() !== '' && l.trim().split(/\s+/).every(x => CH.test(x));
+  const HD = /^\s*\[?\s*((?:intro|verse|chorus|pre[- ]?chorus|bridge|tag|outro|ending|interlude|instrumental|refrain|turnaround|coda)(?:\s*\d+)?(?:\s*\([^)]*\))?)\s*\]?\s*:?\s*$/i;
+  const fixHeaders = t => t.replace(/\r/g, '').split('\n').map(l => { const m = HD.exec(l); return m ? '{c: ' + m[1] + '}' : l; }).join('\n');
+
+  // chords-above-lyrics  ->  ChordPro ([G]inline chords)
+  function toChordPro(text) {
+    const L = fixHeaders(text).split('\n'), out = [];
+    for (let i = 0; i < L.length; i++) {
+      const l = L[i];
+      if (!isChordLine(l)) { out.push(l); continue; }
+      const nx = L[i + 1], has = nx !== undefined && nx.trim() && !isChordLine(nx) && !nx.startsWith('{');
+      const re = /\S+/g, ins = []; let m;
+      while ((m = re.exec(l))) ins.push([m.index, m[0]]);
+      if (!has) { out.push(ins.map(x => '[' + x[1] + ']').join(' ')); continue; }
+      let lyr = nx;
+      ins.reverse().forEach(([c, ch]) => { if (lyr.length < c) lyr = lyr.padEnd(c); lyr = lyr.slice(0, c) + '[' + ch + ']' + lyr.slice(c); });
+      out.push(lyr.replace(/\s+$/, '')); i++;
+    }
+    return out.join('\n');
+  }
+  function parseLine(s) {
+    const segs = [], re = /\[([^\]]+)\]/g; let last = 0, m, chord = '';
+    while ((m = re.exec(s))) { if (m.index > last || chord) segs.push({ c: chord, t: s.slice(last, m.index) }); chord = m[1]; last = re.lastIndex; }
+    segs.push({ c: chord, t: s.slice(last) }); return segs;
+  }
+  function slides(text) {
+    const out = []; let name = '', cur = [];
+    const flush = () => { if (cur.length) out.push({ name, lines: cur }); cur = []; };
+    for (const raw of text.replace(/\r/g, '').split('\n')) {
+      const h = raw.match(/^\{(?:c|comment|sov|start_of_\w+):?\s*(.*)\}$/i);
+      if (h) { flush(); name = h[1] || name; continue; }
+      if (/^\{.*\}$/.test(raw)) continue;
+      if (!raw.trim()) { flush(); continue; }
+      cur.push(raw);
+    }
+    flush(); return out;
+  }
+  function parseImport(text, filename) {
+    const meta = { title: '', author: '', key: '' }, rest = [];
+    for (const l of text.replace(/\r/g, '').split('\n')) {
+      const m = l.match(/^\{(title|t|subtitle|st|artist|author|composer|key):\s*(.*)\}$/i);
+      if (m) { const k = m[1].toLowerCase(), v = m[2].trim(); if (k === 'title' || k === 't') meta.title = v; else if (k === 'key') meta.key = v; else if (!meta.author) meta.author = v; continue; }
+      rest.push(l);
+    }
+    let body = fixHeaders(rest.join('\n')).trim();
+    if (!/\[[^\]]+\]/.test(body)) body = toChordPro(body);
+    return { title: meta.title || filename.replace(/\.[^.]+$/, ''), author: meta.author, key: meta.key, body };
+  }
+  function html(slide, n, show, flat) {
+    return slide.lines.map(l => {
+      const g = parseLine(l);
+      if (!show) return '<div class="ln">' + esc(g.map(x => x.t).join('')) + '</div>';
+      return '<div class="ln c">' + g.map(x => '<span class="sg"><i class="ch">' + (x.c ? esc(tr(x.c, n, flat)) : '&nbsp;') + '</i><b class="tx">' + (esc(x.t) || '&nbsp;') + '</b></span>').join('') + '</div>';
+    }).join('');
+  }
+  r.Chords = { esc, tr, useFlat, diatonic, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+})(window);

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+out/
+.DS_Store
+*.log
+*.zip
+.env
+*.pdf
+*.pptx
+*.mp4
+*.mov
