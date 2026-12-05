@@ -10,7 +10,7 @@ body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,20px)/1.35 system-u
 #ctl button.on{background:var(--a);color:#14161a;border-color:var(--a)}
 @media (orientation:landscape){#bar{display:flex;align-items:center;gap:12px;padding:6px 10px}#top{flex:1;min-width:0;margin:0}#ctl{flex:none}}
 #body{padding:12px 14px;overflow-x:auto}.m{color:var(--m);font-size:.6em;text-transform:uppercase;margin:0 0 4px}.dim{opacity:.45;margin-top:18px}
-.sl{padding:8px;border-radius:8px;margin-bottom:10px}.sl.on{background:#262a32;outline:2px solid var(--a)}
+.sl{padding:8px 8px 8px 12px;border-radius:8px;margin-bottom:10px;border-left:5px solid var(--c)}.lab{margin:0 0 4px;color:var(--c);font-size:.58em;font-weight:700;text-transform:uppercase;letter-spacing:.09em}.sl.on{background:#262a32;outline:2px solid var(--a)}
 .chip{font-style:normal;color:#14161a;font-weight:700;padding:1px 9px;border-radius:10px;font-size:.62em;text-transform:none}#clk{font-variant-numeric:tabular-nums}
 .ln{white-space:pre}.ln.c{display:flex;flex-wrap:nowrap}.sg{display:inline-flex;flex-direction:column;white-space:pre}
 .ch{font-style:normal;color:var(--a);font-weight:700;padding-right:.4em;min-height:1.1em}
@@ -35,7 +35,7 @@ function render(){
   if(!st||!st.song){$('body').innerHTML='<p class="m">Waiting for the next song…</p>';$('ttl').textContent='Gideon';$('ky').textContent='';return}
   const s=st.song,n=P.t-P.cp,fl=Chords.useFlat(s.key,n),sl=Chords.slides(s.body),k=s.key;
   $('ttl').textContent=s.title;$('ky').textContent=(k?'Key '+Chords.tr(k,P.t,Chords.useFlat(k,P.t)):'')+(P.cp?' · capo '+P.cp:'');
-  const card=(x,i,on)=>`<div class="sl${on?' on':''}" id="s${i}"><p class="m"><i class="chip" style="background:${Chords.color(x.name)}">${Chords.esc(x.name)}</i></p>${Chords.html(x,n,P.chords,fl)}</div>`;
+  const card=(x,i,on)=>`<div class="sl${on?' on':''}" id="s${i}" style="--c:${Chords.color(x.name)}"><p class="lab">${Chords.esc(x.name)}</p>${Chords.html(x,n,P.chords,fl)}</div>`;
   if(P.full)$('body').innerHTML=sl.map((x,i)=>card(x,i,i===st.slide)).join('');
   else $('body').innerHTML=(sl[st.slide]?card(sl[st.slide],st.slide,1):'')+(sl[st.slide+1]?'<div class="dim">'+card(sl[st.slide+1],st.slide+1,0)+'</div>':'');
   fit();if(P.full){const e=$('s'+st.slide);e&&e.scrollIntoView({block:'center',behavior:'smooth'})}

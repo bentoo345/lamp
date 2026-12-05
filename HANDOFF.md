@@ -1,0 +1,63 @@
+# Gideon HANDOFF (source of truth)
+
+**Current version: v0.4.1** (December 2026)
+
+## What it is
+Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
+
+## Owner and environment
+Ben. MacBook Air (Apple Silicon), very recent macOS, Node v26. Project folder: ~/Downloads/Gideon_Project/gideon-vX.Y (new folder per version; copy node_modules across with `ditto`).
+- Electron 33 crashed on his macOS (MachPortRendezvous). The working Electron came from his v0.3 folder. package.json says "latest" for fresh installs; never pin 33.
+- `npm install` can break Electron (missing path.txt/Frameworks). Fix: `./fix-electron.sh` (start.command runs it automatically).
+- Fallback without Electron: `npm run web` (browser; songs then live in ~/gideon.db, not the Electron data folder).
+
+## How to run
+Double-click `start.command` (first run installs). Or `npm install && npm start`.
+
+## Working agreements
+British spelling. Keep code structure stable (no big rewrites). Update this file each iteration. Zip is gideon-vX.Y.zip with top folder gideon-vX.Y, no node_modules, includes HANDOFF.md and start.command. Replies short: what changed, how to run, what to test. Ben starts a new chat each iteration.
+
+## File map
+- main.js: Electron windows, output window on second display, IPC (toggle-output, set-desktop), Cmd/Ctrl+R/F5 reload and crash auto-reload, min window 1180x640
+- preload.js: exposes gideon.toggleOutput / gideon.setDesktop
+- server.js: HTTP + WebSocket server; REST: /api/songs, /api/facets, /api/info, /api/qr, /api/pdf; only localhost may edit or control; phones read-only
+- db.js: SQLite (better-sqlite3) with FTS5 search; columns title, author, skey, tempo, tags (themes), body, ccli, timesig; search filters and facets
+- pdf.js: lays out a SongSelect PDF as chords-above-lyrics text (pdfjs-dist)
+- web.js: starts the server without Electron
+- public/chords.js: shared library (parse ChordPro, chords-above-lyrics to ChordPro, slides, sections, transpose, chord variations, key chords, section colours, SongSelect parsing, lyric search match)
+- public/operator.html: main four-column UI (rail | library | preview | live | screens) and song editor
+- public/output.html: projector page (lyrics only, auto-fit, fade)
+- public/stage.html: phone chord view (transpose, capo, chords toggle, auto-fit text, clock)
+- start.command, fix-electron.sh, docs/ (CHANGELOG, ROADMAP, feedback)
+
+## Decisions
+- Song body is ChordPro with `{c: Verse 1}` section headers; a blank line inside a section starts a new slide.
+- Live state lives in server memory: {song, slide, blank, fade}; WebSocket message `go` with songId/slide/blank/fade. Phones receive the same state.
+- Click = preview, double-click = live (timing-based detector, not the dblclick event). Preview shows chords (toggle); Live and output show lyrics only.
+- Output modes: Show, Black (blank), Desktop (output window hidden so wallpaper shows).
+- Editor: title/artist/key always visible; Details panel for CCLI, themes (comma separated), time signature, tempo. Sections chosen from a list with a number; intro/outro/interlude/instrumental are chords-only.
+- Chord variations replace the chord under the cursor or the one just inserted.
+- Section colours: Verse blue, Chorus coral, Pre-Chorus purple, Bridge teal, Tag pink, Intro/Outro/Interlude grey.
+- Layout has a minimum width (1180px) so columns never squash.
+
+## Known bugs and limits
+- SongSelect PDF import only reliably gets title, CCLI number and key; chords/lyrics layout unreliable (improve by v1.0).
+- Desktop mode and the output window are untested on a real projector.
+- Phone clock uses the phone's own clock.
+- Bible, Presentations, Media tabs are placeholders.
+- No song order/arrangement; duplicate a section to repeat a chorus.
+- Fade crossfade can glitch if slides change faster than the fade time.
+
+## Backlog (priority order)
+1. v0.5 media pipeline: Media tab (images/video, add to service, send live), backgrounds (global default plus per-song override), PowerPoint import then basic editing.
+2. Bible tab.
+3. Song order/arrangement; per-section hotkeys; fewer clicks (more keyboard shortcuts).
+4. Phone remote-control mode; hosting phones without a router.
+5. Add/edit screens; global settings (hotkeys, dark/light/system).
+6. Better PDF import (v1.0); swipe-to-delete.
+7. Canva sign-in; lighting control.
+
+## Changelog
+- v0.4.1: clock to header, fade layout fix, no editor page toggle (collapsible Details), key/theme/time filters, right-click song menu, lighter phone section labels, start.command, HANDOFF.md.
+- v0.4: double-click in Preview, "Key of X", section colours, left rail, live transport, Show/Black/Desktop, typed fade, clock, reload shortcut, editor pages, chord replace, PDF import.
+- v0.3: preview/live split, sections editor, search jump. v0.2: four columns, QR. v0.1: first release.

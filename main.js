@@ -14,7 +14,7 @@ const recover = w => {
 app.whenReady().then(async () => {
   port = await start(path.join(app.getPath('userData'), 'gideon.db'));
   win = new BrowserWindow({
-    width: 1400, height: 860, title: 'Gideon', backgroundColor: '#14161a',
+    width: 1400, height: 860, minWidth: 1180, minHeight: 640, title: 'Gideon', backgroundColor: '#14161a',
     webPreferences: { preload: path.join(__dirname, 'preload.js') }
   });
   win.setMenuBarVisibility(false);

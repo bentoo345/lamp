@@ -1,5 +1,13 @@
 # Gideon changelog
 
+## v0.4.1
+- Clock moved to the top right of the window; fade box no longer breaks when the window is resized (minimum window size added).
+- Song editor: no page toggle. Title, artist and key sit at the top; a Details panel (CCLI, themes, time signature, tempo) opens on demand.
+- Filter songs by key, theme and time signature.
+- Right-click a song for Preview, Send live, Add to service, Edit or Delete.
+- Phone view: section label is now a coloured bar with coloured caps instead of a filled chip.
+- start.command and fix-electron.sh added; HANDOFF.md added.
+
 ## v0.4
 - Double-click now works in Preview as well (single click selects, double-click sends live).
 - Song rows read "Key of E"; service rows show the key too.

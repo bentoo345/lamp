@@ -1,5 +1,5 @@
 #!/bin/bash
-# Repairs Electron after "npm install" on this Mac
+# Repairs Electron after "npm install" on this Mac (missing path.txt / Frameworks)
 cd "$(dirname "$0")"
 D=node_modules/electron
 ok() { [ -f "$D/path.txt" ] && [ -d "$D/dist/Electron.app/Contents/Frameworks" ]; }
@@ -12,9 +12,9 @@ if [ -z "$ZIP" ]; then
   node "$D/install.js" || true
   ZIP=$(find ~/Library/Caches/electron -name "electron-v$V-darwin-arm64.zip" 2>/dev/null | head -1)
 fi
-if [ -z "$ZIP" ]; then echo "Could not find or download Electron $V. Please paste this output to Claude."; exit 1; fi
+if [ -z "$ZIP" ]; then echo "Could not find or download Electron $V."; exit 1; fi
 rm -rf "$D/dist" && mkdir -p "$D/dist"
 ditto -x -k "$ZIP" "$D/dist"
 printf 'Electron.app/Contents/MacOS/Electron' > "$D/path.txt"
 xattr -cr "$D/dist"
-if ok; then echo "Electron repaired."; else echo "Still incomplete. Please paste this output to Claude."; exit 1; fi
+if ok; then echo "Electron repaired."; else echo "Still incomplete."; exit 1; fi
