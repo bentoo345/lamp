@@ -1,5 +1,11 @@
 # Gideon changelog
 
+## v0.4.2
+- Fade control always sits on the same row as Show/Black/Desktop and has a cleaner pill design.
+- Song editor is two clear pages again: 1 Lyrics & chords (title, key, sections), 2 Details (artist, CCLI, themes, time signature, tempo). Fixes the broken Details button.
+- Phone view: sections are tinted blocks with a bold coloured heading; chords can be shown as letters (ABC) or Nashville numbers (123), with the Chords button turning them off.
+- PDF import places chords from their positions on the page; a single imported song opens in the editor for checking.
+
 ## v0.4.1
 - Clock moved to the top right of the window; fade box no longer breaks when the window is resized (minimum window size added).
 - Song editor: no page toggle. Title, artist and key sit at the top; a Details panel (CCLI, themes, time signature, tempo) opens on demand.

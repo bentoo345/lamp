@@ -69,13 +69,16 @@
     if (!/\[[^\]]+\]/.test(body)) body = toChordPro(body);
     return { title: meta.title || filename.replace(/\.[^.]+$/, ''), author: meta.author, key: meta.key, body };
   }
-  function html(slide, n, show, flat) {
+  const DEG = ['1','b2','2','b3','3','4','b5','5','b6','6','b7','7'];
+  const nash = (c, key) => { const k = keyInfo(key); if (k === null) return c;
+    return c.replace(/^([A-G][#b]?)([^\/]*)(?:\/([A-G][#b]?))?$/, (m, r, q, b) => I[r] === undefined ? c : DEG[((I[r] - k) % 12 + 12) % 12] + q + (b && I[b] !== undefined ? '/' + DEG[((I[b] - k) % 12 + 12) % 12] : '')); };
+  function html(slide, n, show, flat, nk) {
     return slide.lines.map(l => {
       const g = parseLine(l);
       if (!show) return '<div class="ln">' + esc(g.map(x => x.t).join('')) + '</div>';
       const items = [];
       g.forEach(x => (x.t.match(/\S+\s*|\s+/g) || ['']).forEach((p, k) => items.push([k ? '' : x.c, p])));
-      return '<div class="ln c">' + items.map(([c, t]) => '<span class="sg"><i class="ch">' + (c ? esc(tr(c, n, flat)) : '&nbsp;') + '</i><b class="tx">' + (esc(t) || '&nbsp;') + '</b></span>').join('') + '</div>';
+      return '<div class="ln c">' + items.map(([c, t]) => '<span class="sg"><i class="ch">' + (c ? esc(nk ? nash(c, nk) : tr(c, n, flat)) : '&nbsp;') + '</i><b class="tx">' + (esc(t) || '&nbsp;') + '</b></span>').join('') + '</div>';
     }).join('');
   }
 
@@ -138,5 +141,5 @@
     }
     return { title: title || filename.replace(/\.[^.]+$/, ''), author, key, ccli, body: toChordPro(keep.slice(k).join('\n')).trim() };
   }
-  r.Chords = { TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

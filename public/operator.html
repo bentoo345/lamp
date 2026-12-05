@@ -6,7 +6,8 @@ html{overflow-x:auto}
 header{display:flex;gap:12px;align-items:center;padding:8px 12px;background:var(--p);border-bottom:1px solid var(--b)}header h1{font-size:18px;margin:0;color:var(--a)}
 button,input,select,textarea{background:#262a32;color:var(--t);border:1px solid var(--b);border-radius:6px;padding:6px 10px;font:inherit}button{cursor:pointer}button:hover{border-color:var(--a)}
 button.on{background:var(--a);color:#14161a;border-color:var(--a)}
-main{display:grid;grid-template-columns:78px minmax(250px,310px) minmax(220px,1fr) minmax(220px,1fr) minmax(250px,290px);min-height:0}section{border-right:1px solid var(--b);padding:10px;overflow:auto;min-width:0}
+[hidden]{display:none!important}
+main{display:grid;grid-template-columns:78px minmax(250px,310px) minmax(240px,1fr) minmax(320px,1fr) minmax(250px,290px);min-height:0}section{border-right:1px solid var(--b);padding:10px;overflow:auto;min-width:0}
 #rail{display:flex;flex-direction:column;gap:4px;padding:10px 6px;background:var(--p);border-right:1px solid var(--b)}
 #rail button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:var(--m);padding:9px 0;border-radius:8px;font-size:10.5px}
 #rail button i{font-style:normal;font-size:20px;line-height:1}#rail button.on{background:#262a32;color:var(--a)}#rail button:hover{color:var(--t)}
@@ -19,7 +20,10 @@ h3,h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05e
 .ln{white-space:pre-wrap}.ln.c{display:flex;flex-wrap:wrap}.sg{display:inline-flex;flex-direction:column;white-space:pre}.ch{font-style:normal;color:var(--a);font-weight:700;padding-right:.4em;min-height:1.1em}
 .bar{position:sticky;top:-10px;z-index:2;background:var(--bg);padding:10px 0 8px;margin-top:-10px}.big{display:flex;gap:8px;margin-bottom:8px}.big button{flex:1;padding:10px;font-size:15px;font-weight:600}
 .seg{display:inline-flex;border:1px solid var(--b);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;padding:6px 12px}
-#ctl2{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.fade{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--m)}#fade{width:64px;padding:5px 6px}.seg button,.big button{white-space:nowrap}
+#ctl2{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}#ctl2 .seg{flex:1 1 auto;min-width:0}#ctl2 .seg button{flex:1;padding:6px 6px}.seg button,.big button{white-space:nowrap}
+.fade{flex:none;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--m);background:#262a32;border:1px solid var(--b);border-radius:8px;padding:0 8px 0 10px;height:33px}.fade input{width:50px;border:0;background:none;padding:0;text-align:right;color:var(--t);font-weight:600;outline:0}.fade input::-webkit-inner-spin-button{display:none}.fade input::-webkit-calendar-picker-indicator{opacity:.45;margin-left:2px}.fade i{font-style:normal}.fade:focus-within{border-color:var(--a)}
+.steps{display:flex;align-items:center;gap:10px;margin-bottom:12px}.steps button{border:0;background:none;color:var(--m);padding:6px 12px 6px 6px;border-radius:20px}.steps button b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#262a32;margin-right:6px}.steps button.on{color:var(--t);background:#262a32}.steps button.on b{background:var(--a);color:#14161a}
+.top1{display:flex;gap:10px;align-items:center;margin-bottom:10px}.top1 .t{flex:1;font-size:16px}.foot{display:flex;gap:8px;margin-top:12px}#pal{margin-bottom:10px}
 .row>div{min-width:0}.row b,.row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #filters{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}#filters select{width:100%;padding:5px 4px;font-size:12px;min-width:0}
 #cm{position:fixed;z-index:50;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:4px;min-width:180px;box-shadow:0 8px 24px #0008}#cm button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px}#cm button:hover{background:#262a32}#cm .danger{color:#ef6f5e}
@@ -52,7 +56,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <section><h3>Preview <span id="pvt"></span><button id="pvc">Chords</button></h3><div id="pvgrid" class="col"></div></section>
 <section><div class="bar"><div class="big"><button id="prev">◀ Prev</button><button id="next">Next ▶</button></div>
 <div id="ctl2"><div class="seg" id="mode"><button data-m="show" class="on">Show</button><button data-m="black">Black</button><button data-m="desktop">Desktop</button></div>
-<span class="fade">Fade <input id="fade" type="number" min="0" max="3" step="0.1" value="0" list="fades"> s</span></div></div>
+<label class="fade">Fade<input id="fade" type="number" min="0" max="3" step="0.1" value="0" list="fades"><i>s</i></label></div></div>
 <h3 style="margin-top:6px">Live <span id="lvt"></span></h3><div id="lvgrid" class="col"></div></section>
 <section><h3>Screens</h3>
 <div class="tile"><h4>Main screen <button id="out">Open</button></h4><div class="mon" id="mon_out"><div class="in"></div></div></div>
@@ -61,12 +65,14 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div id="cm" hidden></div>
 <datalist id="fades"><option value="0"><option value="0.2"><option value="0.5"><option value="1"><option value="2"></datalist>
 <dialog id="dlg">
-<div class="top"><input id="f_title" class="t" placeholder="Song title"><input id="f_author" placeholder="Artist"><span class="keyg"><span class="m">Key of</span><select id="f_root"><option value="">—</option></select><select id="f_mode"><option value="">Major</option><option value="m">Minor</option></select></span><button id="moreb">Details ▾</button></div>
-<div id="more" class="form2" hidden><label>CCLI song number<input id="f_ccli"></label><label>Themes (comma separated)<input id="f_tags" placeholder="grace, salvation"></label><label>Time signature<select id="f_time"><option value="">—</option></select></label><label>Tempo (BPM)<input id="f_tempo" type="number" min="30" max="240"></label></div>
+<div class="steps"><button data-p="1" class="on"><b>1</b>Lyrics &amp; chords</button><span class="m">→</span><button data-p="2"><b>2</b>Details</button></div>
+<div id="pg1"><div class="top1"><input id="f_title" class="t" placeholder="Song title"><span class="keyg"><span class="m">Key of</span><select id="f_root"><option value="">—</option></select><select id="f_mode"><option value="">Major</option><option value="m">Minor</option></select></span></div>
 <div class="ed"><div id="edl"><div id="pal"></div><div id="secs"></div>
 <div id="addbar"><span class="m">Add section:</span> <span id="addbtns"></span></div><p><button id="pastefull">Paste whole song…</button></p><div class="m" id="msg" style="font-size:12px;min-height:16px"></div></div>
-<div><b class="m">Preview (a blank line inside a section starts a new slide)</b><div id="edpv"></div></div></div>
-<p><button id="save" class="on">Save</button> <button id="del">Delete</button> <button onclick="dlg.close()">Cancel</button></p></dialog>
+<div><b class="m">Preview (a blank line inside a section starts a new slide)</b><div id="edpv"></div></div></div></div>
+<div id="pg2" hidden><p class="m" style="margin-top:0">About the song. These power search and the filters; they are not shown on screen.</p>
+<div class="form"><label>Artist<input id="f_author"></label><label>CCLI song number<input id="f_ccli"></label><label>Themes<input id="f_tags" placeholder="e.g. grace, salvation, communion"></label><label>Time signature<select id="f_time"><option value="">—</option></select></label><label>Tempo (BPM)<input id="f_tempo" type="number" min="30" max="240"></label></div></div>
+<div class="foot"><button id="del">Delete</button><span class="grow"></span><button id="back" hidden>← Back</button><button id="nextp">Next: Details →</button><button id="save" class="on">Save</button><button onclick="dlg.close()">Cancel</button></div></dialog>
 <dialog id="pf" style="width:600px"><p class="m">Paste a full chart (chords above lyrics, ChordPro, or plain lyrics). Lines like “Verse 1” or “Chorus” become separate sections.</p>
 <textarea id="pft" style="height:300px"></textarea><p><button id="pfok" class="on">Split into sections</button> <button onclick="pf.close()">Cancel</button></p></dialog>
 <dialog id="qrd" style="width:340px;text-align:center"><div id="qrimg"></div><p id="qrurl" class="m"></p><button onclick="qrd.close()">Close</button></dialog>
@@ -160,9 +166,10 @@ function swapChord(c){if(tgt&&ta(tgt.i)&&ta(tgt.i).value.slice(tgt.s,tgt.e)==='[
 async function edit(id){editing=id?await api('/api/songs/'+id):{};for(const k of['title','author','ccli','tags','tempo'])F(k).value=editing[k]||'';F('time').value=editing.timesig||'';
   const km=/^([A-G][#b]?)(m)?$/.exec(editing.key||'');F('root').value=km?(ALT[km[1]]||km[1]):'';F('mode').value=km&&km[2]?'m':'';
   secs=toEd(Chords.parseSections(editing.body||''));if(!secs.length)secs=[{type:'Verse',num:'1',other:'',text:''}];
-  act=-1;tgt=null;lastChord='';$('#msg').textContent='';$('#del').hidden=!id;$('#more').hidden=true;$('#moreb').textContent='Details ▾';pal();renderSecs();dlg.showModal()}
+  act=-1;tgt=null;lastChord='';$('#msg').textContent='';$('#del').hidden=!id;showPage(1);pal();renderSecs();dlg.showModal()}
 $('#new').onclick=()=>edit(0);F('root').onchange=F('mode').onchange=pal;
-$('#moreb').onclick=()=>{const m=$('#more');m.hidden=!m.hidden;$('#moreb').textContent=m.hidden?'Details ▾':'Details ▴'};
+function showPage(p){$$('.steps button').forEach(b=>b.classList.toggle('on',+b.dataset.p===p));$('#pg1').hidden=p!==1;$('#pg2').hidden=p!==2;$('#back').hidden=p!==2;$('#nextp').hidden=p!==1}
+$('.steps').onclick=e=>{const b=e.target.closest('button');if(b)showPage(+b.dataset.p)};$('#nextp').onclick=()=>showPage(2);$('#back').onclick=()=>showPage(1);
 $('#addbtns').onclick=e=>{const t=e.target.dataset.t;if(!t)return;secs.push({type:t,num:t==='Verse'?String(secs.filter(s=>s.type==='Verse').length+1):'',other:'',text:''});act=secs.length-1;tgt=null;renderSecs(act)};
 $('#pal').onclick=e=>{const b=e.target;if(b.tagName==='BUTTON')b.dataset.k?insChord(b.textContent):swapChord(b.textContent)};
 $('#secs').oninput=e=>{const i=+e.target.closest('.sec').dataset.i,t=e.target;if(t.matches('textarea'))secs[i].text=t.value;else if(t.matches('.nu'))secs[i].num=t.value;else if(t.matches('.ot'))secs[i].other=t.value;edPv()};
@@ -185,8 +192,10 @@ $('#imp').onchange=async e=>{const all=[],bad=[];
   for(const f of e.target.files){try{
     if(/\.pdf$/i.test(f.name)){const r=await fetch('/api/pdf',{method:'POST',body:f}).then(r=>r.json());if(r.error)throw new Error(r.error);all.push(Chords.fromSongSelect(r.text,f.name))}
     else all.push(Chords.parseImport(await f.text(),f.name))}catch(err){bad.push(f.name+': '+err.message)}}
+  e.target.value='';const msg=bad.length?'\n\nCould not read:\n'+bad.join('\n'):'';
+  if(all.length===1){const r=await api('/api/songs',{method:'POST',body:JSON.stringify(all[0])});await load();if(msg)alert('Imported 1 song.'+msg);return edit(r.id)}
   for(let i=0;i<all.length;i+=200)await api('/api/songs',{method:'POST',body:JSON.stringify(all.slice(i,i+200))});
-  e.target.value='';alert(all.length+' song(s) imported'+(bad.length?'\n\nCould not read:\n'+bad.join('\n'):''));load()};
+  alert(all.length+' song(s) imported'+msg);load()};
 // ---- right-click menu on songs
 async function delSong(id){const s=songs.find(x=>x.id===id);if(!confirm('Delete “'+(s?s.title:'this song')+'”? This cannot be undone.'))return;
   await api('/api/songs/'+id,{method:'DELETE'});svc=svc.filter(x=>x.id!==id);if(pv&&pv.id===id){pv=null;renderPv()}renderSvc();load()}
