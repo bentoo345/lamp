@@ -1,6 +1,6 @@
 # Gideon HANDOFF (source of truth)
 
-**Current version: v0.4.3** (December 2026)
+**Current version: v0.4.4** (December 2026)
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
@@ -32,7 +32,7 @@ British spelling. Keep code structure stable (no big rewrites). Update this file
 
 ## Decisions
 - Song body is ChordPro with `{c: Verse 1}` section headers; a blank line inside a section starts a new slide.
-- Live state lives in server memory: {song, slide, blank, fade}; WebSocket message `go` with songId/slide/blank/fade. Phones receive the same state.
+- Live state lives in server memory: {song, slide, blank, fade, lps}; WebSocket message `go` with songId/slide/blank/fade/lps. `lps` = lines per slide (default 2, 0 = off) is applied client-side via `Chords.lps` in `Chords.slides()`, so every page splits identically; operator is the source of truth and re-sends it on connect. Phones receive the same state.
 - Click = preview, double-click = live (timing-based detector, not the dblclick event). Preview shows chords (toggle); Live and output show lyrics only.
 - Output modes: Show, Black (blank), Desktop (output window hidden so wallpaper shows).
 - Editor: two TABS (Lyrics & chords | Details) plus Next/Back buttons. Tab 1 = title, key, sections/lyrics/chords; page 2 = artist, CCLI, themes (comma separated), time signature, tempo. Global `[hidden]{display:none!important}` is needed (author display rules otherwise defeat hidden).
@@ -53,13 +53,14 @@ British spelling. Keep code structure stable (no big rewrites). Update this file
 ## Backlog (priority order)
 1. v0.5 media pipeline: Media tab (images/video, add to service, send live), backgrounds (global default plus per-song override), PowerPoint import then basic editing.
 2. Bible tab.
-3. Song order/arrangement; per-section hotkeys; fewer clicks (more keyboard shortcuts).
+3. Per-song/per-section override of lines per slide; song order/arrangement; per-section hotkeys; fewer clicks (more keyboard shortcuts).
 4. Phone remote-control mode; hosting phones without a router.
 5. Add/edit screens; global settings (hotkeys, dark/light/system).
 6. Better PDF import (v1.0); swipe-to-delete.
 7. Canva sign-in; lighting control.
 
 ## Changelog
+- v0.4.4: automatic lines-per-slide split (shared setting); section title only on the first block of a section in Preview, Live and phone view.
 - v0.4.3: editor tabs, phone section title only on first block, 'All time sig', PDF import rebuilt for the real SongSelect layout (two columns, superscripts, header tempo/time).
 - v0.4.2: fade on one row with pill UI, two-page editor restored (Details bug fixed), phone tinted section blocks, ABC/123 Nashville toggle, PDF chord placement rewrite.
 - v0.4.1: clock to header, fade layout fix, no editor page toggle (collapsible Details), key/theme/time filters, right-click song menu, lighter phone section labels, start.command, HANDOFF.md.

@@ -9,7 +9,7 @@ const lanIps = () => Object.values(os.networkInterfaces()).flat().filter(i => i.
 
 function start(dbFile, base = 8000) {
   const db = openDb(dbFile);
-  let state = { song: null, slide: 0, blank: false, fade: 0 };
+  let state = { song: null, slide: 0, blank: false, fade: 0, lps: 2 };
   const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
   const body = req => new Promise(r => { let b = ''; req.on('data', c => { b += c; if (b.length > 50e6) req.destroy(); }); req.on('end', () => r(b ? JSON.parse(b) : {})); });
 
@@ -60,6 +60,7 @@ function start(dbFile, base = 8000) {
       if (m.slide !== undefined) state.slide = m.slide;
       if (m.blank !== undefined) state.blank = m.blank;
       if (m.fade !== undefined) state.fade = Math.max(0, Math.min(3, +m.fade || 0));
+      if (m.lps !== undefined) state.lps = Math.max(0, Math.min(8, Math.round(+m.lps) || 0));
       bcast();
     });
   });

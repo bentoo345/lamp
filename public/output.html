@@ -7,8 +7,8 @@ const t=document.getElementById('t');let last='';
 function fit(){let f=9;t.style.fontSize=f+'vh';while(f>2&&(t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1)){f-=.4;t.style.fontSize=f+'vh'}}
 function paint(m){const sl=m.song?Chords.slides(m.song.body):[];t.innerHTML=(m.blank||!sl[m.slide])?'':Chords.html(sl[m.slide],0,false);fit();t.style.opacity=1}
 (function conn(){const w=new WebSocket('ws://'+location.host);
-w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type!=='state')return;
- const k=JSON.stringify([m.song&&m.song.id,m.song&&m.song.body.length,m.slide,m.blank]);if(k===last)return;last=k;
+w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type!=='state')return;Chords.lps=m.lps||0;
+ const k=JSON.stringify([m.song&&m.song.id,m.song&&m.song.body.length,m.slide,m.blank,m.lps]);if(k===last)return;last=k;
  if(m.fade>0){t.style.transition='opacity '+m.fade/2+'s';t.style.opacity=0;setTimeout(()=>paint(m),m.fade*500)}else{t.style.transition='none';paint(m)}};
 w.onclose=()=>setTimeout(conn,1000)})();
 </script>

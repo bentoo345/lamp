@@ -46,9 +46,13 @@
     while ((m = re.exec(s))) { if (m.index > last || chord) segs.push({ c: chord, t: s.slice(last, m.index) }); chord = m[1]; last = re.lastIndex; }
     segs.push({ c: chord, t: s.slice(last) }); return segs;
   }
-  function slides(text) {
+  function slides(text, n) {
+    n = n === undefined ? ((r.Chords && r.Chords.lps) || 0) : n;   // lines per slide, 0 = keep as written
     const out = []; let name = '', cur = [];
-    const flush = () => { if (cur.length) out.push({ name, lines: cur }); cur = []; };
+    const flush = () => {
+      if (cur.length) { const k = n > 0 && cur.length > n ? Math.ceil(cur.length / n) : 1, per = Math.ceil(cur.length / k); for (let i = 0; i < cur.length; i += per) out.push({ name, lines: cur.slice(i, i + per) }); }
+      cur = [];
+    };
     for (const raw of text.replace(/\r/g, '').split('\n')) {
       const h = raw.match(/^\{(?:c|comment|sov|start_of_\w+):?\s*(.*)\}$/i);
       if (h) { flush(); name = h[1] || name; continue; }

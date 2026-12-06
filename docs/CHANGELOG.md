@@ -1,5 +1,9 @@
 # Gideon changelog
 
+## v0.4.4
+- Long sections now split automatically into slides (default 2 lines per slide; choose off or 1 to 4 in the Preview header). The setting is shared with the output screen and phones.
+- A section's title shows only on its first block in Preview, Live and the phone view; later blocks of the same section keep the colour with no title.
+
 ## v0.4.3
 - Song editor: Lyrics & chords / Details are now real tabs (Next and Back buttons kept).
 - Phone view: a section's title shows only on its first block; later blocks stay tinted without a title.
