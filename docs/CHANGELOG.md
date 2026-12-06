@@ -1,5 +1,11 @@
 # Gideon changelog
 
+## v0.4.3
+- Song editor: Lyrics & chords / Details are now real tabs (Next and Back buttons kept).
+- Phone view: a section's title shows only on its first block; later blocks stay tinted without a title.
+- Filter label reads "All time sig".
+- SongSelect PDF import rebuilt around the real layout: two-column pages, raised chord numbers (D2, A7sus, A2/C#) merged, chords placed on the exact word, "a - way" syllable hyphens joined, artist/tempo/time signature read from the header.
+
 ## v0.4.2
 - Fade control always sits on the same row as Show/Black/Desktop and has a cleaner pill design.
 - Song editor is two clear pages again: 1 Lyrics & chords (title, key, sections), 2 Details (artist, CCLI, themes, time signature, tempo). Fixes the broken Details button.

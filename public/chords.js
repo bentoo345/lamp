@@ -120,26 +120,28 @@
   // Text laid out from a CCLI SongSelect chord-sheet PDF -> song
   function fromSongSelect(text, filename) {
     const L = text.replace(/\r/g, '').replace(/\t/g, '    ').split('\n');
-    let ccli = '', key = '', seen = 0;
+    let ccli = '', key = '', tempo = '', timesig = '', seen = 0;
     const junk = /(©|\bcopyright\b|for use solely|ccli\s*license|www\.|songselect|all rights reserved|used by permission|administered by)/i;
     const keep = L.filter(l => {
       const c = /CCLI\s*Song\s*#?\s*(\d+)/i.exec(l); if (c) { ccli = c[1]; return false; }
       if (l.trim()) seen++;
       if (seen <= 10 && l.length < 90 && !isChordLine(l)) {
+        const tp = /\bTempo\b\s*[-–:]?\s*(\d{2,3})/.exec(l); if (tp) tempo = tempo || tp[1];
+        const tm = /\bTime\b\s*[-–:]?\s*(\d{1,2}\/\d{1,2})/.exec(l); if (tm) timesig = timesig || tm[1];
         const k = /\bKey\b\s*[-–:]?\s*([A-G][#b]?m?)\b/.exec(l); if (k) { key = key || k[1]; return false; }
         if (/\b(Tempo|BPM)\b/.test(l)) return false;
       }
       return !junk.test(l) && !/^\s*(page\s*)?\d+(\s*(of|\/)\s*\d+)?\s*$/i.test(l);
     });
-    let k = 0; while (k < keep.length && !keep[k].trim()) k++;
-    const title = (keep[k] || '').trim(); k++;
-    while (k < keep.length && !keep[k].trim()) k++;
-    let author = '';
-    if (k < keep.length && !isChordLine(keep[k]) && !HD.test(keep[k]) && keep[k].length < 90) {
-      const nx = keep.slice(k + 1).find(l => l.trim());
-      if (nx && (isChordLine(nx) || HD.test(nx))) { author = keep[k].trim(); k++; }
-    }
-    return { title: title || filename.replace(/\.[^.]+$/, ''), author, key, ccli, body: toChordPro(keep.slice(k).join('\n')).trim() };
+    const isHead = l => HD.test(l) || /\[/.test(l) || isChordLine(l);
+    const first = keep.findIndex(l => l.trim()); let k = Math.max(first, 0) + 1;
+    const head = [first >= 0 ? keep[first].trim() : ''];
+    while (k < keep.length && !isHead(keep[k]) && head.length < 6) { if (keep[k].trim()) head.push(keep[k].trim()); k++; }
+    const structured = k < keep.length && isHead(keep[k]);
+    const author = structured ? (head.slice(1).find(l => !/^\(.*\)$/.test(l) && l.length < 80) || '') : '';
+    let body = toChordPro(keep.slice(structured ? k : first + 1).join('\n')).trim();
+    body = body.replace(/^\{c: (.*)\}$/gm, (m, l) => '{c: ' + joinLabel(splitLabel(l)) + '}');
+    return { title: head[0] || filename.replace(/\.[^.]+$/, ''), author, key, ccli, tempo, timesig, body };
   }
   r.Chords = { nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

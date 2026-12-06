@@ -23,7 +23,8 @@ h3,h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05e
 #ctl2{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}#ctl2 .seg{flex:1 1 auto;min-width:0}#ctl2 .seg button{flex:1;padding:6px 6px}.seg button,.big button{white-space:nowrap}
 .fade{flex:none;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--m);background:#262a32;border:1px solid var(--b);border-radius:8px;padding:0 8px 0 10px;height:33px}.fade input{width:50px;border:0;background:none;padding:0;text-align:right;color:var(--t);font-weight:600;outline:0}.fade input::-webkit-inner-spin-button{display:none}.fade input::-webkit-calendar-picker-indicator{opacity:.45;margin-left:2px}.fade i{font-style:normal}.fade:focus-within{border-color:var(--a)}
 .steps{display:flex;align-items:center;gap:10px;margin-bottom:12px}.steps button{border:0;background:none;color:var(--m);padding:6px 12px 6px 6px;border-radius:20px}.steps button b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#262a32;margin-right:6px}.steps button.on{color:var(--t);background:#262a32}.steps button.on b{background:var(--a);color:#14161a}
-.top1{display:flex;gap:10px;align-items:center;margin-bottom:10px}.top1 .t{flex:1;font-size:16px}.foot{display:flex;gap:8px;margin-top:12px}#pal{margin-bottom:10px}
+.top1{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--b);margin-bottom:12px}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:6px 6px 0 0;background:none;padding:8px 18px;color:var(--m);font-size:14px}.tabs button:hover{color:var(--t)}.tabs button.on{color:var(--t);background:#262a32;border-bottom-color:var(--a)}.top1 .t{flex:1;font-size:16px}.foot{display:flex;gap:8px;margin-top:12px}#pal{margin-bottom:10px}
 .row>div{min-width:0}.row b,.row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #filters{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}#filters select{width:100%;padding:5px 4px;font-size:12px;min-width:0}
 #cm{position:fixed;z-index:50;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:4px;min-width:180px;box-shadow:0 8px 24px #0008}#cm button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px}#cm button:hover{background:#262a32}#cm .danger{color:#ef6f5e}
@@ -65,7 +66,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div id="cm" hidden></div>
 <datalist id="fades"><option value="0"><option value="0.2"><option value="0.5"><option value="1"><option value="2"></datalist>
 <dialog id="dlg">
-<div class="steps"><button data-p="1" class="on"><b>1</b>Lyrics &amp; chords</button><span class="m">→</span><button data-p="2"><b>2</b>Details</button></div>
+<div class="tabs"><button data-p="1" class="on">Lyrics &amp; chords</button><button data-p="2">Details</button></div>
 <div id="pg1"><div class="top1"><input id="f_title" class="t" placeholder="Song title"><span class="keyg"><span class="m">Key of</span><select id="f_root"><option value="">—</option></select><select id="f_mode"><option value="">Major</option><option value="m">Minor</option></select></span></div>
 <div class="ed"><div id="edl"><div id="pal"></div><div id="secs"></div>
 <div id="addbar"><span class="m">Add section:</span> <span id="addbtns"></span></div><p><button id="pastefull">Paste whole song…</button></p><div class="m" id="msg" style="font-size:12px;min-height:16px"></div></div>
@@ -95,7 +96,7 @@ async function load(){const f=fv();songs=await api('/api/songs?q='+encodeURIComp
 let fsig='';
 async function facets(){const f=await api('/api/facets'),sg=JSON.stringify(f);if(sg===fsig)return;fsig=sg;
   const fill=(sel,all,vals,lab)=>{const c=sel.value;sel.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option value="${E(v)}">${E(lab?lab(v):v)}</option>`).join('');sel.value=vals.includes(c)?c:''};
-  fill($('#fk'),'All keys',f.keys,k=>'Key of '+k);fill($('#fth'),'All themes',f.themes);fill($('#ft'),'All times',f.times)}
+  fill($('#fk'),'All keys',f.keys,k=>'Key of '+k);fill($('#fth'),'All themes',f.themes);fill($('#ft'),'All time sig',f.times)}
 $('#q').oninput=load;$('#filters').onchange=load;
 $('#list').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const id=+r.dataset.id,a=e.target.dataset.a,s=songs.find(x=>x.id===id);
   if(a==='add'){svc.push({id,title:s.title,key:s.key});renderSvc()}else if(a==='edit')edit(id);else if(dbl('s'+id))liveSong(id,true);else preview(id,true)};
@@ -168,8 +169,8 @@ async function edit(id){editing=id?await api('/api/songs/'+id):{};for(const k of
   secs=toEd(Chords.parseSections(editing.body||''));if(!secs.length)secs=[{type:'Verse',num:'1',other:'',text:''}];
   act=-1;tgt=null;lastChord='';$('#msg').textContent='';$('#del').hidden=!id;showPage(1);pal();renderSecs();dlg.showModal()}
 $('#new').onclick=()=>edit(0);F('root').onchange=F('mode').onchange=pal;
-function showPage(p){$$('.steps button').forEach(b=>b.classList.toggle('on',+b.dataset.p===p));$('#pg1').hidden=p!==1;$('#pg2').hidden=p!==2;$('#back').hidden=p!==2;$('#nextp').hidden=p!==1}
-$('.steps').onclick=e=>{const b=e.target.closest('button');if(b)showPage(+b.dataset.p)};$('#nextp').onclick=()=>showPage(2);$('#back').onclick=()=>showPage(1);
+function showPage(p){$$('.tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.p===p));$('#pg1').hidden=p!==1;$('#pg2').hidden=p!==2;$('#back').hidden=p!==2;$('#nextp').hidden=p!==1}
+$('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)showPage(+b.dataset.p)};$('#nextp').onclick=()=>showPage(2);$('#back').onclick=()=>showPage(1);
 $('#addbtns').onclick=e=>{const t=e.target.dataset.t;if(!t)return;secs.push({type:t,num:t==='Verse'?String(secs.filter(s=>s.type==='Verse').length+1):'',other:'',text:''});act=secs.length-1;tgt=null;renderSecs(act)};
 $('#pal').onclick=e=>{const b=e.target;if(b.tagName==='BUTTON')b.dataset.k?insChord(b.textContent):swapChord(b.textContent)};
 $('#secs').oninput=e=>{const i=+e.target.closest('.sec').dataset.i,t=e.target;if(t.matches('textarea'))secs[i].text=t.value;else if(t.matches('.nu'))secs[i].num=t.value;else if(t.matches('.ot'))secs[i].other=t.value;edPv()};
