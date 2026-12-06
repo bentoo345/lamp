@@ -1,5 +1,10 @@
 # Gideon changelog
 
+## v0.5.2
+- PowerPoint import: removed the Keynote route (it opened Keynote and crashed). LibreOffice is the converter; the Presentations tab now says whether it is ready, explains how to install it, and there is an install-libreoffice.command helper. Clearer messages when conversion is not possible or fails.
+- Screens column: the live preview no longer flashes, and a background video keeps playing instead of restarting every time you move to the next lyric.
+- Backgrounds: the default is marked with a ★ Default badge and a plain-text "Set as default" button instead of an icon.
+
 ## v0.5.1
 - New Backgrounds tab (backgrounds for songs). Media is now for videos, photos and miscellaneous items. Presentations are for imported or built slide sets.
 - Presentation pictures stay inside their presentation and no longer fill the Media tab. Cancelling a new or imported presentation now leaves nothing behind.

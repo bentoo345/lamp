@@ -78,12 +78,13 @@ function start(dbFile, base = 8000) {
           return json(res, 200, { id });
         }
         if (p === '/api/pres/delete' && req.method === 'POST') { for (const id of ((await body(req)).ids || []).map(Number)) removePres(id); return json(res, 200, { ok: 1 }); }
+        if (p === '/api/convert' && req.method === 'GET') return json(res, 200, { ready: require('./convert').ready() });
         if (p === '/api/pptx' && req.method === 'POST') {
           const chunks = []; for await (const c of req) chunks.push(c); const buf = Buffer.concat(chunks);
           try {
-            if (u.searchParams.get('mode') === 'pdf') {   // exact look: convert with LibreOffice/Keynote, the browser then draws the pages
+            if (u.searchParams.get('mode') === 'pdf') {   // exact look: convert with LibreOffice, the browser then draws the pages
               const r = await require('./convert')(buf);
-              if (r.error) return json(res, 200, { error: r.error });
+              if (r.error) return json(res, 200, { error: r.error, detail: r.detail });
               res.writeHead(200, { 'Content-Type': 'application/pdf', 'X-Converted-By': r.via }); return res.end(r.pdf);
             }
             const name = (u.searchParams.get('name') || 'Presentation').replace(/\.pptx$/i, ''), out = [];   // text mode: text and pictures only; not saved until the editor's Save
