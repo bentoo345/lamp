@@ -1,6 +1,6 @@
 # Gideon HANDOFF (source of truth)
 
-**Current version: v0.5** (December 2026)
+**Current version: v0.5.1** (December 2026)
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
@@ -14,6 +14,16 @@ Ben. MacBook Air (Apple Silicon), very recent macOS, Node v26. Project folder: ~
 ## How to run
 Double-click `start.command` (first run installs). Or `npm install && npm start`.
 
+## To update (from the previous version; give Ben this block with the right version numbers every iteration)
+```
+cd ~/Downloads/Gideon_Project
+mkdir -p gideon-v0.5.1
+ditto gideon-v0.5/node_modules gideon-v0.5.1/node_modules
+unzip -q -o ~/Downloads/gideon-v0.5.1.zip -d /tmp/g501
+ditto /tmp/g501/gideon-v0.5.1 gideon-v0.5.1
+cd gideon-v0.5.1 && ./fix-electron.sh && npm start
+```
+
 ## Working agreements
 British spelling. Keep code structure stable (no big rewrites). Update this file each iteration. Zip is gideon-vX.Y.zip with top folder gideon-vX.Y, no node_modules, includes HANDOFF.md and start.command. Replies short: what changed, how to run, what to test. Ben starts a new chat each iteration.
 
@@ -21,8 +31,9 @@ British spelling. Keep code structure stable (no big rewrites). Update this file
 - main.js: Electron windows, output window on second display, IPC (toggle-output, set-desktop), Cmd/Ctrl+R/F5 reload and crash auto-reload, min window 1180x640
 - preload.js: exposes gideon.toggleOutput / gideon.setDesktop
 - server.js: HTTP + WebSocket server; REST: /api/songs, /api/facets, /api/info, /api/qr, /api/pdf, /api/media (GET list, POST upload raw body ?name=, PUT rename, DELETE), /api/settings (global background + per-song override), /api/pres (list, GET/DELETE by id, POST save), /api/pptx (POST raw .pptx, creates a presentation); /media/<file> serves uploads with Range support (video seeking); only localhost may edit, control or fetch media; phones read-only. `view()` builds the broadcast state, including the resolved background (`effBg()`).
-- pptx.js: dependency-free .pptx reader (zlib): slide text in presentation order plus the first picture per slide
-- db.js: SQLite (better-sqlite3) with FTS5 search; columns title, author, skey, tempo, tags (themes), body, ccli, timesig; search filters and facets. v0.5 tables: media(id,name,type,file), pres(id,title,data JSON {bg,slides:[{text,img,bg}]}), settings(k,v JSON: `bg`, `songBg`). Uploaded files live in `<db name>-media/` next to the database (Electron: userData/gideon-media; `npm run web`: ~/gideon-media).
+- pptx.js: dependency-free .pptx reader (zlib): slide text in presentation order plus the first picture per slide. Only the fallback now (text-only import).
+- convert.js: .pptx to PDF using LibreOffice (/Applications/LibreOffice.app, `soffice` on PATH, or env GIDEON_SOFFICE), then Keynote via AppleScript on a Mac. The browser then draws the PDF pages (pdf.js served from node_modules at /vendor/pdfjs/) to JPEGs, so PowerPoint and PDF slides keep their exact look.
+- db.js: SQLite (better-sqlite3) with FTS5 search; columns title, author, skey, tempo, tags (themes), body, ccli, timesig; search filters and facets. v0.5 tables: media(id,name,type,file,scope,owner; scope = media | bg | pres, owner = presentation id for scope pres, null while a draft), pres(id,title,data JSON {bg,slides:[{text,img,bg}]}), settings(k,v JSON: `bg`, `songBg`). Uploaded files live in `<db name>-media/` next to the database (Electron: userData/gideon-media; `npm run web`: ~/gideon-media).
 - pdf.js: reads a SongSelect PDF (pdfjs-dist). Merges raised chord numbers, splits two-column pages by section-heading x, places each chord on the lyric run whose x matches (falls back to proportional width estimate), joins ' - ' syllable hyphens. Verified on a pdfplumber run-dump of a real PDF (The Heart of Worship), not yet through pdfjs itself. Debug: `node -e "require('./pdf.js')(require('fs').readFileSync(process.argv[1])).then(console.log)" file.pdf`
 - web.js: starts the server without Electron
 - public/chords.js: shared library (parse ChordPro, chords-above-lyrics to ChordPro, slides, sections, transpose, chord variations, key chords, section colours, SongSelect parsing, lyric search match)
@@ -50,11 +61,20 @@ British spelling. Keep code structure stable (no big rewrites). Update this file
 - Desktop columns: Library, Preview, Live and Screens each have their own pixel width (drag the handle on a column's right edge; double-click a handle to reset it; saved in localStorage `gcols`). Spare space stays empty on the right; if the total is wider than the window the main area scrolls sideways. Minimums: 200 / 200 / 320 / 220.
 - Song editor: transpose has no Undo (removed on Ben's request in v0.5); Cancel discards.
 
+- v0.5.1 tabs (Ben's definitions): Presentations = import a PowerPoint, PDF, folder of PNGs or one picture to make a presentation; Media = videos, photos and miscellaneous items; Backgrounds = backgrounds, mainly for songs. Media rows carry a `scope`; the Media tab shows scope media, Backgrounds shows bg, and a presentation's own pictures (scope pres) never appear in either. Saving a presentation claims its pictures (owner); deleting it deletes them; cancelling a draft discards them (/api/assets/discard; the server also drops unowned pres pictures at start-up).
+- Import is draft-first: Import file / Import folder / + New open the editor and nothing is saved until Save (Cancel leaves no trace). Several PowerPoints/PDFs selected at once are saved straight away, one presentation each. All pictures in one selection or folder become one slideshow (natural filename order); folder name = title.
+- Imported PowerPoint/PDF pages are picture slides (exact look, not editable text). Slides can still be added as text slides.
+- Presentation backgrounds: none unless set (presentation level, overridable per slide); the default background applies to songs only. Backgrounds pick only from the Backgrounds tab (plus whatever an older setting already points to).
+- Selection: plain click selects one and previews, shift-click selects a range, ctrl/cmd-click adds, right-click opens a menu (delete, add to service), Delete/Backspace deletes with confirmation, Esc clears, ctrl/cmd-A selects all. Works in Media, Backgrounds and Presentations (S/GR/selClick/selMenu in operator.html).
+- The Screens preview plays the live video (muted) and follows Pause/Restart/Loop; looping background videos play there too. Preview and Live cards stay still by design.
+
 ## Known bugs and limits
 - SongSelect PDF import: v0.4.3 matches the real sample's layout in tests; if a real import still looks wrong, run the debug command above on that PDF and compare (pdfjs may split text runs differently from the test dump).
 - Desktop mode and the output window are untested on a real projector.
 - Phone clock uses the phone's own clock.
 - Bible tab is a placeholder.
+- v0.5.1 was tested headless against the real server with LibreOffice (conversion, PDF, folder, PNG, multi-select, video monitor); not yet on Ben's Mac or in Electron. Keynote conversion is untested. Without LibreOffice or Keynote, .pptx import offers a text-only fallback, or the user exports a PDF from PowerPoint.
+- Media imported by v0.5 (pptx pictures) stays in the Media tab; Ben can multi-select and delete it.
 - v0.5 was tested in a headless browser against the real server code (with a SQLite shim); not yet on Ben's Mac, a real projector or in Electron. Video sound plays from the output window; HEVC .mov may not play (use MP4/H.264).
 - Large videos are copied into the media folder (no transcoding; the thumbnail is the first frame).
 - PowerPoint import ignores layout, fonts, animations and speaker notes; pictures on the slide master are not imported.
@@ -64,7 +84,7 @@ British spelling. Keep code structure stable (no big rewrites). Update this file
 - Fade crossfade can glitch if slides change faster than the fade time.
 
 ## Backlog (priority order)
-1. Test v0.5 on the real projector and fix what Ben finds (video on the output window, Desktop mode, PowerPoint import on real decks).
+1. Test v0.5.1 on Ben's Mac (PowerPoint conversion, PDF, folder import, shift-select delete, moving video in Screens) and fix what he finds.
 2. Bible tab.
 3. Media follow-ups: video scrubber, per-media volume, timer/countdown slides, transitions, richer presentation editing (text size/position), PDF-to-slides, duplicate presentation. Import options per song (control how each imported song is split and displayed: lines per slide, section grouping); per-song/per-section override of lines per slide; song order/arrangement; per-section hotkeys; fewer clicks (more keyboard shortcuts).
 4. Phone remote-control mode; hosting phones without a router.
@@ -73,6 +93,7 @@ British spelling. Keep code structure stable (no big rewrites). Update this file
 7. Canva sign-in; lighting control.
 
 ## Changelog
+- v0.5.1: Presentations / Media / new Backgrounds tabs with separate storage; presentation pictures no longer land in Media; import is draft-first (Cancel leaves nothing); import PowerPoint (converted to PDF via LibreOffice/Keynote for exact look), PDF, folder of PNGs or single picture; shift-click multi-select with right-click delete (also ctrl/cmd-click, Delete key); live video moves in the Screens column; presentations default to no background.
 - v0.5: media pipeline. Media tab (upload images/video, drag-and-drop, preview, send live, add to service, rename, delete), video controls (play/pause, restart, loop, mute), default background plus per-song override (song editor, Details tab), Presentations tab (own editor, PowerPoint .pptx import, slideshow from images), typed service items, output/phone pages handle media and presentations; desktop columns resizable independently; transpose Undo button removed.
 - v0.4.5: chord extensions drawn small/raised (Chords.fmt), Nashville numbers too; editor 'Transpose song' (▼ ▲, to-key dropdown, Undo) via Chords.transposeText.
 - v0.4.4: automatic lines-per-slide split (shared setting); section title only on the first block of a section in Preview, Live and phone view.

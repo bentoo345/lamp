@@ -1,5 +1,13 @@
 # Gideon changelog
 
+## v0.5.1
+- New Backgrounds tab (backgrounds for songs). Media is now for videos, photos and miscellaneous items. Presentations are for imported or built slide sets.
+- Presentation pictures stay inside their presentation and no longer fill the Media tab. Cancelling a new or imported presentation now leaves nothing behind.
+- Import a PowerPoint (exact look, via LibreOffice or Keynote), a PDF, a folder of PNGs or a single picture to make one presentation. Folder or multi-picture selections become one slideshow.
+- Shift-click selects a range of media, backgrounds or presentations; right-click to delete (or add to the service). Ctrl/Cmd-click adds one, Delete key deletes, Esc clears.
+- The live video now moves in the Screens column too.
+- Presentations no longer pick up the default song background unless you choose one.
+
 ## v0.5
 - Media tab: add images and video (button or drag-and-drop), preview, double-click to send live, add to the service, rename, delete. Video controls in the Live column: Play/Pause, Restart, Loop, Mute (sound plays from the output window).
 - Backgrounds: one default background (Media tab, ▣ button) plus a per-song override (song editor, Details tab: Default / No background / any media). Images and videos both work; Black hides them.

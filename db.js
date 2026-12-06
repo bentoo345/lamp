@@ -14,6 +14,7 @@ module.exports = file => {
   CREATE TABLE IF NOT EXISTS media(id INTEGER PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, file TEXT NOT NULL, added INTEGER);
   CREATE TABLE IF NOT EXISTS pres(id INTEGER PRIMARY KEY, title TEXT NOT NULL, data TEXT DEFAULT '{}', updated INTEGER);
   CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);`);
+  for (const c of ["scope TEXT DEFAULT 'media'", 'owner INTEGER']) { try { db.exec('ALTER TABLE media ADD COLUMN ' + c); } catch {} }   // v0.5.1: scope = media | bg | pres
   const ins = db.prepare('INSERT INTO songs(title,author,skey,tempo,tags,body,updated,ccli,timesig) VALUES(?,?,?,?,?,?,?,?,?)');
   const upd = db.prepare('UPDATE songs SET title=?,author=?,skey=?,tempo=?,tags=?,body=?,updated=?,ccli=?,timesig=? WHERE id=?');
   const v = s => [s.title || 'Untitled', s.author || '', s.key || '', s.tempo || '', s.tags || '', s.body || '', Date.now(), s.ccli || '', s.timesig || ''];
@@ -24,9 +25,13 @@ module.exports = file => {
     get: id => db.prepare('SELECT id,title,author,skey AS key,tempo,tags,body,ccli,timesig FROM songs WHERE id=?').get(id),
     remove: id => db.prepare('DELETE FROM songs WHERE id=?').run(id),
     // ---- media library (files live in the media folder; this is the index)
-    mediaList: () => db.prepare('SELECT id,name,type,file FROM media ORDER BY added DESC, id DESC').all(),
-    mediaGet: id => db.prepare('SELECT id,name,type,file FROM media WHERE id=?').get(id),
-    mediaAdd: (name, type, file) => Number(db.prepare('INSERT INTO media(name,type,file,added) VALUES(?,?,?,?)').run(name, type, file, Date.now()).lastInsertRowid),
+    // scope: 'media' (Media tab), 'bg' (Backgrounds tab), 'pres' (pictures that belong to one presentation; owner = its id, null while a draft)
+    mediaList: () => db.prepare("SELECT id,name,type,file,COALESCE(scope,'media') AS scope,owner FROM media ORDER BY added DESC, id DESC").all(),
+    mediaGet: id => db.prepare("SELECT id,name,type,file,COALESCE(scope,'media') AS scope,owner FROM media WHERE id=?").get(id),
+    mediaAdd: (name, type, file, scope = 'media') => Number(db.prepare('INSERT INTO media(name,type,file,added,scope) VALUES(?,?,?,?,?)').run(name, type, file, Date.now(), scope).lastInsertRowid),
+    mediaOwned: owner => db.prepare("SELECT id,file FROM media WHERE scope='pres' AND owner=?").all(owner),
+    mediaOrphans: () => db.prepare("SELECT id,file FROM media WHERE scope='pres' AND owner IS NULL").all(),
+    mediaSetOwner: (id, owner) => db.prepare("UPDATE media SET owner=? WHERE id=? AND scope='pres'").run(owner, id),
     mediaRename: (id, name) => db.prepare('UPDATE media SET name=? WHERE id=?').run(name, id),
     mediaRemove: id => db.prepare('DELETE FROM media WHERE id=?').run(id),
     // ---- presentations: data = JSON {bg, slides:[{text, img, bg}]}
