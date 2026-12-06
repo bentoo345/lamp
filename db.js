@@ -10,6 +10,10 @@ module.exports = file => {
   CREATE TRIGGER IF NOT EXISTS au AFTER UPDATE ON songs BEGIN INSERT INTO fts(fts,rowid,title,author,tags,body) VALUES('delete',old.id,old.title,old.author,old.tags,old.body); INSERT INTO fts(rowid,title,author,tags,body) VALUES(new.id,new.title,new.author,new.tags,new.body); END;`);
   try { db.exec("ALTER TABLE songs ADD COLUMN ccli TEXT DEFAULT ''"); } catch {}
   try { db.exec("ALTER TABLE songs ADD COLUMN timesig TEXT DEFAULT ''"); } catch {}
+  db.exec(`
+  CREATE TABLE IF NOT EXISTS media(id INTEGER PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, file TEXT NOT NULL, added INTEGER);
+  CREATE TABLE IF NOT EXISTS pres(id INTEGER PRIMARY KEY, title TEXT NOT NULL, data TEXT DEFAULT '{}', updated INTEGER);
+  CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);`);
   const ins = db.prepare('INSERT INTO songs(title,author,skey,tempo,tags,body,updated,ccli,timesig) VALUES(?,?,?,?,?,?,?,?,?)');
   const upd = db.prepare('UPDATE songs SET title=?,author=?,skey=?,tempo=?,tags=?,body=?,updated=?,ccli=?,timesig=? WHERE id=?');
   const v = s => [s.title || 'Untitled', s.author || '', s.key || '', s.tempo || '', s.tags || '', s.body || '', Date.now(), s.ccli || '', s.timesig || ''];
@@ -19,6 +23,22 @@ module.exports = file => {
     saveMany: db.transaction(a => a.map(save)),
     get: id => db.prepare('SELECT id,title,author,skey AS key,tempo,tags,body,ccli,timesig FROM songs WHERE id=?').get(id),
     remove: id => db.prepare('DELETE FROM songs WHERE id=?').run(id),
+    // ---- media library (files live in the media folder; this is the index)
+    mediaList: () => db.prepare('SELECT id,name,type,file FROM media ORDER BY added DESC, id DESC').all(),
+    mediaGet: id => db.prepare('SELECT id,name,type,file FROM media WHERE id=?').get(id),
+    mediaAdd: (name, type, file) => Number(db.prepare('INSERT INTO media(name,type,file,added) VALUES(?,?,?,?)').run(name, type, file, Date.now()).lastInsertRowid),
+    mediaRename: (id, name) => db.prepare('UPDATE media SET name=? WHERE id=?').run(name, id),
+    mediaRemove: id => db.prepare('DELETE FROM media WHERE id=?').run(id),
+    // ---- presentations: data = JSON {bg, slides:[{text, img, bg}]}
+    presList: () => db.prepare('SELECT id,title,data FROM pres ORDER BY title COLLATE NOCASE').all().map(r => { let n = 0; try { n = JSON.parse(r.data).slides.length; } catch {} return { id: r.id, title: r.title, n }; }),
+    presGet(id) { const r = db.prepare('SELECT id,title,data FROM pres WHERE id=?').get(id); if (!r) return null; let d = {}; try { d = JSON.parse(r.data); } catch {} return { id: r.id, title: r.title, bg: d.bg == null ? null : d.bg, slides: d.slides || [] }; },
+    presSave(p) { const d = JSON.stringify({ bg: p.bg == null ? null : p.bg, slides: p.slides || [] }), t = p.title || 'Untitled';
+      if (p.id) { db.prepare('UPDATE pres SET title=?,data=?,updated=? WHERE id=?').run(t, d, Date.now(), p.id); return p.id; }
+      return Number(db.prepare('INSERT INTO pres(title,data,updated) VALUES(?,?,?)').run(t, d, Date.now()).lastInsertRowid); },
+    presRemove: id => db.prepare('DELETE FROM pres WHERE id=?').run(id),
+    // ---- settings: bg = global background media id (or null), songBg = {songId: mediaId | 'none'}
+    setGet(k, d) { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); try { return r ? JSON.parse(r.v) : d; } catch { return d; } },
+    setSet: (k, v) => db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)),
     search(q, f = {}) {
       const t = q.trim().split(/\s+/).map(w => w.replace(/"/g, '')).filter(Boolean).map(w => `"${w}"*`);
       const w = [], p = [];

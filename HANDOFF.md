@@ -1,6 +1,6 @@
 # Gideon HANDOFF (source of truth)
 
-**Current version: v0.4.5** (December 2026)
+**Current version: v0.5** (December 2026)
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
@@ -20,14 +20,15 @@ British spelling. Keep code structure stable (no big rewrites). Update this file
 ## File map
 - main.js: Electron windows, output window on second display, IPC (toggle-output, set-desktop), Cmd/Ctrl+R/F5 reload and crash auto-reload, min window 1180x640
 - preload.js: exposes gideon.toggleOutput / gideon.setDesktop
-- server.js: HTTP + WebSocket server; REST: /api/songs, /api/facets, /api/info, /api/qr, /api/pdf; only localhost may edit or control; phones read-only
-- db.js: SQLite (better-sqlite3) with FTS5 search; columns title, author, skey, tempo, tags (themes), body, ccli, timesig; search filters and facets
+- server.js: HTTP + WebSocket server; REST: /api/songs, /api/facets, /api/info, /api/qr, /api/pdf, /api/media (GET list, POST upload raw body ?name=, PUT rename, DELETE), /api/settings (global background + per-song override), /api/pres (list, GET/DELETE by id, POST save), /api/pptx (POST raw .pptx, creates a presentation); /media/<file> serves uploads with Range support (video seeking); only localhost may edit, control or fetch media; phones read-only. `view()` builds the broadcast state, including the resolved background (`effBg()`).
+- pptx.js: dependency-free .pptx reader (zlib): slide text in presentation order plus the first picture per slide
+- db.js: SQLite (better-sqlite3) with FTS5 search; columns title, author, skey, tempo, tags (themes), body, ccli, timesig; search filters and facets. v0.5 tables: media(id,name,type,file), pres(id,title,data JSON {bg,slides:[{text,img,bg}]}), settings(k,v JSON: `bg`, `songBg`). Uploaded files live in `<db name>-media/` next to the database (Electron: userData/gideon-media; `npm run web`: ~/gideon-media).
 - pdf.js: reads a SongSelect PDF (pdfjs-dist). Merges raised chord numbers, splits two-column pages by section-heading x, places each chord on the lyric run whose x matches (falls back to proportional width estimate), joins ' - ' syllable hyphens. Verified on a pdfplumber run-dump of a real PDF (The Heart of Worship), not yet through pdfjs itself. Debug: `node -e "require('./pdf.js')(require('fs').readFileSync(process.argv[1])).then(console.log)" file.pdf`
 - web.js: starts the server without Electron
 - public/chords.js: shared library (parse ChordPro, chords-above-lyrics to ChordPro, slides, sections, transpose, chord variations, key chords, section colours, SongSelect parsing, lyric search match)
-- public/operator.html: main four-column UI (rail | library | preview | live | screens) and song editor
-- public/output.html: projector page (lyrics only, auto-fit, fade)
-- public/stage.html: phone chord view (transpose, capo, chords toggle, auto-fit text, clock)
+- public/operator.html: main UI (rail | library | preview | live | screens), song editor, Media tab, Presentations tab and editor (#pd). Helpers near the top: kind()/same()/SL() treat song, pres and media uniformly; pcard/mcard/slideMon draw non-song slides; setHtml() skips redraws when markup is unchanged (stops video thumbnails flickering). Column widths: COLS/cw/.grip block near the end.
+- public/output.html: projector page: background layer (cross-fades, hidden on Black), then lyrics / presentation text / full-screen picture or video; auto-fit text, fade
+- public/stage.html: phone chord view (transpose, capo, chords toggle, auto-fit text, clock); shows slide text for presentations and the name of live media
 - start.command, fix-electron.sh, docs/ (CHANGELOG, ROADMAP, feedback)
 
 ## Decisions
@@ -42,24 +43,37 @@ British spelling. Keep code structure stable (no big rewrites). Update this file
 - Section colours: Verse blue, Chorus coral, Pre-Chorus purple, Bridge teal, Tag pink, Intro/Outro/Interlude grey.
 - Layout has a minimum width (1180px) so columns never squash.
 
+- v0.5 media model: server state is {song, pres, media, slide, blank, fade, lps, vid, bg}; exactly one of song/pres/media is live. WebSocket `go` accepts songId, presId, mediaId, slide, blank, fade, lps and `vid` ({play, loop, mute, restart}). Video plays on the output window only (the operator monitor shows a still); `vid.rs` is a counter that triggers restart.
+- Backgrounds: resolved as slide > presentation > per-song override > global default; `'none'` means no background, null means "use the default". Songs and text slides use them; picture slides and live media ignore them. Videos work as looping muted backgrounds. Black hides the background too.
+- Service items are typed: {t:'song'|'pres'|'media', id, title, ...}; items saved before v0.5 have no `t` and count as songs. Next on the last slide moves to the next service item of any type.
+- Presentations are our own format (text slides + picture slides), edited in the Presentations tab. PowerPoint import keeps text and pictures only: a slide with a picture and text becomes a text slide using the picture as background, a slide with only a picture becomes a picture slide. Old .ppt files are not supported (save as .pptx).
+- Desktop columns: Library, Preview, Live and Screens each have their own pixel width (drag the handle on a column's right edge; double-click a handle to reset it; saved in localStorage `gcols`). Spare space stays empty on the right; if the total is wider than the window the main area scrolls sideways. Minimums: 200 / 200 / 320 / 220.
+- Song editor: transpose has no Undo (removed on Ben's request in v0.5); Cancel discards.
+
 ## Known bugs and limits
 - SongSelect PDF import: v0.4.3 matches the real sample's layout in tests; if a real import still looks wrong, run the debug command above on that PDF and compare (pdfjs may split text runs differently from the test dump).
 - Desktop mode and the output window are untested on a real projector.
 - Phone clock uses the phone's own clock.
-- Bible, Presentations, Media tabs are placeholders.
+- Bible tab is a placeholder.
+- v0.5 was tested in a headless browser against the real server code (with a SQLite shim); not yet on Ben's Mac, a real projector or in Electron. Video sound plays from the output window; HEVC .mov may not play (use MP4/H.264).
+- Large videos are copied into the media folder (no transcoding; the thumbnail is the first frame).
+- PowerPoint import ignores layout, fonts, animations and speaker notes; pictures on the slide master are not imported.
+- Deleting a media item that a presentation uses leaves that slide blank; no warning yet.
+- Per-song background is stored in settings (not in the song row), so it is not exported with the song.
 - No song order/arrangement; duplicate a section to repeat a chorus.
 - Fade crossfade can glitch if slides change faster than the fade time.
 
 ## Backlog (priority order)
-1. v0.5 media pipeline: Media tab (images/video, add to service, send live), backgrounds (global default plus per-song override), PowerPoint import then basic editing.
+1. Test v0.5 on the real projector and fix what Ben finds (video on the output window, Desktop mode, PowerPoint import on real decks).
 2. Bible tab.
-3. Import options per song (control how each imported song is split and displayed: lines per slide, section grouping); per-song/per-section override of lines per slide; song order/arrangement; per-section hotkeys; fewer clicks (more keyboard shortcuts).
+3. Media follow-ups: video scrubber, per-media volume, timer/countdown slides, transitions, richer presentation editing (text size/position), PDF-to-slides, duplicate presentation. Import options per song (control how each imported song is split and displayed: lines per slide, section grouping); per-song/per-section override of lines per slide; song order/arrangement; per-section hotkeys; fewer clicks (more keyboard shortcuts).
 4. Phone remote-control mode; hosting phones without a router.
 5. Add/edit screens; global settings (hotkeys, dark/light/system).
 6. Better PDF import (v1.0); swipe-to-delete.
 7. Canva sign-in; lighting control.
 
 ## Changelog
+- v0.5: media pipeline. Media tab (upload images/video, drag-and-drop, preview, send live, add to service, rename, delete), video controls (play/pause, restart, loop, mute), default background plus per-song override (song editor, Details tab), Presentations tab (own editor, PowerPoint .pptx import, slideshow from images), typed service items, output/phone pages handle media and presentations; desktop columns resizable independently; transpose Undo button removed.
 - v0.4.5: chord extensions drawn small/raised (Chords.fmt), Nashville numbers too; editor 'Transpose song' (▼ ▲, to-key dropdown, Undo) via Chords.transposeText.
 - v0.4.4: automatic lines-per-slide split (shared setting); section title only on the first block of a section in Preview, Live and phone view.
 - v0.4.3: editor tabs, phone section title only on first block, 'All time sig', PDF import rebuilt for the real SongSelect layout (two columns, superscripts, header tempo/time).

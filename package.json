@@ -1,6 +1,6 @@
 {
   "name": "gideon",
-  "version": "0.4.5",
+  "version": "0.5.0",
   "description": "Gideon - worship song presentation with live chord sync",
   "main": "main.js",
   "scripts": {

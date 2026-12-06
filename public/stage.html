@@ -33,6 +33,8 @@ function fit(){document.body.style.setProperty('--fs','20px');const w=Math.max(1
   document.body.style.setProperty('--fs',Math.max(11,Math.min(36,20*(innerWidth-28)/w))*P.z+'px')}
 function render(){
   $('tv').textContent=(P.t>0?'+':'')+P.t;$('cp').value=P.cp;$('ch').classList.toggle('on',!!P.chords);document.querySelectorAll('#nm button').forEach(b=>b.classList.toggle('on',+b.dataset.n===P.nash));$('nm').classList.toggle('dis',!P.chords);$('vw').textContent=P.full?'Full song':'Slide';
+  if(st&&(st.pres||st.media)){const p=st.pres,x=p&&p.slides[st.slide];$('ttl').textContent=p?p.title:st.media.name;$('ky').textContent=p?'Slide '+(st.slide+1)+' of '+p.slides.length:st.media.type;
+    $('body').innerHTML=x?(x.im?'<p class="m">Picture slide</p>':'<div class="ln" style="white-space:pre-wrap;font-size:1.2em">'+Chords.esc(x.text||'')+'</div>'):'<p class="m">Now showing: '+Chords.esc(st.media?st.media.name:'')+'</p>';return}
   if(!st||!st.song){$('body').innerHTML='<p class="m">Waiting for the next song…</p>';$('ttl').textContent='Gideon';$('ky').textContent='';return}
   const s=st.song,n=P.t-P.cp,fl=Chords.useFlat(s.key,n),sl=Chords.slides(s.body),k=s.key;
   const num=P.nash&&k;['tm','tp','tv','cp'].forEach(id=>$(id).classList.toggle('dis',!!num));$('ttl').textContent=s.title;$('ky').textContent=num?'Numbers in '+k:P.nash&&P.chords?'Set the song key to use numbers':(k?'Key '+Chords.tr(k,P.t,Chords.useFlat(k,P.t)):'')+(P.cp?' · capo '+P.cp:'');

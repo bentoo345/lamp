@@ -2,10 +2,8 @@
 
 Goal: one intuitive app combining the best of ProPresenter, OpenLP, FreeShow, WorshipTools Presenter and Proclaim, later with lighting control.
 
-## Next (v0.5): media pipeline
-- Media tab: images and video, add to service, send live
-- Backgrounds in one place (global default plus optional per-song override)
-- Presentations: import PowerPoint slides, then basic editing
+## Next (v0.6): fix what v0.5 testing finds on the real projector, then the Bible tab
+- Media follow-ups: video scrubber, per-media volume, timer/countdown slides, transitions, richer presentation editing
 
 ## Later
 - Import options per song: choose how each imported song is split and displayed (lines per slide, section grouping) at import time

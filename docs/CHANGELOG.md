@@ -1,5 +1,12 @@
 # Gideon changelog
 
+## v0.5
+- Media tab: add images and video (button or drag-and-drop), preview, double-click to send live, add to the service, rename, delete. Video controls in the Live column: Play/Pause, Restart, Loop, Mute (sound plays from the output window).
+- Backgrounds: one default background (Media tab, ▣ button) plus a per-song override (song editor, Details tab: Default / No background / any media). Images and videos both work; Black hides them.
+- Presentations tab: create and edit presentations (text slides with their own background, picture slides), import PowerPoint (.pptx: text and pictures), or make a slideshow from a batch of images. The service order can now hold songs, presentations and media.
+- Desktop view: Library, Preview, Live and Screens columns can each be resized by dragging the handle on their right edge (double-click a handle to reset).
+- Song editor: removed the Undo button after transposing the song (Cancel discards the change).
+
 ## v0.4.5
 - Chord extensions (the 2 in D2, 7 in Em7, sus4, maj7...) are drawn smaller and raised next to the main chord, in letters and in Nashville numbers (D2 in the key of D now reads 1 with a small 2, not 12).
 - Song editor: Transpose song controls (▼ ▲ semitone buttons and a "to key" dropdown) change every chord and the key; Undo available until you save.
