@@ -1,5 +1,9 @@
 # Gideon changelog
 
+## v0.4.5
+- Chord extensions (the 2 in D2, 7 in Em7, sus4, maj7...) are drawn smaller and raised next to the main chord, in letters and in Nashville numbers (D2 in the key of D now reads 1 with a small 2, not 12).
+- Song editor: Transpose song controls (▼ ▲ semitone buttons and a "to key" dropdown) change every chord and the key; Undo available until you save.
+
 ## v0.4.4
 - Long sections now split automatically into slides (default 2 lines per slide; choose off or 1 to 4 in the Preview header). The setting is shared with the output screen and phones.
 - A section's title shows only on its first block in Preview, Live and the phone view; later blocks of the same section keep the colour with no title.

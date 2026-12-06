@@ -8,6 +8,7 @@ Goal: one intuitive app combining the best of ProPresenter, OpenLP, FreeShow, Wo
 - Presentations: import PowerPoint slides, then basic editing
 
 ## Later
+- Import options per song: choose how each imported song is split and displayed (lines per slide, section grouping) at import time
 - Bible tab
 - Song order/arrangement (repeat Chorus without retyping)
 - Phone remote-control mode

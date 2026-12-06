@@ -18,12 +18,13 @@ h3,h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05e
 .card.cont{margin-top:-4px}.card.sel{outline:2px solid #6ea8fe;outline-offset:-1px}.card.on{outline:2px solid var(--a);outline-offset:-1px;background:#2a2618}
 .chip{display:inline-block;font-style:normal;background:var(--c,#8b93a1);color:#14161a;font-weight:700;font-size:11px;padding:1px 9px;border-radius:10px;margin-bottom:5px}
 .ln{white-space:pre-wrap}.ln.c{display:flex;flex-wrap:wrap}.sg{display:inline-flex;flex-direction:column;white-space:pre}.ch{font-style:normal;color:var(--a);font-weight:700;padding-right:.4em;min-height:1.1em}
+.ex{font-size:.68em;position:relative;top:-.4em;margin-left:1px}
 .bar{position:sticky;top:-10px;z-index:2;background:var(--bg);padding:10px 0 8px;margin-top:-10px}.big{display:flex;gap:8px;margin-bottom:8px}.big button{flex:1;padding:10px;font-size:15px;font-weight:600}
 .seg{display:inline-flex;border:1px solid var(--b);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;padding:6px 12px}
 #ctl2{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}#ctl2 .seg{flex:1 1 auto;min-width:0}#ctl2 .seg button{flex:1;padding:6px 6px}.seg button,.big button{white-space:nowrap}
 .fade{flex:none;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--m);background:#262a32;border:1px solid var(--b);border-radius:8px;padding:0 8px 0 10px;height:33px}.fade input{width:50px;border:0;background:none;padding:0;text-align:right;color:var(--t);font-weight:600;outline:0}.fade input::-webkit-inner-spin-button{display:none}.fade input::-webkit-calendar-picker-indicator{opacity:.45;margin-left:2px}.fade i{font-style:normal}.fade:focus-within{border-color:var(--a)}
 .steps{display:flex;align-items:center;gap:10px;margin-bottom:12px}.steps button{border:0;background:none;color:var(--m);padding:6px 12px 6px 6px;border-radius:20px}.steps button b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#262a32;margin-right:6px}.steps button.on{color:var(--t);background:#262a32}.steps button.on b{background:var(--a);color:#14161a}
-.top1{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.top1{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}.trg{margin-left:auto}.trg button{padding:5px 9px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--b);margin-bottom:12px}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:6px 6px 0 0;background:none;padding:8px 18px;color:var(--m);font-size:14px}.tabs button:hover{color:var(--t)}.tabs button.on{color:var(--t);background:#262a32;border-bottom-color:var(--a)}.top1 .t{flex:1;font-size:16px}.foot{display:flex;gap:8px;margin-top:12px}#pal{margin-bottom:10px}
 .row>div{min-width:0}.row b,.row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #filters{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}#filters select{width:100%;padding:5px 4px;font-size:12px;min-width:0}
@@ -67,7 +68,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <datalist id="fades"><option value="0"><option value="0.2"><option value="0.5"><option value="1"><option value="2"></datalist>
 <dialog id="dlg">
 <div class="tabs"><button data-p="1" class="on">Lyrics &amp; chords</button><button data-p="2">Details</button></div>
-<div id="pg1"><div class="top1"><input id="f_title" class="t" placeholder="Song title"><span class="keyg"><span class="m">Key of</span><select id="f_root"><option value="">—</option></select><select id="f_mode"><option value="">Major</option><option value="m">Minor</option></select></span></div>
+<div id="pg1"><div class="top1"><input id="f_title" class="t" placeholder="Song title"><span class="keyg"><span class="m">Key of</span><select id="f_root"><option value="">—</option></select><select id="f_mode"><option value="">Major</option><option value="m">Minor</option></select></span><span class="keyg trg"><span class="m">Transpose song</span><button id="trd" title="Down a semitone">▼</button><button id="tru" title="Up a semitone">▲</button><select id="trk"><option value="">to key…</option></select><button id="undotr" hidden>Undo</button></span></div>
 <div class="ed"><div id="edl"><div id="pal"></div><div id="secs"></div>
 <div id="addbar"><span class="m">Add section:</span> <span id="addbtns"></span></div><p><button id="pastefull">Paste whole song…</button></p><div class="m" id="msg" style="font-size:12px;min-height:16px"></div></div>
 <div><b class="m">Preview (a blank line inside a section starts a new slide)</b><div id="edpv"></div></div></div></div>
@@ -170,7 +171,7 @@ function swapChord(c){if(tgt&&ta(tgt.i)&&ta(tgt.i).value.slice(tgt.s,tgt.e)==='[
 async function edit(id){editing=id?await api('/api/songs/'+id):{};for(const k of['title','author','ccli','tags','tempo'])F(k).value=editing[k]||'';F('time').value=editing.timesig||'';
   const km=/^([A-G][#b]?)(m)?$/.exec(editing.key||'');F('root').value=km?(ALT[km[1]]||km[1]):'';F('mode').value=km&&km[2]?'m':'';
   secs=toEd(Chords.parseSections(editing.body||''));if(!secs.length)secs=[{type:'Verse',num:'1',other:'',text:''}];
-  act=-1;tgt=null;lastChord='';$('#msg').textContent='';$('#del').hidden=!id;showPage(1);pal();renderSecs();dlg.showModal()}
+  act=-1;tgt=null;lastChord='';undoSecs=null;$('#undotr').hidden=true;$('#trk').value='';$('#msg').textContent='';$('#del').hidden=!id;showPage(1);pal();renderSecs();dlg.showModal()}
 $('#new').onclick=()=>edit(0);F('root').onchange=F('mode').onchange=pal;
 function showPage(p){$$('.tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.p===p));$('#pg1').hidden=p!==1;$('#pg2').hidden=p!==2;$('#back').hidden=p!==2;$('#nextp').hidden=p!==1}
 $('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)showPage(+b.dataset.p)};$('#nextp').onclick=()=>showPage(2);$('#back').onclick=()=>showPage(1);
@@ -209,6 +210,21 @@ $('#list').oncontextmenu=e=>{const r=e.target.closest('.row');if(!r)return;e.pre
   cm.onclick=ev=>{const a=ev.target.dataset.a;cm.hidden=true;if(a==='p')preview(id,false);else if(a==='l')liveSong(id,false);else if(a==='a'){svc.push({id,title:s.title,key:s.key});renderSvc()}else if(a==='e')edit(id);else if(a==='d')delSong(id)}};
 addEventListener('click',()=>$('#cm').hidden=true);addEventListener('keydown',e=>{if(e.key==='Escape')$('#cm').hidden=true});
 $('#clk').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+// ---- transpose the whole song (chords and key)
+let undoSecs=null;const IDX={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
+$('#trk').innerHTML+=ROOTS.map(k=>`<option>${k}</option>`).join('');
+function shiftSong(n){const from=F('root').value;if(!n)return;
+  undoSecs={secs:JSON.parse(JSON.stringify(secs)),root:F('root').value,mode:F('mode').value};
+  const to=from?ROOTS[(IDX[from]+n+120)%12]:'';
+  const fl=to?(to.includes('#')?false:to.includes('b')?true:Chords.useFlat(to+F('mode').value,0)):n<0;
+  secs.forEach(s=>s.text=Chords.transposeText(s.text,n,fl));if(to)F('root').value=to;
+  lastChord='';tgt=null;renderSecs();pal();$('#undotr').hidden=false;
+  $('#msg').textContent='✓ Transposed '+(from?from+' → '+to:'by '+n+' semitone'+(Math.abs(n)>1?'s':''))+'. Press Save to keep it, or Undo.'}
+$('#trd').onclick=()=>shiftSong(-1);$('#tru').onclick=()=>shiftSong(1);
+$('#trk').onchange=e=>{const t=e.target.value;e.target.value='';if(!t)return;const from=F('root').value;
+  if(!from)return alert('Set the song\'s current key first (Key of …), then choose the key to transpose to.');
+  const n=(IDX[t]-IDX[from]+12)%12;shiftSong(n>6?n-12:n)};
+$('#undotr').onclick=()=>{if(!undoSecs)return;secs=undoSecs.secs;F('root').value=undoSecs.root;F('mode').value=undoSecs.mode;undoSecs=null;$('#undotr').hidden=true;lastChord='';tgt=null;renderSecs();pal();$('#msg').textContent='Transpose undone.'};
 $('#lps').value=String(Chords.lps);
 load();renderSvc();renderPv();renderLive();
 </script>

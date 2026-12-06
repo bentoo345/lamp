@@ -76,13 +76,17 @@
   const DEG = ['1','b2','2','b3','3','4','b5','5','b6','6','b7','7'];
   const nash = (c, key) => { const k = keyInfo(key); if (k === null) return c;
     return c.replace(/^([A-G][#b]?)([^\/]*)(?:\/([A-G][#b]?))?$/, (m, r, q, b) => I[r] === undefined ? c : DEG[((I[r] - k) % 12 + 12) % 12] + q + (b && I[b] !== undefined ? '/' + DEG[((I[b] - k) % 12 + 12) % 12] : '')); };
+  // main chord full size, extensions (2, 7, sus4, maj7...) as a small raised span; slash bass stays full size
+  const fmt = c => { const m = /^([A-G][#b]?|[b#]?[1-7])(m(?!aj))?([^\/]*)(\/.*)?$/.exec(c); if (!m) return esc(c);
+    return esc(m[1] + (m[2] || '')) + (m[3] ? '<span class="ex">' + esc(m[3]) + '</span>' : '') + esc(m[4] || ''); };
+  const transposeText = (text, n, flat) => text.replace(/\[([^\]]+)\]/g, (m, c) => '[' + tr(c, n, flat) + ']');
   function html(slide, n, show, flat, nk) {
     return slide.lines.map(l => {
       const g = parseLine(l);
       if (!show) return '<div class="ln">' + esc(g.map(x => x.t).join('')) + '</div>';
       const items = [];
       g.forEach(x => (x.t.match(/\S+\s*|\s+/g) || ['']).forEach((p, k) => items.push([k ? '' : x.c, p])));
-      return '<div class="ln c">' + items.map(([c, t]) => '<span class="sg"><i class="ch">' + (c ? esc(nk ? nash(c, nk) : tr(c, n, flat)) : '&nbsp;') + '</i><b class="tx">' + (esc(t) || '&nbsp;') + '</b></span>').join('') + '</div>';
+      return '<div class="ln c">' + items.map(([c, t]) => '<span class="sg"><i class="ch">' + (c ? fmt(nk ? nash(c, nk) : tr(c, n, flat)) : '&nbsp;') + '</i><b class="tx">' + (esc(t) || '&nbsp;') + '</b></span>').join('') + '</div>';
     }).join('');
   }
 
@@ -147,5 +151,5 @@
     body = body.replace(/^\{c: (.*)\}$/gm, (m, l) => '{c: ' + joinLabel(splitLabel(l)) + '}');
     return { title: head[0] || filename.replace(/\.[^.]+$/, ''), author, key, ccli, tempo, timesig, body };
   }
-  r.Chords = { nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

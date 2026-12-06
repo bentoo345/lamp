@@ -1,6 +1,6 @@
 # Gideon HANDOFF (source of truth)
 
-**Current version: v0.4.4** (December 2026)
+**Current version: v0.4.5** (December 2026)
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
@@ -53,13 +53,14 @@ British spelling. Keep code structure stable (no big rewrites). Update this file
 ## Backlog (priority order)
 1. v0.5 media pipeline: Media tab (images/video, add to service, send live), backgrounds (global default plus per-song override), PowerPoint import then basic editing.
 2. Bible tab.
-3. Per-song/per-section override of lines per slide; song order/arrangement; per-section hotkeys; fewer clicks (more keyboard shortcuts).
+3. Import options per song (control how each imported song is split and displayed: lines per slide, section grouping); per-song/per-section override of lines per slide; song order/arrangement; per-section hotkeys; fewer clicks (more keyboard shortcuts).
 4. Phone remote-control mode; hosting phones without a router.
 5. Add/edit screens; global settings (hotkeys, dark/light/system).
 6. Better PDF import (v1.0); swipe-to-delete.
 7. Canva sign-in; lighting control.
 
 ## Changelog
+- v0.4.5: chord extensions drawn small/raised (Chords.fmt), Nashville numbers too; editor 'Transpose song' (▼ ▲, to-key dropdown, Undo) via Chords.transposeText.
 - v0.4.4: automatic lines-per-slide split (shared setting); section title only on the first block of a section in Preview, Live and phone view.
 - v0.4.3: editor tabs, phone section title only on first block, 'All time sig', PDF import rebuilt for the real SongSelect layout (two columns, superscripts, header tempo/time).
 - v0.4.2: fade on one row with pill UI, two-page editor restored (Details bug fixed), phone tinted section blocks, ABC/123 Nashville toggle, PDF chord placement rewrite.
