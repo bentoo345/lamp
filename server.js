@@ -20,7 +20,8 @@ function start(dbFile, base = 8000) {
   const pdfjsFile = n => { for (const d of [path.join(__dirname, 'node_modules'), ...(require.resolve.paths('pdfjs-dist') || [])]) { const f = path.join(d, 'pdfjs-dist', 'build', n); if (fs.existsSync(f)) return f; } return null; };
   // Background that applies right now: slide > presentation > song override > global default ('none' = no background)
   const bgOf = id => id && id !== 'none' ? db.mediaGet(+id) || null : null;
-  const view = () => ({ ...state, bg: effBg(), pres: state.pres && { ...state.pres, slides: state.pres.slides.map(s => ({ ...s, im: bgOf(s.img) })) } });
+  const view = () => ({ ...state, bg: effBg(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(s => ({ ...s, im: bgOf(s.img) })) } });
+  const presFiles = p => { const o = {}; for (const s of p.slides) for (const id of [s.bgi, ...(s.els || []).map(e => e.img || e.fimg)]) { const m = id && bgOf(id); if (m) o[id] = m.file; } return o; };   // media id -> file, for designed slides
   const effBg = () => {
     const set = db.setGet('bg', null), sb = db.setGet('songBg', {});
     const pick = (...c) => { for (const x of c) if (x != null) return bgOf(x); return bgOf(set); };
@@ -72,29 +73,18 @@ function start(dbFile, base = 8000) {
         if (p === '/api/pres' && req.method === 'GET') return json(res, 200, db.presList());
         if (p === '/api/pres' && req.method === 'POST') {
           const b = await body(req), id = db.presSave(b), ref = new Set();
-          for (const sl of b.slides || []) { if (sl.img) ref.add(+sl.img); if (sl.bg && sl.bg !== 'none') ref.add(+sl.bg); }
+          for (const sl of b.slides || []) { for (const x of [sl.img, sl.bgi, ...(sl.els || []).map(e => e.img || e.fimg)]) if (x) ref.add(+x); if (sl.bg && sl.bg !== 'none') ref.add(+sl.bg); }
           for (const x of ref) { const r = db.mediaGet(x); if (r && r.scope === 'pres' && (r.owner == null || r.owner === id)) db.mediaSetOwner(x, id); }   // this presentation now owns its pictures
           dropMedia(db.mediaOwned(id).filter(r => !ref.has(r.id)).map(r => r.id));
           return json(res, 200, { id });
         }
         if (p === '/api/pres/delete' && req.method === 'POST') { for (const id of ((await body(req)).ids || []).map(Number)) removePres(id); return json(res, 200, { ok: 1 }); }
-        if (p === '/api/convert' && req.method === 'GET') return json(res, 200, { ready: require('./convert').ready() });
-        if (p === '/api/pptx' && req.method === 'POST') {
+        if (p === '/api/pptx' && req.method === 'POST') {   // native import: editable slides; pictures become presentation assets, nothing is saved until the editor's Save
           const chunks = []; for await (const c of req) chunks.push(c); const buf = Buffer.concat(chunks);
           try {
-            if (u.searchParams.get('mode') === 'pdf') {   // exact look: convert with LibreOffice, the browser then draws the pages
-              const r = await require('./convert')(buf);
-              if (r.error) return json(res, 200, { error: r.error, detail: r.detail });
-              res.writeHead(200, { 'Content-Type': 'application/pdf', 'X-Converted-By': r.via }); return res.end(r.pdf);
-            }
-            const name = (u.searchParams.get('name') || 'Presentation').replace(/\.pptx$/i, ''), out = [];   // text mode: text and pictures only; not saved until the editor's Save
-            require('./pptx')(buf).forEach((sl, i) => {
-              const o = { text: sl.text, img: null, bg: null };
-              if (sl.img) { const file = Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 6) + '.' + sl.img.ext; fs.writeFileSync(path.join(MEDIA, file), sl.img.data);
-                const id = db.mediaAdd(name + ' – slide ' + (i + 1), 'image', file, 'pres'); if (sl.text.trim()) o.bg = id; else o.img = id; }
-              out.push(o);
-            });
-            return json(res, 200, { title: name, slides: out });
+            const name = (u.searchParams.get('name') || 'Presentation').replace(/\.pptx$/i, ''); let n = 0;
+            const deck = require('./pptx').parse(buf, (ext, data, fname) => { const file = Date.now() + '-' + (n++) + '-' + Math.random().toString(36).slice(2, 6) + '.' + ext; fs.writeFileSync(path.join(MEDIA, file), data); return db.mediaAdd(name + ' – ' + fname, 'image', file, 'pres'); });
+            return json(res, 200, { title: name, slides: deck.slides.map(sl => ({ text: sl.text, img: null, bg: null, w: sl.w, h: sl.h, bgc: sl.bgc, bgi: sl.bgi || null, els: sl.els })), skipped: deck.skipped });
           } catch (e) { return json(res, 200, { error: String(e.message || e) }); }
         }
         const pm = p.match(/^\/api\/pres\/(\d+)$/);

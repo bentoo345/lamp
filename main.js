@@ -6,6 +6,7 @@ let win, out, port;
 // Cmd/Ctrl+R or F5 reloads the window; a crashed renderer reloads itself
 const recover = w => {
   w.webContents.on('before-input-event', (e, i) => {
+    if (i.type === 'keyDown' && i.key === 'Escape' && w.isFullScreen()) w.setFullScreen(false);   // Esc leaves full screen (the page still gets the key)
     if (i.type === 'keyDown' && ((i.key.toLowerCase() === 'r' && (i.control || i.meta)) || i.key === 'F5')) { e.preventDefault(); w.webContents.reload(); }
   });
   w.webContents.on('render-process-gone', () => setTimeout(() => !w.isDestroyed() && w.webContents.reload(), 500));

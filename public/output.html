@@ -2,7 +2,7 @@
 <style>html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;cursor:none}
 #bg{position:absolute;inset:0;transition:opacity .4s}#bg .b{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .6s}
 #t{position:absolute;inset:4vh 5vw;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font:700 9vh/1.25 system-ui,sans-serif;text-shadow:0 2px 8px #000}.ln{white-space:pre-wrap}
-#t.mv{inset:0}#t.mv img,#t.mv video{width:100%;height:100%;object-fit:contain;background:#000}</style>
+#t.mv{inset:0;text-shadow:none}.rs{position:relative;overflow:hidden;container-type:size}.re{position:absolute;box-sizing:border-box}#t.mv#t.mv img,#t.mv video{width:100%;height:100%;object-fit:contain;background:#000}</style>
 <div id="bg"></div><div id="t"></div><script src="chords.js"></script>
 <script>
 const t=document.getElementById('t'),bgl=document.getElementById('bg');let last='',bgk='',vs=null;
@@ -19,9 +19,9 @@ function paint(m){
   t.className='';let h='';const sl=m.song?Chords.slides(m.song.body):[];
   if(!m.blank){
     if(m.media)h=m.media.type==='video'?`<video src="/media/${m.media.file}" playsinline></video>`:`<img src="/media/${m.media.file}">`;
-    else if(m.pres){const s=m.pres.slides[m.slide];if(s)h=s.im?`<img src="/media/${s.im.file}">`:`<div class="ln">${E(s.text||'')}</div>`}
+    else if(m.pres){const s=m.pres.slides[m.slide],fl=id=>m.pres.files&&m.pres.files[id]?'/media/'+m.pres.files[id]:'';if(s)h=s.els?Chords.richBox(s,fl,innerWidth/innerHeight):s.im?`<img src="/media/${s.im.file}">`:`<div class="ln">${E(s.text||'')}</div>`}
     else if(sl[m.slide])h=Chords.html(sl[m.slide],0,false);
-    if(m.media||(m.pres&&m.pres.slides[m.slide]&&m.pres.slides[m.slide].im))t.className='mv'}
+    if(m.media||(m.pres&&m.pres.slides[m.slide]&&(m.pres.slides[m.slide].im||m.pres.slides[m.slide].els)))t.className='mv'}
   t.innerHTML=h;vs=null;fit();t.style.opacity=1;applyVid(m)}
 (function conn(){const w=new WebSocket('ws://'+location.host);
 w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type!=='state')return;Chords.lps=m.lps||0;

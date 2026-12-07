@@ -151,5 +151,44 @@
     body = body.replace(/^\{c: (.*)\}$/gm, (m, l) => '{c: ' + joinLabel(splitLabel(l)) + '}');
     return { title: head[0] || filename.replace(/\.[^.]+$/, ''), author, key, ccli, tempo, timesig, body };
   }
-  r.Chords = { fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  // ---- designed slides (imported PowerPoint or built in the slide editor): {w,h,bgc,bgi,els:[box|img]} drawn with CSS.
+  // Positions are % of the slide; font sizes are points scaled with the slide height (cqh), so one slide looks the same at any size.
+  const okc = c => /^(#[0-9a-fA-F]{3,8}|rgba?\([\d., ]+\)|[a-z]+)$/.test(c || '') ? c : '';
+  const okg = c => /^(linear|radial)-gradient\([\w#%.,() -]+\)$/.test(c || '') ? c : '';
+  const fam = f => String(f || '').replace(/[^\w \-.]/g, '').trim();
+  function richBox(s, file, ar, edit) {
+    const W = s.w || 960, H = s.h || 540, q = pt => (pt / H * 100).toFixed(3) + 'cqh', fit = W / H >= (ar || 16 / 9) ? 'width:100%' : 'height:100%';
+    const imgs = [], sizes = []; let col = okc(s.bgc) || '#ffffff';
+    if (s.bgi && file(s.bgi)) { imgs.push(`url("${esc(file(s.bgi))}")`); sizes.push('cover'); }
+    if (okg(s.bgc)) { imgs.push(s.bgc); sizes.push('100% 100%'); col = '#ffffff'; }
+    let h = `<div class="rs" style="${fit};aspect-ratio:${W}/${H};background-color:${col};${imgs.length ? `background-image:${imgs.join(',')};background-size:${sizes.join(',')};background-position:center;background-repeat:no-repeat;` : ''}">`;
+    (s.els || []).forEach((e, i) => {
+      const pos = `left:${e.x}%;top:${e.y}%;width:${e.w}%;height:${e.h}%;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}`, d = edit ? ` data-i="${i}"` : '';
+      if (e.t === 'img') {
+        const f = file(e.img); if (!f) return; const c = e.crop || {}, kx = 100 - (c.l || 0) - (c.r || 0), ky = 100 - (c.t || 0) - (c.b || 0);
+        h += `<div class="re"${d} style="${pos}overflow:hidden"><img src="${esc(f)}" draggable="false" style="position:absolute;width:${(10000 / kx).toFixed(2)}%;height:${(10000 / ky).toFixed(2)}%;left:${(-(c.l || 0) * 100 / kx).toFixed(2)}%;top:${(-(c.t || 0) * 100 / ky).toFixed(2)}%"></div>`; return;
+      }
+      const wpt = e.w / 100 * W, hpt = e.h / 100 * H, ins = e.ins || [0, 0, 0, 0];
+      let st = pos + (e.fill && okg(e.fill) ? `background-image:${e.fill};` : e.fill && okc(e.fill) ? `background-color:${e.fill};` : '');
+      if (e.fimg && file(e.fimg)) st += `background-image:url("${esc(file(e.fimg))}");background-size:cover;background-position:center;`;
+      if (e.ln) st += `border:${q(e.ln.w)} solid ${okc(e.ln.c) || '#000'};`;
+      if (e.geom === 'ellipse') st += 'border-radius:50%;'; else if (e.geom === 'roundRect') st += `border-radius:${q(Math.min(wpt, hpt) * .1667)};`;
+      st += `display:flex;flex-direction:column;justify-content:${({ t: 'flex-start', m: 'center', b: 'flex-end' })[e.va] || 'flex-start'};padding:${q(ins[1])} ${q(ins[2])} ${q(ins[3])} ${q(ins[0])};${e.nw ? 'white-space:nowrap;' : ''}`;
+      let n = 0, body = '';
+      for (const p of e.paras || []) {
+        n = p.bu === '#' ? n + 1 : 0;
+        const r0 = p.runs[0] || { sz: 18 }, ind = p.ind || 0;
+        let ps = `text-align:${({ c: 'center', r: 'right', j: 'justify' })[p.al] || 'left'};font-size:${q(r0.sz)};line-height:${((p.ls || 1) * 1.2).toFixed(3)};white-space:pre-wrap;`;
+        if (p.sb) ps += `margin-top:${q(p.sb)};`; if (p.sa) ps += `margin-bottom:${q(p.sa)};`;
+        if (p.ml) ps += `padding-left:${q(p.ml)};`; if (ind) ps += `text-indent:${q(ind)};`;
+        const bu = p.bu ? `<span style="display:inline-block;min-width:${q(-ind || r0.sz * .8)};text-indent:0">${p.bu === '#' ? n + '.' : esc(p.bu)}</span>` : '';
+        const runs = p.runs.map(r => `<span style="font-size:${q(r.sz)};color:${okc(r.c) || '#000'};${r.f ? `font-family:'${fam(r.f)}',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;` : ''}${r.b ? 'font-weight:700;' : ''}${r.i ? 'font-style:italic;' : ''}${r.u ? 'text-decoration:underline;' : ''}${r.up ? 'text-transform:uppercase;' : ''}">${esc(r.t).replace(/\n/g, '<br>')}</span>`).join('');
+        body += `<div style="${ps}">${bu}${runs.replace(/<span[^>]*><\/span>/g, '') || '&nbsp;'}</div>`;
+      }
+      h += `<div class="re"${d} style="${st}">${body}</div>`;
+    });
+    return h + '</div>';
+  }
+  const richText = s => (s.els || []).filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
+  r.Chords = { richBox, richText, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

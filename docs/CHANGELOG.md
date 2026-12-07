@@ -1,5 +1,16 @@
 # Gideon changelog
 
+## v0.5.3
+- PowerPoint import is now built in: no LibreOffice or anything else to install. Slides come in as editable designed slides (backgrounds, pictures, shapes, fonts, sizes, colours, bullets, placeholders from the layout and master).
+- New slide editor ("Edit slide…"): select, move and resize boxes, edit text, font, size, bold/italic/underline, colour, alignment, fill and position; add text boxes, pictures and shapes; change the slide background; "+ Designed slide" makes a blank one.
+- A green "Added to the service" message appears at the bottom left.
+- The main screen preview in the Screens column now fades exactly like the projector (lyrics, pictures, video, fade to black) and keeps background video moving.
+- Fixed: after Ctrl/Cmd+R the live presentation's slides went black until clicked.
+- Fixed: the play/pause button no longer shifts the other video buttons.
+- The Screens column can no longer be dragged or scrolled out of the window; columns shrink with the window.
+- Esc now leaves full screen.
+- Removed the non-working edit button from Media and Background cards (rename with a right-click).
+
 ## v0.5.2
 - PowerPoint import: removed the Keynote route (it opened Keynote and crashed). LibreOffice is the converter; the Presentations tab now says whether it is ready, explains how to install it, and there is an install-libreoffice.command helper. Clearer messages when conversion is not possible or fails.
 - Screens column: the live preview no longer flashes, and a background video keeps playing instead of restarting every time you move to the next lyric.
