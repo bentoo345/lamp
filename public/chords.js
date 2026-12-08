@@ -7,14 +7,23 @@
   const keyInfo = k => { const m = /^([A-G][#b]?)(m(?!aj))?/.exec(k || ''); return m && I[m[1]] !== undefined ? ((I[m[1]] + (m[2] ? 3 : 0)) % 12) : null; };
   const useFlat = (key, n) => { const i = keyInfo(key); return i !== null && FLATKEYS.includes(F[((i + n) % 12 + 12) % 12]); };
   const diatonic = key => {
-    const i = keyInfo(key); if (i === null) return [];
-    const N = FLATKEYS.includes(F[i]) ? F : S;
-    return [[0,''],[2,'m'],[4,'m'],[5,''],[7,''],[9,'m']].map(([d, q]) => N[(i + d) % 12] + q).concat(N[(i + 7) % 12] + '7');
+    const m = /^([A-G][#b]?)(m(?!aj))?/.exec(key || ''); if (!m || I[m[1]] === undefined) return [];
+    const r = (I[m[1]] + (m[2] ? 3 : 0)) % 12, N = FLATKEYS.includes(F[r]) ? F : S;
+    const all = [[0,''],[2,'m'],[4,'m'],[5,''],[7,''],[9,'m'],[11,'dim']].map(([d, q]) => N[(r + d) % 12] + q);
+    return m[2] ? all.slice(5).concat(all.slice(0, 5)) : all;
   };
-  const CH = /^[A-G][#b]?(maj|min|dim|aug|sus|add|m|M)?\d{0,2}((sus|add|b|#)?\d{1,2})*(\/[A-G][#b]?)?$/;
-  const isChordLine = l => l.trim() !== '' && l.trim().split(/\s+/).every(x => CH.test(x));
+  const variations = c => {
+    const m = /^([A-G][#b]?)(m(?!aj))?/.exec(c || ''); if (!m || /dim|aug/.test(c)) return [];
+    const R = m[1], N = R.includes('b') ? F : S, i = I[R], n = d => N[(i + d) % 12];
+    const v = m[2] ? [R+'m', R+'m7', R+'m9', R+'madd9', R+'m6', R+'m/'+n(3), R+'m/'+n(7)]
+                   : [R+'sus4', R+'sus2', R+'add9', R+'maj7', R+'7', R+'6', R+'/'+n(4), R+'/'+n(7)];
+    return v.filter(x => x !== c);
+  };
+  const REST = /^(maj|min|dim|aug|sus|add|m|M|\+|°|ø|\d|#|b|\(|\)|-|,)*$/, IGN = /^(\||-+|\(?x\d+\)?|N\.?C\.?|\/+)$/i;
+  const chordTok = x => { const m = /^([A-G][#b]?)([^\s\/]*)(\/[A-G][#b]?)?$/.exec(x.replace(/^\(|\)$/g, '')); return !!m && REST.test(m[2]); };
+  const isChordLine = l => { const t = l.trim().split(/\s+/); return l.trim() !== '' && t.some(chordTok) && t.every(x => chordTok(x) || IGN.test(x)); };
   const HD = /^\s*\[?\s*((?:intro|verse|chorus|pre[- ]?chorus|bridge|tag|outro|ending|interlude|instrumental|refrain|turnaround|coda)(?:\s*\d+)?(?:\s*\([^)]*\))?)\s*\]?\s*:?\s*$/i;
-  const fixHeaders = t => t.replace(/\r/g, '').split('\n').map(l => { const m = HD.exec(l); return m ? '{c: ' + m[1] + '}' : l; }).join('\n');
+  const fixHeaders = t => t.replace(/\r/g, '').replace(/\t/g, '    ').replace(/\u00a0/g, ' ').split('\n').map(l => { const m = HD.exec(l); return m ? '{c: ' + m[1] + '}' : l; }).join('\n');
 
   // chords-above-lyrics  ->  ChordPro ([G]inline chords)
   function toChordPro(text) {
@@ -64,8 +73,10 @@
     return slide.lines.map(l => {
       const g = parseLine(l);
       if (!show) return '<div class="ln">' + esc(g.map(x => x.t).join('')) + '</div>';
-      return '<div class="ln c">' + g.map(x => '<span class="sg"><i class="ch">' + (x.c ? esc(tr(x.c, n, flat)) : '&nbsp;') + '</i><b class="tx">' + (esc(x.t) || '&nbsp;') + '</b></span>').join('') + '</div>';
+      const items = [];
+      g.forEach(x => (x.t.match(/\S+\s*|\s+/g) || ['']).forEach((p, k) => items.push([k ? '' : x.c, p])));
+      return '<div class="ln c">' + items.map(([c, t]) => '<span class="sg"><i class="ch">' + (c ? esc(tr(c, n, flat)) : '&nbsp;') + '</i><b class="tx">' + (esc(t) || '&nbsp;') + '</b></span>').join('') + '</div>';
     }).join('');
   }
-  r.Chords = { esc, tr, useFlat, diatonic, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

@@ -1,15 +1,16 @@
 {
   "name": "gideon",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Gideon - worship song presentation with live chord sync",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "postinstall": "electron-builder install-app-deps",
+    "web": "node web.js",
     "dist": "electron-builder"
   },
   "dependencies": {
     "better-sqlite3": "^13.0.0",
+    "qrcode": "^1.5.4",
     "ws": "^8.18.0"
   },
   "devDependencies": {
@@ -32,8 +33,5 @@
     "linux": {
       "target": "AppImage"
     }
-  },
-  "allowScripts": {
-    "electron@33.4.11": true
   }
 }

@@ -1,5 +1,6 @@
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const { WebSocketServer } = require('ws');
+const QR = require('qrcode');
 const openDb = require('./db');
 const PUB = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
@@ -18,6 +19,10 @@ function start(dbFile, base = 8000) {
       if (p.startsWith('/api/')) {
         if (p === '/api/info') return json(res, 200, { port: server.address().port, ips: lanIps() });
         if (!local) return json(res, 403, { error: 'local only' });
+        if (p === '/api/qr') {
+          const svg = await QR.toString(u.searchParams.get('text') || '', { type: 'svg', margin: 1 });
+          res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return res.end(svg);
+        }
         const m = p.match(/^\/api\/songs\/(\d+)$/);
         if (p === '/api/songs' && req.method === 'GET') return json(res, 200, db.search(u.searchParams.get('q') || ''));
         if (p === '/api/songs' && req.method === 'POST') { const b = await body(req); return json(res, 200, { id: Array.isArray(b) ? db.saveMany(b) : db.save(b) }); }
@@ -35,8 +40,12 @@ function start(dbFile, base = 8000) {
   const wss = new WebSocketServer({ server });
   wss.on('error', () => {});
   const bcast = () => { const m = JSON.stringify({ type: 'state', ...state }); wss.clients.forEach(c => c.readyState === 1 && c.send(m)); };
+  const sendPhones = () => { const n = [...wss.clients].filter(c => !c.local).length, m = JSON.stringify({ type: 'phones', n }); wss.clients.forEach(c => c.readyState === 1 && c.send(m)); };
   wss.on('connection', (ws, req) => {
     const local = isLocal(req.socket.remoteAddress);
+    ws.local = local;
+    ws.on('close', sendPhones);
+    setTimeout(sendPhones, 50);
     ws.send(JSON.stringify({ type: 'state', ...state }));
     ws.on('message', raw => {
       if (!local) return; // only the host computer can control the slides
