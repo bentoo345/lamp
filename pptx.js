@@ -1,7 +1,14 @@
 // Native .pptx reader (no dependencies). Turns every slide into editable elements: boxes (text boxes and shapes), pictures,
 // with position, size, fonts, sizes, colours, alignment and backgrounds, following the master > layout > slide inheritance.
 // Positions are % of the slide; font sizes and slide size are in points. Pictures are handed to `store` and referenced by id.
-const zlib = require('zlib');
+const zlib = require('zlib'), fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
+// TIFF/HEIC pictures (common when pasting on a Mac) cannot be shown by the app: convert with sips, which is part of macOS
+function toPng(data, ext) {
+  if (process.platform !== 'darwin') return null;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gid-')), a = path.join(dir, 'in.' + ext), b = path.join(dir, 'out.png');
+  try { fs.writeFileSync(a, data); execFileSync('sips', ['-s', 'format', 'png', a, '--out', b], { stdio: 'ignore' }); return fs.readFileSync(b); }
+  catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
 function unzip(buf) {
   let e = buf.length - 22; while (e >= 0 && buf.readUInt32LE(e) !== 0x06054b50) e--;
   if (e < 0) throw new Error('Not a .pptx file');
@@ -80,38 +87,61 @@ function themeOf(z, p) {
   for (const c of (at(t, 'a:themeElements', 'a:clrScheme') || { c: [] }).c) { const v = c.c[0]; if (v) colors[c.n.replace('a:', '')] = v.n === 'a:sysClr' ? v.a.lastClr : v.a.val; }
   const fs = at(t, 'a:themeElements', 'a:fontScheme');
   for (const k of ['major', 'minor']) { const l = at(fs, 'a:' + k + 'Font', 'a:latin'); if (l && l.a.typeface) fonts[k] = l.a.typeface; }
-  return { colors, fonts };
+  return { colors, fonts, bgs: (at(t, 'a:themeElements', 'a:fmtScheme', 'a:bgFillStyleLst') || { c: [] }).c };
 }
-const phKey = sp => { const ph = at(sp, 'p:nvSpPr', 'p:nvPr', 'p:ph'); return ph ? { type: ph.a.type || 'body', idx: ph.a.idx } : null; };
+const phKey = sp => { const ph = at(sp, 'p:nvSpPr', 'p:nvPr', 'p:ph') || at(sp, 'p:nvPicPr', 'p:nvPr', 'p:ph'); return ph ? { type: ph.a.type || 'body', idx: ph.a.idx } : null; };
 const isTitle = t => t === 'title' || t === 'ctrTitle';
 const treeOf = part => at(part, 'p:cSld', 'p:spTree');
 function matchPh(tree, k, strict) {   // the layout/master placeholder a slide placeholder inherits from
-  if (!tree || !k) return null; const all = kids(tree, 'p:sp').filter(s => phKey(s));
+  if (!tree || !k) return null; const all = tree.c.filter(s => (s.n === 'p:sp' || s.n === 'p:pic') && phKey(s));
   return (k.idx !== undefined && all.find(s => phKey(s).idx === k.idx && (strict || true))) || all.find(s => { const q = phKey(s); return isTitle(q.type) ? isTitle(k.type) : q.type === k.type && (k.type !== 'body' || q.idx === undefined || true); }) ||
     (!isTitle(k.type) && all.find(s => phKey(s).type === 'body')) || null;
 }
 const xf = sp => { const x = at(sp, 'p:spPr', 'a:xfrm') || at(sp, 'p:xfrm'); if (!x) return null; const o = kid(x, 'a:off'), e = kid(x, 'a:ext'); return o && e ? { x: +o.a.x, y: +o.a.y, cx: +e.a.cx, cy: +e.a.cy, rot: nv(x.a.rot, 0) / 60000 } : null; };
+// ---- fonts embedded in the file: raw TrueType/OpenType, or wrapped in an EOT header (Canva, Google Slides exports).
+// PowerPoint's own embedding is usually MTX-compressed, which is not read here (those are listed as missing).
+const isFont = d => d.length > 12 && (d.readUInt32BE(0) === 0x00010000 || /^(OTTO|true)$/.test(d.toString('latin1', 0, 4)));
+function fontData(b) {
+  if (isFont(b)) return b;
+  if (b.length < 82 || b.readUInt16LE(34) !== 0x504c) return null;
+  const size = b.readUInt32LE(4), flags = b.readUInt32LE(12); if (flags & 4 || size > b.length) return null;
+  let d = b.subarray(b.length - size); if (flags & 0x10000000) d = Buffer.from(d.map(x => x ^ 0x50));
+  return isFont(d) ? d : null;
+}
+// a "freeform" that is only a rectangle over the whole shape (how Canva writes its pictures) needs no warning
+const isRect = g => { const paths = kids(kid(g, 'a:pathLst'), 'a:path'); if (paths.length !== 1) return false; const p = paths[0];
+  return p.c.every(c => /^a:(moveTo|lnTo|close)$/.test(c.n)) && p.c.flatMap(c => c.c).every(q => [0, +p.a.w].some(v => Math.abs(v - q.a.x) <= 2) && [0, +p.a.h].some(v => Math.abs(v - q.a.y) <= 2)); };
 // ---- the reader
 module.exports.parse = function parse(buf, store) {
   const z = unzip(buf); if (!z['ppt/presentation.xml']) throw new Error('This does not look like a PowerPoint (.pptx) file. Old .ppt files must be saved as .pptx first.');
   const pres = load(z, 'ppt/presentation.xml'), pr = rels(z, 'ppt/_rels/presentation.xml.rels'), sz = kid(pres, 'p:sldSz');
   const SW = nv(sz && sz.a.cx, 12192000), SH = nv(sz && sz.a.cy, 6858000), PT = 12700, dts = kid(pres, 'p:defaultTextStyle');
-  const skipped = {}, skip = k => skipped[k] = (skipped[k] || 0) + 1, assets = {};
+  const skipped = {}, skip = k => skipped[k] = (skipped[k] || 0) + 1, assets = {}, fontsUsed = new Set();
   const asset = (part, rid) => {   // a picture inside the file -> stored once, referenced by id
     const t = rels(z, relsPath(part))[rid]; if (!t) return null; const p = resolve(part, t), ext = (p.match(/\.(\w+)$/) || [])[1];
-    if (!z[p] || !/^(png|jpe?g|gif|webp)$/i.test(ext || '')) { skip('pictures in formats browsers cannot show'); return null; }
-    return assets[p] || (assets[p] = store(ext.toLowerCase(), z[p](), p.split('/').pop()));
+    if (assets[p]) return assets[p];
+    let e = (ext || '').toLowerCase(), data = z[p] && z[p]();
+    if (data && /^(tiff?|heic|bmp)$/.test(e)) { data = toPng(data, e); e = 'png'; }
+    if (!data || !/^(png|jpe?g|gif|webp|svg)$/.test(e)) { skip('pictures in formats the app cannot show (' + (ext || '?') + ')'); return null; }
+    return (assets[p] = store(e, data, p.split('/').pop()));
   };
   const parts = {};   // cache: master/layout with theme and colour map
   const partOf = p => parts[p] || (parts[p] = { path: p, xml: load(z, p), rels: rels(z, relsPath(p)) });
-  const slides = [];
+  const slides = [], embedded = [];
+  for (const ef of kids(kid(pres, 'p:embeddedFontLst'), 'p:embeddedFont')) {
+    const family = (kid(ef, 'p:font') || { a: {} }).a.typeface; if (!family) continue;
+    for (const style of ['regular', 'bold', 'italic', 'boldItalic']) {
+      const r = kid(ef, 'p:' + style), t = r && pr[r.a['r:id']], f = t && z[resolve('ppt/presentation.xml', t)], data = f && fontData(f());
+      if (data) embedded.push({ family, style, data });
+    }
+  }
   for (const sid of kids(kid(pres, 'p:sldIdLst'), 'p:sldId')) {
     const spath = pr[sid.a['r:id']] && resolve('ppt/presentation.xml', pr[sid.a['r:id']]); if (!spath || !z[spath]) continue;
     const sx = load(z, spath), srel = rels(z, relsPath(spath));
     const lay = Object.values(srel).map(t => resolve(spath, t)).find(p => /slideLayouts\//.test(p)), L = lay && partOf(lay);
     const mp = L && Object.values(L.rels).map(t => resolve(lay, t)).find(p => /slideMasters\//.test(p)), M = mp && partOf(mp);
     const tp = M && Object.values(M.rels).map(t => resolve(mp, t)).find(p => /theme\//.test(p));
-    const theme = tp ? (parts[tp] || (parts[tp] = themeOf(z, tp))) : { colors: {}, fonts: { major: 'Calibri', minor: 'Calibri' } };
+    const theme = tp ? (parts[tp] || (parts[tp] = { path: tp, ...themeOf(z, tp) })) : { colors: {}, fonts: { major: 'Calibri', minor: 'Calibri' } };
     const cm = M && at(M.xml, 'p:clrMap'), map = {}; if (cm) Object.assign(map, cm.a); const ctx = { theme, map };
     const mTree = M && treeOf(M.xml), lTree = L && treeOf(L.xml), sTree = treeOf(sx), tx = M && kid(M.xml, 'p:txStyles');
     const fontOf = f => f === '+mj-lt' ? theme.fonts.major : f === '+mn-lt' ? theme.fonts.minor : f;
@@ -123,7 +153,7 @@ module.exports.parse = function parse(buf, store) {
       const chain = [kid(tb, 'a:lstStyle'), ...chainShapes.map(s => at(s, 'p:txBody', 'a:lstStyle')), styleSrc, dts].filter(Boolean);
       const bps = [kid(tb, 'a:bodyPr'), ...chainShapes.map(s => at(s, 'p:txBody', 'a:bodyPr'))].filter(Boolean);
       const bp = x => first(bps, b => b.a[x]);
-      const auto = kid(bps[0], 'a:normAutofit'), scale = auto ? nv(auto.a.fontScale, 100000) / 100000 : 1;
+      const auto = kid(bps[0], 'a:normAutofit'), scale = auto ? nv(auto.a.fontScale, 100000) / 100000 : 1, less = auto ? nv(auto.a.lnSpcReduction, 0) / 100000 : 0;
       const out = [];
       for (const p of kids(tb, 'a:p')) {
         const ppr = kid(p, 'a:pPr'), lvl = nv(ppr && ppr.a.lvl, 0), lv = chain.map(c => kid(c, 'a:lvl' + (lvl + 1) + 'pPr')).filter(Boolean), pps = [ppr, ...lv].filter(Boolean), lvShape = [kid(tb, 'a:lstStyle'), ...chainShapes.map(s => at(s, 'p:txBody', 'a:lstStyle'))].filter(Boolean).map(c => kid(c, 'a:lvl' + (lvl + 1) + 'pPr')).filter(Boolean);
@@ -134,6 +164,8 @@ module.exports.parse = function parse(buf, store) {
         const para = { al: ({ ctr: 'c', r: 'r', just: 'j', dist: 'j' })[pa('algn')] || 'l', runs: [] };
         const ml = nv(pa('marL'), 0) / PT, ind = nv(pa('indent'), 0) / PT; if (ml) para.ml = +ml.toFixed(1); if (ind) para.ind = +ind.toFixed(1);
         if (ln && ln.c[0] && ln.c[0].n === 'a:spcPct') para.ls = nv(ln.c[0].a.val, 100000) / 100000;
+        if (ln && ln.c[0] && ln.c[0].n === 'a:spcPts') para.lh = +(nv(ln.c[0].a.val, 0) / 100 * scale).toFixed(1);
+        else if (less) para.ls = +((para.ls || 1) - less).toFixed(3);
         if (pc('a:buNone')) { /* none */ } else if (pc('a:buChar')) para.bu = pc('a:buChar').a.char || '•'; else if (pc('a:buAutoNum')) para.bu = '#';
         const runs = []; let size0 = 18;
         const add = (r, text) => {
@@ -143,7 +175,9 @@ module.exports.parse = function parse(buf, store) {
           const run = { t: text, sz: size }, col = (fc && solid(fc, ctx)) || ctxStyle.fontClr || (first(rp, x => kid(x, 'a:solidFill')) && solid(first(rp, x => kid(x, 'a:solidFill')), ctx)) || '#000000';
           run.c = col; const f = lat && fontOf(lat.a.typeface); run.f = f || fontOf('+mn-lt');
           if (ra('b') === '1') run.b = 1; if (ra('i') === '1') run.i = 1; if (ra('u') && ra('u') !== 'none') run.u = 1;
-          if (ra('cap') === 'all') run.up = 1; runs.push(run);
+          if (ra('cap') === 'all') run.up = 1; if (nv(ra('spc'), 0)) run.sp = +(nv(ra('spc'), 0) / 100 * scale).toFixed(2);
+          if (first(rp, x => at(x, 'a:effectLst', 'a:outerShdw'))) run.sh = 1;
+          fontsUsed.add(run.f); runs.push(run);
         };
         for (const r of p.c) {
           if (r.n === 'a:r') add(r, (kid(r, 'a:t') || {}).t || ''); else if (r.n === 'a:br') add(r, '\n');
@@ -158,9 +192,22 @@ module.exports.parse = function parse(buf, store) {
       const ins = [nv(bp('lIns'), 91440), nv(bp('tIns'), 45720), nv(bp('rIns'), 91440), nv(bp('bIns'), 45720)].map(v => +(v / PT).toFixed(1));
       return { paras: out, ins, va: ({ ctr: 'm', b: 'b' })[bp('anchor')] || 't', wrap: bp('wrap') !== 'none' };
     }
+    // crop (srcRect), stretch offsets (fillRect) and transparency of a picture
+    function picProps(el, bf) {
+      const src = kid(bf, 'a:srcRect'), fr = at(bf, 'a:stretch', 'a:fillRect'), side = k => nv(src && src.a[k], 0) / 1000, off = k => nv(fr && fr.a[k], 0) / 1000;
+      let cr = { l: side('l'), t: side('t'), r: side('r'), b: side('b') };
+      if (off('l') < 0 || off('t') < 0 || off('r') < 0 || off('b') < 0) {   // picture stretched past its frame = cropped
+        const kx = 100 - off('l') - off('r'), ky = 100 - off('t') - off('b'), vx = 100 - cr.l - cr.r, vy = 100 - cr.t - cr.b;
+        cr = { l: cr.l - off('l') / kx * vx, t: cr.t - off('t') / ky * vy, r: cr.r - off('r') / kx * vx, b: cr.b - off('b') / ky * vy };
+      }
+      if (cr.l || cr.t || cr.r || cr.b) el.crop = cr;
+      const am = at(bf, 'a:blip', 'a:alphaModFix'); if (am && nv(am.a.amt, 100000) < 100000) el.op = nv(am.a.amt, 100000) / 100000;
+    }
     // --- walk a shape tree
     function walk(tree, part, tr, own, layerShapes) {
-      for (const sp of tree.c) {
+      // PowerPoint wraps newer objects (icons, effects) in AlternateContent: use the fallback version
+      const nodes = tree.c.flatMap(n => n.n === 'mc:AlternateContent' ? ((kid(n, 'mc:Fallback') || kid(n, 'mc:Choice') || { c: [] }).c) : [n]);
+      for (const sp of nodes) {
         if (sp.n === 'p:grpSp') {
           const g = at(sp, 'p:grpSpPr', 'a:xfrm'), o = kid(g, 'a:off'), e = kid(g, 'a:ext'), co = kid(g, 'a:chOff'), ce = kid(g, 'a:chExt');
           if (o && e && co && ce && +ce.a.cx && +ce.a.cy) { const kx = e.a.cx / ce.a.cx, ky = e.a.cy / ce.a.cy;
@@ -168,19 +215,19 @@ module.exports.parse = function parse(buf, store) {
           else walk(sp, part, tr, own, layerShapes);
         } else if (sp.n === 'p:graphicFrame') skip('tables, charts or SmartArt');
         else if (sp.n === 'p:sp' || sp.n === 'p:cxnSp' || sp.n === 'p:pic') {
-          const ph = sp.n === 'p:sp' ? phKey(sp) : null; if (!own && ph) continue;   // layout/master placeholders are only guides
+          const ph = sp.n === 'p:cxnSp' ? null : phKey(sp); if (!own && ph) continue;   // layout/master placeholders are only guides
           const lp = ph ? matchPh(lTree, ph) : null, mpx = ph ? matchPh(mTree, ph) : null;
           let g = xf(sp) || (lp && xf(lp)) || (mpx && xf(mpx)); if (!g) continue;
           const el = { x: +((tr.ox + tr.sx * g.x) / SW * 100).toFixed(3), y: +((tr.oy + tr.sy * g.y) / SH * 100).toFixed(3), w: +(tr.sx * g.cx / SW * 100).toFixed(3), h: +(tr.sy * g.cy / SH * 100).toFixed(3) };
           if (g.rot) el.rot = +g.rot.toFixed(1);
           if (sp.n === 'p:pic') {
             const b = at(sp, 'p:blipFill', 'a:blip'), id = b && b.a['r:embed'] && asset(part, b.a['r:embed']); if (!id) continue;
-            el.t = 'img'; el.img = id; const c = at(sp, 'p:blipFill', 'a:srcRect');
-            if (c) { const cr = { l: nv(c.a.l, 0) / 1000, t: nv(c.a.t, 0) / 1000, r: nv(c.a.r, 0) / 1000, b: nv(c.a.b, 0) / 1000 }; if (cr.l || cr.t || cr.r || cr.b) el.crop = cr; }
+            el.t = 'img'; el.img = id; picProps(el, kid(sp, 'p:blipFill'));
+            const g2 = at(sp, 'p:spPr', 'a:prstGeom'); if (g2 && g2.a.prst === 'ellipse') el.geom = 'ellipse';
             layerShapes.push(el); continue;
           }
           const spPr = kid(sp, 'p:spPr'), st = kid(sp, 'p:style'), geom = at(spPr, 'a:prstGeom'), prst = geom ? geom.a.prst : (kid(spPr, 'a:custGeom') ? 'cust' : 'rect');
-          if (prst === 'cust') skip('freeform shapes');
+          if (prst === 'cust' && !isRect(kid(spPr, 'a:custGeom'))) skip('freeform shapes (drawn as rectangles)');
           const phc = st && solid(at(st, 'a:fillRef'), ctx), lnRef = at(st, 'a:lnRef'), fontClr = st && solid(at(st, 'a:fontRef'), ctx);
           let fill = fillOf(spPr, ctx, phc);
           if (fill === undefined && at(st, 'a:fillRef') && nv(at(st, 'a:fillRef').a.idx, 0) > 0 && phc) fill = { css: phc };
@@ -189,7 +236,7 @@ module.exports.parse = function parse(buf, store) {
           const body = sp.n === 'p:sp' ? paras(sp, ph, [lp, mpx].filter(Boolean), { fontClr }) : null;
           const hasText = body && body.paras.some(p => p.runs.some(r => r.t.trim()));
           el.t = 'box'; if (prst === 'ellipse' || prst === 'roundRect') el.geom = prst;
-          if (fill && fill !== 'none' && prst !== 'line') { if (fill.css) el.fill = fill.css; else if (fill.pic) { const id = asset(part, fill.pic); if (id) el.fimg = id; } }
+          if (fill && fill !== 'none' && prst !== 'line') { if (fill.css) el.fill = fill.css; else if (fill.pic) { const id = asset(part, fill.pic); if (id) { el.fimg = id; picProps(el, kid(spPr, 'a:blipFill')); } } }
           if (lc && lc !== 'none' && lc.css && (lw === undefined || lw > 0)) el.ln = { c: lc.css, w: +(lw || 1).toFixed(2) };
           if (prst === 'line' || sp.n === 'p:cxnSp') { if (!el.ln) continue; const thin = Math.min(g.cx, g.cy) < 12700 * 3; if (!thin) { skip('diagonal lines'); continue; } const th = el.ln.w; el.fill = el.ln.c; delete el.ln;   // a thin line becomes a thin filled bar
             if (g.cy < PT * 3) { el.h = +(th / (SH / PT) * 100).toFixed(3); el.y = +(el.y - el.h / 2).toFixed(3); } else { el.w = +(th / (SW / PT) * 100).toFixed(3); el.x = +(el.x - el.w / 2).toFixed(3); } }
@@ -208,11 +255,14 @@ module.exports.parse = function parse(buf, store) {
     walk(sTree, spath, id0, true, els);
     // --- background: slide > layout > master
     const bgOf = part => { const bg = part && at(part.xml, 'p:cSld', 'p:bg'); if (!bg) return null; const bp = kid(bg, 'p:bgPr'); if (bp) { const f = fillOf(bp, ctx); if (f && f !== 'none') return { part, f }; return null; }
-      const r = kid(bg, 'p:bgRef'); const c = r && solid(r, ctx); return c ? { part, f: { css: c } } : null; };
-    const b = bgOf({ xml: sx, path: spath }) || bgOf(L) || bgOf(M), out = { w: SW / PT, h: SH / PT, bgc: '#ffffff', els };
-    if (b) { if (b.f.css) out.bgc = b.f.css; else if (b.f.pic) { const id = asset(b.part.path, b.f.pic); if (id) out.bgi = id; } }
+      const r = kid(bg, 'p:bgRef'); if (!r) return null; const c = solid(r, ctx), i = nv(r.a.idx, 0);
+      const st = i > 1000 && theme.bgs && theme.bgs[i - 1001];   // a theme background style, which can be a picture or gradient
+      if (st) { const f = fillOf({ c: [st] }, ctx, c); if (f && f !== 'none') return { part: f.pic ? theme : part, f }; }
+      return c ? { part, f: { css: c } } : null; };
+    const sp0 = { xml: sx, path: spath }, b = bgOf(sp0) || bgOf(L) || bgOf(M), out = { w: SW / PT, h: SH / PT, bgc: '#ffffff', els };
+    if (b) { if (b.f.css) out.bgc = b.f.css; else if (b.f.pic) { const id = asset(b.part.path, b.f.pic); if (id) { out.bgi = id; const am = [sp0, L, M].map(p => p && at(p.xml, 'p:cSld', 'p:bg', 'p:bgPr', 'a:blipFill', 'a:blip', 'a:alphaModFix')).find(Boolean); if (am) out.bgo = nv(am.a.amt, 100000) / 100000; } } }
     out.text = els.filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
     slides.push(out);
   }
-  return { w: SW / PT, h: SH / PT, slides, skipped };
+  return { w: SW / PT, h: SH / PT, slides, skipped, embedded, fonts: [...fontsUsed].filter(Boolean) };
 };

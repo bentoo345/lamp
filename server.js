@@ -2,6 +2,8 @@ const http = require('http'), fs = require('fs'), path = require('path'), os = r
 const { WebSocketServer } = require('ws');
 const QR = require('qrcode');
 const openDb = require('./db');
+const makeFonts = require('./fonts'), makeCanva = require('./canva');
+const { execFile } = require('child_process');
 const PUB = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mjs': 'text/javascript; charset=utf-8' };
 const IMG = /^\.(png|jpe?g|gif|webp|svg)$/i, VID = /^\.(mp4|m4v|mov|webm)$/i;
@@ -12,6 +14,10 @@ function start(dbFile, base = 8000) {
   const db = openDb(dbFile);
   const MEDIA = path.join(path.dirname(dbFile), path.basename(dbFile, '.db') + '-media');   // uploaded images and video
   fs.mkdirSync(MEDIA, { recursive: true });
+  const fonts = makeFonts(path.join(path.dirname(dbFile), path.basename(dbFile, '.db') + '-fonts'));
+  const canva = makeCanva(db, () => server.address().port);
+  const newFile = ext => Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;
+  const addAsset = (name, ext, data, scope) => { const file = newFile(ext); fs.writeFileSync(path.join(MEDIA, file), data); return db.mediaAdd(name, VID.test('.' + ext) ? 'video' : 'image', file, scope); };
   let state = { song: null, pres: null, media: null, slide: 0, blank: false, fade: 0, lps: 2, vid: { play: true, loop: false, mute: false, rs: 0 } };
   // Remove media rows and their files; clears the live item if it was one of them
   const dropMedia = ids => { let hit = false; for (const id of ids) { const r = db.mediaGet(+id); if (!r) continue; fs.unlink(path.join(MEDIA, r.file), () => {}); db.mediaRemove(r.id); if (state.media && state.media.id === r.id) { state.media = null; hit = true; } } if (hit) bcast(); };
@@ -20,7 +26,7 @@ function start(dbFile, base = 8000) {
   const pdfjsFile = n => { for (const d of [path.join(__dirname, 'node_modules'), ...(require.resolve.paths('pdfjs-dist') || [])]) { const f = path.join(d, 'pdfjs-dist', 'build', n); if (fs.existsSync(f)) return f; } return null; };
   // Background that applies right now: slide > presentation > song override > global default ('none' = no background)
   const bgOf = id => id && id !== 'none' ? db.mediaGet(+id) || null : null;
-  const view = () => ({ ...state, bg: effBg(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(s => ({ ...s, im: bgOf(s.img) })) } });
+  const view = () => ({ ...state, fontsV: fonts.v, bg: effBg(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(s => ({ ...s, im: bgOf(s.img) })) } });
   const presFiles = p => { const o = {}; for (const s of p.slides) for (const id of [s.bgi, ...(s.els || []).map(e => e.img || e.fimg)]) { const m = id && bgOf(id); if (m) o[id] = m.file; } return o; };   // media id -> file, for designed slides
   const effBg = () => {
     const set = db.setGet('bg', null), sb = db.setGet('songBg', {});
@@ -45,6 +51,32 @@ function start(dbFile, base = 8000) {
         if (p === '/api/pdf' && req.method === 'POST') {
           const chunks = []; for await (const c of req) chunks.push(c);
           try { return json(res, 200, { text: await require('./pdf')(Buffer.concat(chunks)) }); } catch (e) { return json(res, 200, { error: String(e.message || e) }); }
+        }
+        // ---- fonts (for imported PowerPoints)
+        if (p === '/api/fonts' && req.method === 'GET') return json(res, 200, fonts.list());
+        if (p === '/api/fonts' && req.method === 'POST') {
+          const name = u.searchParams.get('name') || '';
+          if (!/\.(ttf|otf)$/i.test(name)) { req.resume(); return json(res, 200, { error: 'Fonts must be .ttf or .otf files: ' + name }); }
+          const chunks = []; for await (const c of req) chunks.push(c); fonts.add(name, Buffer.concat(chunks)); bcast(); return json(res, 200, { ok: 1 });
+        }
+        // ---- Canva
+        if (p.startsWith('/api/canva/')) {
+          const what = p.slice('/api/canva/'.length);
+          try {
+            if (what === 'status') return json(res, 200, canva.status());
+            if (what === 'designs') return json(res, 200, await canva.designs(u.searchParams.get('q'), u.searchParams.get('next')));
+            if (req.method !== 'POST') return json(res, 404, {});
+            const b = await body(req);
+            if (what === 'config') { canva.config(b.id, b.secret); return json(res, 200, canva.status()); }
+            if (what === 'logout') { canva.logout(); return json(res, 200, canva.status()); }
+            if (what === 'login') { const url = canva.login(); if (process.platform === 'darwin') execFile('open', [url]); return json(res, 200, { url, opened: process.platform === 'darwin' }); }   // sign in happens in the normal browser
+            if (what === 'import') {
+              const title = String(b.title || 'Canva design').slice(0, 120), files = await canva.export(String(b.id), b.type);
+              if (b.type === 'mp4') { files.forEach((f, i) => addAsset(title + (files.length > 1 ? ' ' + (i + 1) : ''), f.ext, f.data, 'media')); return json(res, 200, { videos: files.length }); }
+              return json(res, 200, { title, slides: files.map((f, i) => ({ text: '', bg: null, img: addAsset(title + ' – ' + (i + 1), f.ext, f.data, 'pres') })) });
+            }
+            return json(res, 404, {});
+          } catch (e) { return json(res, 200, { error: String(e.message || e) }); }
         }
         // ---- media library (scope: media | bg | pres)
         if (p === '/api/media' && req.method === 'GET') return json(res, 200, db.mediaList());
@@ -84,7 +116,8 @@ function start(dbFile, base = 8000) {
           try {
             const name = (u.searchParams.get('name') || 'Presentation').replace(/\.pptx$/i, ''); let n = 0;
             const deck = require('./pptx').parse(buf, (ext, data, fname) => { const file = Date.now() + '-' + (n++) + '-' + Math.random().toString(36).slice(2, 6) + '.' + ext; fs.writeFileSync(path.join(MEDIA, file), data); return db.mediaAdd(name + ' – ' + fname, 'image', file, 'pres'); });
-            return json(res, 200, { title: name, slides: deck.slides.map(sl => ({ text: sl.text, img: null, bg: null, w: sl.w, h: sl.h, bgc: sl.bgc, bgi: sl.bgi || null, els: sl.els })), skipped: deck.skipped });
+            let added = 0; for (const f of deck.embedded) if (fonts.addEmbedded(f.family, f.style, f.data)) added++; if (added) bcast();
+            return json(res, 200, { title: name, slides: deck.slides.map(sl => ({ text: sl.text, img: null, bg: null, w: sl.w, h: sl.h, bgc: sl.bgc, bgi: sl.bgi || null, bgo: sl.bgo, els: sl.els })), skipped: deck.skipped, missingFonts: fonts.missing(deck.fonts), fontsAdded: added });
           } catch (e) { return json(res, 200, { error: String(e.message || e) }); }
         }
         const pm = p.match(/^\/api\/pres\/(\d+)$/);
@@ -98,6 +131,15 @@ function start(dbFile, base = 8000) {
         if (m && req.method === 'DELETE') { db.remove(+m[1]); return json(res, 200, { ok: 1 }); }
         return json(res, 404, {});
       }
+      if (p === '/canva/callback' && local) {   // Canva sends the browser back here after sign-in
+        let msg = 'Signed in to Canva. You can close this tab and go back to Gideon.';
+        try { await canva.callback(u.searchParams); } catch (e) { msg = String(e.message || e); }
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end('<!doctype html><meta charset="utf-8"><body style="font:18px system-ui;padding:40px">' + msg.replace(/[<>&]/g, ''));
+      }
+      if (p === '/fonts.css') { res.writeHead(200, { 'Content-Type': 'text/css', 'Cache-Control': 'no-store' }); return res.end(local ? fonts.css() : ''); }
+      const fm = local && p.match(/^\/fonts\/(\d+)$/);
+      if (fm) { const f = fonts.file(+fm[1]); if (!f) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'font/ttf' }); return fs.createReadStream(f).pipe(res); }
       if (p.startsWith('/vendor/pdfjs/')) {   // PDF reader for the browser (used to draw PDF and converted PowerPoint pages)
         const f = /^pdf(\.worker)?\.min\.mjs$/.test(path.basename(p)) && pdfjsFile(path.basename(p));
         if (!f) { res.writeHead(404); return res.end('pdfjs-dist not installed'); }

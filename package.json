@@ -1,7 +1,7 @@
 {
   "name": "gideon",
-  "version": "0.5.3",
-  "description": "Gideon - worship song presentation with live chord sync",
+  "version": "0.5.5",
+  "description": "Worship presentation app for macOS: songs, slides and media, with live chords on phones",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -22,7 +22,10 @@
     "appId": "com.gideon.app",
     "productName": "Gideon",
     "files": [
-      "**/*"
+      "**/*",
+      "!docs/**",
+      "!*.md",
+      "!*.command"
     ],
     "win": {
       "target": "nsis"
@@ -34,5 +37,10 @@
     "linux": {
       "target": "AppImage"
     }
+  },
+  "author": "Ben Too",
+  "private": true,
+  "engines": {
+    "node": ">=20"
   }
 }

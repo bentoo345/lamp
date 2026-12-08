@@ -1,12 +1,12 @@
 # Gideon HANDOFF (source of truth)
 
-**Current version: v0.5.3** (December 2026)
+**Current version: v0.5.5** (2026-12-08). Ben may treat this as the stopping point for now.
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
 
 ## Owner and environment
-Ben. MacBook Air (Apple Silicon), very recent macOS, Node v26. Project folder: ~/Downloads/Gideon_Project/gideon-vX.Y (new folder per version; copy node_modules across with `ditto`).
+Ben. MacBook Air (Apple Silicon), very recent macOS, Node v26. The code is a GitHub repository at ~/Downloads/Gideon_Project/gideon (published with GitHub Desktop).
 - Electron 33 crashed on his macOS (MachPortRendezvous). The working Electron came from his v0.3 folder. package.json says "latest" for fresh installs; never pin 33.
 - `npm install` can break Electron (missing path.txt/Frameworks). Fix: `./fix-electron.sh` (start.command runs it automatically).
 - Fallback without Electron: `npm run web` (browser; songs then live in ~/gideon.db, not the Electron data folder).
@@ -14,18 +14,18 @@ Ben. MacBook Air (Apple Silicon), very recent macOS, Node v26. Project folder: ~
 ## How to run
 Double-click `start.command` (first run installs). Or `npm install && npm start`.
 
-## To update (from the previous version; give Ben this block with the right version numbers every iteration)
+## To update (give Ben this block each iteration)
 ```
 cd ~/Downloads/Gideon_Project
-mkdir -p gideon-v0.5.3
-ditto gideon-v0.5.2/node_modules gideon-v0.5.3/node_modules
-unzip -q -o ~/Downloads/gideon-v0.5.3.zip -d /tmp/g503
-ditto /tmp/g503/gideon-v0.5.3 gideon-v0.5.3
-cd gideon-v0.5.3 && ./fix-electron.sh && npm start
+rm -rf /tmp/gideon-update
+unzip -q ~/Downloads/gideon-vX.Y.Z.zip -d /tmp/gideon-update
+rsync -a --delete --exclude .git --exclude node_modules /tmp/gideon-update/gideon/ gideon/
+cd gideon && npm install && ./fix-electron.sh && npm start
 ```
+Once tested: `./publish.command`, then "Push origin" in GitHub Desktop.
 
 ## Working agreements
-British spelling. Keep code structure stable (no big rewrites). Update this file each iteration. Zip is gideon-vX.Y.zip with top folder gideon-vX.Y, no node_modules, includes HANDOFF.md and start.command. Replies short: what changed, how to run, what to test. Ben starts a new chat each iteration.
+British spelling. Keep code structure stable (no big rewrites). Each iteration: update this file, README.md, package.json version and add `## vX.Y.Z - YYYY-MM-DD` plus short bullets at the top of CHANGELOG.md (the first bullet is short: publish.command uses it as the commit summary). Return gideon-vX.Y.Z.zip with one top folder `gideon`. Never include node_modules, build output, .DS_Store, logs, zips, secrets, personal song data, SongSelect PDFs, PowerPoints or videos. Replies short.
 
 ## File map
 - main.js: Electron windows, output window on second display, IPC (toggle-output, set-desktop), Cmd/Ctrl+R/F5 reload and crash auto-reload, min window 1180x640
@@ -35,11 +35,14 @@ British spelling. Keep code structure stable (no big rewrites). Update this file
 - db.js: SQLite (better-sqlite3) with FTS5 search; columns title, author, skey, tempo, tags (themes), body, ccli, timesig; search filters and facets. v0.5 tables: media(id,name,type,file,scope,owner; scope = media | bg | pres, owner = presentation id for scope pres, null while a draft), pres(id,title,data JSON {bg,slides:[{text,img,bg}]}), settings(k,v JSON: `bg`, `songBg`). Uploaded files live in `<db name>-media/` next to the database (Electron: userData/gideon-media; `npm run web`: ~/gideon-media).
 - pdf.js: reads a SongSelect PDF (pdfjs-dist). Merges raised chord numbers, splits two-column pages by section-heading x, places each chord on the lyric run whose x matches (falls back to proportional width estimate), joins ' - ' syllable hyphens. Verified on a pdfplumber run-dump of a real PDF (The Heart of Worship), not yet through pdfjs itself. Debug: `node -e "require('./pdf.js')(require('fs').readFileSync(process.argv[1])).then(console.log)" file.pdf`
 - web.js: starts the server without Electron
+- fonts.js: finds fonts (Office app bundles, Office cloud fonts, system folders, `<db name>-fonts/` for user-added .ttf/.otf); /fonts.css, /fonts/<n>, /api/fonts
+- canva.js: Canva Connect API (OAuth PKCE, list designs, export png/mp4); routes /api/canva/{status,config,login,logout,designs,import} and /canva/callback in server.js; keys and tokens in settings key `canva`
+- public/editor.js: slide editor (loaded after operator.html's script and shares its globals, so top-level names must not clash)
 - public/chords.js: shared library (parse ChordPro, chords-above-lyrics to ChordPro, slides, sections, transpose, chord variations, key chords, section colours, SongSelect parsing, lyric search match)
 - public/operator.html: main UI (rail | library | preview | live | screens), song editor, Media tab, Presentations tab and editor (#pd). Helpers near the top: kind()/same()/SL() treat song, pres and media uniformly; pcard/mcard/slideMon draw non-song slides; setHtml() skips redraws when markup is unchanged (stops video thumbnails flickering). Column widths: COLS/cw/.grip block near the end.
 - public/output.html: projector page: background layer (cross-fades, hidden on Black), then lyrics / presentation text / full-screen picture or video; auto-fit text, fade
 - public/stage.html: phone chord view (transpose, capo, chords toggle, auto-fit text, clock); shows slide text for presentations and the name of live media
-- start.command, fix-electron.sh, docs/ (CHANGELOG, ROADMAP, feedback)
+- start.command, fix-electron.sh, publish.command (commit + annotated tag, no push), .gitignore, README.md, CHANGELOG.md, docs/ (ROADMAP.md, images/operator.png: README screenshot using a public-domain hymn)
 
 ## Decisions
 - Song body is ChordPro with `{c: Verse 1}` section headers; a blank line inside a section starts a new slide.
@@ -56,7 +59,7 @@ British spelling. Keep code structure stable (no big rewrites). Update this file
 - v0.5 media model: server state is {song, pres, media, slide, blank, fade, lps, vid, bg}; exactly one of song/pres/media is live. WebSocket `go` accepts songId, presId, mediaId, slide, blank, fade, lps and `vid` ({play, loop, mute, restart}). Video plays on the output window only (the operator monitor shows a still); `vid.rs` is a counter that triggers restart.
 - Backgrounds: resolved as slide > presentation > per-song override > global default; `'none'` means no background, null means "use the default". Songs and text slides use them; picture slides and live media ignore them. Videos work as looping muted backgrounds. Black hides the background too.
 - Service items are typed: {t:'song'|'pres'|'media', id, title, ...}; items saved before v0.5 have no `t` and count as songs. Next on the last slide moves to the next service item of any type.
-- Presentations are our own format: text slides, picture slides (PDF pages, folder pictures) and designed slides (imported PowerPoint, or "+ Designed slide"). Designed slides are drawn by `Chords.richBox` (public/chords.js) with CSS; font sizes use cqh so a slide looks the same at any size. The same function draws the Preview/Live cards, the Screens preview, the projector page and the slide editor. Edit a designed slide with "Edit slide…" (operator.html, `sd` block): click a box, drag to move, drag a corner to resize, panel for text, font, size, B/I/U, colour, alignment, vertical alignment, fill, exact position, order, duplicate, delete; add text box, picture, shape; background colour. Cancel discards the slide edit.
+- Presentations are our own format: text slides, picture slides (PDF pages, folder pictures) and designed slides (imported PowerPoint, or "+ Designed slide"). Designed slides are drawn by `Chords.richBox` (public/chords.js) with CSS; font sizes use cqh so a slide looks the same at any size. The same function draws the Preview/Live cards, the Screens preview, the projector page and the slide editor. Edit a designed slide with "Edit slide…" (public/editor.js, see v0.5.4 below).
 - Desktop columns: Library, Preview, Live and Screens each have their own pixel width (drag the handle on a column's right edge; double-click a handle to reset it; saved in localStorage `gcols`). Spare space stays empty on the right; if the total is wider than the window the main area scrolls sideways. Minimums: 200 / 200 / 320 / 220.
 - Song editor: transpose has no Undo (removed on Ben's request in v0.5); Cancel discards.
 
@@ -75,41 +78,44 @@ British spelling. Keep code structure stable (no big rewrites). Update this file
 - v0.5.3: reload while a presentation is live: slides draw before the media list arrives, so `loadMedia` now re-renders Preview and Live, and cards fall back to the server-resolved `im`/`files`.
 - v0.5.3: a toast confirms adding to the service (svcAdd/toast). Cards in Media and Backgrounds no longer have an edit button; rename is in the right-click menu. Esc leaves full screen (main.js before-input-event).
 
+- v0.5.4 slide editor: works on a copy of all slides (Done keeps, Cancel confirms then discards). Click selects, second click or double-click types in place; formatting applies to highlighted words, else the whole box. The model is the truth: typing is read back from the contenteditable (`readBack`). Text and picture slides can be "made editable".
+- v0.5.4 renderer: `Chords.richBox` resets inherited page styles (this was the "everything bold" bug) and uses single-quoted url() inside style attributes (this was the missing-background bug). Keep both.
+- v0.5.4 Canva: designs are exported into Gideon (pictures per page, or MP4) rather than presented from canva.com, so it works offline on the day and uses the normal output, fade and service order. Imports are draft-first. Slides from Canva are pictures; edit the design in Canva and import again.
+- v0.5.4: video buttons are 34px high; Fade is a plain text field; Rename uses its own dialog (Electron has no prompt()).
+
+- v0.5.5 fonts: pptx.js returns `embedded` [{family, style, data}] (raw or EOT-wrapped TTF/OTF); server.js saves them via fonts.addEmbedded to `<db>-fonts/pptx~<name>~<style>.ttf`, registered under the name the slides use. A face with no bold partner is declared for all weights (prevents double bold). Installed fonts are never replaced.
+- v0.5.5: Canva is a sub-tab of Presentations (#psub, #v_mine, #v_canva, presSub()).
+
 ## Known bugs and limits
+- PowerPoint's own font embedding (MTX-compressed) is not read; those fonts are listed as missing. Embedded fonts may be subsets, so newly typed characters could fall back to another font.
+- Canva slides cannot be edited in Gideon (they are pictures). Ben signed in successfully with real Canva.
+- Presentations imported before v0.5.5 need re-importing only if their embedded fonts were never saved.
+- v0.5.5 tested headless with Ben's 100-slide Canva-exported deck (SQLite shim); not in Electron or on the Mac.
 - SongSelect PDF import: v0.4.3 matches the real sample's layout in tests; if a real import still looks wrong, run the debug command above on that PDF and compare (pdfjs may split text runs differently from the test dump).
 - Desktop mode and the output window are untested on a real projector.
 - Phone clock uses the phone's own clock.
 - Bible tab is a placeholder.
-- Fonts: a PowerPoint's fonts (Calibri, Georgia ...) are used only if installed on the Mac; otherwise the browser falls back (Helvetica/Arial), so line breaks can differ slightly. Verified in v0.5.3 against LibreOffice renders of the same decks (backgrounds, pictures, shapes, placeholders, bullets, sizes, colours match). Each designed slide's JSON is broadcast with the presentation to every connected phone on each slide change (fine on a LAN; trim if decks get very large).
-- Slide editor limits: no rich per-word formatting (formatting applies to the whole box), no rotation handles, no tables, no gradients editor (background colour only), no undo beyond Cancel.
+- Fonts: a PowerPoint font that is not installed, inside Office or readably embedded falls back to a system font (listed after import; add the file with "+ Font").
+- PowerPoint import still skips tables, charts, SmartArt, diagonal lines, EMF/WMF pictures, animations and notes; freeform shapes become rectangles; no recolour/duotone.
+- Slide editor: no crop tool, gradient editor, grouping or zoom.
+- Canva: sign-in works for real. Needs Ben's own developer app (MFA on; type Public; Private needs Enterprise). Redirect URL includes the port, so if 8000 is busy the new URL must be added too. Client secret is stored unencrypted in the local database. Canva's developer portal is renaming "integrations" to "apps".
+- v0.5.4 was tested headless (SQLite shim): PowerPoint import, editor typing/formatting/move/resize/undo, projector page, fade field, button heights. Not in Electron or on the Mac.
 - v0.5.3 was tested headless against the real server (SQLite shim): import of PowerPoint (placeholders, groups, shapes, backgrounds), slide editor drag/edit, reload while live, toast, fades, column limits, PDF/folder import. Not yet on Ben's Mac or in Electron.
 - Media imported by v0.5 (pptx pictures) may still sit in the Media tab; multi-select and delete.
 - v0.5 was tested in a headless browser against the real server code (with a SQLite shim); not yet on Ben's Mac, a real projector or in Electron. Video sound plays from the output window; HEVC .mov may not play (use MP4/H.264).
 - Large videos are copied into the media folder (no transcoding; the thumbnail is the first frame).
-- PowerPoint import ignores layout, fonts, animations and speaker notes; pictures on the slide master are not imported.
 - Deleting a media item that a presentation uses leaves that slide blank; no warning yet.
 - Per-song background is stored in settings (not in the song row), so it is not exported with the song.
 - No song order/arrangement; duplicate a section to repeat a chorus.
 - Fade crossfade can glitch if slides change faster than the fade time.
 
 ## Backlog (priority order)
-1. Test v0.5.3 on Ben's Mac with his real PowerPoints (fidelity, fonts, tables/charts that are skipped) and fix what he finds; consider embedded fonts and tables. Then a usability pass against Nielsen's 10 heuristics (icon-only buttons, discoverability of right-click and shift-select).
-2. Bible tab.
-3. Media follow-ups: video scrubber, per-media volume, timer/countdown slides, transitions, richer presentation editing (text size/position), PDF-to-slides, duplicate presentation. Import options per song (control how each imported song is split and displayed: lines per slide, section grouping); per-song/per-section override of lines per slide; song order/arrangement; per-section hotkeys; fewer clicks (more keyboard shortcuts).
-4. Phone remote-control mode; hosting phones without a router.
-5. Add/edit screens; global settings (hotkeys, dark/light/system).
-6. Better PDF import (v1.0); swipe-to-delete.
-7. Canva sign-in; lighting control.
+1. Canva editing: "update from Canva" / "edit in Canva" for an imported presentation.
+2. Test on Ben's Mac and a real projector; usability pass (Nielsen heuristics).
+3. Bible tab.
+4. Media follow-ups: video scrubber, per-media volume, countdown slides, transitions, duplicate presentation. Per-song/section lines per slide; song order/arrangement; hotkeys.
+5. Phone remote-control mode; phones without a router.
+6. Add/edit screens; global settings.
+7. Better PDF import (v1.0); lighting control.
 
-## Changelog
-- v0.5.3: native editable PowerPoint import (no LibreOffice or other install needed) with a slide editor; service-add toast; Screens preview shows fades exactly like the projector; fixed live slides going black after Ctrl+R; fixed-width video buttons; Screens column fills the window and cannot be dragged or scrolled out; Esc leaves full screen; removed the useless edit button on Media/Background cards.
-- v0.5.2: Keynote conversion removed (crashed); LibreOffice-only route with a ready/not-ready status line, clearer messages and install-libreoffice.command; Screens preview no longer flashes or restarts background video when slides change; clearer default-background button and badge.
-- v0.5.1: Presentations / Media / new Backgrounds tabs with separate storage; presentation pictures no longer land in Media; import is draft-first (Cancel leaves nothing); import PowerPoint (converted to PDF via LibreOffice/Keynote for exact look), PDF, folder of PNGs or single picture; shift-click multi-select with right-click delete (also ctrl/cmd-click, Delete key); live video moves in the Screens column; presentations default to no background.
-- v0.5: media pipeline. Media tab (upload images/video, drag-and-drop, preview, send live, add to service, rename, delete), video controls (play/pause, restart, loop, mute), default background plus per-song override (song editor, Details tab), Presentations tab (own editor, PowerPoint .pptx import, slideshow from images), typed service items, output/phone pages handle media and presentations; desktop columns resizable independently; transpose Undo button removed.
-- v0.4.5: chord extensions drawn small/raised (Chords.fmt), Nashville numbers too; editor 'Transpose song' (▼ ▲, to-key dropdown, Undo) via Chords.transposeText.
-- v0.4.4: automatic lines-per-slide split (shared setting); section title only on the first block of a section in Preview, Live and phone view.
-- v0.4.3: editor tabs, phone section title only on first block, 'All time sig', PDF import rebuilt for the real SongSelect layout (two columns, superscripts, header tempo/time).
-- v0.4.2: fade on one row with pill UI, two-page editor restored (Details bug fixed), phone tinted section blocks, ABC/123 Nashville toggle, PDF chord placement rewrite.
-- v0.4.1: clock to header, fade layout fix, no editor page toggle (collapsible Details), key/theme/time filters, right-click song menu, lighter phone section labels, start.command, HANDOFF.md.
-- v0.4: double-click in Preview, "Key of X", section colours, left rail, live transport, Show/Black/Desktop, typed fade, clock, reload shortcut, editor pages, chord replace, PDF import.
-- v0.3: preview/live split, sections editor, search jump. v0.2: four columns, QR. v0.1: first release.
+History: see CHANGELOG.md.

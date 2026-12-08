@@ -1,0 +1,57 @@
+# Changelog
+
+## v0.5.5 - 2026-12-08
+- Fonts inside PowerPoints are now used; Canva moved under Presentations
+- Fixes the misaligned text on decks exported from Canva (re-import to apply).
+- Fewer false "freeform shapes" warnings after an import.
+- Repository tidied: new README, changelog, .gitignore and publish.command.
+
+## v0.5.4 - 2026-12-08
+- PowerPoint-style slide editor and Canva sign-in and import
+- Fixed missing backgrounds and pictures, and unwanted bold text, in PowerPoint import.
+- Fixed video button heights, the fade field and renaming in the desktop app.
+
+## v0.5.3
+- Built-in, editable PowerPoint import (nothing extra to install)
+- Screens preview fades exactly like the projector.
+- Fixed black live slides after reload; Esc leaves full screen.
+
+## v0.5.2
+- Smoother Screens preview and a clearer default background
+- Removed the Keynote conversion route.
+
+## v0.5.1
+- Backgrounds tab, PDF and folder import, multi-select delete
+
+## v0.5
+- Media and presentations, backgrounds and resizable columns
+
+## v0.4.5
+- Small raised chord extensions and whole-song transpose
+
+## v0.4.4
+- Automatic lines-per-slide splitting
+
+## v0.4.3
+- Tabbed song editor and rebuilt SongSelect PDF import
+
+## v0.4.2
+- Nashville numbers and tinted sections on phones
+
+## v0.4.1
+- Song filters, right-click menu and start.command
+
+## v0.4
+- Section colours, Show/Black/Desktop modes and PDF import
+
+## v0.3
+- Separate Preview and Live, and a section-based song editor
+
+## v0.2
+- Four-column layout, QR code for phones and chord suggestions
+
+## v0.1
+- First release: song library, local server and phone chord view
+
+---
+Release dates before v0.5.4 were not recorded.

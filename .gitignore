@@ -1,11 +1,32 @@
+# dependencies and build output
 node_modules/
 dist/
 out/
+
+# system and logs
 .DS_Store
 *.log
+
+# archives and secrets
 *.zip
 .env
+.env.*
+*.pem
+*.key
+
+# personal data: song database, uploaded media and fonts
+*.db
+*.db-*
+*-media/
+*-fonts/
+
+# source material that must not be published
 *.pdf
+*.ppt
 *.pptx
+*.potx
+*.fntdata
 *.mp4
+*.m4v
 *.mov
+*.webm

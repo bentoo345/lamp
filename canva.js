@@ -1,0 +1,64 @@
+// Canva Connect API (OAuth 2.0 with PKCE): sign in, list designs, export a design's pages into Gideon.
+const crypto = require('crypto');
+const AUTH = 'https://www.canva.com/api/oauth/authorize', API = 'https://api.canva.com/rest/v1';
+const SCOPES = 'design:meta:read design:content:read';
+
+module.exports = (db, getPort) => {
+  let pending = null, refreshing = null;
+  const cfg = () => db.setGet('canva', {});
+  const save = o => db.setSet('canva', { ...cfg(), ...o });
+  const redirect = () => `http://127.0.0.1:${getPort()}/canva/callback`;
+
+  async function token(params) {
+    const c = cfg();
+    const r = await fetch(API + '/oauth/token', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(c.id + ':' + c.secret).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error('Canva sign-in failed: ' + (j.error_description || j.message || r.status));
+    save({ access: j.access_token, refresh: j.refresh_token, expires: Date.now() + (j.expires_in - 60) * 1000 });
+  }
+  async function access() {
+    const c = cfg();
+    if (!c.refresh) throw new Error('Not signed in to Canva.');
+    if (Date.now() < c.expires) return c.access;
+    // refresh tokens work only once, so concurrent requests must share one refresh
+    if (!refreshing) refreshing = token({ grant_type: 'refresh_token', refresh_token: c.refresh }).catch(e => { save({ access: '', refresh: '' }); throw e; }).finally(() => { refreshing = null; });
+    await refreshing; return cfg().access;
+  }
+  async function call(url, opts = {}) {
+    const r = await fetch(API + url, { ...opts, headers: { Authorization: 'Bearer ' + await access(), 'Content-Type': 'application/json' } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error('Canva: ' + (j.message || r.status));
+    return j;
+  }
+  return {
+    status: () => { const c = cfg(); return { configured: !!(c.id && c.secret), connected: !!c.refresh, redirect: redirect(), clientId: c.id || '' }; },
+    config: (id, secret) => save({ id: String(id).trim(), secret: String(secret).trim(), access: '', refresh: '' }),
+    logout: () => save({ access: '', refresh: '' }),
+    login() {
+      const verifier = crypto.randomBytes(64).toString('base64url'), state = crypto.randomBytes(24).toString('base64url');
+      pending = { verifier, state };
+      return AUTH + '?' + new URLSearchParams({ code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 's256', scope: SCOPES, response_type: 'code', client_id: cfg().id, state, redirect_uri: redirect() }).toString().replace(/\+/g, '%20');
+    },
+    async callback(q) {
+      if (q.get('error')) throw new Error(q.get('error_description') || q.get('error'));
+      if (!pending || q.get('state') !== pending.state) throw new Error('This sign-in link is out of date. Press Sign in again in Gideon.');
+      const p = pending; pending = null;
+      await token({ grant_type: 'authorization_code', code: q.get('code'), code_verifier: p.verifier, redirect_uri: redirect() });
+    },
+    async designs(query, continuation) {
+      const u = new URLSearchParams(); if (query) u.set('query', query); else u.set('sort_by', 'modified_descending'); if (continuation) u.set('continuation', continuation);
+      const j = await call('/designs?' + u);
+      return { items: (j.items || []).map(d => ({ id: d.id, title: d.title || 'Untitled design', pages: d.page_count, thumb: d.thumbnail && d.thumbnail.url })), next: j.continuation || null };
+    },
+    // type: 'png' (one picture per page) or 'mp4' (keeps animations). Returns [{data, ext}]
+    async export(designId, type) {
+      const format = type === 'mp4' ? { type: 'mp4', quality: 'horizontal_1080p' } : { type: 'png' };
+      let job = (await call('/exports', { method: 'POST', body: JSON.stringify({ design_id: designId, format }) })).job;
+      for (let i = 0; job.status === 'in_progress' && i < 200; i++) { await new Promise(r => setTimeout(r, 1500)); job = (await call('/exports/' + encodeURIComponent(job.id))).job; }
+      if (job.status !== 'success') throw new Error('Canva could not export this design' + (job.error ? ': ' + job.error.message : ' (timed out)'));
+      const out = [];
+      for (const u of job.urls) { const r = await fetch(u); if (!r.ok) throw new Error('Download from Canva failed (' + r.status + ')'); out.push({ data: Buffer.from(await r.arrayBuffer()), ext: type === 'mp4' ? 'mp4' : 'png' }); }
+      return out;
+    }
+  };
+};

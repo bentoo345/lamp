@@ -1,4 +1,5 @@
 <!doctype html><meta charset="utf-8"><title>Gideon</title>
+<link rel="stylesheet" id="fcss" href="/fonts.css">
 <style>
 :root{--bg:#14161a;--p:#1d2026;--b:#2c313a;--t:#e8eaed;--m:#8b93a1;--a:#e0a63a}*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--t);font:14px system-ui,sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
@@ -23,7 +24,7 @@ h3,h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05e
 .bar{position:sticky;top:-10px;z-index:2;background:var(--bg);padding:10px 0 8px;margin-top:-10px}.big{display:flex;gap:8px;margin-bottom:8px}.big button{flex:1;padding:10px;font-size:15px;font-weight:600}
 .seg{display:inline-flex;border:1px solid var(--b);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;padding:6px 12px}
 #ctl2{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}#ctl2 .seg{flex:1 1 auto;min-width:0}#ctl2 .seg button{flex:1;padding:6px 6px}.seg button,.big button{white-space:nowrap}
-.fade{flex:none;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--m);background:#262a32;border:1px solid var(--b);border-radius:8px;padding:0 8px 0 10px;height:33px}.fade input{width:50px;border:0;background:none;padding:0;text-align:right;color:var(--t);font-weight:600;outline:0}.fade input::-webkit-inner-spin-button{display:none}.fade input::-webkit-calendar-picker-indicator{opacity:.45;margin-left:2px}.fade i{font-style:normal}.fade:focus-within{border-color:var(--a)}
+.fade{flex:none;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--m);background:#262a32;border:1px solid var(--b);border-radius:8px;padding:0 8px 0 10px;height:33px}.fade input{width:50px;border:0;background:none;padding:0;text-align:right;color:var(--t);font-weight:600;outline:0}.fade i{font-style:normal}.fade:focus-within{border-color:var(--a)}
 .steps{display:flex;align-items:center;gap:10px;margin-bottom:12px}.steps button{border:0;background:none;color:var(--m);padding:6px 12px 6px 6px;border-radius:20px}.steps button b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#262a32;margin-right:6px}.steps button.on{color:var(--t);background:#262a32}.steps button.on b{background:var(--a);color:#14161a}
 .top1{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}.trg{margin-left:auto}.trg button{padding:5px 9px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--b);margin-bottom:12px}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:6px 6px 0 0;background:none;padding:8px 18px;color:var(--m);font-size:14px}.tabs button:hover{color:var(--t)}.tabs button.on{color:var(--t);background:#262a32;border-bottom-color:var(--a)}.top1 .t{flex:1;font-size:16px}.foot{display:flex;gap:8px;margin-top:12px}#pal{margin-bottom:10px}
@@ -45,13 +46,20 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 #mgrid,#bgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.mc{background:var(--p);border:1px solid var(--b);border-radius:8px;padding:5px;cursor:pointer;user-select:none;min-width:0}.mc:hover{border-color:#4a5160}.mc.on{outline:2px solid var(--a)}.mc.sel2{outline:2px solid #6aa0ff;background:#1f2a40}.row.sel2{background:#1f2a40;box-shadow:inset 0 0 0 1px #6aa0ff}
 .tw{position:relative}.th{width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;border-radius:5px;display:block}.tw b{position:absolute;right:5px;bottom:4px;background:#000a;font-size:10px;padding:1px 6px;border-radius:8px}
 .mc .nm{font-size:12px;margin:4px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mc .ab{display:flex;flex-wrap:wrap;gap:3px}.mc .ab .wide{flex:1 1 100%;font-size:11.5px;padding:4px 0}.tw b.df{left:5px;right:auto;top:4px;bottom:auto;background:var(--a);color:#000}.mc .ab button{flex:1;padding:2px 0;font-size:12px}
-#vbar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}#vbar[hidden]{display:none}#vbar button{min-width:0;padding:6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vbar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}#vbar[hidden]{display:none}#vbar button{min-width:0;height:34px;line-height:20px;padding:0 2px;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
 .sh .si,.sh .sb{max-width:150px}.pth{display:flex;flex-direction:column;gap:8px}.pth .mon{flex:none}#bgcur .tw{max-width:150px}
 .rs{position:relative;overflow:hidden;container-type:size}.re{position:absolute;box-sizing:border-box}.mon .rs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 #toast{position:fixed;left:16px;bottom:16px;z-index:80;background:#1f7a3d;color:#fff;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px #0008;font-weight:600;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;pointer-events:none;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#toast.on{opacity:1;transform:none}
-#sd{width:min(1100px,96vw)}.sdw{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px}#sdc{position:relative;width:100%;max-width:760px;background:#222;cursor:default;touch-action:none;user-select:none}#sdc .re{cursor:move}
-.sdsel{position:absolute;border:2px solid #6aa0ff;pointer-events:none;box-sizing:border-box}.sdsel i{position:absolute;width:12px;height:12px;background:#6aa0ff;border:2px solid #fff;border-radius:3px;box-sizing:border-box;pointer-events:auto;cursor:nwse-resize}.sdsel i[data-h=nw]{left:-7px;top:-7px}.sdsel i[data-h=ne]{right:-7px;top:-7px;cursor:nesw-resize}.sdsel i[data-h=sw]{left:-7px;bottom:-7px;cursor:nesw-resize}.sdsel i[data-h=se]{right:-7px;bottom:-7px}
-#sdp{display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow:auto}#sdp label{display:flex;flex-direction:column;gap:3px;color:var(--m);font-size:12px}#sdp textarea,#sdp select,#sdp input[type=number]{width:100%;box-sizing:border-box}#sdp .r2{display:flex;gap:6px;align-items:end}#sdp .r2>*{flex:1;min-width:0}#sdp .pos label{min-width:0}#sdp input[type=color]{height:30px;padding:0;width:100%}
+#sd{width:98vw;height:95vh;max-width:98vw;max-height:95vh;padding:0;overflow:hidden}#sd[open]{display:flex;flex-direction:column}
+.sdbar{flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;height:46px;border-bottom:1px solid var(--b);white-space:nowrap;overflow-x:auto;overflow-y:hidden}.sdbar button,.sdbar select,.sdbar input{height:32px;padding:0 9px;flex:none}.sdbar input[type=color]{width:38px;padding:2px}.sdbar .sep{flex:none;width:1px;height:24px;background:var(--b);margin:0 4px}.sdbar button:disabled{opacity:.35;cursor:default}
+#sdmain{flex:1;display:flex;min-height:0}#sdstrip{flex:none;width:176px;border-right:1px solid var(--b);overflow:auto;padding:8px}.sdth{position:relative;margin-bottom:8px;border:2px solid transparent;border-radius:8px;cursor:pointer;user-select:none}.sdth.on{border-color:var(--a)}.sdth .mon{pointer-events:none}.sdth b{position:absolute;left:4px;top:4px;background:#000b;font-size:10px;padding:0 6px;border-radius:8px;z-index:2}
+#sdarea{flex:1;min-width:0;position:relative;background:#0e0f12;display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none;touch-action:none}#sdwrap{position:relative;box-shadow:0 4px 30px #000a}#sdc .re{cursor:move}#sdc .re.editing{cursor:text;user-select:text;outline:0}
+#sdov{position:absolute;inset:0;pointer-events:none}.sdsel{position:absolute;border:1.5px solid #6aa0ff;box-sizing:border-box}.sdsel i{position:absolute;width:11px;height:11px;margin:-6px;background:#fff;border:1.5px solid #2f6fe0;border-radius:50%;box-sizing:content-box;pointer-events:auto}.sdsel i.rot{left:50%;top:-24px;cursor:grab}.sdg{position:absolute;background:#ff4fa3}.sdmq{position:absolute;border:1px dashed #6aa0ff;background:#6aa0ff22}
+.edt{outline:none;width:100%;position:relative;caret-color:#6aa0ff;min-height:1em}.edt>div[data-bu]::before{content:attr(data-bu) " ";white-space:pre}
+#sdfoot{flex:none;display:flex;align-items:center;gap:8px;padding:5px 10px;border-top:1px solid var(--b);font-size:12px;color:var(--m);height:36px;white-space:nowrap;overflow:hidden}#sdfoot input{width:62px;height:26px;padding:0 6px}
+#sdm{position:fixed;z-index:60;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:4px;min-width:200px;box-shadow:0 8px 24px #0008}#sdm button{display:flex;justify-content:space-between;gap:16px;width:100%;text-align:left;border:0;background:none;padding:7px 10px}#sdm button:hover{background:#262a32}#sdm small{color:var(--m)}
+#psub{display:flex;gap:2px;padding:2px;border:1px solid var(--b);border-radius:8px;margin-bottom:10px}#psub button{flex:1;border:0;background:none;color:var(--m);padding:5px}#psub button.on{background:#262a32;color:var(--a);font-weight:600}
+#cvlist{display:flex;flex-direction:column;gap:8px}.cvd{background:var(--p);border:1px solid var(--b);border-radius:8px;padding:6px}.cvd img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:5px}.cvd .ab{display:flex;gap:4px}.cvd .ab button{flex:1;font-size:12px;padding:4px}#v_canva ol{padding-left:18px;font-size:12px;color:var(--m)}#v_canva input{width:100%;margin-bottom:6px}
 #qrimg svg{
 #qrimg svg{width:280px;height:280px;background:#fff;border-radius:8px}
 </style>
@@ -66,9 +74,15 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div id="filters"><select id="fk"></select><select id="fth"></select><select id="ft"></select></div><div id="list"></div></div>
 <div id="v_serv" hidden><h4>Service order <button id="clr">Clear</button></h4><div id="svc"></div></div>
 <div id="v_bible" hidden class="m"><p>Bible verses are planned for a later version.</p></div>
-<div id="v_pres" hidden><div style="display:flex;gap:6px;margin-bottom:6px"><button id="pnew" class="on" style="flex:1">+ New</button><button style="flex:1" onclick="pimp.click()">Import file…</button><button style="flex:1" onclick="pdir.click()">Import folder…</button></div>
+<div id="v_pres" hidden><div id="psub"><button data-s="mine" class="on">My presentations</button><button data-s="canva">Canva</button></div>
+<div id="v_mine"><div style="display:flex;gap:6px;margin-bottom:6px"><button id="pnew" class="on" style="flex:1">+ New</button><button style="flex:1" onclick="pimp.click()">Import file…</button><button style="flex:1" onclick="pdir.click()">Import folder…</button></div>
 <input id="pimp" type="file" multiple hidden accept=".pptx,.pdf,image/*"><input id="pdir" type="file" multiple hidden webkitdirectory>
 <div class="m" style="font-size:12px;margin-bottom:6px">Import a PowerPoint, a PDF, a folder of PNGs or a single picture to make one presentation. PowerPoint slides stay editable (move boxes, change text, fonts, colours); PDF pages become picture slides. Shift-click to select several, right-click to delete.</div><div class="m" id="pst" style="font-size:12px;min-height:16px"></div><div id="plist"></div></div>
+<div id="v_canva" hidden><div class="m" id="cvst" style="font-size:12px;min-height:16px;margin-bottom:6px"></div>
+<div id="cvsetup" hidden><b>One-off Canva set-up</b><ol><li>Turn on multi-factor authentication on your Canva account.</li><li>Go to canva.com/developers and create an app (integration), type <b>Public</b>. You do not need to submit it for review for your own use.</li><li>Enable the REST APIs, and tick the scopes <b>design:meta:read</b> and <b>design:content:read</b>.</li><li>Add this redirect URL exactly:<br><b id="cvredir" style="user-select:all;word-break:break-all"></b></li><li>Copy the Client ID and a Client secret into the boxes below.</li></ol><input id="cvid" placeholder="Client ID" autocomplete="off"><input id="cvsec" type="password" placeholder="Client secret" autocomplete="off"><button id="cvsave" class="on" style="width:100%">Save</button></div>
+<div id="cvin" hidden><button id="cvlogin" class="on" style="width:100%;margin-bottom:6px">Sign in to Canva…</button><button id="cvchange" style="width:100%">Change Client ID</button></div>
+<div id="cvon" hidden><input id="cvq" placeholder="Search your Canva designs (press Return)"><div style="display:flex;gap:6px;margin-bottom:8px"><button id="cvref" style="flex:1">Refresh</button><button id="cvout" style="flex:1">Sign out</button></div><div id="cvlist"></div><button id="cvmore" hidden style="width:100%;margin-top:8px">Show more</button></div></div>
+</div>
 <div id="v_bg" hidden><button class="on" style="width:100%;margin-bottom:6px" onclick="bimp.click()">+ Add backgrounds…</button>
 <input id="bimp" type="file" multiple hidden accept="image/*,video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm">
 <div class="m" style="font-size:12px;margin-bottom:8px">Backgrounds sit behind song lyrics (images or looping video). “Set as default” puts one behind every song; a single song can use another in the song editor (Details). Shift-click to select several, right-click to delete.</div>
@@ -82,15 +96,14 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <section data-col="pv"><h3>Preview <span id="pvt"></span><select id="lps" title="How many lines per slide"><option value="0">Split: off</option><option value="1">Split: 1 line</option><option value="2">Split: 2 lines</option><option value="3">Split: 3 lines</option><option value="4">Split: 4 lines</option></select><button id="pvc">Chords</button></h3><div id="pvgrid" class="col"></div></section><i class="grip" data-g="pv"></i>
 <section data-col="live"><div class="bar"><div class="big"><button id="prev">◀ Prev</button><button id="next">Next ▶</button></div>
 <div id="ctl2"><div class="seg" id="mode"><button data-m="show" class="on">Show</button><button data-m="black">Black</button><button data-m="desktop">Desktop</button></div>
-<label class="fade">Fade<input id="fade" type="number" min="0" max="3" step="0.1" value="0" list="fades"><i>s</i></label></div>
-<div id="vbar" hidden><button data-v="play">⏸ Pause</button><button data-v="rs">⟲ Restart</button><button data-v="loop">Loop</button><button data-v="mute">Mute</button></div></div>
+<label class="fade">Fade<input id="fade" type="text" inputmode="decimal" autocomplete="off" value="0" title="Fade time in seconds (0 to 3). Type a number and press Return."><i>s</i></label></div>
+<div id="vbar" hidden><button data-v="play">⏸&#xFE0E; Pause</button><button data-v="rs">⟲ Restart</button><button data-v="loop">Loop</button><button data-v="mute">Mute</button></div></div>
 <h3 style="margin-top:6px">Live <span id="lvt"></span></h3><div id="lvgrid" class="col"></div></section><i class="grip" data-g="live"></i>
 <section data-col="scr"><h3>Screens</h3>
 <div class="tile"><h4>Main screen <button id="out">Open</button></h4><div class="mon" id="mon_out"><div class="in"></div></div></div>
 <div class="tile"><h4>Stage &amp; phones <button id="qrb">QR code</button></h4><div class="mon st" id="mon_stage"><div class="in"></div></div><div class="m" id="ph" style="margin-top:6px;font-size:12px"></div></div></section>
 </main>
 <div id="cm" hidden></div>
-<datalist id="fades"><option value="0"><option value="0.2"><option value="0.5"><option value="1"><option value="2"></datalist>
 <dialog id="dlg">
 <div class="tabs"><button data-p="1" class="on">Lyrics &amp; chords</button><button data-p="2">Details</button></div>
 <div id="pg1"><div class="top1"><input id="f_title" class="t" placeholder="Song title"><span class="keyg"><span class="m">Key of</span><select id="f_root"><option value="">—</option></select><select id="f_mode"><option value="">Major</option><option value="m">Minor</option></select></span><span class="keyg trg"><span class="m">Transpose song</span><button id="trd" title="Down a semitone">▼</button><button id="tru" title="Up a semitone">▲</button><select id="trk"><option value="">to key…</option></select></span></div>
@@ -101,9 +114,12 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div class="form"><label>Artist<input id="f_author"></label><label>CCLI song number<input id="f_ccli"></label><label>Themes<input id="f_tags" placeholder="e.g. grace, salvation, communion"></label><label>Time signature<select id="f_time"><option value="">—</option></select></label><label>Tempo (BPM)<input id="f_tempo" type="number" min="30" max="240"></label><label>Background<select id="f_bg"></select></label></div></div>
 <div class="foot"><button id="del">Delete</button><span class="grow"></span><button id="back" hidden>← Back</button><button id="nextp">Next: Details →</button><button id="save" class="on">Save</button><button onclick="dlg.close()">Cancel</button></div></dialog>
 <div id="toast"></div>
-<dialog id="sd"><div class="sdw"><div><div id="sdc"></div><div class="m" style="font-size:12px;margin:6px 0">Click a box to select it · drag to move · drag a corner to resize · double-click text to edit</div>
-<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button id="sdt">+ Text box</button><button id="sdi">+ Picture…</button><button id="sds">+ Shape</button><span class="m">Slide background</span><input id="sdbg" type="color" style="width:46px;height:30px;padding:0"><button id="sdbgx" hidden>Remove background picture</button></div><input id="sdpic" type="file" hidden accept="image/*"></div>
-<div id="sdp"></div></div><div class="foot"><span class="grow"></span><button id="sdok" class="on">Done</button><button id="sdno">Cancel</button></div></dialog>
+<dialog id="ask" style="width:360px"><form method="dialog"><p id="askl" class="m"></p><input id="askv" style="width:100%"><div class="foot"><span class="grow"></span><button value="ok" class="on">OK</button><button value="no">Cancel</button></div></form></dialog>
+<dialog id="sd">
+<div class="sdbar"><button id="sdun" title="Undo (⌘Z)">↶</button><button id="sdre" title="Redo (⇧⌘Z)">↷</button><span class="sep"></span><button id="sdt">+ Text</button><button id="sdi">+ Picture</button><button data-shape="rect">▭ Rectangle</button><button data-shape="ellipse">◯ Circle</button><span class="sep"></span><span class="m">Slide colour</span><input id="sdbg" type="color"><button id="sdbgx" hidden>Remove background picture</button><button id="sdfont">+ Font…</button><span class="grow"></span><button id="sdok" class="on">Done</button><button id="sdno">Cancel</button></div>
+<div class="sdbar" id="sdctx"></div>
+<div id="sdmain"><div id="sdstrip"></div><div id="sdarea"><div id="sdwrap"><div id="sdc"></div><div id="sdov"></div></div></div></div>
+<div id="sdfoot"></div><div id="sdm" hidden></div><input id="sdpic" type="file" hidden accept="image/*"><input id="sdff" type="file" hidden multiple accept=".ttf,.otf"></dialog>
 <dialog id="pd"><div class="top1"><input id="p_title" class="t" placeholder="Presentation title"><span class="keyg"><span class="m">Background</span><select id="p_bg"></select></span></div>
 <div class="ed"><div id="psl" style="max-height:56vh;overflow:auto;padding-right:6px"></div><div><b class="m">Preview</b><div id="ppv" class="pth" style="max-height:56vh;overflow:auto;margin-top:6px"></div></div></div>
 <p><button id="padd">+ Text slide</button> <button id="paddd">+ Designed slide</button> <button id="paddi">+ Picture slides…</button><input id="ppic" type="file" hidden accept="image/*"><input id="ppics" type="file" multiple hidden accept="image/*"></p>
@@ -137,7 +153,9 @@ api('/api/info').then(i=>{info=i;renderOut()});
 const url=()=>info.ips&&info.ips[0]?`http://${info.ips[0]}:${info.port}`:'';
 setInterval(()=>$('#clk').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}),1000);
 // ---- left rail
-$('#rail').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#rail button').forEach(x=>x.classList.toggle('on',x===b));for(const k of['songs','serv','bible','pres','bg','media'])$('#v_'+k).hidden=k!==b.dataset.v};
+$('#rail').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#rail button').forEach(x=>x.classList.toggle('on',x===b));for(const k of['songs','serv','bible','pres','bg','media'])$('#v_'+k).hidden=k!==b.dataset.v;if(b.dataset.v==='pres'&&!$('#v_canva').hidden)cvOpen()};
+function presSub(k){$$('#psub button').forEach(b=>b.classList.toggle('on',b.dataset.s===k));$('#v_mine').hidden=k!=='mine';$('#v_canva').hidden=k!=='canva';if(k==='canva')cvOpen()}
+$('#psub').onclick=e=>{const b=e.target.closest('button');if(b)presSub(b.dataset.s)};
 // ---- songs
 const fv=()=>({key:$('#fk').value,theme:$('#fth').value,time:$('#ft').value});
 async function load(){const f=fv();songs=await api('/api/songs?q='+encodeURIComponent($('#q').value)+'&key='+encodeURIComponent(f.key)+'&theme='+encodeURIComponent(f.theme)+'&time='+encodeURIComponent(f.time));facets();
@@ -181,7 +199,7 @@ function renderLive(){const k=kind(cur),sl=SL(cur);$('#lvt').textContent=ttl(cur
   if(g._k!==base){g.innerHTML=rows(i=>i===idx?' on':'');g._k=base}else $$('#lvgrid .card').forEach((c,i)=>c.classList.toggle('on',i===idx));   // same slides: no rebuild, so thumbnails do not reload
   const a=$('#lvgrid .on');a&&a.scrollIntoView({block:'nearest'});renderOut();renderSvc();renderVbar();renderPres();renderMedia()}
 function renderVbar(){const v=kind(cur)==='media'&&cur.type==='video';$('#vbar').hidden=!v;if(!v)return;
-  $$('#vbar button').forEach(b=>{const d=b.dataset.v;if(d==='play')b.textContent=vid.play?'⏸ Pause':'▶ Play';else if(d!=='rs')b.classList.toggle('on',!!vid[d])})}
+  $$('#vbar button').forEach(b=>{const d=b.dataset.v;if(d==='play')b.textContent=vid.play?'⏸\uFE0E Pause':'▶\uFE0E Play';else if(d!=='rs')b.classList.toggle('on',!!vid[d])})}
 $('#vbar').onclick=e=>{const d=e.target.dataset.v;if(d)go({vid:d==='play'?{play:!vid.play}:d==='rs'?{restart:true}:d==='loop'?{loop:!vid.loop}:{mute:!vid.mute}})};
 let monRs=null;   // the Screens preview plays the live video too (muted), following Pause / Restart / Loop
 function monVid(k){const v=$('#mon_out video');if(!v)return;v.muted=true;if(k==='media'){v.loop=!!vid.loop;if(monRs!==vid.rs){monRs=vid.rs;v.currentTime=0}vid.play&&!blank&&!desk?v.play().catch(()=>{}):v.pause()}else v.play().catch(()=>{})}
@@ -210,7 +228,8 @@ const prev=()=>{if(idx>0)go({slide:idx-1,blank:false})};
   ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state'){const ch=Chords.lps!==(m.lps||0);Chords.lps=m.lps||0;$('#lps').value=String(Chords.lps);if(ch){pvs=0;renderPv()}fadeS=+m.fade||0;cur=m.song||m.pres||m.media||null;bgNow=m.bg||null;vid=m.vid||vid;idx=m.slide;blank=m.blank;if(document.activeElement!==$('#fade'))$('#fade').value=m.fade||0;renderLive()}else if(m.type==='phones'){phones=m.n;renderOut()}};
   ws.onclose=()=>setTimeout(conn,1000)})();
 $('#next').onclick=next;$('#prev').onclick=prev;
-$('#fade').onchange=e=>{const v=Math.max(0,Math.min(3,+e.target.value||0));e.target.value=v;localStorage.gfade=v;go({fade:v})};
+$('#fade').onfocus=e=>e.target.select();$('#fade').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('#fade').onchange=e=>{const v=Math.max(0,Math.min(3,parseFloat(e.target.value.replace(',','.'))||0));e.target.value=v;localStorage.gfade=v;go({fade:v})};
 $('#lvgrid').onclick=e=>{const c=e.target.closest('.card');if(c)go({slide:+c.dataset.i,blank:false})};
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||$$('dialog').some(d=>d.open))return;
   if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()}
@@ -325,14 +344,14 @@ function selClick(k,id,e){const s=S[k],order=GR[k].list().map(x=>x.id);   // tru
   else if(e.metaKey||e.ctrlKey){s.set.has(id)?s.set.delete(id):s.set.add(id);s.a=id}
   else{s.set=new Set([id]);s.a=id;paintSel(k);return false}
   paintSel(k);return true}
-const activeScope=()=>['media','bg','pres'].find(k=>!$('#v_'+k).hidden);
+const activeScope=()=>['media','bg','pres'].find(k=>!$('#v_'+k).hidden&&!(k==='pres'&&$('#v_mine').hidden));
 async function bulkDelete(k,ids){const n=ids.length,one=n===1?(k==='pres'?pres:allm).find(x=>x.id===ids[0]):null;
   if(!n||!confirm(one?'Delete “'+(one.title||one.name)+'”? This cannot be undone.':'Delete '+n+' '+(k==='pres'?'presentations':'items')+'? This cannot be undone.'))return;
   if(k==='pres'){await api('/api/pres/delete',{method:'POST',body:JSON.stringify({ids})});svc=svc.filter(s=>!(s.t==='pres'&&ids.includes(s.id)));if(pv&&kind(pv)==='pres'&&ids.includes(pv.id)){pv=null;renderPv()}S.pres.set.clear();await Promise.all([loadPres(),loadMedia()])}
   else{await api('/api/media/delete',{method:'POST',body:JSON.stringify({ids})});svc=svc.filter(s=>!(s.t==='media'&&ids.includes(s.id)));if(pv&&kind(pv)==='media'&&ids.includes(pv.id)){pv=null;renderPv()}S[k].set.clear();if(ids.includes(gset.bg))await api('/api/settings',{method:'POST',body:JSON.stringify({bg:null})});await loadMedia();await loadSettings()}
   renderSvc()}
 const addSvc=(k,id,quiet)=>{const x=k==='pres'?pres.find(p=>p.id===id):mById(id);if(!x)return;svcAdd(k==='pres'?{t:'pres',id,title:x.title,sub:'Presentation'}:{t:'media',id,title:x.name,sub:x.type==='video'?'Video':'Image'},quiet)};
-async function renameMedia(id){const m=mById(id),n=m&&prompt('Rename',m.name);if(!n||!n.trim())return;await api('/api/media/'+id,{method:'PUT',body:JSON.stringify({name:n.trim()})});svc.forEach(s=>{if(s.t==='media'&&s.id===id)s.title=n.trim()});await loadMedia();if(isK(pv,'media',id))previewMedia(id);renderSvc()}
+async function renameMedia(id){const m=mById(id),n=m&&await ask('Rename',m.name);if(!n||!n.trim())return;await api('/api/media/'+id,{method:'PUT',body:JSON.stringify({name:n.trim()})});svc.forEach(s=>{if(s.t==='media'&&s.id===id)s.title=n.trim()});await loadMedia();if(isK(pv,'media',id))previewMedia(id);renderSvc()}
 function selMenu(k,e){const c=e.target.closest(GR[k].item);if(!c)return;e.preventDefault();const id=+c.dataset.id,s=S[k];if(!s.set.has(id)){s.set=new Set([id]);s.a=id;paintSel(k)}
   const ids=[...s.set],n=ids.length,cm=$('#cm');
   const items=n>1?[[`Delete ${n} items…`,'d'],...(k==='bg'?[]:[[`Add ${n} to service`,'a']]),['Clear selection','c']]
@@ -368,7 +387,7 @@ async function upload(files,scope){const ids=[],bad=[],a=natural(files),st=$(sco
 $('#mimp').onchange=async e=>{const f=[...e.target.files];e.target.value='';await upload(f,'media')};
 $('#bimp').onchange=async e=>{const f=[...e.target.files];e.target.value='';await upload(f,'bg')};
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
-$('#lib').ondrop=async e=>{const f=[...e.dataTransfer.files];if(!f.length)return;const k=activeScope();if(k==='pres')return importFiles(f);$$('#rail button').find(b=>b.dataset.v===(k||'media')).click();await upload(f,k||'media')};
+$('#lib').ondrop=async e=>{const f=[...e.dataTransfer.files];if(!f.length)return;if(!$('#v_pres').hidden){presSub('mine');return importFiles(f)}const k=activeScope();$$('#rail button').find(b=>b.dataset.v===(k||'media')).click();await upload(f,k||'media')};
 // ---- presentations (a presentation is its own set of slides; its pictures belong to it and never appear in Media)
 async function loadPres(){pres=await api('/api/pres');renderPres()}
 function renderPres(){setHtml($('#plist'),pres.map(p=>`<div class="row${isK(pv,'pres',p.id)||isK(cur,'pres',p.id)?' on':''}" data-id="${p.id}"><div><b>${E(p.title)}</b><small>${p.n} slide${p.n===1?'':'s'}</small></div><span><button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button> <button data-a="del" title="Delete">×</button></span></div>`).join('')||'<p class="m">No presentations yet. Create one, or import a PowerPoint, a PDF, a folder of PNGs or a single picture.</p>');paintSel('pres')}
@@ -388,9 +407,10 @@ async function renderPdf(buf,title,label){const pdfjs=await import('/vendor/pdfj
     ids.push(await putAsset(blob,title+' – '+String(n).padStart(3,'0')+'.jpg','pres'));pg.cleanup()}
   await task.destroy();return{title,bg:null,slides:ids.map(id=>({text:'',img:id,bg:null}))}}
 let importNotes=[];
-async function importPptx(f){pst('Importing '+f.name+'…');const j=await fetch('/api/pptx?name='+encodeURIComponent(f.name),{method:'POST',body:f}).then(r=>r.json());if(j.error)throw new Error(j.error);
+async function importPptx(f){pst('Importing '+f.name+'…');const j=await fetch('/api/pptx?name='+encodeURIComponent(f.name),{method:'POST',body:f}).then(r=>r.json());if(j.error)throw new Error(j.error);if(j.fontsAdded)$('#fcss').href='/fonts.css?'+Date.now();
   j.slides.forEach(s=>[s.bgi,...(s.els||[]).map(e=>e.img||e.fimg)].forEach(x=>x&&pdraft.add(x)));
   const sk=Object.entries(j.skipped||{}).map(([k,v])=>v+' × '+k);if(sk.length)importNotes.push(f.name+': not imported: '+sk.join(', '));
+  if((j.missingFonts||[]).length)importNotes.push(f.name+': fonts not on this Mac: '+j.missingFonts.join(', ')+' (add the files with + Font in the slide editor)');
   return{title:j.title,bg:null,slides:j.slides}}
 async function importImages(fs,title){const ids=[];for(let i=0;i<fs.length;i++){pst('Adding picture '+(i+1)+' of '+fs.length+'…');ids.push(await putAsset(fs[i],fs[i].name,'pres'))}return{title,bg:null,slides:ids.map(id=>({text:'',img:id,bg:null}))}}
 // One presentation per PowerPoint or PDF; all the pictures in a selection or folder together make one slideshow
@@ -400,7 +420,7 @@ async function importFiles(files,folder){const all=natural(files),pick=r=>all.fi
   const im=pick(/\.(png|jpe?g|gif|webp)$/i);if(im.length)try{decks.push(await importImages(im,folder||(im.length===1?stem(im[0].name):'Slideshow')))}catch(e){bad.push('Pictures: '+e.message)}
   if(!pick(/\.(pptx|pdf|png|jpe?g|gif|webp)$/i).length)bad.push('Nothing to import. Use a .pptx, a .pdf or pictures.');
   pst(importNotes.join(' · '));const ok=decks.filter(Boolean);if(bad.length)alert('Could not import:\n'+bad.join('\n'));
-  if(ok.length===1){await loadMedia();pe=ok[0];openEditor()}   // review it first; Cancel throws it away
+  if(ok.length===1){await loadMedia();pe=ok[0];openEditor();if(importNotes.length)alert(importNotes.join('\n'))}   // review it first; Cancel throws it away
   else{for(const d of ok)await api('/api/pres',{method:'POST',body:JSON.stringify(d)});   // several (or none): save straight away, and drop pictures left over from failed ones
     if(pdraft.size)await api('/api/assets/discard',{method:'POST',body:JSON.stringify({ids:[...pdraft]})});pdraft.clear();await Promise.all([loadPres(),loadMedia()])}}
 $('#pimp').onchange=async e=>{const f=[...e.target.files];e.target.value='';await importFiles(f)};
@@ -427,66 +447,35 @@ $('#psave').onclick=async()=>{pe.title=$('#p_title').value.trim()||'Untitled';co
   svc.forEach(s=>{if(s.t==='pres'&&s.id===id)s.title=pe.title});renderSvc()};
 $('#pdel').onclick=async()=>{const id=pe.id;await bulkDelete('pres',[id]);if(!pres.some(p=>p.id===id))pd.close()};
 $('#pnew').onclick=()=>editPres(0);
-// ---- slide editor for designed slides (imported PowerPoint slides and "+ Designed slide"): move, resize and edit boxes
-const sd={i:0,s:null,sel:-1},sdd=$('#sd'),r1=v=>Math.round(v*10)/10,hex6=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#000000';
-const FONTS=['Arial','Helvetica','Georgia','Times New Roman','Verdana','Trebuchet MS','Tahoma','Courier New','Impact','Calibri','Cambria','Palatino','Gill Sans','Futura','Avenir'];
+// ---- designed slides: shared helpers (the slide editor itself is in editor.js)
+const r1=v=>Math.round(v*10)/10,hex6=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#000000';
 const blankSlide=()=>({text:'',img:null,bg:null,w:960,h:540,bgc:'#000000',els:[newBox(960,540,'#ffffff')]});
 const newBox=(W,H,c)=>({t:'box',x:10,y:38,w:80,h:24,va:'m',ins:[7.2,3.6,7.2,3.6],paras:[{al:'c',runs:[{t:'Text',sz:r1(H*.08),c,f:'Arial'}]}]});
 const darkBg=c=>{const m=/#([0-9a-f]{6})/i.exec(c||'');if(!m)return false;const n=parseInt(m[1],16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))<128};
-function openSd(i){sd.i=i;sd.s=JSON.parse(JSON.stringify(pe.slides[i]));sd.sel=-1;sdd.showModal();renderSd()}
-function renderSd(keep){const s=sd.s,rs=$('#sdc');rs.innerHTML=Chords.richBox(s,idFile(),s.w/s.h,true);
-  const box=rs.firstChild,e=s.els[sd.sel];
-  if(e)box.insertAdjacentHTML('beforeend',`<div class="sdsel" style="left:${e.x}%;top:${e.y}%;width:${e.w}%;height:${e.h}%">${['nw','ne','sw','se'].map(h=>`<i data-h="${h}"></i>`).join('')}</div>`);
-  $('#sdbg').value=hex6(/gradient/.test(s.bgc||'')?'':s.bgc);$('#sdbgx').hidden=!s.bgi;if(!keep)renderSdPanel()}
-function renderSdPanel(){const s=sd.s,e=s.els[sd.sel],P=$('#sdp');
-  if(!e){P.innerHTML='<p class="m">Click a box on the slide to edit it. Drag to move, drag a corner to resize.</p>';return}
-  const r0=e.paras&&e.paras[0]&&e.paras[0].runs[0]||{sz:18,c:'#000000',f:'Arial'},p0=e.paras&&e.paras[0]||{al:'l'},fonts=[...new Set([r0.f,...FONTS].filter(Boolean))];
-  P.innerHTML=(e.t==='box'?`<label>Text<textarea id="pt" rows="5">${E((e.paras||[]).map(p=>p.runs.map(r=>r.t).join('')).join('\n'))}</textarea></label>
-   <div class="r2"><label>Font<select id="spf">${fonts.map(f=>`<option${f===r0.f?' selected':''}>${E(f)}</option>`).join('')}</select></label><label>Size (pt)<input id="ps" type="number" min="4" max="400" value="${r1(r0.sz)}"></label></div>
-   <div class="r2"><button id="pb" class="${r0.b?'on':''}"><b>B</b></button><button id="pi" class="${r0.i?'on':''}"><i>I</i></button><button id="pu" class="${r0.u?'on':''}"><u>U</u></button><input type="color" id="pc" value="${hex6(r0.c)}" title="Text colour"></div>
-   <div class="r2"><button data-al="l" class="${p0.al==='l'?'on':''}">Left</button><button data-al="c" class="${p0.al==='c'?'on':''}">Centre</button><button data-al="r" class="${p0.al==='r'?'on':''}">Right</button></div>
-   <div class="r2"><label>Vertical<select id="pv"><option value="t"${e.va==='t'?' selected':''}>Top</option><option value="m"${e.va==='m'?' selected':''}>Middle</option><option value="b"${e.va==='b'?' selected':''}>Bottom</option></select></label><label>Box fill<span style="display:flex;gap:4px;align-items:center"><input type="color" id="pfill" value="${hex6(e.fill)}"><button id="pnf">None</button></span></label></div>`
-   :`<p class="m">Picture</p><button id="prep">Replace picture…</button>`)+
-   `<div class="r2 pos"><label>X %<input id="px" type="number" step="0.5" value="${r1(e.x)}"></label><label>Y %<input id="py" type="number" step="0.5" value="${r1(e.y)}"></label><label>W %<input id="pw" type="number" step="0.5" value="${r1(e.w)}"></label><label>H %<input id="sph" type="number" step="0.5" value="${r1(e.h)}"></label></div>
-   <div class="r2"><button id="pfw">Bring forward</button><button id="pbk">Send back</button><button id="pdup">Duplicate</button><button id="pdl" class="danger">Delete</button></div>`}
-// pointer: select, move and resize on the slide
-$('#sdc').onpointerdown=e=>{const rs=$('#sdc .rs');if(!rs)return;const h=e.target.dataset.h,el=e.target.closest('.re');const idx=h?sd.sel:el?+el.dataset.i:-1;
-  if(idx<0){sd.sel=-1;renderSd();return}
-  e.preventDefault();const same=sd.sel===idx;sd.sel=idx;const E0=sd.s.els[idx],r=rs.getBoundingClientRect(),st={x:e.clientX,y:e.clientY,ex:E0.x,ey:E0.y,ew:E0.w,eh:E0.h};if(!same)renderSd();
-  const mv=ev=>{const dx=(ev.clientX-st.x)/r.width*100,dy=(ev.clientY-st.y)/r.height*100;
-    if(!h){E0.x=r1(st.ex+dx);E0.y=r1(st.ey+dy)}else{let x=st.ex,y=st.ey,w=st.ew,hh=st.eh;if(h.includes('e'))w=st.ew+dx;if(h.includes('s'))hh=st.eh+dy;if(h.includes('w')){x=st.ex+dx;w=st.ew-dx}if(h.includes('n')){y=st.ey+dy;hh=st.eh-dy}
-      if(w>=1&&hh>=1){E0.x=r1(x);E0.y=r1(y);E0.w=r1(w);E0.h=r1(hh)}}
-    renderSd(true)},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);renderSd()};
-  addEventListener('pointermove',mv);addEventListener('pointerup',up)};
-$('#sdc').ondblclick=e=>{if(e.target.closest('.re')){const t=$('#pt');t&&t.focus()}};
-// panel edits
-const eachRun=(e,f)=>(e.paras||[]).forEach(p=>p.runs.forEach(f));
-$('#sdp').oninput=e=>{const s=sd.s,E0=s.els[sd.sel],t=e.target;if(!E0)return;
-  if(t.id==='pt'){const lines=t.value.split('\n'),old=E0.paras||[],last=old[old.length-1],base=last?last.runs[0]:{sz:r1(s.h*.08),c:darkBg(s.bgc)?'#ffffff':'#000000',f:'Arial'};
-    E0.paras=lines.map((l,i)=>{const o=old[i]||(last?{...last,runs:[]}:{al:'c',runs:[]});return o.runs.map(r=>r.t).join('')===l&&o.runs.length?o:{...o,runs:[{...(o.runs[0]||base),t:l}]}})}
-  else if(t.id==='ps')eachRun(E0,r=>r.sz=Math.max(4,+t.value||18));
-  else if(t.id==='pc')eachRun(E0,r=>r.c=t.value);
-  else if(t.id==='pfill')E0.fill=t.value;
-  else if({px:1,py:1,pw:1,sph:1}[t.id]){const k={px:'x',py:'y',pw:'w',sph:'h'}[t.id];E0[k]=Math.max(k==='w'||k==='h'?1:-100,+t.value||0)}
-  renderSd(true)};
-$('#sdp').onchange=e=>{const E0=sd.s.els[sd.sel],t=e.target;if(!E0)return;if(t.id==='spf')eachRun(E0,r=>r.f=t.value);else if(t.id==='pv')E0.va=t.value;else return;renderSd()};   // only selects rebuild the panel (a rebuild on blur would swallow the next click)
-$('#sdp').onclick=async e=>{const s=sd.s,L=s.els,E0=L[sd.sel],t=e.target.closest('button'),i=sd.sel;if(!t)return;
-  if(t.id==='pb'||t.id==='pi'||t.id==='pu'){const k={pb:'b',pi:'i',pu:'u'}[t.id],on=!(E0.paras[0]&&E0.paras[0].runs[0][k]);eachRun(E0,r=>on?r[k]=1:delete r[k])}
-  else if(t.dataset.al)(E0.paras||[]).forEach(p=>p.al=t.dataset.al);
-  else if(t.id==='pnf')delete E0.fill;
-  else if(t.id==='pfw'&&i<L.length-1){[L[i],L[i+1]]=[L[i+1],L[i]];sd.sel=i+1}
-  else if(t.id==='pbk'&&i>0){[L[i],L[i-1]]=[L[i-1],L[i]];sd.sel=i-1}
-  else if(t.id==='pdup'){const c=JSON.parse(JSON.stringify(E0));c.x=r1(c.x+3);c.y=r1(c.y+3);L.splice(i+1,0,c);sd.sel=i+1}
-  else if(t.id==='pdl'){L.splice(i,1);sd.sel=-1}
-  else if(t.id==='prep'){sdPick(async f=>{E0.img=await putAsset(f,f.name,'pres');await loadMedia();renderSd()})}
-  else return;renderSd()};
-const sdPick=cb=>{const i=$('#sdpic');i.onchange=async()=>{const f=i.files[0];i.value='';if(f)try{await cb(f)}catch(err){alert(err.message)}};i.click()};
-$('#sdt').onclick=()=>{const s=sd.s;s.els.push(newBox(s.w,s.h,darkBg(s.bgc)?'#ffffff':'#000000'));sd.sel=s.els.length-1;renderSd()};
-$('#sds').onclick=()=>{const s=sd.s;s.els.push({t:'box',x:30,y:30,w:40,h:30,fill:'#f0b429'});sd.sel=s.els.length-1;renderSd()};
-$('#sdi').onclick=()=>sdPick(async f=>{const id=await putAsset(f,f.name,'pres');await loadMedia();const s=sd.s,m=mById(id),im=new Image();im.src='/media/'+m.file;await im.decode().catch(()=>{});
-  const ar=(im.naturalWidth||16)/(im.naturalHeight||9),w=40,h=w*s.w/ar/s.h;s.els.push({t:'img',x:30,y:r1(Math.max(0,(100-h)/2)),w,h:r1(h),img:id});sd.sel=s.els.length-1;renderSd()});
-$('#sdbg').oninput=e=>{sd.s.bgc=e.target.value;renderSd(true)};$('#sdbgx').onclick=()=>{sd.s.bgi=null;renderSd(true)};
-$('#sdok').onclick=()=>{sd.s.text=Chords.richText(sd.s);pe.slides[sd.i]=sd.s;sdd.close();renderPe()};$('#sdno').onclick=()=>sdd.close();
+// Electron has no prompt(), so renaming uses a small dialog
+const ask=(label,val)=>new Promise(ok=>{const d=$('#ask');$('#askl').textContent=label;$('#askv').value=val||'';d.returnValue='';d.onclose=()=>ok(d.returnValue==='ok'?$('#askv').value:null);d.showModal();$('#askv').select()});
+// ---- Canva
+let cvNext=null,cvBusy=false,cvPoll;
+const cvPost=(w,b)=>api('/api/canva/'+w,{method:'POST',body:JSON.stringify(b||{})}),cvSt=t=>$('#cvst').textContent=t||'';
+async function cvStatus(){const s=await api('/api/canva/status');$('#cvredir').textContent=s.redirect;$('#cvsetup').hidden=s.configured;$('#cvin').hidden=!s.configured||s.connected;$('#cvon').hidden=!s.connected;return s}
+async function cvList(more){const j=await api('/api/canva/designs?q='+encodeURIComponent($('#cvq').value.trim())+(more&&cvNext?'&next='+encodeURIComponent(cvNext):''));
+  if(j.error){cvSt(j.error);return cvStatus()}cvNext=j.next;$('#cvmore').hidden=!j.next;
+  const h=j.items.map(d=>`<div class="cvd" data-id="${E(d.id)}" data-t="${E(d.title)}">${d.thumb?`<img src="${E(d.thumb)}" loading="lazy">`:''}<div>${E(d.title)}${d.pages?` <span class="m">· ${d.pages} page${d.pages===1?'':'s'}</span>`:''}</div><div class="ab"><button data-a="png" title="One slide per page, exactly as designed">Import slides</button><button data-a="mp4" title="One video, keeps animations; goes to the Media tab">As video</button></div></div>`).join('');
+  if(more)$('#cvlist').insertAdjacentHTML('beforeend',h);else $('#cvlist').innerHTML=h||'<p class="m">No designs found.</p>'}
+async function cvOpen(){const s=await cvStatus();if(s.connected&&!$('#cvlist').children.length)cvList()}
+$('#cvsave').onclick=async()=>{if(!$('#cvid').value.trim()||!$('#cvsec').value.trim())return cvSt('Enter both the Client ID and the Client secret.');await cvPost('config',{id:$('#cvid').value,secret:$('#cvsec').value});$('#cvsec').value='';cvSt('');cvStatus()};
+$('#cvchange').onclick=()=>{$('#cvsetup').hidden=false;$('#cvin').hidden=true};
+$('#cvlogin').onclick=async()=>{const j=await cvPost('login');if(!j.opened)window.open(j.url);cvSt('Finish signing in in your web browser…');clearInterval(cvPoll);let n=0;
+  cvPoll=setInterval(async()=>{const s=await cvStatus();if(s.connected){clearInterval(cvPoll);cvSt('✓ Signed in');cvList()}else if(++n>150)clearInterval(cvPoll)},2000)};
+$('#cvout').onclick=async()=>{await cvPost('logout');$('#cvlist').innerHTML='';$('#cvmore').hidden=true;cvSt('');cvStatus()};
+$('#cvq').onchange=()=>cvList();$('#cvref').onclick=()=>cvList();$('#cvmore').onclick=()=>cvList(true);
+$('#cvlist').onclick=async e=>{const a=e.target.dataset.a,c=e.target.closest('.cvd');if(!a||!c||cvBusy)return;cvBusy=true;cvSt('Exporting “'+c.dataset.t+'” from Canva… this can take a minute.');
+  try{const j=await cvPost('import',{id:c.dataset.id,title:c.dataset.t,type:a});if(j.error)throw new Error(j.error);await loadMedia();
+    if(a==='mp4')cvSt('✓ Video added to the Media tab.');else{cvSt('✓ Review the slides, then press Save. It will appear under My presentations.');pdraft=new Set(j.slides.map(s=>s.img));pe={title:j.title,bg:null,slides:j.slides};openEditor()}}
+  catch(err){cvSt(err.message)}cvBusy=false};
+// ---- fonts
+async function addFonts(files){for(const f of files){const r=await fetch('/api/fonts?name='+encodeURIComponent(f.name),{method:'POST',body:f}).then(r=>r.json());if(r.error)return alert(r.error)}$('#fcss').href='/fonts.css?'+Date.now();toast(files.length+' font file(s) added')}
 $('#lps').value=String(Chords.lps);
 load();renderSvc();renderPv();renderLive();loadSettings();loadMedia();loadPres();
 </script>
+<script src="editor.js"></script>

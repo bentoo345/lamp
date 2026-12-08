@@ -1,19 +1,15 @@
-# Gideon roadmap
+# Roadmap
 
-Goal: one intuitive app combining the best of ProPresenter, OpenLP, FreeShow, WorshipTools Presenter and Proclaim, later with lighting control.
+The aim is one intuitive app that brings together the strengths of ProPresenter, OpenLP, FreeShow, WorshipTools Presenter and Proclaim, and later controls lighting.
 
-## Next (v0.6): fix what v0.5.1 testing finds on Ben's Mac, then the Bible tab
-- Media follow-ups: video scrubber, per-media volume, timer/countdown slides, transitions, richer presentation editing
+## Next
+- Edit Canva designs: update an imported presentation after editing it in Canva
+- Bible verses
+- Testing on a real projector and a usability pass
 
 ## Later
-- Import options per song: choose how each imported song is split and displayed (lines per slide, section grouping) at import time
-- Bible tab
-- Song order/arrangement (repeat Chorus without retyping)
-- Phone remote-control mode
-- Clock options (24h, countdown timers)
-- Hosting phones without a router or Wi-Fi
-- Add and edit screens (Screens column)
-- Global settings: hotkeys, dark/light/system theme
-- Hotkeys per section
-- Canva sign-in and presenting
+- Song order and arrangement, per-song slide splitting and section hotkeys
+- Video scrubber, volume, countdown slides and transitions
+- Phone remote control, and use without a router
+- Screen set-up and global settings (hotkeys, light and dark themes)
 - Lighting control
