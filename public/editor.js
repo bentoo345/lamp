@@ -343,14 +343,14 @@ document.addEventListener('keydown', ev => {   // on document: after a click on 
   else if (k === 'pageup' || k === 'arrowup') { ev.preventDefault(); go2(sd.i - 1); }
 });
 sdd.addEventListener('cancel', ev => ev.preventDefault());
-const copyOut = (ev, cut) => { if (!sdd.open || sd.edit >= 0 || typingInBar() || !sd.sel.length) return; ev.preventDefault(); clip = picked(); ev.clipboardData.setData('text/plain', 'gideon-els:' + JSON.stringify(clip)); if (cut) remove(); };
+const copyOut = (ev, cut) => { if (!sdd.open || sd.edit >= 0 || typingInBar() || !sd.sel.length) return; ev.preventDefault(); clip = picked(); ev.clipboardData.setData('text/plain', 'lamp-els:' + JSON.stringify(clip)); if (cut) remove(); };
 document.addEventListener('copy', ev => copyOut(ev)); document.addEventListener('cut', ev => copyOut(ev, true));
 document.addEventListener('paste', ev => {
   if (!sdd.open || typingInBar()) return;
   const text = ev.clipboardData.getData('text/plain'), file = [...ev.clipboardData.files].find(f => f.type.startsWith('image/'));
-  if (sd.edit >= 0) { ev.preventDefault(); if (text && !text.startsWith('gideon-els:')) document.execCommand('insertText', false, text); return; }
+  if (sd.edit >= 0) { ev.preventDefault(); if (text && !text.startsWith('lamp-els:')) document.execCommand('insertText', false, text); return; }
   if (!slide() || !slide().els) return; ev.preventDefault();
-  if (text.startsWith('gideon-els:')) try { duplicate(JSON.parse(text.slice(11))); } catch {}
+  if (text.startsWith('lamp-els:')) try { duplicate(JSON.parse(text.slice(9))); } catch {}
   else if (file) addPicture(file);
   else if (text.trim()) { const b = newBox(slide().w, slide().h, newColour()), r = b.paras[0].runs[0]; b.paras = text.split(/\r?\n/).map(t => ({ al: 'c', runs: [{ ...r, t }] })); add(b); }
 });

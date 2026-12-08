@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gideon</title>
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LAMP</title>
 <style>
 :root{--a:#e0a63a;--m:#8b93a1}*{box-sizing:border-box}
 body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,20px)/1.35 system-ui,sans-serif}
@@ -16,16 +16,16 @@ body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,20px)/1.35 system-u
 .ch{font-style:normal;color:var(--a);font-weight:700;padding-right:.4em;min-height:1.1em}
 .ex{font-size:.68em;position:relative;top:-.4em;margin-left:1px}
 </style>
-<div id="bar"><div id="top"><b id="ttl">Gideon</b><span id="ky" class="m"></span><span style="flex:1"></span><b id="clk"></b></div>
+<div id="bar"><div id="top"><b id="ttl">LAMP</b><span id="ky" class="m"></span><span style="flex:1"></span><b id="clk"></b></div>
 <div id="ctl"><span class="m">Key</span><button id="tm" title="Lower the key">▼</button><span id="tv">0</span><button id="tp" title="Raise the key">▲</button>
 <select id="cp"></select><button id="ch">Chords</button><span class="seg" id="nm"><button data-n="0">ABC</button><button data-n="1">123</button></span><button id="vw">Slide</button><button id="fm">A−</button><button id="fp">A+</button></div></div>
 <div id="body"><p class="m">Waiting for the next song…</p></div>
 <script src="chords.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-let P=Object.assign({t:0,cp:0,chords:1,nash:0,full:0,z:1},JSON.parse(localStorage.gideon||'{}')),st=null;
+let P=Object.assign({t:0,cp:0,chords:1,nash:0,full:0,z:1},JSON.parse(localStorage.lamp||localStorage.gideon||'{}')),st=null;
 $('cp').innerHTML=[...Array(8).keys()].map(i=>`<option value=${i}>${i?'Capo '+i:'No capo'}</option>`).join('');
-const save=()=>{localStorage.gideon=JSON.stringify(P);render()};
+const save=()=>{localStorage.lamp=JSON.stringify(P);render()};
 $('tm').onclick=()=>{P.t=Math.max(-11,P.t-1);save()};$('tp').onclick=()=>{P.t=Math.min(11,P.t+1);save()};
 $('cp').onchange=e=>{P.cp=+e.target.value;save()};$('ch').onclick=()=>{P.chords^=1;save()};$('vw').onclick=()=>{P.full^=1;save()};$('nm').onclick=e=>{const n=e.target.dataset.n;if(n!==undefined){P.nash=+n;save()}};
 $('fm').onclick=()=>{P.z=Math.max(.6,+(P.z-.1).toFixed(1));save()};$('fp').onclick=()=>{P.z=Math.min(1.8,+(P.z+.1).toFixed(1));save()};
@@ -35,7 +35,7 @@ function render(){
   $('tv').textContent=(P.t>0?'+':'')+P.t;$('cp').value=P.cp;$('ch').classList.toggle('on',!!P.chords);document.querySelectorAll('#nm button').forEach(b=>b.classList.toggle('on',+b.dataset.n===P.nash));$('nm').classList.toggle('dis',!P.chords);$('vw').textContent=P.full?'Full song':'Slide';
   if(st&&(st.pres||st.media)){const p=st.pres,x=p&&p.slides[st.slide];$('ttl').textContent=p?p.title:st.media.name;$('ky').textContent=p?'Slide '+(st.slide+1)+' of '+p.slides.length:st.media.type;
     $('body').innerHTML=x?(x.im?'<p class="m">Picture slide</p>':'<div class="ln" style="white-space:pre-wrap;font-size:1.2em">'+Chords.esc(x.els?Chords.richText(x):x.text||'')+'</div>'):'<p class="m">Now showing: '+Chords.esc(st.media?st.media.name:'')+'</p>';return}
-  if(!st||!st.song){$('body').innerHTML='<p class="m">Waiting for the next song…</p>';$('ttl').textContent='Gideon';$('ky').textContent='';return}
+  if(!st||!st.song){$('body').innerHTML='<p class="m">Waiting for the next song…</p>';$('ttl').textContent='LAMP';$('ky').textContent='';return}
   const s=st.song,n=P.t-P.cp,fl=Chords.useFlat(s.key,n),sl=Chords.slides(s.body),k=s.key;
   const num=P.nash&&k;['tm','tp','tv','cp'].forEach(id=>$(id).classList.toggle('dis',!!num));$('ttl').textContent=s.title;$('ky').textContent=num?'Numbers in '+k:P.nash&&P.chords?'Set the song key to use numbers':(k?'Key '+Chords.tr(k,P.t,Chords.useFlat(k,P.t)):'')+(P.cp?' · capo '+P.cp:'');
   const card=(x,i,on)=>`<div class="sl${on?' on':''}${i>0&&sl[i-1].name===x.name?' cont':''}" id="s${i}" style="--c:${Chords.color(x.name)};--t:${Chords.color(x.name)}26">${i===0||sl[i-1].name!==x.name?`<p class="lab">${Chords.esc(x.name)}</p>`:''}${Chords.html(x,n,P.chords,fl,P.nash&&k?k:'')}</div>`;

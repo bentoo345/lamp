@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.0 - 2026-12-08
+- Gideon is now LAMP: Lights, Audio, Media & Presentation
+- Your songs, media, fonts and settings are copied across automatically on first start.
+- New README with download, set-up and usage instructions.
+- GitHub release notes now include how to install.
+
 ## v0.5.5 - 2026-12-08
 - Fonts inside PowerPoints are now used; Canva moved under Presentations
 - Fixes the misaligned text on decks exported from Canva (re-import to apply).

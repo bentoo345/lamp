@@ -1,26 +1,40 @@
-# Gideon
+# LAMP
 
-**Worship presentation for macOS: songs, slides and media on the projector, with live chords on every musician's phone.**
+**Lights, Audio, Media & Presentation**
 
-![version](https://img.shields.io/badge/version-0.5.5-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![Gideon operator window](docs/images/operator.png)
+![version](https://img.shields.io/badge/version-0.6.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+
+**[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
+
+![LAMP operator window](docs/images/operator.png)
 
 ## Features
 
-- **Songs:** a searchable library with sections, chords, transpose, Nashville numbers and SongSelect PDF import.
+- **Songs:** searchable library with sections, chords, transpose, Nashville numbers, and import from SongSelect PDF (experimental), text chord charts and ChordPro.
 - **Live control:** separate Preview and Live columns, service order, fades, and Show, Black or Desktop output.
-- **Phones:** musicians on the same Wi-Fi scan a QR code and follow along with chords.
-- **Presentations:** import PowerPoint (editable, including embedded fonts), PDF or pictures, or bring in Canva designs.
+- **Phones:** musicians on the same Wi-Fi scan a QR code and follow along with chords. No app to install.
+- **Presentations:** import PowerPoint (editable, including embedded fonts), PDF or pictures, bring in Canva designs, and edit slides in the app.
 - **Media and backgrounds:** pictures, video and looping backgrounds.
 
-## Getting started
+Lighting and audio control, and Bible verses, are not built yet. See the [roadmap](docs/ROADMAP.md).
 
-You need [Node.js](https://nodejs.org) 20 or newer.
+## Requirements
 
-**Easiest:** double-click `start.command`. The first run installs what Gideon needs.
+- A Mac. LAMP is developed on Apple Silicon; Intel Macs, Windows and Linux are untested.
+- [Node.js](https://nodejs.org) 20 or newer (the LTS installer is fine).
+- An internet connection for the first start, to download dependencies.
 
-**From Terminal:**
+## Install and run
+
+1. Open the [latest release](../../releases/latest), download **Source code (zip)** and unzip it. (Or clone the repository.)
+2. Install Node.js if you do not have it.
+3. Double-click `start.command`. The first start takes a few minutes.
+
+**macOS may block `start.command`** because it was downloaded. Open **System Settings → Privacy & Security**, click **Open Anyway**, then double-click it again.
+
+To use Terminal instead, run this inside the LAMP folder:
 
 ```bash
 npm install
@@ -28,24 +42,52 @@ npm install
 npm start
 ```
 
-`npm run web` runs Gideon in a web browser without Electron (it keeps a separate song library). `npm run dist` builds an installer in `dist/`.
+Allow incoming connections when macOS asks, so that phones can connect.
 
-Allow Gideon through the firewall when macOS asks, so that phones can connect.
+### Dependencies
 
-## Connecting Canva (optional)
+`npm install` fetches everything: Electron (the app window), better-sqlite3 (song library), pdfjs-dist (PDF import), qrcode and ws (phone connection), and electron-builder (installers).
 
-Open **Presentations → Canva** and follow the one-off set-up shown there. Imported Canva pages are pictures; edit them in Canva and import again. To edit the text in Gideon instead, download the design from Canva as a PowerPoint and import that.
+### Other ways to run
+
+- `npm run web` runs LAMP in a web browser without Electron. It keeps a separate library, and the output window and Desktop mode need the app.
+- `npm run dist` builds an installer into `dist/` (untested).
+
+## Using LAMP
+
+1. **Add songs.** In **Songs**, press **+ New song** or **Import…**.
+2. **Build the service.** Press **+** on a song, or right-click an item and add it to the service.
+3. **Open the screen.** Connect the projector as a second display (not mirrored), then press **Open** under Main screen.
+4. **Present.** Click to preview, double-click to send live.
+5. **Connect musicians.** Press **QR code** and have them scan it on the same Wi-Fi.
+
+| Key | Action |
+| --- | --- |
+| → , Page Down or Space | Next slide |
+| ← or Page Up | Previous slide |
+| Enter | Send the preview live |
+| B | Black screen on or off |
+| Cmd + R | Reload the window |
+| Esc | Leave full screen |
+
+**Presentations** imports PowerPoint, PDF or picture files. **Backgrounds** holds backgrounds, mainly for songs. **Media** holds videos and photos. MP4 (H.264) is the safest video format.
+
+### Canva (optional)
+
+Open **Presentations → Canva** and follow the one-off set-up shown there. Imported Canva pages are pictures; to edit the text in LAMP, download the design from Canva as a PowerPoint and import that.
+
+## Updating
+
+Download the newest release, unzip it and double-click `start.command`. Your library is kept outside the app folder, so it carries over.
 
 ## Your data
 
-Songs, media, fonts and Canva keys stay on your computer, outside this repository. Only add songs and media that you are licensed to use.
+Songs, media, fonts and Canva keys stay on your computer, in `~/Library/Application Support/LAMP`, and are never part of this repository. Data from the app's earlier name, Gideon, is copied across on first start. Only use songs and media that you are licensed to use.
 
-## Project documents
+## For developers
 
-- [Changelog](CHANGELOG.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Developer handoff](HANDOFF.md): architecture, decisions and known issues
+[HANDOFF.md](HANDOFF.md) describes the architecture, decisions and known issues. To release a tested version: run `publish.command`, push with tags, then:
 
-## Releasing
-
-After testing a version, double-click `publish.command` to commit and tag it, then click **Push origin** in GitHub Desktop.
+```bash
+gh release create vX.Y.Z --title "vX.Y.Z" --notes-from-tag --latest
+```

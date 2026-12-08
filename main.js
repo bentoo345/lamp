@@ -1,7 +1,14 @@
-const { app, BrowserWindow, screen, ipcMain } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, dialog } = require('electron');
 const path = require('path');
 const { start } = require('./server');
 let win, out, port;
+
+// Bring across songs and media from the old app name before anything opens the data folder
+try { require('./migrate')(path.join(app.getPath('appData'), 'gideon'), app.getPath('userData')); }
+catch (e) {
+  dialog.showErrorBox('LAMP could not copy your library', 'Your old data is unchanged. Close any other copy of the app and try again.\n\n' + e.message);
+  process.exit(1);
+}
 
 // Cmd/Ctrl+R or F5 reloads the window; a crashed renderer reloads itself
 const recover = w => {
@@ -13,9 +20,9 @@ const recover = w => {
 };
 
 app.whenReady().then(async () => {
-  port = await start(path.join(app.getPath('userData'), 'gideon.db'));
+  port = await start(path.join(app.getPath('userData'), 'lamp.db'));
   win = new BrowserWindow({
-    width: 1400, height: 860, minWidth: 1180, minHeight: 640, title: 'Gideon', backgroundColor: '#14161a',
+    width: 1400, height: 860, minWidth: 1180, minHeight: 640, title: 'LAMP', backgroundColor: '#14161a',
     webPreferences: { preload: path.join(__dirname, 'preload.js') }
   });
   win.setMenuBarVisibility(false);
@@ -30,7 +37,7 @@ ipcMain.handle('toggle-output', () => {
   const webPreferences = { autoplayPolicy: 'no-user-gesture-required' };
   out = new BrowserWindow(ext
     ? { ...ext.bounds, frame: false, hasShadow: false, backgroundColor: '#000', alwaysOnTop: true, skipTaskbar: true, webPreferences }
-    : { width: 960, height: 540, title: 'Gideon Output', backgroundColor: '#000', webPreferences });
+    : { width: 960, height: 540, title: 'LAMP Output', backgroundColor: '#000', webPreferences });
   if (ext) out.setAlwaysOnTop(true, 'screen-saver');
   out.setMenuBarVisibility(false);
   recover(out);

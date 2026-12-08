@@ -1,6 +1,6 @@
 # Roadmap
 
-The aim is one intuitive app that brings together the strengths of ProPresenter, OpenLP, FreeShow, WorshipTools Presenter and Proclaim, and later controls lighting.
+The aim of LAMP (Lights, Audio, Media & Presentation) is one intuitive app that brings together the strengths of ProPresenter, OpenLP, FreeShow, WorshipTools Presenter and Proclaim, and later controls lighting.
 
 ## Next
 - Edit Canva designs: update an imported presentation after editing it in Canva

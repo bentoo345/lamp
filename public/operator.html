@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><title>Gideon</title>
+<!doctype html><meta charset="utf-8"><title>LAMP</title>
 <link rel="stylesheet" id="fcss" href="/fonts.css">
 <style>
 :root{--bg:#14161a;--p:#1d2026;--b:#2c313a;--t:#e8eaed;--m:#8b93a1;--a:#e0a63a}*{box-sizing:border-box}
@@ -63,7 +63,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 #qrimg svg{
 #qrimg svg{width:280px;height:280px;background:#fff;border-radius:8px}
 </style>
-<header><h1>Gideon</h1><span class="m">Click = preview · Double-click = send live · Right-click a song for more · Cmd/Ctrl+R = reload</span><b id="clk"></b></header>
+<header><h1>LAMP</h1><span class="m">Click = preview · Double-click = send live · Right-click a song for more · Cmd/Ctrl+R = reload</span><b id="clk"></b></header>
 <main>
 <nav id="rail"><button class="on" data-v="songs"><i>♪</i>Songs</button><button data-v="serv"><i>☰</i>Service</button><button data-v="bible"><i>✝</i>Bible</button><button data-v="pres"><i>▭</i>Presentations</button><button data-v="bg"><i>▨</i>Backgrounds</button><button data-v="media"><i>▶</i>Media</button></nav>
 <section id="lib" data-col="lib">
@@ -218,8 +218,8 @@ function renderOut(){const k=kind(cur),s=SL(cur)[idx];let bg='',o='',st='',full=
   if(k==='song'&&s)st=Chords.html(s,0,true);else if(k==='pres'&&s&&!s.img)st=E(s.els?Chords.richText(s):s.text||'');
   setMon($('#mon_out'),bg,o,blank||desk,full,fadeS);setMon($('#mon_stage'),'',st,false,false,0);monVid(k);
   $('#ph').textContent=(phones?phones+' phone(s) connected':'No phones connected')+(url()?' · '+url():'');renderMode()}
-async function setMode(m){if(m==='desktop'){if(!window.gideon)return alert('Desktop mode works in the Gideon app: it hides the output window so your wallpaper shows on the projector display.');desk=await gideon.setDesktop(true);return renderMode()}
-  if(window.gideon&&desk)desk=await gideon.setDesktop(false);go({blank:m==='black'});renderMode()}
+async function setMode(m){if(m==='desktop'){if(!window.lamp)return alert('Desktop mode works in the LAMP app: it hides the output window so your wallpaper shows on the projector display.');desk=await lamp.setDesktop(true);return renderMode()}
+  if(window.lamp&&desk)desk=await lamp.setDesktop(false);go({blank:m==='black'});renderMode()}
 $('#mode').onclick=e=>{const m=e.target.dataset.m;if(m)setMode(m)};
 function next(){if(!cur&&pv)return sendPv();const n=SL(cur).length;if(idx<n-1)return go({slide:idx+1,blank:false});
   const p=svcIdx();if(p>=0&&svc[p+1])liveSvc(svc[p+1])}
@@ -235,9 +235,9 @@ addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeEl
   if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()}
   else if(e.key==='b'||e.key==='B')setMode(blank&&!desk?'show':'black');else if(e.key==='Enter')sendPv()});
 // ---- screens
-$('#out').onclick=async()=>{if(!window.gideon)return alert('The output window opens in the Gideon app. In a browser, open /output.html in a second window.');
-  const o=await gideon.toggleOutput();desk=false;$('#out').textContent=o?'Close':'Open';$('#out').classList.toggle('on',o);renderMode()};
-$('#qrb').onclick=async()=>{const u=url();$('#qrurl').textContent=u||'No network found. Connect to Wi-Fi, then restart Gideon.';
+$('#out').onclick=async()=>{if(!window.lamp)return alert('The output window opens in the LAMP app. In a browser, open /output.html in a second window.');
+  const o=await lamp.toggleOutput();desk=false;$('#out').textContent=o?'Close':'Open';$('#out').classList.toggle('on',o);renderMode()};
+$('#qrb').onclick=async()=>{const u=url();$('#qrurl').textContent=u||'No network found. Connect to Wi-Fi, then restart LAMP.';
   $('#qrimg').innerHTML=u?await fetch('/api/qr?text='+encodeURIComponent(u)).then(r=>r.text()):'';$('#qrd').showModal()};
 // ---- song editor
 const dlg=$('#dlg'),F=k=>$('#f_'+k),ta=i=>$$('#secs textarea')[i],ROOTS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'],ALT={Db:'C#','D#':'Eb','G#':'Ab','A#':'Bb'};

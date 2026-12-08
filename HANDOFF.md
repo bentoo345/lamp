@@ -1,38 +1,43 @@
-# Gideon HANDOFF (source of truth)
+# LAMP HANDOFF (source of truth)
 
-**Current version: v0.5.5** (2026-12-08). Ben may treat this as the stopping point for now.
+**Current version: v0.6.0** (2026-12-08). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
 
 ## Owner and environment
-Ben. MacBook Air (Apple Silicon), very recent macOS, Node v26. The code is a GitHub repository at ~/Downloads/Gideon_Project/gideon (published with GitHub Desktop).
+Ben. MacBook Air (Apple Silicon), very recent macOS, Node v26. The code is a GitHub repository at ~/Downloads/LAMP_Project/lamp (published with GitHub Desktop).
 - Electron 33 crashed on his macOS (MachPortRendezvous). The working Electron came from his v0.3 folder. package.json says "latest" for fresh installs; never pin 33.
 - `npm install` can break Electron (missing path.txt/Frameworks). Fix: `./fix-electron.sh` (start.command runs it automatically).
-- Fallback without Electron: `npm run web` (browser; songs then live in ~/gideon.db, not the Electron data folder).
+- Fallback without Electron: `npm run web` (browser; songs then live in ~/lamp.db, not the Electron data folder).
 
 ## How to run
 Double-click `start.command` (first run installs). Or `npm install && npm start`.
 
 ## To update (give Ben this block each iteration)
 ```
-cd ~/Downloads/Gideon_Project
-rm -rf /tmp/gideon-update
-unzip -q ~/Downloads/gideon-vX.Y.Z.zip -d /tmp/gideon-update
-rsync -a --delete --exclude .git --exclude node_modules /tmp/gideon-update/gideon/ gideon/
-cd gideon && npm install && ./fix-electron.sh && npm start
+cd ~/Downloads/LAMP_Project
+rm -rf /tmp/lamp-update
+unzip -q ~/Downloads/lamp-vX.Y.Z.zip -d /tmp/lamp-update
+rsync -a --delete --exclude .git --exclude node_modules /tmp/lamp-update/lamp/ lamp/
+cd lamp && npm install && ./fix-electron.sh && npm start
 ```
-Once tested: `./publish.command`, then "Push origin" in GitHub Desktop.
+Once tested: `./publish.command`, "Push origin" in GitHub Desktop (including tags), then `gh release create vX.Y.Z --title "vX.Y.Z" --notes-from-tag --latest`.
+
+The name is LAMP everywhere, overriding any older instruction that says gideon.
+
+One-off for v0.6.0: rename the local folders to LAMP_Project/lamp (then "Locate" in GitHub Desktop) and run `gh repo rename lamp`.
 
 ## Working agreements
-British spelling. Keep code structure stable (no big rewrites). Each iteration: update this file, README.md, package.json version and add `## vX.Y.Z - YYYY-MM-DD` plus short bullets at the top of CHANGELOG.md (the first bullet is short: publish.command uses it as the commit summary). Return gideon-vX.Y.Z.zip with one top folder `gideon`. Never include node_modules, build output, .DS_Store, logs, zips, secrets, personal song data, SongSelect PDFs, PowerPoints or videos. Replies short.
+British spelling. Keep code structure stable (no big rewrites). Each iteration: update this file, README.md, package.json version and add `## vX.Y.Z - YYYY-MM-DD` plus short bullets at the top of CHANGELOG.md (the first bullet is short: publish.command uses it as the commit summary). Return lamp-vX.Y.Z.zip with one top folder `lamp`. Never include node_modules, build output, .DS_Store, logs, zips, secrets, personal song data, SongSelect PDFs, PowerPoints or videos. Replies short.
 
 ## File map
 - main.js: Electron windows, output window on second display, IPC (toggle-output, set-desktop), Cmd/Ctrl+R/F5 reload and crash auto-reload, min window 1180x640
-- preload.js: exposes gideon.toggleOutput / gideon.setDesktop
+- migrate.js: first-start copy of Gideon data (gideon.db, -media, -fonts, Local Storage) to LAMP names; old files kept; db copied last so a failed copy retries
+- preload.js: exposes lamp.toggleOutput / lamp.setDesktop
 - server.js: HTTP + WebSocket server; REST: /api/songs, /api/facets, /api/info, /api/qr, /api/pdf, /api/media (GET list, POST upload raw body ?name=, PUT rename, DELETE), /api/settings (global background + per-song override), /api/pres (list, GET/DELETE by id, POST save), /api/pptx (POST raw .pptx, creates a presentation); /media/<file> serves uploads with Range support (video seeking); only localhost may edit, control or fetch media; phones read-only. `view()` builds the broadcast state, including the resolved background (`effBg()`).
 - pptx.js: native .pptx reader, no dependencies and no extra software. Each slide becomes a designed slide {w,h (pt), bgc, bgi, els:[...]} where an element is a `box` (text box or shape: x,y,w,h in % of the slide, rot, fill, fimg, ln, geom, va, ins, nw, paras:[{al,ml,ind,ls,sb,sa,bu,runs:[{t,sz (pt),c,f,b,i,u,up}]}]) or an `img` (x,y,w,h, img id, crop). Follows master > layout > slide inheritance (placeholder positions, text styles, theme colours/fonts, backgrounds, master/layout pictures and shapes, groups). Pictures go to the `store` callback (server saves them as scope-pres assets, de-duplicated per file). Not imported (counted in `skipped` and reported): tables, charts, SmartArt, freeform shapes, diagonal lines, EMF/WMF/SVG pictures. A line break inside a paragraph is split into its own paragraph.
-- db.js: SQLite (better-sqlite3) with FTS5 search; columns title, author, skey, tempo, tags (themes), body, ccli, timesig; search filters and facets. v0.5 tables: media(id,name,type,file,scope,owner; scope = media | bg | pres, owner = presentation id for scope pres, null while a draft), pres(id,title,data JSON {bg,slides:[{text,img,bg}]}), settings(k,v JSON: `bg`, `songBg`). Uploaded files live in `<db name>-media/` next to the database (Electron: userData/gideon-media; `npm run web`: ~/gideon-media).
+- db.js: SQLite (better-sqlite3) with FTS5 search; columns title, author, skey, tempo, tags (themes), body, ccli, timesig; search filters and facets. v0.5 tables: media(id,name,type,file,scope,owner; scope = media | bg | pres, owner = presentation id for scope pres, null while a draft), pres(id,title,data JSON {bg,slides:[{text,img,bg}]}), settings(k,v JSON: `bg`, `songBg`). Uploaded files live in `<db name>-media/` next to the database (Electron: userData/lamp-media; `npm run web`: ~/lamp-media).
 - pdf.js: reads a SongSelect PDF (pdfjs-dist). Merges raised chord numbers, splits two-column pages by section-heading x, places each chord on the lyric run whose x matches (falls back to proportional width estimate), joins ' - ' syllable hyphens. Verified on a pdfplumber run-dump of a real PDF (The Heart of Worship), not yet through pdfjs itself. Debug: `node -e "require('./pdf.js')(require('fs').readFileSync(process.argv[1])).then(console.log)" file.pdf`
 - web.js: starts the server without Electron
 - fonts.js: finds fonts (Office app bundles, Office cloud fonts, system folders, `<db name>-fonts/` for user-added .ttf/.otf); /fonts.css, /fonts/<n>, /api/fonts
@@ -86,7 +91,12 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - v0.5.5 fonts: pptx.js returns `embedded` [{family, style, data}] (raw or EOT-wrapped TTF/OTF); server.js saves them via fonts.addEmbedded to `<db>-fonts/pptx~<name>~<style>.ttf`, registered under the name the slides use. A face with no bold partner is declared for all weights (prevents double bold). Installed fonts are never replaced.
 - v0.5.5: Canva is a sub-tab of Presentations (#psub, #v_mine, #v_canva, presSub()).
 
+- v0.6.0 rename: userData is now `.../Application Support/LAMP` (package.json productName). localStorage keys g* in operator.html are kept on purpose so settings survive. Older history below says "Gideon"; it is the same app.
+- v0.6.0: releases are made with `gh release create` (no GitHub Actions workflow, which would clash with it). GitHub attaches the source zip itself.
+
 ## Known bugs and limits
+- v0.6.0 migration tested with plain Node on dummy files, not in Electron on the Mac.
+- No LICENSE file yet (Ben to choose).
 - PowerPoint's own font embedding (MTX-compressed) is not read; those fonts are listed as missing. Embedded fonts may be subsets, so newly typed characters could fall back to another font.
 - Canva slides cannot be edited in Gideon (they are pictures). Ben signed in successfully with real Canva.
 - Presentations imported before v0.5.5 need re-importing only if their embedded fonts were never saved.

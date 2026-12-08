@@ -1,4 +1,4 @@
-// Canva Connect API (OAuth 2.0 with PKCE): sign in, list designs, export a design's pages into Gideon.
+// Canva Connect API (OAuth 2.0 with PKCE): sign in, list designs, export a design's pages into LAMP.
 const crypto = require('crypto');
 const AUTH = 'https://www.canva.com/api/oauth/authorize', API = 'https://api.canva.com/rest/v1';
 const SCOPES = 'design:meta:read design:content:read';
@@ -41,7 +41,7 @@ module.exports = (db, getPort) => {
     },
     async callback(q) {
       if (q.get('error')) throw new Error(q.get('error_description') || q.get('error'));
-      if (!pending || q.get('state') !== pending.state) throw new Error('This sign-in link is out of date. Press Sign in again in Gideon.');
+      if (!pending || q.get('state') !== pending.state) throw new Error('This sign-in link is out of date. Press Sign in again in LAMP.');
       const p = pending; pending = null;
       await token({ grant_type: 'authorization_code', code: q.get('code'), code_verifier: p.verifier, redirect_uri: redirect() });
     },

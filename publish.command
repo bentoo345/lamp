@@ -13,7 +13,9 @@ NOTES=$(awk '/^---/{exit} /^## /{n++; next} n==1 && NF' CHANGELOG.md)
 SUMMARY=$(printf '%s\n' "$NOTES" | head -1 | sed 's/^- //')
 git add -A || fail "Could not stage the files."
 if ! git diff --cached --quiet; then git commit -q -m "$V: $SUMMARY" -m "$NOTES" || fail "Commit failed (see above)."; fi
-git tag -a "$V" -m "$V: $SUMMARY" -m "$NOTES" || fail "Could not create the tag."
+HOWTO="To install: download 'Source code (zip)' below, unzip it and double-click start.command (needs Node.js 20 or newer)."
+git tag -a "$V" -m "$NOTES" -m "$HOWTO" || fail "Could not create the tag."
 echo "Committed and tagged $V: $SUMMARY"
-echo "Now click 'Push origin' in GitHub Desktop."
+echo "Next: click 'Push origin' in GitHub Desktop (including tags), then run:"
+echo "  gh release create $V --title \"$V\" --notes-from-tag --latest"
 finish 0

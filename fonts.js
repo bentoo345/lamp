@@ -1,8 +1,8 @@
 // Finds fonts so imported PowerPoints look right. Office for Mac keeps Calibri and friends inside its own app, where other
-// apps cannot see them; those (and fonts added in Gideon) are served to the app's pages through /fonts.css.
+// apps cannot see them; those (and fonts added in LAMP) are served to the app's pages through /fonts.css.
 const fs = require('fs'), path = require('path'), os = require('os');
 const H = os.homedir();
-const HIDDEN = [   // not visible to other apps: Gideon has to serve these itself
+const HIDDEN = [   // not visible to other apps: LAMP has to serve these itself
   ...['PowerPoint', 'Word', 'Excel'].map(a => `/Applications/Microsoft ${a}.app/Contents/Resources/DFonts`),
   path.join(H, 'Library/Group Containers/UBF8T346G9.Office/FontCache/4/CloudFonts')
 ];

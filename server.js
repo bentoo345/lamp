@@ -132,7 +132,7 @@ function start(dbFile, base = 8000) {
         return json(res, 404, {});
       }
       if (p === '/canva/callback' && local) {   // Canva sends the browser back here after sign-in
-        let msg = 'Signed in to Canva. You can close this tab and go back to Gideon.';
+        let msg = 'Signed in to Canva. You can close this tab and go back to LAMP.';
         try { await canva.callback(u.searchParams); } catch (e) { msg = String(e.message || e); }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         return res.end('<!doctype html><meta charset="utf-8"><body style="font:18px system-ui;padding:40px">' + msg.replace(/[<>&]/g, ''));
