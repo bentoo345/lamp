@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.1 - 2026-12-08
+- One double-click now publishes a release
+- publish.command commits, tags, pushes and creates the GitHub Release, and can be run again if a step fails.
+
 ## v0.6.0 - 2026-12-08
 - Gideon is now LAMP: Lights, Audio, Media & Presentation
 - Your songs, media, fonts and settings are copied across automatically on first start.

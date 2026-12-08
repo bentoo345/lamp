@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.6.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.6.1-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -28,7 +28,7 @@ Lighting and audio control, and Bible verses, are not built yet. See the [roadma
 
 ## Install and run
 
-1. Open the [latest release](../../releases/latest), download **Source code (zip)** and unzip it. (Or clone the repository.)
+1. Open the [latest release](../../releases/latest), download **Source code (zip)** and unzip it. (Or run `git clone https://github.com/bentoo345/lamp.git`.)
 2. Install Node.js if you do not have it.
 3. Double-click `start.command`. The first start takes a few minutes.
 
@@ -86,8 +86,6 @@ Songs, media, fonts and Canva keys stay on your computer, in `~/Library/Applicat
 
 ## For developers
 
-[HANDOFF.md](HANDOFF.md) describes the architecture, decisions and known issues. To release a tested version: run `publish.command`, push with tags, then:
+[HANDOFF.md](HANDOFF.md) describes the architecture, decisions and known issues.
 
-```bash
-gh release create vX.Y.Z --title "vX.Y.Z" --notes-from-tag --latest
-```
+To release a tested version, double-click `publish.command`. It commits, tags, pushes and creates the GitHub Release. It needs the [GitHub CLI](https://cli.github.com), signed in once with `gh auth login`, and write access to the repository.

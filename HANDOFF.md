@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.6.0** (2026-12-08). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.6.1** (2026-12-08). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
@@ -22,11 +22,11 @@ unzip -q ~/Downloads/lamp-vX.Y.Z.zip -d /tmp/lamp-update
 rsync -a --delete --exclude .git --exclude node_modules /tmp/lamp-update/lamp/ lamp/
 cd lamp && npm install && ./fix-electron.sh && npm start
 ```
-Once tested: `./publish.command`, "Push origin" in GitHub Desktop (including tags), then `gh release create vX.Y.Z --title "vX.Y.Z" --notes-from-tag --latest`.
+Once tested: `./publish.command` does everything (commit, tag, push, GitHub Release). Ben approved this in v0.6.1, replacing the older "does not push" rule. No "Push origin" or manual `gh release create`.
 
 The name is LAMP everywhere, overriding any older instruction that says gideon.
 
-One-off for v0.6.0: rename the local folders to LAMP_Project/lamp (then "Locate" in GitHub Desktop) and run `gh repo rename lamp`.
+Repository: github.com/bentoo345/lamp (folder ~/Downloads/LAMP_Project/lamp).
 
 ## Working agreements
 British spelling. Keep code structure stable (no big rewrites). Each iteration: update this file, README.md, package.json version and add `## vX.Y.Z - YYYY-MM-DD` plus short bullets at the top of CHANGELOG.md (the first bullet is short: publish.command uses it as the commit summary). Return lamp-vX.Y.Z.zip with one top folder `lamp`. Never include node_modules, build output, .DS_Store, logs, zips, secrets, personal song data, SongSelect PDFs, PowerPoints or videos. Replies short.
@@ -47,7 +47,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - public/operator.html: main UI (rail | library | preview | live | screens), song editor, Media tab, Presentations tab and editor (#pd). Helpers near the top: kind()/same()/SL() treat song, pres and media uniformly; pcard/mcard/slideMon draw non-song slides; setHtml() skips redraws when markup is unchanged (stops video thumbnails flickering). Column widths: COLS/cw/.grip block near the end.
 - public/output.html: projector page: background layer (cross-fades, hidden on Black), then lyrics / presentation text / full-screen picture or video; auto-fit text, fade
 - public/stage.html: phone chord view (transpose, capo, chords toggle, auto-fit text, clock); shows slide text for presentations and the name of live media
-- start.command, fix-electron.sh, publish.command (commit + annotated tag, no push), .gitignore, README.md, CHANGELOG.md, docs/ (ROADMAP.md, images/operator.png: README screenshot using a public-domain hymn)
+- start.command, fix-electron.sh, publish.command (checks gh sign-in and that origin is not ahead; commit, annotated tag, atomic push, `gh release create`; re-runnable), .gitignore, README.md, CHANGELOG.md, docs/ (ROADMAP.md, images/operator.png: README screenshot using a public-domain hymn)
 
 ## Decisions
 - Song body is ChordPro with `{c: Verse 1}` section headers; a blank line inside a section starts a new slide.
@@ -92,9 +92,11 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - v0.5.5: Canva is a sub-tab of Presentations (#psub, #v_mine, #v_canva, presSub()).
 
 - v0.6.0 rename: userData is now `.../Application Support/LAMP` (package.json productName). localStorage keys g* in operator.html are kept on purpose so settings survive. Older history below says "Gideon"; it is the same app.
+- v0.6.1: GitHub Desktop did not push the command-line tag for v0.6.0, so publish.command pushes it itself.
 - v0.6.0: releases are made with `gh release create` (no GitHub Actions workflow, which would clash with it). GitHub attaches the source zip itself.
 
 ## Known bugs and limits
+- v0.6.1 publish.command tested against a local remote with a stand-in `gh`, not real GitHub.
 - v0.6.0 migration tested with plain Node on dummy files, not in Electron on the Mac.
 - No LICENSE file yet (Ben to choose).
 - PowerPoint's own font embedding (MTX-compressed) is not read; those fonts are listed as missing. Embedded fonts may be subsets, so newly typed characters could fall back to another font.
