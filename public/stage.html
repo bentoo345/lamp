@@ -1,38 +1,44 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gideon</title>
 <style>
 :root{--a:#e0a63a;--m:#8b93a1}*{box-sizing:border-box}
-body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,22px)/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
-#bar{position:sticky;top:0;z-index:2;background:#1d2026;border-bottom:1px solid #2c313a;padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px}
-#bar button,#bar select{background:#262a32;color:#e8eaed;border:1px solid #2c313a;border-radius:6px;padding:6px 12px;font:inherit}
-#bar button.on{background:var(--a);color:#14161a;border-color:var(--a);font-weight:700}
-#body{padding:14px}.m{color:var(--m);font-size:.6em;text-transform:uppercase;margin:0 0 4px}.dim{opacity:.45;margin-top:20px}
+body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,20px)/1.35 system-ui,sans-serif}
+#bar{position:sticky;top:0;z-index:2;background:#1d2026;border-bottom:1px solid #2c313a;padding:8px 10px;font-size:15px}
+#top{display:flex;gap:8px;align-items:baseline;white-space:nowrap;overflow:hidden;margin-bottom:6px}#ttl{overflow:hidden;text-overflow:ellipsis}
+#ctl{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow-x:auto}#ctl>*{flex:none}
+#ctl button,#ctl select{background:#262a32;color:#e8eaed;border:1px solid #2c313a;border-radius:6px;height:36px;padding:0 10px;font:inherit;min-width:44px}
+#ch{width:84px}#vw{width:100px}#cp{width:104px}#tv{display:inline-block;width:30px;text-align:center}
+#ctl button.on{background:var(--a);color:#14161a;border-color:var(--a)}
+@media (orientation:landscape){#bar{display:flex;align-items:center;gap:12px;padding:6px 10px}#top{flex:1;min-width:0;margin:0}#ctl{flex:none}}
+#body{padding:12px 14px;overflow-x:auto}.m{color:var(--m);font-size:.6em;text-transform:uppercase;margin:0 0 4px}.dim{opacity:.45;margin-top:18px}
 .sl{padding:8px;border-radius:8px;margin-bottom:10px}.sl.on{background:#262a32;outline:2px solid var(--a)}
-.ln{white-space:pre-wrap}.ln.c{display:flex;flex-wrap:wrap}.sg{display:inline-flex;flex-direction:column;white-space:pre}
+.ln{white-space:pre}.ln.c{display:flex;flex-wrap:nowrap}.sg{display:inline-flex;flex-direction:column;white-space:pre}
 .ch{font-style:normal;color:var(--a);font-weight:700;padding-right:.4em;min-height:1.1em}
 </style>
-<div id="bar"><b id="ttl">Gideon</b><span id="ky" class="m"></span><span style="flex:1"></span>
-<span class="m">Key</span><button id="tm" title="Lower the key">▼</button><span id="tv">0</span><button id="tp" title="Raise the key">▲</button>
-<select id="cp"></select><button id="ch">Chords</button><button id="vw">Slide</button><button id="fm">A−</button><button id="fp">A+</button></div>
+<div id="bar"><div id="top"><b id="ttl">Gideon</b><span id="ky" class="m"></span></div>
+<div id="ctl"><span class="m">Key</span><button id="tm" title="Lower the key">▼</button><span id="tv">0</span><button id="tp" title="Raise the key">▲</button>
+<select id="cp"></select><button id="ch">Chords</button><button id="vw">Slide</button><button id="fm">A−</button><button id="fp">A+</button></div></div>
 <div id="body"><p class="m">Waiting for the next song…</p></div>
 <script src="chords.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-let P=Object.assign({t:0,cp:0,chords:1,full:0,fs:innerWidth<600?18:22},JSON.parse(localStorage.gideon||'{}')),st=null;
+let P=Object.assign({t:0,cp:0,chords:1,full:0,z:1},JSON.parse(localStorage.gideon||'{}')),st=null;
 $('cp').innerHTML=[...Array(8).keys()].map(i=>`<option value=${i}>${i?'Capo '+i:'No capo'}</option>`).join('');
 const save=()=>{localStorage.gideon=JSON.stringify(P);render()};
 $('tm').onclick=()=>{P.t=Math.max(-11,P.t-1);save()};$('tp').onclick=()=>{P.t=Math.min(11,P.t+1);save()};
 $('cp').onchange=e=>{P.cp=+e.target.value;save()};$('ch').onclick=()=>{P.chords^=1;save()};$('vw').onclick=()=>{P.full^=1;save()};
-$('fm').onclick=()=>{P.fs=Math.max(12,P.fs-2);save()};$('fp').onclick=()=>{P.fs=Math.min(48,P.fs+2);save()};
+$('fm').onclick=()=>{P.z=Math.max(.6,+(P.z-.1).toFixed(1));save()};$('fp').onclick=()=>{P.z=Math.min(1.8,+(P.z+.1).toFixed(1));save()};
+function fit(){document.body.style.setProperty('--fs','20px');const w=Math.max(1,...[...document.querySelectorAll('#body .ln')].map(l=>l.scrollWidth));
+  document.body.style.setProperty('--fs',Math.max(11,Math.min(36,20*(innerWidth-28)/w))*P.z+'px')}
 function render(){
-  document.body.style.setProperty('--fs',P.fs+'px');$('tv').textContent=(P.t>0?'+':'')+P.t;$('cp').value=P.cp;
-  $('ch').classList.toggle('on',!!P.chords);$('vw').classList.toggle('on',!!P.full);$('vw').textContent=P.full?'Full song':'Slide';
+  $('tv').textContent=(P.t>0?'+':'')+P.t;$('cp').value=P.cp;$('ch').classList.toggle('on',!!P.chords);$('vw').textContent=P.full?'Full song':'Slide';
   if(!st||!st.song){$('body').innerHTML='<p class="m">Waiting for the next song…</p>';$('ttl').textContent='Gideon';$('ky').textContent='';return}
   const s=st.song,n=P.t-P.cp,fl=Chords.useFlat(s.key,n),sl=Chords.slides(s.body),k=s.key;
   $('ttl').textContent=s.title;$('ky').textContent=(k?'Key '+Chords.tr(k,P.t,Chords.useFlat(k,P.t)):'')+(P.cp?' · capo '+P.cp:'');
   const card=(x,i,on)=>`<div class="sl${on?' on':''}" id="s${i}"><p class="m">${Chords.esc(x.name)}</p>${Chords.html(x,n,P.chords,fl)}</div>`;
-  if(P.full){$('body').innerHTML=sl.map((x,i)=>card(x,i,i===st.slide)).join('');const e=$('s'+st.slide);e&&e.scrollIntoView({block:'center',behavior:'smooth'})}
+  if(P.full)$('body').innerHTML=sl.map((x,i)=>card(x,i,i===st.slide)).join('');
   else $('body').innerHTML=(sl[st.slide]?card(sl[st.slide],st.slide,1):'')+(sl[st.slide+1]?'<div class="dim">'+card(sl[st.slide+1],st.slide+1,0)+'</div>':'');
+  fit();if(P.full){const e=$('s'+st.slide);e&&e.scrollIntoView({block:'center',behavior:'smooth'})}
 }
 (function conn(){const w=new WebSocket('ws://'+location.host);w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state'){st=m;render()}};w.onclose=()=>setTimeout(conn,1000)})();
-render();
+addEventListener('resize',()=>st&&render());render();
 </script>

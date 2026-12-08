@@ -26,4 +26,9 @@ ipcMain.handle('toggle-output', () => {
   out.on('closed', () => { out = null; });
   return true;
 });
+ipcMain.handle('toggle-desktop', () => {
+  if (!out) return false;
+  if (out.isVisible()) { out.hide(); return true; }
+  out.show(); return false;
+});
 app.on('window-all-closed', () => app.quit());

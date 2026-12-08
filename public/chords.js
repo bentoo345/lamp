@@ -78,5 +78,29 @@
       return '<div class="ln c">' + items.map(([c, t]) => '<span class="sg"><i class="ch">' + (c ? esc(tr(c, n, flat)) : '&nbsp;') + '</i><b class="tx">' + (esc(t) || '&nbsp;') + '</b></span>').join('') + '</div>';
     }).join('');
   }
-  r.Chords = { esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+
+  const parseSections = body => {
+    const secs = []; let cur = null;
+    for (const l of body.replace(/\r/g, '').split('\n')) {
+      const h = l.match(/^\{(?:c|comment|sov|start_of_\w+):?\s*(.*)\}$/i);
+      if (h) { cur = { label: h[1] || '', lines: [] }; secs.push(cur); continue; }
+      if (/^\{.*\}$/.test(l)) continue;
+      if (!cur) { if (!l.trim()) continue; cur = { label: 'Verse 1', lines: [] }; secs.push(cur); }
+      cur.lines.push(l);
+    }
+    return secs.map(s => ({ label: s.label, text: s.lines.join('\n').trim() }));
+  };
+  const fromSections = s => s.map(x => '{c: ' + (x.label || 'Section') + '}\n' + x.text.trim()).join('\n\n');
+  const toSections = text => {
+    const t = toChordPro(text); if (/^\{c:/im.test(t)) return parseSections(t);
+    let n = 0; return t.split(/\n\s*\n/).filter(b => b.trim()).map(b => ({ label: 'Verse ' + (++n), text: b.trim() }));
+  };
+  const norm = s => s.toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, ' ');
+  const matchSlide = (body, q) => {
+    const w = norm(q).split(/\s+/).filter(Boolean); if (!w.length) return 0;
+    let best = 0, bs = -1;
+    slides(body).forEach((s, i) => { const t = norm(s.lines.map(l => parseLine(l).map(x => x.t).join('')).join(' ')), sc = w.filter(x => t.includes(x)).length; if (sc > bs) { bs = sc; best = i; } });
+    return best;
+  };
+  r.Chords = { parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);
