@@ -1,5 +1,18 @@
 # Gideon changelog
 
+## v0.4
+- Double-click now works in Preview as well (single click selects, double-click sends live).
+- Song rows read "Key of E"; service rows show the key too.
+- Section colours in Preview, Live, the editor and the phone view (Verse blue, Chorus coral, Pre-Chorus purple, Bridge teal, Tag pink, Intro/Outro/Interlude grey).
+- New left rail replaces the tab grid. Live panel has a transport bar: Prev/Next, a Show/Black/Desktop switch, and a typed fade time (0 to 3 s, e.g. 0.2).
+- Desktop mode hides the output window so the wallpaper shows on the projector display.
+- Clock in the Screens column and on the phone view.
+- Cmd/Ctrl+R or F5 reloads the app; a crashed window reloads itself.
+- Song editor split in two pages: 1 Lyrics & chords (key, sections), 2 Details (artist, CCLI number, themes, tempo).
+- Section types chosen from a list with a number; quick-add buttons; intro/outro/interlude are chords-only.
+- Alternative chords now replace the chord under the cursor (or the one just inserted) instead of adding a second one.
+- Import SongSelect chord-sheet PDFs (experimental).
+
 ## v0.3
 - Preview and Live are separate: click = preview, double-click = send live (songs, service items, slides). Enter sends the previewed slide live.
 - Preview has its own Chords on/off. Live shows lyrics only, as the congregation sees them.

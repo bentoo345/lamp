@@ -23,6 +23,10 @@ function start(dbFile, base = 8000) {
           const svg = await QR.toString(u.searchParams.get('text') || '', { type: 'svg', margin: 1 });
           res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return res.end(svg);
         }
+        if (p === '/api/pdf' && req.method === 'POST') {
+          const chunks = []; for await (const c of req) chunks.push(c);
+          try { return json(res, 200, { text: await require('./pdf')(Buffer.concat(chunks)) }); } catch (e) { return json(res, 200, { error: String(e.message || e) }); }
+        }
         const m = p.match(/^\/api\/songs\/(\d+)$/);
         if (p === '/api/songs' && req.method === 'GET') return json(res, 200, db.search(u.searchParams.get('q') || ''));
         if (p === '/api/songs' && req.method === 'POST') { const b = await body(req); return json(res, 200, { id: Array.isArray(b) ? db.saveMany(b) : db.save(b) }); }

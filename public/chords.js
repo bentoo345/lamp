@@ -16,7 +16,7 @@
     const m = /^([A-G][#b]?)(m(?!aj))?/.exec(c || ''); if (!m || /dim|aug/.test(c)) return [];
     const R = m[1], N = R.includes('b') ? F : S, i = I[R], n = d => N[(i + d) % 12];
     const v = m[2] ? [R+'m', R+'m7', R+'m9', R+'madd9', R+'m6', R+'m/'+n(3), R+'m/'+n(7)]
-                   : [R+'sus4', R+'sus2', R+'add9', R+'maj7', R+'7', R+'6', R+'/'+n(4), R+'/'+n(7)];
+                   : [R, R+'sus4', R+'sus2', R+'add9', R+'maj7', R+'7', R+'6', R+'/'+n(4), R+'/'+n(7)];
     return v.filter(x => x !== c);
   };
   const REST = /^(maj|min|dim|aug|sus|add|m|M|\+|°|ø|\d|#|b|\(|\)|-|,)*$/, IGN = /^(\||-+|\(?x\d+\)?|N\.?C\.?|\/+)$/i;
@@ -102,5 +102,41 @@
     slides(body).forEach((s, i) => { const t = norm(s.lines.map(l => parseLine(l).map(x => x.t).join('')).join(' ')), sc = w.filter(x => t.includes(x)).length; if (sc > bs) { bs = sc; best = i; } });
     return best;
   };
-  r.Chords = { parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+
+  const TYPES = ['Verse','Chorus','Pre-Chorus','Bridge','Tag','Intro','Outro','Interlude','Instrumental'];
+  const splitLabel = l => {
+    const m = /^(verse|chorus|pre[- ]?chorus|bridge|tag|intro|outro|interlude|instrumental)\s*(\d+)?$/i.exec((l || '').trim());
+    if (!m) return { type: 'Other', num: '', other: l || '' };
+    const t = m[1].toLowerCase().replace(/^pre.?chorus$/, 'pre-chorus');
+    return { type: TYPES.find(x => x.toLowerCase() === t), num: m[2] || '', other: '' };
+  };
+  const joinLabel = s => s.type === 'Other' ? s.other : s.type + (s.num ? ' ' + s.num : '');
+  const color = n => { n = (n || '').toLowerCase();
+    return /pre/.test(n) && /chorus/.test(n) ? '#a678e8' : /chorus|refrain/.test(n) ? '#ef6f5e' : /verse/.test(n) ? '#4f8cff' : /bridge/.test(n) ? '#2fb8a0'
+      : /tag|ending|coda/.test(n) ? '#e873b4' : /intro|outro|interlude|instrumental|turnaround/.test(n) ? '#7d8aa3' : '#8b93a1'; };
+  // Text laid out from a CCLI SongSelect chord-sheet PDF -> song
+  function fromSongSelect(text, filename) {
+    const L = text.replace(/\r/g, '').replace(/\t/g, '    ').split('\n');
+    let ccli = '', key = '', seen = 0;
+    const junk = /(©|\bcopyright\b|for use solely|ccli\s*license|www\.|songselect|all rights reserved|used by permission|administered by)/i;
+    const keep = L.filter(l => {
+      const c = /CCLI\s*Song\s*#?\s*(\d+)/i.exec(l); if (c) { ccli = c[1]; return false; }
+      if (l.trim()) seen++;
+      if (seen <= 10 && l.length < 90 && !isChordLine(l)) {
+        const k = /\bKey\b\s*[-–:]?\s*([A-G][#b]?m?)\b/.exec(l); if (k) { key = key || k[1]; return false; }
+        if (/\b(Tempo|BPM)\b/.test(l)) return false;
+      }
+      return !junk.test(l) && !/^\s*(page\s*)?\d+(\s*(of|\/)\s*\d+)?\s*$/i.test(l);
+    });
+    let k = 0; while (k < keep.length && !keep[k].trim()) k++;
+    const title = (keep[k] || '').trim(); k++;
+    while (k < keep.length && !keep[k].trim()) k++;
+    let author = '';
+    if (k < keep.length && !isChordLine(keep[k]) && !HD.test(keep[k]) && keep[k].length < 90) {
+      const nx = keep.slice(k + 1).find(l => l.trim());
+      if (nx && (isChordLine(nx) || HD.test(nx))) { author = keep[k].trim(); k++; }
+    }
+    return { title: title || filename.replace(/\.[^.]+$/, ''), author, key, ccli, body: toChordPro(keep.slice(k).join('\n')).trim() };
+  }
+  r.Chords = { TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

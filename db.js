@@ -8,14 +8,15 @@ module.exports = file => {
   CREATE TRIGGER IF NOT EXISTS ai AFTER INSERT ON songs BEGIN INSERT INTO fts(rowid,title,author,tags,body) VALUES(new.id,new.title,new.author,new.tags,new.body); END;
   CREATE TRIGGER IF NOT EXISTS ad AFTER DELETE ON songs BEGIN INSERT INTO fts(fts,rowid,title,author,tags,body) VALUES('delete',old.id,old.title,old.author,old.tags,old.body); END;
   CREATE TRIGGER IF NOT EXISTS au AFTER UPDATE ON songs BEGIN INSERT INTO fts(fts,rowid,title,author,tags,body) VALUES('delete',old.id,old.title,old.author,old.tags,old.body); INSERT INTO fts(rowid,title,author,tags,body) VALUES(new.id,new.title,new.author,new.tags,new.body); END;`);
-  const ins = db.prepare('INSERT INTO songs(title,author,skey,tempo,tags,body,updated) VALUES(?,?,?,?,?,?,?)');
-  const upd = db.prepare('UPDATE songs SET title=?,author=?,skey=?,tempo=?,tags=?,body=?,updated=? WHERE id=?');
-  const v = s => [s.title || 'Untitled', s.author || '', s.key || '', s.tempo || '', s.tags || '', s.body || '', Date.now()];
+  try { db.exec("ALTER TABLE songs ADD COLUMN ccli TEXT DEFAULT ''"); } catch {}
+  const ins = db.prepare('INSERT INTO songs(title,author,skey,tempo,tags,body,updated,ccli) VALUES(?,?,?,?,?,?,?,?)');
+  const upd = db.prepare('UPDATE songs SET title=?,author=?,skey=?,tempo=?,tags=?,body=?,updated=?,ccli=? WHERE id=?');
+  const v = s => [s.title || 'Untitled', s.author || '', s.key || '', s.tempo || '', s.tags || '', s.body || '', Date.now(), s.ccli || ''];
   const save = s => s.id ? (upd.run(...v(s), s.id), s.id) : Number(ins.run(...v(s)).lastInsertRowid);
   return {
     save,
     saveMany: db.transaction(a => a.map(save)),
-    get: id => db.prepare('SELECT id,title,author,skey AS key,tempo,tags,body FROM songs WHERE id=?').get(id),
+    get: id => db.prepare('SELECT id,title,author,skey AS key,tempo,tags,body,ccli FROM songs WHERE id=?').get(id),
     remove: id => db.prepare('DELETE FROM songs WHERE id=?').run(id),
     search(q) {
       const t = q.trim().split(/\s+/).map(w => w.replace(/"/g, '')).filter(Boolean).map(w => `"${w}"*`);

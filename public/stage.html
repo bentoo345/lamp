@@ -11,10 +11,11 @@ body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,20px)/1.35 system-u
 @media (orientation:landscape){#bar{display:flex;align-items:center;gap:12px;padding:6px 10px}#top{flex:1;min-width:0;margin:0}#ctl{flex:none}}
 #body{padding:12px 14px;overflow-x:auto}.m{color:var(--m);font-size:.6em;text-transform:uppercase;margin:0 0 4px}.dim{opacity:.45;margin-top:18px}
 .sl{padding:8px;border-radius:8px;margin-bottom:10px}.sl.on{background:#262a32;outline:2px solid var(--a)}
+.chip{font-style:normal;color:#14161a;font-weight:700;padding:1px 9px;border-radius:10px;font-size:.62em;text-transform:none}#clk{font-variant-numeric:tabular-nums}
 .ln{white-space:pre}.ln.c{display:flex;flex-wrap:nowrap}.sg{display:inline-flex;flex-direction:column;white-space:pre}
 .ch{font-style:normal;color:var(--a);font-weight:700;padding-right:.4em;min-height:1.1em}
 </style>
-<div id="bar"><div id="top"><b id="ttl">Gideon</b><span id="ky" class="m"></span></div>
+<div id="bar"><div id="top"><b id="ttl">Gideon</b><span id="ky" class="m"></span><span style="flex:1"></span><b id="clk"></b></div>
 <div id="ctl"><span class="m">Key</span><button id="tm" title="Lower the key">▼</button><span id="tv">0</span><button id="tp" title="Raise the key">▲</button>
 <select id="cp"></select><button id="ch">Chords</button><button id="vw">Slide</button><button id="fm">A−</button><button id="fp">A+</button></div></div>
 <div id="body"><p class="m">Waiting for the next song…</p></div>
@@ -34,11 +35,12 @@ function render(){
   if(!st||!st.song){$('body').innerHTML='<p class="m">Waiting for the next song…</p>';$('ttl').textContent='Gideon';$('ky').textContent='';return}
   const s=st.song,n=P.t-P.cp,fl=Chords.useFlat(s.key,n),sl=Chords.slides(s.body),k=s.key;
   $('ttl').textContent=s.title;$('ky').textContent=(k?'Key '+Chords.tr(k,P.t,Chords.useFlat(k,P.t)):'')+(P.cp?' · capo '+P.cp:'');
-  const card=(x,i,on)=>`<div class="sl${on?' on':''}" id="s${i}"><p class="m">${Chords.esc(x.name)}</p>${Chords.html(x,n,P.chords,fl)}</div>`;
+  const card=(x,i,on)=>`<div class="sl${on?' on':''}" id="s${i}"><p class="m"><i class="chip" style="background:${Chords.color(x.name)}">${Chords.esc(x.name)}</i></p>${Chords.html(x,n,P.chords,fl)}</div>`;
   if(P.full)$('body').innerHTML=sl.map((x,i)=>card(x,i,i===st.slide)).join('');
   else $('body').innerHTML=(sl[st.slide]?card(sl[st.slide],st.slide,1):'')+(sl[st.slide+1]?'<div class="dim">'+card(sl[st.slide+1],st.slide+1,0)+'</div>':'');
   fit();if(P.full){const e=$('s'+st.slide);e&&e.scrollIntoView({block:'center',behavior:'smooth'})}
 }
 (function conn(){const w=new WebSocket('ws://'+location.host);w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state'){st=m;render()}};w.onclose=()=>setTimeout(conn,1000)})();
+setInterval(()=>$('clk').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),1000);$('clk').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 addEventListener('resize',()=>st&&render());render();
 </script>
