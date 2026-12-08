@@ -67,13 +67,14 @@ function start(dbFile, base = 8000) {
             if (what === 'designs') return json(res, 200, await canva.designs(u.searchParams.get('q'), u.searchParams.get('next')));
             if (req.method !== 'POST') return json(res, 404, {});
             const b = await body(req);
+            if (what === 'pages') return json(res, 200, { pages: await canva.pages(String(b.id)) });
             if (what === 'config') { canva.config(b.id, b.secret); return json(res, 200, canva.status()); }
             if (what === 'logout') { canva.logout(); return json(res, 200, canva.status()); }
             if (what === 'login') { const url = canva.login(); if (process.platform === 'darwin') execFile('open', [url]); return json(res, 200, { url, opened: process.platform === 'darwin' }); }   // sign in happens in the normal browser
             if (what === 'import') {
-              const title = String(b.title || 'Canva design').slice(0, 120), files = await canva.export(String(b.id), b.type);
+              const title = String(b.title || 'Canva design').slice(0, 120), files = await canva.export(String(b.id), b.type, +b.page || 0);
               if (b.type === 'mp4') { files.forEach((f, i) => addAsset(title + (files.length > 1 ? ' ' + (i + 1) : ''), f.ext, f.data, 'media')); return json(res, 200, { videos: files.length }); }
-              return json(res, 200, { title, slides: files.map((f, i) => ({ text: '', bg: null, img: addAsset(title + ' – ' + (i + 1), f.ext, f.data, 'pres') })) });
+              return json(res, 200, { title, slides: files.map((f, i) => ({ text: '', bg: null, img: addAsset(title + ' – ' + (+b.page || i + 1), f.ext, f.data, 'pres') })) });
             }
             return json(res, 404, {});
           } catch (e) { return json(res, 200, { error: String(e.message || e) }); }
@@ -117,7 +118,7 @@ function start(dbFile, base = 8000) {
             const name = (u.searchParams.get('name') || 'Presentation').replace(/\.pptx$/i, ''); let n = 0;
             const deck = require('./pptx').parse(buf, (ext, data, fname) => { const file = Date.now() + '-' + (n++) + '-' + Math.random().toString(36).slice(2, 6) + '.' + ext; fs.writeFileSync(path.join(MEDIA, file), data); return db.mediaAdd(name + ' – ' + fname, 'image', file, 'pres'); });
             let added = 0; for (const f of deck.embedded) if (fonts.addEmbedded(f.family, f.style, f.data)) added++; if (added) bcast();
-            return json(res, 200, { title: name, slides: deck.slides.map(sl => ({ text: sl.text, img: null, bg: null, w: sl.w, h: sl.h, bgc: sl.bgc, bgi: sl.bgi || null, bgo: sl.bgo, els: sl.els })), skipped: deck.skipped, missingFonts: fonts.missing(deck.fonts), fontsAdded: added });
+            return json(res, 200, { title: name, slides: deck.slides.map(sl => ({ text: sl.text, img: null, bg: null, w: sl.w, h: sl.h, bgc: sl.bgc, bgi: sl.bgi || null, bgo: sl.bgo, els: sl.els, tr: sl.tr, trd: sl.trd })), skipped: deck.skipped, missingFonts: fonts.missing(deck.fonts), fontsAdded: added });
           } catch (e) { return json(res, 200, { error: String(e.message || e) }); }
         }
         const pm = p.match(/^\/api\/pres\/(\d+)$/);

@@ -83,7 +83,7 @@
   function html(slide, n, show, flat, nk) {
     return slide.lines.map(l => {
       const g = parseLine(l);
-      if (!show) return '<div class="ln">' + esc(g.map(x => x.t).join('')) + '</div>';
+      if (!show) return '<div class="ln">' + esc(g.map(x => x.t).join('').trim()) + '</div>';
       const items = [];
       g.forEach(x => (x.t.match(/\S+\s*|\s+/g) || ['']).forEach((p, k) => items.push([k ? '' : x.c, p])));
       return '<div class="ln c">' + items.map(([c, t]) => '<span class="sg"><i class="ch">' + (c ? fmt(nk ? nash(c, nk) : tr(c, n, flat)) : '&nbsp;') + '</i><b class="tx">' + (esc(t) || '&nbsp;') + '</b></span>').join('') + '</div>';
@@ -196,6 +196,35 @@
     });
     return h + '</div>';
   }
+  // Shrink a box's text until every line fits on one line and the whole slide fits in the box (so "2 lines" really shows 2 lines)
+  function fitLines(box, max, min, unit) {
+    let f = max; box.style.fontSize = f + unit;
+    const over = () => box.scrollHeight > box.clientHeight + 1 || [...box.children].some(c => c.offsetWidth > box.clientWidth + 1);
+    while (f > min && over()) { f = Math.max(min, f * .97); box.style.fontSize = f + unit; }
+  }
+  // ---- transitions between presentation slides. '' = standard (the Fade box)
+  const TRANS = [['fade', 'Cross-fade'], ['push', 'Push from right'], ['up', 'Push from bottom'], ['wipe', 'Wipe'], ['zoom', 'Zoom'], ['none', 'None (cut)']];
+  const trans = (s, p) => (s && s.tr) || (p && p.tr) || '';
+  const transTime = (s, p, fade) => (s && s.tr && s.trd) || fade || .7;
+  const FRAMES = {   // [outgoing, incoming]; a null outgoing layer stays still
+    fade: [[{ opacity: 1 }, { opacity: 0 }], [{ opacity: 0 }, { opacity: 1 }]],
+    push: [[{ transform: 'translateX(0)' }, { transform: 'translateX(-105%)' }], [{ transform: 'translateX(105%)' }, { transform: 'translateX(0)' }]],
+    up: [[{ transform: 'translateY(0)' }, { transform: 'translateY(-105%)' }], [{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }]],
+    wipe: [[{ clipPath: 'inset(0 0 0 0%)' }, { clipPath: 'inset(0 0 0 100%)' }], [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }]],
+    zoom: [[{ opacity: 1 }, { opacity: 0 }], [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }]]
+  };
+  // Move what a layer shows into a copy underneath it, so the old and new slide can be on screen together
+  function ghost(layer) {
+    [...layer.parentNode.children].forEach(x => x.classList.contains('ghost') && x.remove());
+    const g = layer.cloneNode(false); g.removeAttribute('id'); g.classList.add('ghost'); g.append(...layer.childNodes); layer.before(g); return g;
+  }
+  function animate(old, layer, type, sec) {
+    layer.getAnimations().forEach(a => a.cancel());
+    const f = FRAMES[type]; if (!f) return old.remove();
+    const o = { duration: sec * 1000, easing: 'ease-in-out', fill: 'both' };
+    layer.animate(f[1], o).onfinish = function () { this.cancel(); };
+    const a = old.animate(f[0], o); a.onfinish = a.oncancel = () => old.remove();
+  }
   const richText = s => (s.els || []).filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
-  r.Chords = { richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { fitLines, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

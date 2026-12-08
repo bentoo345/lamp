@@ -34,10 +34,10 @@ module.exports = file => {
     mediaSetOwner: (id, owner) => db.prepare("UPDATE media SET owner=? WHERE id=? AND scope='pres'").run(owner, id),
     mediaRename: (id, name) => db.prepare('UPDATE media SET name=? WHERE id=?').run(name, id),
     mediaRemove: id => db.prepare('DELETE FROM media WHERE id=?').run(id),
-    // ---- presentations: data = JSON {bg, slides:[{text, img, bg}]}
+    // ---- presentations: data = JSON {bg, tr, slides:[{text, img, bg, tr, trd, loop}]}
     presList: () => db.prepare('SELECT id,title,data FROM pres ORDER BY title COLLATE NOCASE').all().map(r => { let n = 0; try { n = JSON.parse(r.data).slides.length; } catch {} return { id: r.id, title: r.title, n }; }),
-    presGet(id) { const r = db.prepare('SELECT id,title,data FROM pres WHERE id=?').get(id); if (!r) return null; let d = {}; try { d = JSON.parse(r.data); } catch {} return { id: r.id, title: r.title, bg: d.bg == null ? null : d.bg, slides: d.slides || [] }; },
-    presSave(p) { const d = JSON.stringify({ bg: p.bg == null ? null : p.bg, slides: p.slides || [] }), t = p.title || 'Untitled';
+    presGet(id) { const r = db.prepare('SELECT id,title,data FROM pres WHERE id=?').get(id); if (!r) return null; let d = {}; try { d = JSON.parse(r.data); } catch {} return { id: r.id, title: r.title, bg: d.bg == null ? null : d.bg, tr: d.tr || '', slides: d.slides || [] }; },
+    presSave(p) { const d = JSON.stringify({ bg: p.bg == null ? null : p.bg, tr: p.tr || '', slides: p.slides || [] }), t = p.title || 'Untitled';
       if (p.id) { db.prepare('UPDATE pres SET title=?,data=?,updated=? WHERE id=?').run(t, d, Date.now(), p.id); return p.id; }
       return Number(db.prepare('INSERT INTO pres(title,data,updated) VALUES(?,?,?)').run(t, d, Date.now()).lastInsertRowid); },
     presRemove: id => db.prepare('DELETE FROM pres WHERE id=?').run(id),

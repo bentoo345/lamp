@@ -35,7 +35,7 @@ new ResizeObserver(() => sdd.open && fit()).observe($('#sdarea'));
 function canvas() {
   const s = slide(); sd.edit = -1;
   if (s && s.els) $('#sdc').innerHTML = Chords.richBox(s, idFile(), s.w / s.h, true);
-  else $('#sdc').innerHTML = s ? `<div style="position:relative">${slideMon(s, pe)}<button id="sdconv" class="on" style="position:absolute;left:50%;bottom:16px;transform:translateX(-50%)">Make this slide editable</button></div>` : '<p class="m">No slides. Add one on the left.</p>';
+  else $('#sdc').innerHTML = s ? `<div style="position:relative">${slideMon(s, pe)}${(mById(s.img) || {}).type === 'video' ? '' : '<button id="sdconv" class="on" style="position:absolute;left:50%;bottom:16px;transform:translateX(-50%)">Make this slide editable</button>'}</div>` : '<p class="m">No slides. Add one on the left.</p>';
   overlay();
 }
 function overlay() {
@@ -57,7 +57,7 @@ const refresh = () => { const i = sd.edit; canvas(); context(); thumbNow(); if (
 // ---- contextual toolbar and position bar
 function context() {
   const e = one(), P = $('#sdctx'), F = $('#sdfoot'), n = sd.sel.length;
-  const arrange = '<span class="sep"></span><button data-z="front" title="Bring to front">⤒ Front</button><button data-z="back" title="Send to back">⤓ Back</button><button data-act="dup">Duplicate</button><button data-act="del" class="danger">Delete</button>';
+  const arrange = '<span class="sep"></span><button data-z="front" title="Bring to front">⤒ Front</button><button data-z="back" title="Send to back">⤓ Back</button><button data-act="dup">Duplicate</button><button data-act="del" class="danger">' + TRASH + ' Delete</button>';
   const align = '<span class="sep"></span><span class="m">Align</span><button data-pos="l" title="Left">⇤</button><button data-pos="cx" title="Centre horizontally">↔</button><button data-pos="r" title="Right">⇥</button><button data-pos="t" title="Top">⤒</button><button data-pos="cy" title="Centre vertically">↕</button><button data-pos="b" title="Bottom">⤓</button>';
   if (!n) P.innerHTML = '<span class="m">Click to select · click again to type · drag to move · shift-click or drag a box around several · drop or paste pictures · right-click for more</span>';
   else if (n > 1) P.innerHTML = `<span class="m">${n} selected</span>` + align + arrange;
@@ -192,6 +192,7 @@ async function convert() {
     const ar = (im.naturalWidth || 16) / (im.naturalHeight || 9), wide = ar >= 16 / 9, w = wide ? 100 : ar / (16 / 9) * 100, h = wide ? (16 / 9) / ar * 100 : 100;
     sd.slides[sd.i] = { ...base, els: [{ t: 'img', x: r1((100 - w) / 2), y: r1((100 - h) / 2), w: r1(w), h: r1(h), img: s.img }] };
   } else { const r = base.els[0].paras[0].runs[0]; base.els[0] = { ...base.els[0], x: 5, y: 10, w: 90, h: 80, paras: (s.text || 'Text').split('\n').map(t => ({ al: 'c', runs: [{ ...r, t }] })) }; sd.slides[sd.i] = base; }
+  if (s.tr) Object.assign(sd.slides[sd.i], { tr: s.tr, trd: s.trd });
   sd.sel = []; render();
 }
 
@@ -261,7 +262,7 @@ $('#sdarea').oncontextmenu = ev => {
   if (!slide() || !slide().els || (ev.target.closest('.re') && +ev.target.closest('.re').dataset.i === sd.edit)) return;
   ev.preventDefault(); const n = ev.target.closest('.re'); if (n) { endEdit(); const i = +n.dataset.i; if (!sd.sel.includes(i)) { sd.sel = [i]; overlay(); context(); } } else { sd.sel = []; overlay(); context(); }
   const items = sd.sel.length ? [['Cut', '⌘X', 'cut'], ['Copy', '⌘C', 'copy'], ['Paste', '⌘V', 'paste'], ['Duplicate', '⌘D', 'dup'], ['Bring to front', '', 'front'], ['Bring forward', '⌘]', 'up'], ['Send backward', '⌘[', 'down'], ['Send to back', '', 'back'], ...(one() && one().t === 'img' ? [['Set as background', '', 'asbg']] : []), ['Delete', '⌫', 'del']] : [['Paste', '⌘V', 'paste'], ['Select all', '⌘A', 'all']];
-  const m = $('#sdm'); m.innerHTML = items.map(([t, k, a]) => `<button data-m="${a}">${t}<small>${k}</small></button>`).join(''); m.hidden = false;
+  const m = $('#sdm'); m.innerHTML = items.map(([t, k, a]) => `<button data-m="${a}"><span>${a === 'del' ? TRASH + ' ' : ''}${t}</span><small>${k}</small></button>`).join(''); m.hidden = false;
   const box = sdd.getBoundingClientRect(); m.style.left = Math.min(ev.clientX, innerWidth - 220) + 'px'; m.style.top = Math.max(box.top, Math.min(ev.clientY, innerHeight - m.offsetHeight - 8)) + 'px';
 };
 const picked = () => sd.sel.map(i => copy(els()[i]));
@@ -314,7 +315,7 @@ const go2 = i => { endEdit(); sd.i = Math.max(0, Math.min(i, sd.slides.length - 
 function newSlide() { endEdit(); mark(); const s = blankSlide(), p = slide(); if (p && p.els) Object.assign(s, { w: p.w, h: p.h, bgc: p.bgc, bgi: p.bgi, bgo: p.bgo }); s.els = []; sd.slides.splice(sd.i + 1, 0, s); go2(sd.i + 1); }
 function slideAct(a) { endEdit(); mark(); if (a === 'dup') { sd.slides.splice(sd.i + 1, 0, copy(slide())); go2(sd.i + 1); } else { sd.slides.splice(sd.i, 1); go2(sd.i); } }
 $('#sdstrip').onclick = ev => { if (ev.target.id === 'sdadd') return newSlide(); const t = ev.target.closest('.sdth'); if (t) go2(+t.dataset.n); };
-$('#sdstrip').oncontextmenu = ev => { const t = ev.target.closest('.sdth'); if (!t) return; ev.preventDefault(); go2(+t.dataset.n); const m = $('#sdm'); m.innerHTML = '<button data-m="s-new">New slide</button><button data-m="s-dup">Duplicate slide</button><button data-m="s-del">Delete slide</button>'; m.hidden = false; m.style.left = ev.clientX + 'px'; m.style.top = Math.min(ev.clientY, innerHeight - 130) + 'px'; };
+$('#sdstrip').oncontextmenu = ev => { const t = ev.target.closest('.sdth'); if (!t) return; ev.preventDefault(); go2(+t.dataset.n); const m = $('#sdm'); m.innerHTML = `<button data-m="s-new">New slide</button><button data-m="s-dup">Duplicate slide</button><button data-m="s-del"><span>${TRASH} Delete slide</span></button>`; m.hidden = false; m.style.left = ev.clientX + 'px'; m.style.top = Math.min(ev.clientY, innerHeight - 130) + 'px'; };
 $('#sdm').addEventListener('click', ev => { const a = ev.target.closest('button') && ev.target.closest('button').dataset.m; if (a === 's-new') newSlide(); else if (a === 's-dup') slideAct('dup'); else if (a === 's-del') slideAct('del'); });
 let dragN = null;
 $('#sdstrip').ondragstart = ev => { dragN = +ev.target.closest('.sdth').dataset.n; };

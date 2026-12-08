@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.7.0 - 2026-12-08
+- Slide transitions, animated Canva slides and a battery indicator
+- Presentations can cross-fade, push, wipe or zoom between slides; PowerPoint transitions are imported (re-import to apply).
+- Canva "Animated slides" keeps each page's animation as its own slide.
+- Song lines no longer wrap, so "Split: 2 lines" shows two lines on screen.
+- Row buttons stay on one line when columns are narrowed.
+- Delete is now a bin icon; a cross only removes from the service.
+- The clock now changes on the second.
+
 ## v0.6.1 - 2026-12-08
 - One double-click now publishes a release
 - publish.command commits, tags, pushes and creates the GitHub Release, and can be run again if a step fails.

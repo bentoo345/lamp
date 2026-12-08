@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.6.1-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.7.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -13,9 +13,11 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 ## Features
 
 - **Songs:** searchable library with sections, chords, transpose, Nashville numbers, and import from SongSelect PDF (experimental), text chord charts and ChordPro.
-- **Live control:** separate Preview and Live columns, service order, fades, and Show, Black or Desktop output.
+- **Live control:** separate Preview and Live columns, service order, fades, and Show, Black or Desktop output. A clock and the computer's battery level sit at the top.
+- **Lyrics that stay put:** each lyric line stays on one line and the text shrinks to fit, so two lines per slide means two lines on screen.
 - **Phones:** musicians on the same Wi-Fi scan a QR code and follow along with chords. No app to install.
 - **Presentations:** import PowerPoint (editable, including embedded fonts), PDF or pictures, bring in Canva designs, and edit slides in the app.
+- **Transitions:** cross-fade, push, wipe, zoom or cut, for a whole presentation or one slide, plus animated Canva slides.
 - **Media and backgrounds:** pictures, video and looping backgrounds.
 
 Lighting and audio control, and Bible verses, are not built yet. See the [roadmap](docs/ROADMAP.md).
@@ -72,9 +74,21 @@ Allow incoming connections when macOS asks, so that phones can connect.
 
 **Presentations** imports PowerPoint, PDF or picture files. **Backgrounds** holds backgrounds, mainly for songs. **Media** holds videos and photos. MP4 (H.264) is the safest video format.
 
+**Remove or delete:** a cross (×) only takes an item out of the service. The bin icon deletes it.
+
+### Transitions and animation
+
+Edit a presentation and choose **Transition** at the top for every slide, or under a single slide. **Standard** uses the Fade box in the Live column. PowerPoint slide transitions are matched to the nearest LAMP one on import. Click-by-click animations inside a PowerPoint slide are not played.
+
 ### Canva (optional)
 
-Open **Presentations → Canva** and follow the one-off set-up shown there. Imported Canva pages are pictures; to edit the text in LAMP, download the design from Canva as a PowerPoint and import that.
+Open **Presentations → Canva** and follow the one-off set-up shown there. Each design can be imported three ways:
+
+- **Still slides:** one picture per page.
+- **Animated slides:** one short video per page, so Canva's animations play when you reach the slide. Tick **Loop** in the presentation editor to repeat one. Exporting takes a while for long designs.
+- **One video:** the whole design, added to Media.
+
+Imported Canva pages are pictures or video; to edit the text in LAMP, download the design from Canva as a PowerPoint and import that.
 
 ## Updating
 

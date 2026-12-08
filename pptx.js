@@ -111,6 +111,16 @@ function fontData(b) {
 // a "freeform" that is only a rectangle over the whole shape (how Canva writes its pictures) needs no warning
 const isRect = g => { const paths = kids(kid(g, 'a:pathLst'), 'a:path'); if (paths.length !== 1) return false; const p = paths[0];
   return p.c.every(c => /^a:(moveTo|lnTo|close)$/.test(c.n)) && p.c.flatMap(c => c.c).every(q => [0, +p.a.w].some(v => Math.abs(v - q.a.x) <= 2) && [0, +p.a.h].some(v => Math.abs(v - q.a.y) <= 2)); };
+// ---- slide transition -> the nearest one LAMP has. Newer PowerPoint wraps it in AlternateContent (the Choice has the exact timing)
+const TR = { fade: 'fade', dissolve: 'fade', morph: 'fade', push: 'push', cover: 'push', pull: 'push', pan: 'push', wipe: 'wipe', split: 'wipe', strips: 'wipe', zoom: 'zoom', newsflash: 'zoom', cut: 'none' };
+function transitionOf(slide) {
+  const alt = slide.c.find(n => n.n === 'mc:AlternateContent' && n.c.some(c => kid(c, 'p:transition')));
+  const t = kid(slide, 'p:transition') || (alt && kid(alt.c.find(c => kid(c, 'p:transition')), 'p:transition'));
+  const fx = t && t.c.find(c => !/:(sndAc|extLst)$/.test(c.n)); if (!fx) return null;
+  let tr = TR[fx.n.replace(/^.*:/, '')] || 'fade'; if (tr === 'push' && fx.a.dir === 'u') tr = 'up';
+  const ms = nv(t.a['p14:dur'], 0);
+  return { tr, trd: ms ? Math.max(.1, Math.min(3, ms / 1000)) : ({ slow: 1.2, med: .8 })[t.a.spd] || .5 };
+}
 // ---- the reader
 module.exports.parse = function parse(buf, store) {
   const z = unzip(buf); if (!z['ppt/presentation.xml']) throw new Error('This does not look like a PowerPoint (.pptx) file. Old .ppt files must be saved as .pptx first.');
@@ -261,6 +271,8 @@ module.exports.parse = function parse(buf, store) {
       return c ? { part, f: { css: c } } : null; };
     const sp0 = { xml: sx, path: spath }, b = bgOf(sp0) || bgOf(L) || bgOf(M), out = { w: SW / PT, h: SH / PT, bgc: '#ffffff', els };
     if (b) { if (b.f.css) out.bgc = b.f.css; else if (b.f.pic) { const id = asset(b.part.path, b.f.pic); if (id) { out.bgi = id; const am = [sp0, L, M].map(p => p && at(p.xml, 'p:cSld', 'p:bg', 'p:bgPr', 'a:blipFill', 'a:blip', 'a:alphaModFix')).find(Boolean); if (am) out.bgo = nv(am.a.amt, 100000) / 100000; } } }
+    const tr = transitionOf(sx); if (tr) Object.assign(out, tr);
+    if (/presetClass=/.test(z[spath]().toString('utf8'))) skip('slides with click or build animations (everything on them appears at once)');
     out.text = els.filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
     slides.push(out);
   }

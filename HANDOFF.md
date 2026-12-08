@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.6.1** (2026-12-08). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.7.0** (2026-12-08). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
@@ -37,7 +37,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - preload.js: exposes lamp.toggleOutput / lamp.setDesktop
 - server.js: HTTP + WebSocket server; REST: /api/songs, /api/facets, /api/info, /api/qr, /api/pdf, /api/media (GET list, POST upload raw body ?name=, PUT rename, DELETE), /api/settings (global background + per-song override), /api/pres (list, GET/DELETE by id, POST save), /api/pptx (POST raw .pptx, creates a presentation); /media/<file> serves uploads with Range support (video seeking); only localhost may edit, control or fetch media; phones read-only. `view()` builds the broadcast state, including the resolved background (`effBg()`).
 - pptx.js: native .pptx reader, no dependencies and no extra software. Each slide becomes a designed slide {w,h (pt), bgc, bgi, els:[...]} where an element is a `box` (text box or shape: x,y,w,h in % of the slide, rot, fill, fimg, ln, geom, va, ins, nw, paras:[{al,ml,ind,ls,sb,sa,bu,runs:[{t,sz (pt),c,f,b,i,u,up}]}]) or an `img` (x,y,w,h, img id, crop). Follows master > layout > slide inheritance (placeholder positions, text styles, theme colours/fonts, backgrounds, master/layout pictures and shapes, groups). Pictures go to the `store` callback (server saves them as scope-pres assets, de-duplicated per file). Not imported (counted in `skipped` and reported): tables, charts, SmartArt, freeform shapes, diagonal lines, EMF/WMF/SVG pictures. A line break inside a paragraph is split into its own paragraph.
-- db.js: SQLite (better-sqlite3) with FTS5 search; columns title, author, skey, tempo, tags (themes), body, ccli, timesig; search filters and facets. v0.5 tables: media(id,name,type,file,scope,owner; scope = media | bg | pres, owner = presentation id for scope pres, null while a draft), pres(id,title,data JSON {bg,slides:[{text,img,bg}]}), settings(k,v JSON: `bg`, `songBg`). Uploaded files live in `<db name>-media/` next to the database (Electron: userData/lamp-media; `npm run web`: ~/lamp-media).
+- db.js: SQLite (better-sqlite3) with FTS5 search; columns title, author, skey, tempo, tags (themes), body, ccli, timesig; search filters and facets. v0.5 tables: media(id,name,type,file,scope,owner; scope = media | bg | pres, owner = presentation id for scope pres, null while a draft), pres(id,title,data JSON {bg,tr,slides:[{text,img,bg,tr,trd,loop}]}), settings(k,v JSON: `bg`, `songBg`). Uploaded files live in `<db name>-media/` next to the database (Electron: userData/lamp-media; `npm run web`: ~/lamp-media).
 - pdf.js: reads a SongSelect PDF (pdfjs-dist). Merges raised chord numbers, splits two-column pages by section-heading x, places each chord on the lyric run whose x matches (falls back to proportional width estimate), joins ' - ' syllable hyphens. Verified on a pdfplumber run-dump of a real PDF (The Heart of Worship), not yet through pdfjs itself. Debug: `node -e "require('./pdf.js')(require('fs').readFileSync(process.argv[1])).then(console.log)" file.pdf`
 - web.js: starts the server without Electron
 - fonts.js: finds fonts (Office app bundles, Office cloud fonts, system folders, `<db name>-fonts/` for user-added .ttf/.otf); /fonts.css, /fonts/<n>, /api/fonts
@@ -95,7 +95,17 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - v0.6.1: GitHub Desktop did not push the command-line tag for v0.6.0, so publish.command pushes it itself.
 - v0.6.0: releases are made with `gh release create` (no GitHub Actions workflow, which would clash with it). GitHub attaches the source zip itself.
 
+- v0.7.0 transitions: presentations only (songs and media use the Fade box). `tr` on the presentation, `tr`/`trd` per slide (slide wins; '' = standard fade-out/fade-in). Choosing at presentation level clears slide choices. Shared code in chords.js (`TRANS`, `trans`, `transTime`, `ghost`, `animate`), used by output.html and the Screens preview; the old layer is a `.ghost` copy underneath. No transition when coming back from Black.
+- v0.7.0 animated slides: a picture slide whose `img` is a video (plays once and holds the last frame; `loop` per slide). Cards show the last frame (`video[data-end]`). Canva `anim` import = one MP4 export per page (`format.pages:[n]`), requested page by page from the browser; 429 is retried.
+- v0.7.0 lines: song lyric lines never wrap (`.ly`); `Chords.fitLines` shrinks the projector and Screens text, `fitCards` shrinks Preview/Live cards (minimum 8px). Presentation text slides still wrap.
+- v0.7.0 layout: column minimums are now 270 / 270 / 320 / 220 (replaces the figures above); applyCols never shrinks below them.
+- v0.7.0 icons: bin (`TRASH` in operator.html, also used by editor.js) = delete; × = remove from service only.
+- v0.7.0 header: clock ticks on the second boundary; battery level via navigator.getBattery (level and charging, not LAMP's own power use).
+
 ## Known bugs and limits
+- v0.7.0 tested headless in Chromium with a SQLite shim (lines, column widths, transitions, a video slide, PowerPoint transitions from a python-pptx file). Not tested in Electron, on a Mac or projector, with a real PowerPoint-made transition, or with real Canva (animated export follows Canva's API reference only).
+- PowerPoint click/build animations within a slide are not played (counted and reported on import).
+- A very long lyric line makes that slide's text small; break the line in the song editor.
 - v0.6.1 publish.command tested against a local remote with a stand-in `gh`, not real GitHub.
 - v0.6.0 migration tested with plain Node on dummy files, not in Electron on the Mac.
 - No LICENSE file yet (Ben to choose).
@@ -108,7 +118,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - Phone clock uses the phone's own clock.
 - Bible tab is a placeholder.
 - Fonts: a PowerPoint font that is not installed, inside Office or readably embedded falls back to a system font (listed after import; add the file with "+ Font").
-- PowerPoint import still skips tables, charts, SmartArt, diagonal lines, EMF/WMF pictures, animations and notes; freeform shapes become rectangles; no recolour/duotone.
+- PowerPoint import still skips tables, charts, SmartArt, diagonal lines, EMF/WMF pictures, build animations and notes; freeform shapes become rectangles; no recolour/duotone.
 - Slide editor: no crop tool, gradient editor, grouping or zoom.
 - Canva: sign-in works for real. Needs Ben's own developer app (MFA on; type Public; Private needs Enterprise). Redirect URL includes the port, so if 8000 is busy the new URL must be added too. Client secret is stored unencrypted in the local database. Canva's developer portal is renaming "integrations" to "apps".
 - v0.5.4 was tested headless (SQLite shim): PowerPoint import, editor typing/formatting/move/resize/undo, projector page, fade field, button heights. Not in Electron or on the Mac.
@@ -125,7 +135,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 1. Canva editing: "update from Canva" / "edit in Canva" for an imported presentation.
 2. Test on Ben's Mac and a real projector; usability pass (Nielsen heuristics).
 3. Bible tab.
-4. Media follow-ups: video scrubber, per-media volume, countdown slides, transitions, duplicate presentation. Per-song/section lines per slide; song order/arrangement; hotkeys.
+4. Media follow-ups: video scrubber, per-media volume, countdown slides, duplicate presentation, build animations within a slide. Per-song/section lines per slide; song order/arrangement; hotkeys.
 5. Phone remote-control mode; phones without a router.
 6. Add/edit screens; global settings.
 7. Better PDF import (v1.0); lighting control.
