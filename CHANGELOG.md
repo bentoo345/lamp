@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.7.2 - 2026-12-09
+- Song import fixes and click-by-click points
+- SongSelect PDFs: "ff" and "fi" are read correctly, number (Nashville) charts import as chords, and directions such as "(To Chorus)" are removed.
+- "1A" and "1B" sections become 1 and 2; new Post-Chorus section.
+- An imported song is only saved when you press Save.
+- "Points on click" reveals lines one at a time; animated Canva slides can wait for a click.
+- Split lines no longer leaves a single line on its own slide.
+- Item titles in the Live column no longer cover Prev and Next.
+- A harmless macOS window message is hidden from the Terminal.
+
 ## v0.7.1 - 2026-12-09
 - PowerPoint click animations, whole-service view and true cross-fades
 - Entrance and exit animations (appear, fade, fly, float, wipe, zoom) play click by click; re-import existing decks.

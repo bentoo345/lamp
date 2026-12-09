@@ -44,7 +44,7 @@ button,select{white-space:nowrap}button svg{pointer-events:none;vertical-align:-
 .row>div{flex:1}.row>span{flex:none;display:flex;gap:3px}.row>span button{padding:6px 8px;min-width:30px}
 .btnrow{display:flex;gap:6px;margin-bottom:6px}.btnrow button{flex:1 1 auto;min-width:0;padding:6px 5px;overflow:hidden;text-overflow:ellipsis}
 .card .ly{font-size:14px;line-height:1.35}.card .ly .tx{font-weight:400}.card .ly .ln{white-space:pre;width:max-content;transform-origin:0 0}.card .ly .ln.c{flex-wrap:nowrap}.card{overflow:hidden;flex:none;scroll-margin-top:38px}
-.fi{display:flex;flex-direction:column;gap:8px}.fh{position:sticky;top:0;z-index:2;background:var(--p);border:1px solid var(--b);border-radius:6px;padding:5px 9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fh small{color:var(--m);font-weight:400;margin-left:6px}.fi.cur .fh{border-color:var(--a)}
+section[data-col=live]{display:flex;flex-direction:column;overflow:hidden}section[data-col=live]>*{flex:none}section[data-col=live]>#lvgrid{flex:1;min-height:0;overflow:auto}.fi{flex:none;display:flex;flex-direction:column;gap:8px}.fh{position:sticky;top:0;z-index:2;background:var(--p);border:1px solid var(--b);border-radius:6px;padding:5px 9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fh small{color:var(--m);font-weight:400;margin-left:6px}.fi.cur .fh{border-color:var(--a)}
 .row.rt{display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:8px;row-gap:4px}.row.rt>.tm{grid-row:1/3;align-self:center;pointer-events:none}.row.rt>span{grid-column:2}.tm .mon{padding:2cqw}.tm .mon .in{font-size:8cqw}.tm .mon .in.full{font-size:5cqw}
 .mon .in.ly{position:absolute;inset:4% 5%;display:flex;flex-direction:column;justify-content:center;align-items:center}.mon.st .in.ly{justify-content:flex-start;align-items:flex-start;overflow:hidden}.mon .ly .ln{white-space:pre;width:max-content}.mon .ly .ln.c{flex-wrap:nowrap}
 .mon .in.ghost:not(.full):not(.ly){position:absolute;inset:0;display:flex;align-items:center;justify-content:center}.sh .bt{display:flex;gap:6px;margin-left:auto}.sh.trl{margin:6px 0 0}
@@ -241,7 +241,7 @@ function renderVbar(){const v=kind(cur)==='media'&&cur.type==='video';$('#vbar')
   $$('#vbar button').forEach(b=>{const d=b.dataset.v;if(d==='play')b.textContent=vid.play?'⏸\uFE0E Pause':'▶\uFE0E Play';else if(d!=='rs')b.classList.toggle('on',!!vid[d])})}
 $('#vbar').onclick=e=>{const d=e.target.dataset.v;if(d)go({vid:d==='play'?{play:!vid.play}:d==='rs'?{restart:true}:d==='loop'?{loop:!vid.loop}:{mute:!vid.mute}})};
 let monRs=null;   // the Screens preview plays the live video too (muted), following Pause / Restart / Loop
-function monVid(k){const v=$('#mon_out .in:not(.ghost) video')||$('#mon_out video');if(!v||v.ended&&k!=='media')return;v.muted=true;if(k==='media'){v.loop=!!vid.loop;if(monRs!==vid.rs){monRs=vid.rs;v.currentTime=0}vid.play&&!blank&&!desk?v.play().catch(()=>{}):v.pause()}else v.play().catch(()=>{})}
+function monVid(k){const v=$('#mon_out .in:not(.ghost) video')||$('#mon_out video');if(!v||v.ended&&k!=='media'||k==='pres'&&((cur.slides[idx]||{}).hold))return;v.muted=true;if(k==='media'){v.loop=!!vid.loop;if(monRs!==vid.rs){monRs=vid.rs;v.currentTime=0}vid.play&&!blank&&!desk?v.play().catch(()=>{}):v.pause()}else v.play().catch(()=>{})}
 function renderMode(){const m=desk?'desktop':blank?'black':'show';$$('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
 // The Screens preview keeps its background layer between slides, so a background video keeps playing and does not flash or restart
 function setMon(el,bg,content,blank,full,fd,ly,tr,trd,b){if(!el._b){el.innerHTML='<div class="mbl"></div><div class="in"></div>';el._b=el.firstChild;el._c=el.lastChild;el._bh=el._ch=null}
@@ -257,7 +257,7 @@ function setMon(el,bg,content,blank,full,fd,ly,tr,trd,b){if(!el._b){el.innerHTML
   if(old)Chords.animate(old,el._c,type,sec)}
 function renderOut(){const k=kind(cur),s=SL(cur)[idx];let bg='',o='',st='',full=false;
   if(cur){if(k==='song'&&s){bg=monBg(bgNow,'',1);o=Chords.html(s,0,false)}
-    else if(k==='pres'&&s){if(s.els){o=Chords.richBox(s,idFile(cur),16/9);full=true}else if(s.img){const m=mById(s.img)||s.im;o=m&&m.type==='video'?`<video class="mb ct" src="/media/${m.file}" autoplay muted playsinline${s.loop?' loop':''}></video>`:monBg(m,'ct');full=true}else{bg=monBg(bgNow,'',1);o=E(s.text||'')}}
+    else if(k==='pres'&&s){if(s.els){o=Chords.richBox(Chords.reveal(s),idFile(cur),16/9);full=true}else if(s.img){const m=mById(s.img)||s.im;o=m&&m.type==='video'?`<video class="mb ct" src="/media/${m.file}" ${s.hold?'preload="auto"':'autoplay'} muted playsinline${s.loop?' loop':''}></video>`:monBg(m,'ct');full=true}else{bg=monBg(bgNow,'',1);o=s.rv?`<div>${Chords.textHtml(s)}</div>`:E(s.text||'')}}
     else if(k==='media'){o=monBg(cur,'ct',1);full=true}}
   if(k==='song'&&s)st=Chords.html(s,0,true);else if(k==='pres'&&s&&!s.img)st=E(s.els?Chords.richText(s):s.text||'');
   const ps=k==='pres'&&s,tr=ps?Chords.trans(s,cur):'';
@@ -300,7 +300,7 @@ const dlg=$('#dlg'),F=k=>$('#f_'+k),ta=i=>$$('#secs textarea')[i],ROOTS=['C','C#
 const CHORDONLY=['Intro','Outro','Interlude','Instrumental'],toEd=a=>a.map(s=>({...Chords.splitLabel(s.label),text:s.text}));
 const fromEd=()=>Chords.fromSections(secs.filter(s=>s.text.trim()).map(s=>({label:Chords.joinLabel(s),text:s.text})));
 F('root').innerHTML+=ROOTS.map(k=>`<option>${k}</option>`).join('');F('time').innerHTML+=['4/4','3/4','6/8','2/4','12/8','2/2','9/8'].map(k=>`<option>${k}</option>`).join('');
-$('#addbtns').innerHTML=['Verse','Chorus','Pre-Chorus','Bridge','Tag','Intro','Outro','Interlude'].map(t=>`<button data-t="${t}">+ ${t}</button>`).join('');
+$('#addbtns').innerHTML=['Verse','Chorus','Pre-Chorus','Post-Chorus','Bridge','Tag','Intro','Outro','Interlude'].map(t=>`<button data-t="${t}">+ ${t}</button>`).join('');
 const keyStr=()=>F('root').value?F('root').value+F('mode').value:'',base=()=>Chords.diatonic(keyStr());
 const edPv=()=>$('#edpv').innerHTML=(a=>a.map((s,i)=>card(s,0,'',true,first(a,i))).join(''))(Chords.slides(fromEd()))||'<p class="m">Your slides appear here as you type.</p>';
 function pal(){const b=base(),v=Chords.variations(lastChord),btn=(c,k)=>`<button type="button"${k?' data-k="1"':''}>${c}</button>`;
@@ -314,7 +314,8 @@ function chordAt(t){const p=t.selectionStart,re=/\[[^\]]+\]/g;let m;while((m=re.
 function insChord(c){const i=act>=0?act:secs.length-1;if(i<0||!ta(i))return alert('Add a section first.');const t=ta(i);put(i,t.selectionStart,t.selectionEnd,c)}
 function swapChord(c){if(tgt&&ta(tgt.i)&&ta(tgt.i).value.slice(tgt.s,tgt.e)==='['+lastChord+']')return put(tgt.i,tgt.s,tgt.e,c);
   const i=act>=0?act:secs.length-1,t=ta(i),h=t&&chordAt(t);if(h)return put(i,h.s,h.e,c);insChord(c)}
-async function edit(id){editing=id?await api('/api/songs/'+id):{};for(const k of['title','author','ccli','tags','tempo'])F(k).value=editing[k]||'';F('time').value=editing.timesig||'';
+async function edit(id,draft){editing=id?await api('/api/songs/'+id):draft||{};   // draft = an import not saved yet
+  for(const k of['title','author','ccli','tags','tempo'])F(k).value=editing[k]||'';F('time').value=editing.timesig||'';
   const km=/^([A-G][#b]?)(m)?$/.exec(editing.key||'');F('root').value=km?(ALT[km[1]]||km[1]):'';F('mode').value=km&&km[2]?'m':'';
   secs=toEd(Chords.parseSections(editing.body||''));if(!secs.length)secs=[{type:'Verse',num:'1',other:'',text:''}];
   act=-1;tgt=null;lastChord='';F('bg').innerHTML=bgOpts(gset.songBg[id]);$('#trk').value='';$('#msg').textContent='';$('#del').hidden=!id;showPage(1);pal();renderSecs();dlg.showModal()}
@@ -346,7 +347,8 @@ $('#imp').onchange=async e=>{const all=[],bad=[];
     if(/\.pdf$/i.test(f.name)){const r=await fetch('/api/pdf',{method:'POST',body:f}).then(r=>r.json());if(r.error)throw new Error(r.error);all.push(Chords.fromSongSelect(r.text,f.name))}
     else all.push(Chords.parseImport(await f.text(),f.name))}catch(err){bad.push(f.name+': '+err.message)}}
   e.target.value='';const msg=bad.length?'\n\nCould not read:\n'+bad.join('\n'):'';
-  if(all.length===1){const r=await api('/api/songs',{method:'POST',body:JSON.stringify(all[0])});await load();if(msg)alert('Imported 1 song.'+msg);return edit(r.id)}
+  if(all.length===1){if(msg)alert('Read 1 song.'+msg);await edit(0,all[0]);$('#msg').textContent='Not saved yet. Check it, then press Save (Cancel discards it).';return}
+  if(!all.length||!confirm('Save '+all.length+' songs to the library?'+msg))return;
   for(let i=0;i<all.length;i+=200)await api('/api/songs',{method:'POST',body:JSON.stringify(all.slice(i,i+200))});
   alert(all.length+' song(s) imported'+msg);load()};
 // ---- right-click menu on songs
@@ -471,6 +473,8 @@ async function importPptx(f){pst('Importing '+f.name+'…');const j=await fetch(
   j.slides.forEach(s=>[s.bgi,...(s.els||[]).map(e=>e.img||e.fimg)].forEach(x=>x&&pdraft.add(x)));
   const sk=Object.entries(j.skipped||{}).map(([k,v])=>v+' × '+k);if(sk.length)importNotes.push(f.name+': not imported: '+sk.join(', '));
   if((j.missingFonts||[]).length)importNotes.push(f.name+': fonts not on this Mac: '+j.missingFonts.join(', ')+' (add the files with + Font in the slide editor)');
+  const an=j.slides.filter(s=>Chords.steps(s)).length;
+  importNotes.push(f.name+(an?': click animations on '+an+' slide(s)':': no click animations found in this file. To reveal points one by one, tick “Points on click” under a slide'));
   return{title:j.title,bg:null,slides:j.slides}}
 async function importImages(fs,title){const ids=[];for(let i=0;i<fs.length;i++){pst('Adding picture '+(i+1)+' of '+fs.length+'…');ids.push(await putAsset(fs[i],fs[i].name,'pres'))}return{title,bg:null,slides:ids.map(id=>({text:'',img:id,bg:null}))}}
 // One presentation per PowerPoint or PDF; all the pictures in a selection or folder together make one slideshow
@@ -487,7 +491,7 @@ $('#pimp').onchange=async e=>{const f=[...e.target.files];e.target.value='';awai
 $('#pdir').onchange=async e=>{const f=[...e.target.files];e.target.value='';await importFiles(f,f[0]&&f[0].webkitRelativePath.split('/')[0])};
 const ppv=()=>$('#ppv').innerHTML=pe.slides.map(s=>slideMon(s,pe)).join('');
 function renderPe(focus){
-  $('#psl').innerHTML=pe.slides.map((s,i)=>{const im=s.img?mById(s.img):null;return `<div class="sec" data-i="${i}" style="--c:#4a5160"><div class="sh"><b>Slide ${i+1}</b>${s.els?'<span class="m">Designed slide</span><button data-a="edit" class="on">Edit slide…</button>':`<select class="si"><option value="">Text slide</option><option value="pic"${s.img?' selected':''}>${im&&im.type==='video'?'Animated slide':'Picture slide'}</option></select>`}${s.els?'':s.img?'':`<select class="sb" title="Background for this slide">${bgOpts(s.bg,'slide')}</select>`}<span class="grow"></span><span class="bt"><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="rm" title="Delete slide">${TRASH}</button></span></div>${s.els?`<div style="max-width:240px;cursor:pointer" data-a="edit">${slideMon(s,pe)}</div>`:s.img?`<div class="tw" style="max-width:200px">${im?thumb(im):'<span class="m">Picture missing</span>'}</div>`:`<textarea rows="${Math.max(3,(s.text||'').split('\n').length+1)}" placeholder="Slide text">${E(s.text||'')}</textarea>`}<div class="sh trl"><select class="st" title="Transition onto this slide">${trOpts(s.tr,'Transition: as presentation')}</select>${im&&im.type==='video'?`<label class="m"><input type="checkbox" class="sl"${s.loop?' checked':''}> Loop</label>`:''}</div></div>`}).join('')||'<p class="m">No slides yet. Use the buttons below.</p>';
+  $('#psl').innerHTML=pe.slides.map((s,i)=>{const im=s.img?mById(s.img):null;return `<div class="sec" data-i="${i}" style="--c:#4a5160"><div class="sh"><b>Slide ${i+1}</b>${s.els?'<span class="m">Designed slide</span><button data-a="edit" class="on">Edit slide…</button>':`<select class="si"><option value="">Text slide</option><option value="pic"${s.img?' selected':''}>${im&&im.type==='video'?'Animated slide':'Picture slide'}</option></select>`}${s.els?'':s.img?'':`<select class="sb" title="Background for this slide">${bgOpts(s.bg,'slide')}</select>`}<span class="grow"></span><span class="bt"><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="rm" title="Delete slide">${TRASH}</button></span></div>${s.els?`<div style="max-width:240px;cursor:pointer" data-a="edit">${slideMon(s,pe)}</div>`:s.img?`<div class="tw" style="max-width:200px">${im?thumb(im):'<span class="m">Picture missing</span>'}</div>`:`<textarea rows="${Math.max(3,(s.text||'').split('\n').length+1)}" placeholder="Slide text">${E(s.text||'')}</textarea>`}<div class="sh trl"><select class="st" title="Transition onto this slide">${trOpts(s.tr,'Transition: as presentation')}</select>${im&&im.type==='video'?`<label class="m"><input type="checkbox" class="sh_hold"${s.hold?' checked':''}> Play on click</label><label class="m"><input type="checkbox" class="sl"${s.loop?' checked':''}> Loop</label>`:s.img?'':`<label class="m" title="Next brings in one line at a time"><input type="checkbox" class="sh_rv"${s.rv?' checked':''}> Points on click</label>${!s.rv&&Chords.steps(s)?`<span class="m">${Chords.steps(s)} click(s) from PowerPoint</span>`:''}`}</div></div>`}).join('')||'<p class="m">No slides yet. Use the buttons below.</p>';
   ppv();if(focus!=null){const t=$(`#psl .sec[data-i="${focus}"] textarea`);t&&t.focus()}}
 $('#p_tr').onchange=e=>{pe.tr=e.target.value;pe.slides.forEach(s=>{delete s.tr;delete s.trd});renderPe()};   // one choice for the whole presentation
 $('#p_bg').onchange=e=>{pe.bg=bgVal(e.target.value);ppv()};$('#p_title').oninput=e=>pe.title=e.target.value;
@@ -496,6 +500,8 @@ $('#psl').onchange=e=>{const sc=e.target.closest('.sec');if(!sc)return;const i=+
   if(e.target.matches('.si')){if(e.target.value==='pic'){pickIdx=i;$('#ppic').click();renderPe()}else{pe.slides[i].img=null;renderPe()}}
   else if(e.target.matches('.st')){const s=pe.slides[i];delete s.trd;if(e.target.value)s.tr=e.target.value;else delete s.tr}
   else if(e.target.matches('.sl'))pe.slides[i].loop=e.target.checked;
+  else if(e.target.matches('.sh_hold'))pe.slides[i].hold=e.target.checked;
+  else if(e.target.matches('.sh_rv')){pe.slides[i].rv=e.target.checked;renderPe()}
   else if(e.target.matches('.sb')){pe.slides[i].bg=bgVal(e.target.value);ppv()}};
 $('#ppic').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{pe.slides[pickIdx].img=await putAsset(f,f.name,'pres');await loadMedia();renderPe()}catch(err){alert(err.message)}};
 $('#psl').onclick=e=>{const a=e.target.dataset.a,sc=e.target.closest('.sec');if(!a||!sc)return;const i=+sc.dataset.i,L=pe.slides;

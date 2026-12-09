@@ -21,11 +21,11 @@ function paint(m){
   t.className='layer';let h='';const sl=m.song?Chords.slides(m.song.body):[];
   if(!m.blank){
     if(m.media)h=m.media.type==='video'?`<video src="/media/${m.media.file}" playsinline></video>`:`<img src="/media/${m.media.file}">`;
-    else if(m.pres){const s=m.pres.slides[m.slide],fl=id=>m.pres.files&&m.pres.files[id]?'/media/'+m.pres.files[id]:'';if(s)h=s.els?Chords.richBox(s,fl,innerWidth/innerHeight):s.im?(s.im.type==='video'?`<video src="/media/${s.im.file}" playsinline${s.loop?' loop':''}></video>`:`<img src="/media/${s.im.file}">`):`<div class="ln">${E(s.text||'')}</div>`}
+    else if(m.pres){const s=m.pres.slides[m.slide],fl=id=>m.pres.files&&m.pres.files[id]?'/media/'+m.pres.files[id]:'';if(s)h=s.els?Chords.richBox(Chords.reveal(s),fl,innerWidth/innerHeight):s.im?(s.im.type==='video'?`<video src="/media/${s.im.file}" playsinline preload="auto"${s.loop?' loop':''}></video>`:`<img src="/media/${s.im.file}">`):`<div class="ln">${Chords.textHtml(s)}</div>`}
     else if(sl[m.slide]){h=Chords.html(sl[m.slide],0,false);t.classList.add('ly')}
     if(m.media||(m.pres&&m.pres.slides[m.slide]&&(m.pres.slides[m.slide].im||m.pres.slides[m.slide].els)))t.classList.add('mv')}
   t.innerHTML=h;vs=null;fit();applyVid(m);
-  const v=m.pres&&t.querySelector('video');if(v)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}   // animated slide: plays once and holds its last frame
+  const v=m.pres&&!((m.pres.slides[m.slide]||{}).hold)&&t.querySelector('video');if(v)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}   // animated slide: plays once and holds its last frame
 (function conn(){const w=new WebSocket('ws://'+location.host);
 w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type!=='state')return;Chords.lps=m.lps||0;
  if(m.fontsV&&m.fontsV!==fv){fv=m.fontsV;document.getElementById('fcss').href='/fonts.css?v='+fv}

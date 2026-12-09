@@ -4,9 +4,9 @@ require('./public/chords.js'); const C = g0.window.Chords; if (!had) delete g0.w
 
 const chw = c => c === ' ' ? 278 : "ijl.,;:!|'’".includes(c) ? 250 : 'ft'.includes(c) ? 280 : c === 'r' ? 333 : 'mM'.includes(c) ? 833 : 'wW'.includes(c) ? 722 : /[A-Z]/.test(c) ? 667 : /[0-9]/.test(c) ? 556 : 520;
 const tw = s => [...s].reduce((a, c) => a + chw(c), 0);
-const HEAD = /^\s*(intro|verse|chorus|pre.?chorus|bridge|tag|outro|ending|interlude|instrumental|refrain|turnaround|coda)\b/i;
-const HEADONLY = /^(intro|verse|chorus|pre[- ]?chorus|bridge|tag|outro|ending|interlude|instrumental|refrain|turnaround|coda)(\s*\d+)?$/i;
-const ROOT = /^[A-G][#b]?[A-Za-z0-9]{0,4}$/;
+const HEAD = /^\s*(intro|verse|chorus|pre.?chorus|post.?chorus|bridge|tag|outro|ending|interlude|instrumental|refrain|turnaround|coda)\b/i;
+const HEADONLY = /^(intro|verse|chorus|pre[- ]?chorus|post[- ]?chorus|bridge|tag|outro|ending|interlude|instrumental|refrain|turnaround|coda)(\s*\d+[a-z]?)?$/i;
+const ROOT = /^\(?([A-G][#b]?|[b#]?[1-7])[A-Za-z0-9]{0,4}$/;   // letter or Nashville number
 
 // Chords are printed as "D" + a raised smaller "2", or "A" + "2" + "/C#": glue them back together.
 function mergeSup(items) {
@@ -72,7 +72,8 @@ function rowsToText(items) {
   const rows = [];
   for (const i of items) { const r = rows.find(r => Math.abs(r.y - i.y) <= 2.5); r ? r.items.push(i) : rows.push({ y: i.y, items: [i] }); }
   rows.sort((a, b) => b.y - a.y);
-  const R = rows.map(r => mkRow(r.items, r.y)); R.forEach(r => { r.chord = C.isChordLine(r.line); });
+  const R = rows.map(r => mkRow(r.items, r.y)), nums = !R.some(r => C.isChordLine(r.line)) && R.filter(r => C.isChordLine(r.line, true)).length > 1;
+  R.forEach(r => { r.chord = C.isChordLine(r.line, nums); });
   const gaps = R.slice(1).map((r, k) => R[k].y - r.y).filter(x => x > 0).sort((a, b) => a - b);
   const pair = gaps[Math.floor(gaps.length * 0.25)] || 12, out = []; let inBody = false;
   const tidy = s => s.replace(/ - (\[[^\]]+\])?/g, '$1').replace(/ {2,}/g, ' ').trim();   // "a - way" -> "away"
@@ -88,14 +89,33 @@ function rowsToText(items) {
   }
   return out.join('\n');
 }
-function pageToText(items) { return columns(mergeSup(items)).map(rowsToText).join('\n'); }
+function pageToText(items) {
+  const clean = items.map(i => { const s = C.dropNotes(i.s); return s === i.s ? i : { ...i, s, w: i.w * Math.max(1, s.length) / i.s.length }; }).filter(i => i.s.trim());
+  return columns(mergeSup(clean)).map(rowsToText).join('\n');
+}
+// Ligatures such as "ff" and "fi" come out as blank characters; the PDF spells them out in /ActualText marks
+function ligatures(buf) {
+  const zlib = require('zlib'), s = buf.toString('latin1'), map = {};
+  for (let m, re = /stream\r?\n/g; (m = re.exec(s));) {
+    const a = m.index + m[0].length, b = s.indexOf('endstream', a); if (b < 0) break; re.lastIndex = b + 9;
+    let t; try { t = zlib.inflateSync(buf.subarray(a, b), { finishFlush: zlib.constants.Z_SYNC_FLUSH }).toString('latin1'); } catch { continue; }
+    for (const x of t.matchAll(/\/ActualText\s*\(([A-Za-z]{2,4})\)\s*>>\s*BDC([^]{0,120}?)EMC/g)) { const c = /<([0-9A-Fa-f]{2,4})>\s*Tj/.exec(x[2]); if (c) map[parseInt(c[1], 16)] = x[1]; }
+  }
+  return map;
+}
 
 async function pdfToText(buf) {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const lig = ligatures(buf);
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), useSystemFonts: true, isEvalSupported: false }).promise;
   const pages = [];
   for (let p = 1; p <= doc.numPages; p++) {
-    const tc = await (await doc.getPage(p)).getTextContent();
+    const page = await doc.getPage(p), tc = await page.getTextContent();
+    if (tc.items.some(i => i.str && i.str.includes('\0'))) {   // blanks appear in the same order as their glyphs are drawn
+      const ops = await page.getOperatorList(), codes = [];
+      ops.fnArray.forEach((fn, k) => { if (fn === pdfjs.OPS.showText) for (const g of ops.argsArray[k][0]) if (g && g.unicode === '\0') codes.push(g.originalCharCode); });
+      let n = 0; for (const i of tc.items) if (i.str) i.str = i.str.replace(/\0/g, () => lig[codes[n++]] || '?');
+    }
     const it = tc.items.filter(i => i.str && i.str.trim()).map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width, h: i.height || Math.abs(i.transform[3]) }));
     if (it.length) pages.push(pageToText(it));
   }

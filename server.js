@@ -74,7 +74,7 @@ function start(dbFile, base = 8000) {
             if (what === 'import') {
               const title = String(b.title || 'Canva design').slice(0, 120), files = await canva.export(String(b.id), b.type, +b.page || 0);
               if (b.type === 'mp4') { files.forEach((f, i) => addAsset(title + (files.length > 1 ? ' ' + (i + 1) : ''), f.ext, f.data, 'media')); return json(res, 200, { videos: files.length }); }
-              return json(res, 200, { title, slides: files.map((f, i) => ({ text: '', bg: null, img: addAsset(title + ' – ' + (+b.page || i + 1), f.ext, f.data, 'pres') })) });
+              return json(res, 200, { title, slides: files.map((f, i) => ({ text: '', bg: null, img: addAsset(title + ' – ' + (+b.page || i + 1), f.ext, f.data, 'pres'), ...(b.type === 'anim' ? { hold: true } : {}) })) });
             }
             return json(res, 404, {});
           } catch (e) { return json(res, 200, { error: String(e.message || e) }); }

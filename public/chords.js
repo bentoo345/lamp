@@ -21,17 +21,36 @@
   };
   const REST = /^(maj|min|dim|aug|sus|add|m|M|\+|°|ø|\d|#|b|\(|\)|-|,)*$/, IGN = /^(\||-+|\(?x\d+\)?|N\.?C\.?|\/+)$/i;
   const chordTok = x => { const m = /^([A-G][#b]?)([^\s\/]*)(\/[A-G][#b]?)?$/.exec(x.replace(/^\(|\)$/g, '')); return !!m && REST.test(m[2]); };
-  const isChordLine = l => { const t = l.trim().split(/\s+/); return l.trim() !== '' && t.some(chordTok) && t.every(x => chordTok(x) || IGN.test(x)); };
-  const HD = /^\s*\[?\s*((?:intro|verse|chorus|pre[- ]?chorus|bridge|tag|outro|ending|interlude|instrumental|refrain|turnaround|coda)(?:\s*\d+)?(?:\s*\([^)]*\))?)\s*\]?\s*:?\s*$/i;
+  const NUMTOK = /^\(?[b#]?[1-7](?:maj|min|dim|aug|sus|add|m|\+|°|ø|\d|\(|\)|-)*(?:\/[b#]?[1-7])?\)?$/;   // Nashville numbers
+  const isChordLine = (l, nums) => { const t = l.trim().split(/\s+/), is = nums ? x => NUMTOK.test(x) : chordTok; return l.trim() !== '' && t.some(is) && t.every(x => is(x) || IGN.test(x)); };
+  // a sheet is numbered when it has no lettered chord lines but several number lines
+  const usesNumbers = text => { const L = text.split('\n'); return !/\[\(?[A-G]/.test(text) && !L.some(l => isChordLine(l)) && (L.filter(l => isChordLine(l, true)).length > 1 || /\[\(?[b#]?[1-7]/.test(text)); };
+  // numbers -> letters in the song's key, so transposing, capo and the phones' Numbers view all work
+  const STEP = [0, 2, 4, 5, 7, 9, 11];
+  function fromNumbers(body, key) {
+    const k = keyInfo(key); if (k === null) return body;
+    const names = FLATKEYS.includes(F[k]) ? F : S, note = (acc, d) => names[(k + STEP[d - 1] + (acc === 'b' ? 11 : acc === '#' ? 1 : 0)) % 12];
+    return body.replace(/\[(\(?)([b#]?)([1-7])([^\]\/]*?)(?:\/([b#]?)([1-7]))?(\)?)\]/g, (m, o, a, d, q, ba, bd, c) => '[' + o + note(a, +d) + q + (bd ? '/' + note(ba, +bd) : '') + c + ']');
+  }
+  // directions such as (To Chorus), (1.) or (x2) are not lyrics or chords
+  const NOTES = /\(\s*(?:to\s+(?:the\s+)?(?:verse|chorus|pre|post|bridge|tag|intro|outro|ending|coda|interlude|refrain|instrumental|turnaround)[^()]*|\d\s*\.|\d(?:st|nd|rd|th)[^()]*|x\s*\d+|\d+\s*x|repeat[^()]*)\s*\)/gi;
+  const dropNotes = t => t.split('\n').map(l => { const x = l.replace(NOTES, m => ' '.repeat(m.length)); return x === l ? l : x.trimEnd(); }).join('\n');   // spaces keep chords over their words
+  const HD = /^\s*\[?\s*((?:intro|verse|chorus|pre[- ]?chorus|post[- ]?chorus|bridge|tag|outro|ending|interlude|instrumental|refrain|turnaround|coda)(?:\s*\d+[a-z]?)?(?:\s*\([^)]*\))?)\s*\]?\s*:?\s*$/i;
   const fixHeaders = t => t.replace(/\r/g, '').replace(/\t/g, '    ').replace(/\u00a0/g, ' ').split('\n').map(l => { const m = HD.exec(l); return m ? '{c: ' + m[1] + '}' : l; }).join('\n');
 
+  // "1A", "1B" become 1, 2 (and later numbers of that section move along)
+  function renumber(body) {
+    const re = /^\{c: (.*?)\s*\}$/gm, parse = l => /^(.*?)\s*(\d+)([a-z])?$/i.exec(l), type = m => m[1].toLowerCase().replace(/[- ]/g, ''), seen = {}, lettered = {};
+    for (const [, l] of body.matchAll(re)) { const m = parse(l); if (!m) continue; const t = type(m), id = (m[2] + (m[3] || '')).toLowerCase(); seen[t] = seen[t] || []; if (!seen[t].includes(id)) seen[t].push(id); if (m[3]) lettered[t] = true; }
+    return body.replace(re, (all, l) => { const m = parse(l); return m && lettered[type(m)] ? '{c: ' + m[1] + ' ' + (seen[type(m)].indexOf((m[2] + (m[3] || '')).toLowerCase()) + 1) + '}' : all; });
+  }
   // chords-above-lyrics  ->  ChordPro ([G]inline chords)
-  function toChordPro(text) {
+  function toChordPro(text, nums) {
     const L = fixHeaders(text).split('\n'), out = [];
     for (let i = 0; i < L.length; i++) {
       const l = L[i];
-      if (!isChordLine(l)) { out.push(l); continue; }
-      const nx = L[i + 1], has = nx !== undefined && nx.trim() && !isChordLine(nx) && !nx.startsWith('{');
+      if (!isChordLine(l, nums)) { out.push(l); continue; }
+      const nx = L[i + 1], has = nx !== undefined && nx.trim() && !isChordLine(nx, nums) && !nx.startsWith('{');
       const re = /\S+/g, ins = []; let m;
       while ((m = re.exec(l))) ins.push([m.index, m[0]]);
       if (!has) { out.push(ins.map(x => '[' + x[1] + ']').join(' ')); continue; }
@@ -50,7 +69,8 @@
     n = n === undefined ? ((r.Chords && r.Chords.lps) || 0) : n;   // lines per slide, 0 = keep as written
     const out = []; let name = '', cur = [];
     const flush = () => {
-      if (cur.length) { const per = n > 0 ? n : cur.length; for (let i = 0; i < cur.length; i += per) out.push({ name, lines: cur.slice(i, i + per) }); }
+      if (cur.length) { const per = n > 0 ? n : cur.length;
+        for (let i = 0, take; i < cur.length; i += take) { take = per > 1 && cur.length - i - per === 1 ? per + 1 : per; out.push({ name, lines: cur.slice(i, i + take) }); } }   // a single leftover line stays with the slide before
       cur = [];
     };
     for (const raw of text.replace(/\r/g, '').split('\n')) {
@@ -69,8 +89,10 @@
       if (m) { const k = m[1].toLowerCase(), v = m[2].trim(); if (k === 'title' || k === 't') meta.title = v; else if (k === 'key') meta.key = v; else if (!meta.author) meta.author = v; continue; }
       rest.push(l);
     }
-    let body = fixHeaders(rest.join('\n')).trim();
-    if (!/\[[^\]]+\]/.test(body)) body = toChordPro(body);
+    let body = renumber(fixHeaders(dropNotes(rest.join('\n')))).trim();
+    const nums = usesNumbers(body);
+    if (!/\[[^\]]+\]/.test(body)) body = toChordPro(body, nums);
+    if (nums) body = fromNumbers(body, meta.key);
     return { title: meta.title || filename.replace(/\.[^.]+$/, ''), author: meta.author, key: meta.key, body };
   }
   const DEG = ['1','b2','2','b3','3','4','b5','5','b6','6','b7','7'];
@@ -103,7 +125,7 @@
   };
   const fromSections = s => s.map(x => '{c: ' + (x.label || 'Section') + '}\n' + x.text.trim()).join('\n\n');
   const toSections = text => {
-    const t = toChordPro(text); if (/^\{c:/im.test(t)) return parseSections(t);
+    const t = renumber(toChordPro(dropNotes(text))); if (/^\{c:/im.test(t)) return parseSections(t);
     let n = 0; return t.split(/\n\s*\n/).filter(b => b.trim()).map(b => ({ label: 'Verse ' + (++n), text: b.trim() }));
   };
   const norm = s => s.toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, ' ');
@@ -114,26 +136,26 @@
     return best;
   };
 
-  const TYPES = ['Verse','Chorus','Pre-Chorus','Bridge','Tag','Intro','Outro','Interlude','Instrumental'];
+  const TYPES = ['Verse','Chorus','Pre-Chorus','Post-Chorus','Bridge','Tag','Intro','Outro','Interlude','Instrumental'];
   const splitLabel = l => {
-    const m = /^(verse|chorus|pre[- ]?chorus|bridge|tag|intro|outro|interlude|instrumental)\s*(\d+)?$/i.exec((l || '').trim());
+    const m = /^(verse|chorus|pre[- ]?chorus|post[- ]?chorus|bridge|tag|intro|outro|interlude|instrumental)\s*(\d+)?$/i.exec((l || '').trim());
     if (!m) return { type: 'Other', num: '', other: l || '' };
-    const t = m[1].toLowerCase().replace(/^pre.?chorus$/, 'pre-chorus');
+    const t = m[1].toLowerCase().replace(/^(pre|post).?chorus$/, '$1-chorus');
     return { type: TYPES.find(x => x.toLowerCase() === t), num: m[2] || '', other: '' };
   };
   const joinLabel = s => s.type === 'Other' ? s.other : s.type + (s.num ? ' ' + s.num : '');
   const color = n => { n = (n || '').toLowerCase();
-    return /pre/.test(n) && /chorus/.test(n) ? '#a678e8' : /chorus|refrain/.test(n) ? '#ef6f5e' : /verse/.test(n) ? '#4f8cff' : /bridge/.test(n) ? '#2fb8a0'
+    return /pre/.test(n) && /chorus/.test(n) ? '#a678e8' : /post/.test(n) && /chorus/.test(n) ? '#f0954a' : /chorus|refrain/.test(n) ? '#ef6f5e' : /verse/.test(n) ? '#4f8cff' : /bridge/.test(n) ? '#2fb8a0'
       : /tag|ending|coda/.test(n) ? '#e873b4' : /intro|outro|interlude|instrumental|turnaround/.test(n) ? '#7d8aa3' : '#8b93a1'; };
   // Text laid out from a CCLI SongSelect chord-sheet PDF -> song
   function fromSongSelect(text, filename) {
-    const L = text.replace(/\r/g, '').replace(/\t/g, '    ').split('\n');
+    const L = dropNotes(text.replace(/\r/g, '').replace(/\t/g, '    ')).split('\n');
     let ccli = '', key = '', tempo = '', timesig = '', seen = 0;
     const junk = /(©|\bcopyright\b|for use solely|ccli\s*license|www\.|songselect|all rights reserved|used by permission|administered by)/i;
     const keep = L.filter(l => {
       const c = /CCLI\s*Song\s*#?\s*(\d+)/i.exec(l); if (c) { ccli = c[1]; return false; }
       if (l.trim()) seen++;
-      if (seen <= 10 && l.length < 90 && !isChordLine(l)) {
+      if (seen <= 10 && l.length < 90 && !isChordLine(l)) {   // header lines
         const tp = /\bTempo\b\s*[-–:]?\s*(\d{2,3})/.exec(l); if (tp) tempo = tempo || tp[1];
         const tm = /\bTime\b\s*[-–:]?\s*(\d{1,2}\/\d{1,2})/.exec(l); if (tm) timesig = timesig || tm[1];
         const k = /\bKey\b\s*[-–:]?\s*([A-G][#b]?m?)\b/.exec(l); if (k) { key = key || k[1]; return false; }
@@ -141,13 +163,15 @@
       }
       return !junk.test(l) && !/^\s*(page\s*)?\d+(\s*(of|\/)\s*\d+)?\s*$/i.test(l);
     });
-    const isHead = l => HD.test(l) || /\[/.test(l) || isChordLine(l);
+    const isHead = l => HD.test(l) || /\[/.test(l) || isChordLine(l) || isChordLine(l, true);
     const first = keep.findIndex(l => l.trim()); let k = Math.max(first, 0) + 1;
     const head = [first >= 0 ? keep[first].trim() : ''];
     while (k < keep.length && !isHead(keep[k]) && head.length < 6) { if (keep[k].trim()) head.push(keep[k].trim()); k++; }
     const structured = k < keep.length && isHead(keep[k]);
     const author = structured ? (head.slice(1).find(l => !/^\(.*\)$/.test(l) && l.length < 80) || '') : '';
-    let body = toChordPro(keep.slice(structured ? k : first + 1).join('\n')).trim();
+    const rest = keep.slice(structured ? k : first + 1).join('\n'), nums = usesNumbers(rest);
+    let body = renumber(toChordPro(rest, nums)).trim();
+    if (nums) body = fromNumbers(body, key);
     body = body.replace(/^\{c: (.*)\}$/gm, (m, l) => '{c: ' + joinLabel(splitLabel(l)) + '}');
     return { title: head[0] || filename.replace(/\.[^.]+$/, ''), author, key, ccli, tempo, timesig, body };
   }
@@ -229,7 +253,21 @@
   }
   // ---- animations inside a designed slide (imported from PowerPoint). Each box may hold an:[{k,fx,out,dir,p,dl,d}]
   // k = which click shows it (0 = as the slide arrives), p = [first, last] paragraph, dl/d = delay and length in seconds
-  const steps = s => ((s && s.els) || []).reduce((m, e) => (e.an || []).reduce((n, a) => Math.max(n, a.k), m), 0);
+  // "Points on click": every line of text arrives on its own click (the top box of several is taken as the title)
+  function reveal(s) {
+    if (!s || !s.rv || !s.els) return s;
+    const filled = p => p.runs.some(r => r.t.trim()), boxes = s.els.map((e, i) => ({ e, i })).filter(x => x.e.paras && x.e.paras.some(filled)).sort((a, b) => a.e.y - b.e.y || a.e.x - b.e.x);
+    let k = 0; const an = new Map();
+    for (const { e, i } of boxes.length > 1 ? boxes.slice(1) : boxes) an.set(i, e.paras.map((p, n) => filled(p) ? { k: ++k, fx: 'fade', d: .5, p: [n, n] } : null).filter(Boolean));
+    return { ...s, els: s.els.map((e, i) => ({ ...e, an: an.get(i) })) };
+  }
+  const textHtml = s => { if (!s.rv) return esc(s.text || ''); let k = 0; return String(s.text || '').split('\n').map(l => l.trim() ? `<div data-l="${++k}">${esc(l)}</div>` : '<div>&nbsp;</div>').join(''); };
+  const steps = s => {
+    if (!s) return 0;
+    if (s.img) return s.hold ? 1 : 0;   // animated slide waiting for a click
+    if (!s.els) return s.rv ? String(s.text || '').split('\n').filter(l => l.trim()).length : 0;
+    return reveal(s).els.reduce((m, e) => (e.an || []).reduce((n, a) => Math.max(n, a.k), m), 0);
+  };
   const AWAY = { 1: '0 -110cqh', 2: '110cqw 0', 4: '0 110cqh', 8: '-110cqw 0' }, CLIP = { 1: 'inset(0 0 100% 0)', 2: 'inset(0 0 0 100%)', 4: 'inset(100% 0 0 0)', 8: 'inset(0 100% 0 0)' };
   function frames(a) {   // [hidden, shown]
     if (a.fx === 'fly') return [{ translate: AWAY[a.dir] || AWAY[4] }, { translate: '0 0' }];
@@ -240,7 +278,14 @@
   }
   // Show a slide as it looks after `step` clicks; `run` plays the animations belonging to that click
   function build(root, s, step, run, wait) {
-    ((s && s.els) || []).forEach((e, i) => {
+    const v = s && s.hold && root.querySelector('video');
+    if (v) {   // before the click: first frame; after: plays (or, coming backwards, shows the last frame)
+      const set = () => { if (!step) { v.pause(); v.currentTime = 0; } else if (run) { v.currentTime = 0; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else { v.pause(); v.currentTime = Math.max(0, v.duration - .05); } };
+      if (v.readyState) set(); else v.addEventListener('loadedmetadata', set, { once: true });
+    }
+    if (s && !s.els) root.querySelectorAll('[data-l]').forEach(n => { n.getAnimations().forEach(x => x.cancel()); const k = +n.dataset.l; n.style.visibility = !s.rv || k <= step ? '' : 'hidden';
+      if (run && k === step) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: (wait || 0) * 1000, fill: 'backwards' }); });
+    ((reveal(s) || {}).els || []).forEach((e, i) => {
       const box = e.an && root.querySelector(`.re[data-e="${i}"]`); if (!box) return;
       const targets = new Map();
       for (const a of e.an) for (const n of a.p ? [...box.querySelectorAll('[data-p]')].filter(x => +x.dataset.p >= a.p[0] && +x.dataset.p <= a.p[1]) : [box]) (targets.get(n) || targets.set(n, []).get(n)).push(a);
@@ -256,5 +301,5 @@
     });
   }
   const richText = s => (s.els || []).filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
-  r.Chords = { steps, build, fitLines, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

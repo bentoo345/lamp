@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.7.1-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.7.2-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -15,7 +15,7 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 - **Songs:** searchable library with sections, chords, transpose, Nashville numbers, and import from SongSelect PDF (experimental), text chord charts and ChordPro.
 - **Whole service on one page:** the order of worship runs top to bottom in the Live column; keep pressing Next, or Prev to go back.
 - **Live control:** separate Preview and Live columns, service order, cross-fades, and Show, Black or Desktop output. A clock and the computer's battery level sit at the top.
-- **Lyrics that stay put:** each lyric line stays on one line and the text shrinks to fit, so two lines per slide means two lines on screen.
+- **Lyrics that stay put:** each lyric line stays on one line and the text shrinks to fit, so a line in the editor is a line on screen. When splitting, a single leftover line stays with the slide before.
 - **Phones:** musicians on the same Wi-Fi scan a QR code and follow along with chords. No app to install.
 - **Presentations:** import PowerPoint (editable, including embedded fonts), PDF or pictures, bring in Canva designs, and edit slides in the app.
 - **Transitions and animation:** cross-fade, push, wipe, zoom or cut between slides, PowerPoint click animations within a slide, and animated Canva slides.
@@ -89,12 +89,18 @@ Edit a presentation and choose **Transition** at the top for every slide, or und
 
 PowerPoint entrance and exit animations are imported too: appear, fade, fly in, float, wipe and zoom (others become a fade). Each **Next** plays one click. Emphasis effects and motion paths are not played. Re-import decks added before v0.7.1.
 
+**Points one by one:** tick **Points on click** under a slide. Each **Next** then brings in one more line. On a designed slide with several text boxes, the top box is treated as the title and stays.
+
+### Importing songs
+
+**Songs → Import…** reads SongSelect chord-sheet PDFs (letter or Nashville number charts), text chord charts and ChordPro. Number charts are converted to letters in the song's key, so transposing works and phones can still show numbers. Directions such as "(To Chorus)" are dropped. One file opens in the editor and is saved only if you press **Save**.
+
 ### Canva (optional)
 
 Open **Presentations → Canva** and follow the one-off set-up shown there. Each design can be imported three ways:
 
 - **Still slides:** one picture per page.
-- **Animated slides:** one short video per page, so Canva's animations play when you reach the slide. Tick **Loop** in the presentation editor to repeat one. Exporting takes a while for long designs.
+- **Animated slides:** one short video per page. The slide waits on its first frame until you press **Next** (untick **Play on click** to play straight away). Tick **Loop** to repeat one. Exporting takes a while for long designs.
 - **One video:** the whole design, added to Media.
 
 Imported Canva pages are pictures or video; to edit the text in LAMP, download the design from Canva as a PowerPoint and import that.

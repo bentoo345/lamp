@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.7.1** (2026-12-08). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.7.2** (2026-12-08). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
@@ -32,6 +32,7 @@ Repository: github.com/bentoo345/lamp (folder ~/Downloads/LAMP_Project/lamp).
 British spelling. Keep code structure stable (no big rewrites). Each iteration: update this file, README.md, package.json version and add `## vX.Y.Z - YYYY-MM-DD` plus short bullets at the top of CHANGELOG.md (the first bullet is short: publish.command uses it as the commit summary). Return lamp-vX.Y.Z.zip with one top folder `lamp`. Never include node_modules, build output, .DS_Store, logs, zips, secrets, personal song data, SongSelect PDFs, PowerPoints or videos. Replies short.
 
 ## File map
+- start.js: `npm start` launcher; runs Electron and filters the macOS "Window move completed without beginning" line from stderr
 - main.js: Electron windows, output window on second display, IPC (toggle-output, set-desktop), Cmd/Ctrl+R/F5 reload and crash auto-reload, min window 1180x640
 - migrate.js: first-start copy of Gideon data (gideon.db, -media, -fonts, Local Storage) to LAMP names; old files kept; db copied last so a failed copy retries
 - preload.js: exposes lamp.toggleOutput / lamp.setDesktop
@@ -107,7 +108,15 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - v0.7.1 service: `svcAt` is the live service position (so a repeated song works); "Whole service" (`flowOn`) lists every item in the Live column; `goItem`, `next`, `prev` cross items both ways. `cache`/`itemData` hold item data for the view and thumbnails, cleared after any songs/pres write.
 - v0.7.1 lines (replaces the v0.7.0 card fitting): split n takes n lines, remainder last; all lyric cards are 14px and an over-long line is narrowed with scaleX. List rows with thumbnails use class `rt` (`.th` is already the media thumbnail).
 
+- v0.7.2 import: pdf.js recovers ligatures from the PDF's `/ActualText` marks (pdfjs returns NUL); number charts are detected (no lettered chord lines) and converted to letters in the song key; `Chords.dropNotes` removes (To …), (1.), (x2) but keeps bracketed chords (Ben undecided); lettered sections are renumbered; Post-Chorus added. A single imported file is a draft until Save; several ask for confirmation.
+- v0.7.2 lines (replaces the v0.7.1 rule): split n never leaves one line alone; it joins the previous slide (n+1).
+- v0.7.2 clicks: slide `rv` (Points on click, `Chords.reveal`, overrides imported `an`), slide `hold` (animated video waits for Next; set by Canva anim import).
+- v0.7.2 layout: the Live column does not scroll as a whole; only `#lvgrid` does.
+
 ## Known bugs and limits
+- Ben reported that PowerPoint animations did not play in v0.7.1. The parser passes PowerPoint-like test XML, so the cause is unknown: need his .pptx. The import now says how many slides had animations.
+- Canva animated slides cannot be split into separate points (one video per page).
+- v0.7.2 tested with pdfjs-dist 6 in the sandbox; the app pins 4.x, so check "offer" and "fire" on the Mac.
 - v0.7.1 tested headless in Chromium with python-pptx files carrying hand-written timing XML; not with a deck animated in PowerPoint itself, in Electron, or on a projector.
 - Animations cannot be added or edited inside LAMP; deleting or adding lines in an animated text box can shift which line animates.
 - The Screens preview cross-fade can dim slightly half-way (the projector does not).
