@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.7.0** (2026-12-08). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.7.1** (2026-12-08). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
@@ -102,9 +102,18 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - v0.7.0 icons: bin (`TRASH` in operator.html, also used by editor.js) = delete; × = remove from service only.
 - v0.7.0 header: clock ticks on the second boundary; battery level via navigator.getBattery (level and charging, not LAMP's own power use).
 
+- v0.7.1 builds: designed slides only. Per element `an:[{k,fx,out,dir,p,dl,d}]` (k = click, 0 = on arrival; p = paragraph range). `Chords.steps/build` in chords.js; server `state.step` (reset when `slide` changes). pptx.js `animationsOf` reads the main sequence only. Note: editor.js owns a global `step()`, so operator.html uses `lvStep`.
+- v0.7.1 fade (replaces the fade-out/fade-in of earlier versions): every change cross-fades over `state.fade` (0-10 s) via `Chords.ghost/animate`; the projector's `#fg[data-iso]` + plus-lighter stops a dip to black. Fade above 0 overrides a slide's imported transition length.
+- v0.7.1 service: `svcAt` is the live service position (so a repeated song works); "Whole service" (`flowOn`) lists every item in the Live column; `goItem`, `next`, `prev` cross items both ways. `cache`/`itemData` hold item data for the view and thumbnails, cleared after any songs/pres write.
+- v0.7.1 lines (replaces the v0.7.0 card fitting): split n takes n lines, remainder last; all lyric cards are 14px and an over-long line is narrowed with scaleX. List rows with thumbnails use class `rt` (`.th` is already the media thumbnail).
+
 ## Known bugs and limits
+- v0.7.1 tested headless in Chromium with python-pptx files carrying hand-written timing XML; not with a deck animated in PowerPoint itself, in Electron, or on a projector.
+- Animations cannot be added or edited inside LAMP; deleting or adding lines in an animated text box can shift which line animates.
+- The Screens preview cross-fade can dim slightly half-way (the projector does not).
+- Projector text size still varies from slide to slide within a song.
 - v0.7.0 tested headless in Chromium with a SQLite shim (lines, column widths, transitions, a video slide, PowerPoint transitions from a python-pptx file). Not tested in Electron, on a Mac or projector, with a real PowerPoint-made transition, or with real Canva (animated export follows Canva's API reference only).
-- PowerPoint click/build animations within a slide are not played (counted and reported on import).
+- PowerPoint emphasis effects and motion paths are not played (reported on import).
 - A very long lyric line makes that slide's text small; break the line in the song editor.
 - v0.6.1 publish.command tested against a local remote with a stand-in `gh`, not real GitHub.
 - v0.6.0 migration tested with plain Node on dummy files, not in Electron on the Mac.
@@ -135,7 +144,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 1. Canva editing: "update from Canva" / "edit in Canva" for an imported presentation.
 2. Test on Ben's Mac and a real projector; usability pass (Nielsen heuristics).
 3. Bible tab.
-4. Media follow-ups: video scrubber, per-media volume, countdown slides, duplicate presentation, build animations within a slide. Per-song/section lines per slide; song order/arrangement; hotkeys.
+4. Media follow-ups: video scrubber, per-media volume, countdown slides, duplicate presentation, adding animations in the slide editor. Per-song/section lines per slide; song order/arrangement; hotkeys.
 5. Phone remote-control mode; phones without a router.
 6. Add/edit screens; global settings.
 7. Better PDF import (v1.0); lighting control.

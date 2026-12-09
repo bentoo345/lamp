@@ -50,7 +50,7 @@
     n = n === undefined ? ((r.Chords && r.Chords.lps) || 0) : n;   // lines per slide, 0 = keep as written
     const out = []; let name = '', cur = [];
     const flush = () => {
-      if (cur.length) { const k = n > 0 && cur.length > n ? Math.ceil(cur.length / n) : 1, per = Math.ceil(cur.length / k); for (let i = 0; i < cur.length; i += per) out.push({ name, lines: cur.slice(i, i + per) }); }
+      if (cur.length) { const per = n > 0 ? n : cur.length; for (let i = 0; i < cur.length; i += per) out.push({ name, lines: cur.slice(i, i + per) }); }
       cur = [];
     };
     for (const raw of text.replace(/\r/g, '').split('\n')) {
@@ -173,7 +173,7 @@
     let h = `<div class="rs" style="${fit};aspect-ratio:${W}/${H};background-color:${col};${okg(s.bgc) ? `background-image:${s.bgc};` : ''}font-weight:400;font-style:normal;text-shadow:none;line-height:normal;text-align:left;letter-spacing:normal;white-space:normal;">`;
     if (s.bgi && file(s.bgi)) h += `<div style="position:absolute;inset:0;background:${url(file(s.bgi))} center/cover no-repeat;${s.bgo != null ? `opacity:${+s.bgo};` : ''}"></div>`;
     (s.els || []).forEach((e, i) => {
-      const pos = `left:${e.x}%;top:${e.y}%;width:${e.w}%;height:${e.h}%;${e.rot || e.fh || e.fv ? `transform:rotate(${e.rot || 0}deg);` : ''}`, d = edit ? ` data-i="${i}"` : '';
+      const pos = `left:${e.x}%;top:${e.y}%;width:${e.w}%;height:${e.h}%;${e.rot || e.fh || e.fv ? `transform:rotate(${e.rot || 0}deg);` : ''}`, d = (edit ? ` data-i="${i}"` : '') + (e.an ? ` data-e="${i}"` : '');
       if (e.t === 'img') {
         const f = file(e.img); if (!f) return;
         h += `<div class="re"${d} style="${pos}overflow:hidden;${e.geom === 'ellipse' ? 'border-radius:50%;' : ''}">${imgIn(f, e.crop, e.op)}</div>`; return;
@@ -184,13 +184,13 @@
       if (e.geom === 'ellipse') st += 'border-radius:50%;'; else if (e.geom === 'roundRect') st += `border-radius:${q(Math.min(wpt, hpt) * .1667)};`;
       st += `display:flex;flex-direction:column;justify-content:${({ t: 'flex-start', m: 'center', b: 'flex-end' })[e.va] || 'flex-start'};padding:${q(ins[1])} ${q(ins[2])} ${q(ins[3])} ${q(ins[0])};`;
       const pic = e.fimg && file(e.fimg) ? `<div style="position:absolute;inset:0;overflow:hidden;border-radius:inherit">${imgIn(file(e.fimg), e.crop, e.op)}</div>` : '';
-      let n = 0, body = '';
+      let n = 0, pi = 0, body = '';
       for (const p of e.paras || []) {
         n = p.bu === '#' ? n + 1 : 0;
         const r0 = p.runs[0] || { sz: 18 }, ind = p.ind || 0;
         const bu = p.bu ? `<span style="display:inline-block;min-width:${q(-ind || r0.sz * .8)};text-indent:0;${runCss(r0, q)}">${p.bu === '#' ? n + '.' : esc(p.bu)}</span>` : '';
         const runs = p.runs.map(r => r.t ? `<span style="${runCss(r, q)}">${esc(r.t).replace(/\n/g, '<br>')}</span>` : '').join('');
-        body += `<div style="position:relative;${paraCss(p, q, e.nw)}">${bu}${runs || '&nbsp;'}</div>`;
+        body += `<div${e.an ? ` data-p="${pi++}"` : ''} style="position:relative;${paraCss(p, q, e.nw)}">${bu}${runs || '&nbsp;'}</div>`;
       }
       h += `<div class="re"${d} style="${st}">${pic}${body}</div>`;
     });
@@ -205,7 +205,7 @@
   // ---- transitions between presentation slides. '' = standard (the Fade box)
   const TRANS = [['fade', 'Cross-fade'], ['push', 'Push from right'], ['up', 'Push from bottom'], ['wipe', 'Wipe'], ['zoom', 'Zoom'], ['none', 'None (cut)']];
   const trans = (s, p) => (s && s.tr) || (p && p.tr) || '';
-  const transTime = (s, p, fade) => (s && s.tr && s.trd) || fade || .7;
+  const transTime = (s, p, fade) => fade || (s && s.tr && s.trd) || .7;   // the Fade box wins when it is set
   const FRAMES = {   // [outgoing, incoming]; a null outgoing layer stays still
     fade: [[{ opacity: 1 }, { opacity: 0 }], [{ opacity: 0 }, { opacity: 1 }]],
     push: [[{ transform: 'translateX(0)' }, { transform: 'translateX(-105%)' }], [{ transform: 'translateX(105%)' }, { transform: 'translateX(0)' }]],
@@ -221,10 +221,40 @@
   function animate(old, layer, type, sec) {
     layer.getAnimations().forEach(a => a.cancel());
     const f = FRAMES[type]; if (!f) return old.remove();
-    const o = { duration: sec * 1000, easing: 'ease-in-out', fill: 'both' };
-    layer.animate(f[1], o).onfinish = function () { this.cancel(); };
+    const o = { duration: sec * 1000, easing: type === 'fade' ? 'linear' : 'ease-in-out', fill: 'both' };
+    // inside an isolated wrapper, "plus-lighter" gives a true cross-fade: no dip towards black half-way
+    if (type === 'fade' && layer.parentNode.dataset.iso !== undefined) layer.style.mixBlendMode = 'plus-lighter';
+    layer.animate(f[1], o).onfinish = function () { this.cancel(); layer.style.mixBlendMode = ''; };
     const a = old.animate(f[0], o); a.onfinish = a.oncancel = () => old.remove();
   }
+  // ---- animations inside a designed slide (imported from PowerPoint). Each box may hold an:[{k,fx,out,dir,p,dl,d}]
+  // k = which click shows it (0 = as the slide arrives), p = [first, last] paragraph, dl/d = delay and length in seconds
+  const steps = s => ((s && s.els) || []).reduce((m, e) => (e.an || []).reduce((n, a) => Math.max(n, a.k), m), 0);
+  const AWAY = { 1: '0 -110cqh', 2: '110cqw 0', 4: '0 110cqh', 8: '-110cqw 0' }, CLIP = { 1: 'inset(0 0 100% 0)', 2: 'inset(0 0 0 100%)', 4: 'inset(100% 0 0 0)', 8: 'inset(0 100% 0 0)' };
+  function frames(a) {   // [hidden, shown]
+    if (a.fx === 'fly') return [{ translate: AWAY[a.dir] || AWAY[4] }, { translate: '0 0' }];
+    if (a.fx === 'wipe') return [{ clipPath: CLIP[a.dir] || CLIP[8] }, { clipPath: 'inset(0 0 0 0)' }];
+    if (a.fx === 'zoom') return [{ opacity: 0, scale: '.3' }, { opacity: 1, scale: '1' }];
+    if (a.fx === 'up' || a.fx === 'down') return [{ opacity: 0, translate: a.fx === 'up' ? '0 7cqh' : '0 -7cqh' }, { opacity: 1, translate: '0 0' }];
+    return [{ opacity: 0 }, { opacity: 1 }];
+  }
+  // Show a slide as it looks after `step` clicks; `run` plays the animations belonging to that click
+  function build(root, s, step, run, wait) {
+    ((s && s.els) || []).forEach((e, i) => {
+      const box = e.an && root.querySelector(`.re[data-e="${i}"]`); if (!box) return;
+      const targets = new Map();
+      for (const a of e.an) for (const n of a.p ? [...box.querySelectorAll('[data-p]')].filter(x => +x.dataset.p >= a.p[0] && +x.dataset.p <= a.p[1]) : [box]) (targets.get(n) || targets.set(n, []).get(n)).push(a);
+      targets.forEach((list, n) => {
+        n.getAnimations().forEach(x => x.cancel());
+        const done = list.filter(a => a.k <= step), last = done[done.length - 1], shown = last ? !last.out : !!list[0].out;
+        n.style.visibility = shown ? '' : 'hidden';
+        if (!run || !last || last.k !== step) return;
+        const f = frames(last), o = { duration: Math.max(1, (last.d || 0) * 1000), delay: ((wait || 0) + (last.dl || 0)) * 1000, easing: 'ease-out', fill: 'both' };
+        if (!last.out) n.animate(f, o).onfinish = function () { this.cancel(); };
+        else { n.style.visibility = ''; n.animate([f[1], f[0]], o).onfinish = function () { n.style.visibility = 'hidden'; this.cancel(); }; }
+      });
+    });
+  }
   const richText = s => (s.els || []).filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
-  r.Chords = { fitLines, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { steps, build, fitLines, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

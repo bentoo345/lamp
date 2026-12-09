@@ -43,7 +43,9 @@ header>.m{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:
 button,select{white-space:nowrap}button svg{pointer-events:none;vertical-align:-2px}h3>select,h3>button,h4>button{flex:none}
 .row>div{flex:1}.row>span{flex:none;display:flex;gap:3px}.row>span button{padding:6px 8px;min-width:30px}
 .btnrow{display:flex;gap:6px;margin-bottom:6px}.btnrow button{flex:1 1 auto;min-width:0;padding:6px 5px;overflow:hidden;text-overflow:ellipsis}
-.card .ly .ln{white-space:pre;width:max-content}.card .ly .ln.c{flex-wrap:nowrap}.card{overflow:hidden}
+.card .ly{font-size:14px;line-height:1.35}.card .ly .tx{font-weight:400}.card .ly .ln{white-space:pre;width:max-content;transform-origin:0 0}.card .ly .ln.c{flex-wrap:nowrap}.card{overflow:hidden;flex:none;scroll-margin-top:38px}
+.fi{display:flex;flex-direction:column;gap:8px}.fh{position:sticky;top:0;z-index:2;background:var(--p);border:1px solid var(--b);border-radius:6px;padding:5px 9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fh small{color:var(--m);font-weight:400;margin-left:6px}.fi.cur .fh{border-color:var(--a)}
+.row.rt{display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:8px;row-gap:4px}.row.rt>.tm{grid-row:1/3;align-self:center;pointer-events:none}.row.rt>span{grid-column:2}.tm .mon{padding:2cqw}.tm .mon .in{font-size:8cqw}.tm .mon .in.full{font-size:5cqw}
 .mon .in.ly{position:absolute;inset:4% 5%;display:flex;flex-direction:column;justify-content:center;align-items:center}.mon.st .in.ly{justify-content:flex-start;align-items:flex-start;overflow:hidden}.mon .ly .ln{white-space:pre;width:max-content}.mon .ly .ln.c{flex-wrap:nowrap}
 .mon .in.ghost:not(.full):not(.ly){position:absolute;inset:0;display:flex;align-items:center;justify-content:center}.sh .bt{display:flex;gap:6px;margin-left:auto}.sh.trl{margin:6px 0 0}
 dialog{background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:10px;width:min(1100px,96vw)}dialog::backdrop{background:#0008}
@@ -104,9 +106,9 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <section data-col="pv"><h3>Preview <span id="pvt"></span><select id="lps" title="How many lines per slide"><option value="0">Split: off</option><option value="1">Split: 1 line</option><option value="2">Split: 2 lines</option><option value="3">Split: 3 lines</option><option value="4">Split: 4 lines</option></select><button id="pvc">Chords</button></h3><div id="pvgrid" class="col"></div></section><i class="grip" data-g="pv"></i>
 <section data-col="live"><div class="bar"><div class="big"><button id="prev">◀ Prev</button><button id="next">Next ▶</button></div>
 <div id="ctl2"><div class="seg" id="mode"><button data-m="show" class="on">Show</button><button data-m="black">Black</button><button data-m="desktop">Desktop</button></div>
-<label class="fade">Fade<input id="fade" type="text" inputmode="decimal" autocomplete="off" value="0" title="Fade time in seconds (0 to 3). Type a number and press Return."><i>s</i></label></div>
+<label class="fade">Fade<input id="fade" type="text" inputmode="decimal" autocomplete="off" value="0" title="Seconds to fade to the next slide, item or Black (0 to 10). Type a number and press Return."><i>s</i></label></div>
 <div id="vbar" hidden><button data-v="play">⏸&#xFE0E; Pause</button><button data-v="rs">⟲ Restart</button><button data-v="loop">Loop</button><button data-v="mute">Mute</button></div></div>
-<h3 style="margin-top:6px">Live <span id="lvt"></span></h3><div id="lvgrid" class="col"></div></section><i class="grip" data-g="live"></i>
+<h3 style="margin-top:6px">Live <span id="lvt"></span><button id="flow" title="Show the whole order of service, top to bottom">Whole service</button></h3><div id="lvgrid" class="col"></div></section><i class="grip" data-g="live"></i>
 <section data-col="scr"><h3>Screens</h3>
 <div class="tile"><h4>Main screen <button id="out">Open</button></h4><div class="mon" id="mon_out"><div class="in"></div></div></div>
 <div class="tile"><h4>Stage &amp; phones <button id="qrb">QR code</button></h4><div class="mon st" id="mon_stage"><div class="in"></div></div><div class="m" id="ph" style="margin-top:6px;font-size:12px"></div></div></section>
@@ -137,7 +139,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <dialog id="qrd" style="width:340px;text-align:center"><div id="qrimg"></div><p id="qrurl" class="m"></p><button onclick="qrd.close()">Close</button></dialog>
 <script src="chords.js"></script>
 <script>
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],api=(u,o)=>fetch(u,o).then(r=>r.json()),E=Chords.esc;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],api=(u,o)=>fetch(u,o).then(r=>r.json()).then(j=>{if(o&&o.method&&/^\/api\/(songs|pres)/.test(u)){cache.clear();setTimeout(redraw)}return j}),E=Chords.esc;
 let songs=[],svc=JSON.parse(localStorage.gset||'[]'),pv=null,pvs=0,pvChords=localStorage.gpvc!=='0',cur=null,idx=0,blank=false,desk=false,phones=0,ws,editing=null,lastChord='',info={},secs=[],act=-1,tgt=null,media=[],allm=[],bgs=[],pres=[],gset={bg:null,songBg:{}},vid={play:true,loop:false,mute:false},bgNow=null,pe=null,fadeS=0;
 const LPS=()=>localStorage.glps===undefined?2:+localStorage.glps;Chords.lps=LPS();
 let lc={k:'',t:0};const dbl=k=>{const n=Date.now(),r=lc.k===k&&n-lc.t<400;lc={k,t:r?0:n};return r};
@@ -156,8 +158,18 @@ const setHtml=(el,h)=>{if(el._h!==h){el.innerHTML=h;el._h=h}};
 const svcT=s=>s.t||'song',svcSub=s=>svcT(s)==='song'?keyOf(s.key):svcT(s)==='pres'?'Presentation':(s.sub||'Media');
 const svcIdx=()=>cur?svc.findIndex(s=>svcT(s)===kind(cur)&&s.id===cur.id):-1;
 const notSvc=(t,id)=>s=>!(svcT(s)===t&&s.id===id);
-const fitCards=g=>$$(g+' .card').forEach(c=>{c.style.fontSize='';const l=[...c.querySelectorAll('.ly .ln')];if(!l.length||!c.clientWidth)return;const room=c.clientWidth-20,w=()=>Math.max(...l.map(x=>x.offsetWidth));
-  for(let f=14;f>8&&w()>room;)c.style.fontSize=(f=Math.max(8,f-.5))+'px'});
+// every lyric card uses the same font size; only a line too long for the column is narrowed, so line counts stay true
+const fitCards=g=>$$(g+' .card').forEach(c=>{const room=c.clientWidth-20;if(room>0)c.querySelectorAll('.ly .ln').forEach(l=>{const w=l.offsetWidth;l.style.transform=w>room?`scaleX(${room/w})`:''})});
+// ---- service items: loaded once, for thumbnails and the whole-service view
+const cache=new Map();let svcAt=+(localStorage.gsat??-1),lvStep=0,flowOn=localStorage.gflow!=='0';
+function itemData(t,id){if(t==='media')return mById(id);const k=t+':'+id;
+  if(!cache.has(k)){cache.set(k,null);api(`/api/${t==='song'?'songs':'pres'}/${id}`).then(r=>{cache.set(k,r&&r.id?r:false);redraw()})}return cache.get(k)||null}
+let rdT;const redraw=()=>{clearTimeout(rdT);rdT=setTimeout(renderLive,30)};
+const matches=(s,x)=>!!s&&!!x&&svcT(s)===kind(x)&&s.id===x.id;
+function thumbOf(t,id){const x=itemData(t,id);let h='';
+  if(x){if(t==='pres')h=x.slides[0]?slideMon(x.slides[0],x):'';else if(t==='media')h=`<div class="mon">${monBg(x,'ct')}</div>`;
+    else{const s=Chords.slides(x.body)[0];h=`<div class="mon"><div class="in">${s?Chords.html(s,0,false):''}</div></div>`}}
+  return `<div class="tm">${h||'<div class="mon"></div>'}</div>`}
 const card=(s,i,cls,show,lab=true)=>`<div class="card${cls}${lab?'':' cont'}" data-i="${i}" style="--c:${Chords.color(s.name)}">${lab?`<i class="chip">${E(s.name)}</i>`:''}<div class="ly">${Chords.html(s,0,show)}</div></div>`;
 api('/api/info').then(i=>{info=i;renderOut()});
 const url=()=>info.ips&&info.ips[0]?`http://${info.ips[0]}:${info.port}`:'';
@@ -186,15 +198,16 @@ $('#list').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const id=+r
   if(a==='add')svcAdd({t:'song',id,title:s.title,key:s.key});else if(a==='edit')edit(id);else if(dbl('s'+id))liveSong(id,true);else preview(id,true)};
 // ---- service
 function toast(msg){const t=$('#toast');t.textContent='✓ '+msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400)}
-function svcAdd(it,quiet){svc.push(it);renderSvc();if(!quiet)toast('Added “'+it.title+'” to the service')}
-function renderSvc(){localStorage.gset=JSON.stringify(svc);
-  $('#svc').innerHTML=svc.map((s,i)=>`<div class="row${cur&&svcT(s)===kind(cur)&&cur.id===s.id?' on':''}" data-i="${i}"><div><b>${E(s.title)}</b><small>${E(svcSub(s))}</small></div><span><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="rm" title="Remove from the service">×</button></span></div>`).join('')||'<p class="m">Empty. Add songs, presentations or media with + in their tabs.</p>'}
-const liveSvc=s=>svcT(s)==='song'?liveSong(s.id,false):svcT(s)==='pres'?livePres(s.id):liveMedia(s.id);
+function svcAdd(it,quiet){svc.push(it);renderLive();if(!quiet)toast('Added “'+it.title+'” to the service')}
+function renderSvc(){localStorage.gset=JSON.stringify(svc);localStorage.gsat=svcAt;
+  setHtml($('#svc'),svc.map((s,i)=>`<div class="row rt${cur&&(matches(svc[svcAt],cur)?i===svcAt:matches(s,cur))?' on':''}" data-i="${i}">${thumbOf(svcT(s),s.id)}<div><b>${E(s.title)}</b><small>${E(svcSub(s))}</small></div><span><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="rm" title="Remove from the service">×</button></span></div>`).join('')||'<p class="m">Empty. Add songs, presentations or media with + in their tabs.</p>')}
+const liveSvc=i=>goItem(i,0);
 const previewSvc=s=>svcT(s)==='song'?preview(s.id,false):svcT(s)==='pres'?previewPres(s.id):previewMedia(s.id);
 $('#svc').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const i=+r.dataset.i,a=e.target.dataset.a;
-  if(!a)return dbl('v'+i)?liveSvc(svc[i]):previewSvc(svc[i]);
-  if(a==='rm')svc.splice(i,1);else if(a==='up'&&i>0)[svc[i-1],svc[i]]=[svc[i],svc[i-1]];else if(a==='dn'&&i<svc.length-1)[svc[i+1],svc[i]]=[svc[i],svc[i+1]];renderSvc()};
-$('#clr').onclick=()=>{if(svc.length&&confirm('Clear the service order?')){svc=[];renderSvc()}};
+  if(!a){if(dbl('v'+i))return liveSvc(i);previewSvc(svc[i]);const f=$(`#lvgrid .fi[data-s="${i}"]`);f&&f.scrollIntoView({block:'start'});return}
+  const swap=(x,y)=>{[svc[x],svc[y]]=[svc[y],svc[x]];svcAt=svcAt===x?y:svcAt===y?x:svcAt};
+  if(a==='rm'){svc.splice(i,1);svcAt=svcAt===i?-1:svcAt>i?svcAt-1:svcAt}else if(a==='up'&&i>0)swap(i,i-1);else if(a==='dn'&&i<svc.length-1)swap(i,i+1);renderLive()};
+$('#clr').onclick=()=>{if(svc.length&&confirm('Clear the service order?')){svc=[];svcAt=-1;renderLive()}};
 // ---- preview (songs, presentations or media)
 async function preview(id,useQ){pv=await api('/api/songs/'+id);const q=useQ?$('#q').value.trim():'';pvs=q?Chords.matchSlide(pv.body,q):0;renderPv();load();renderPres();renderMedia();const c=$('#pvgrid .sel');c&&c.scrollIntoView({block:'center'})}
 async function previewPres(id){const r=await api('/api/pres/'+id);if(!r.id)return;pv=r;pvs=0;renderPv();load();renderPres();renderMedia()}
@@ -211,11 +224,19 @@ async function livePres(id){const r=await api('/api/pres/'+id);if(!r.id)return;p
 function liveMedia(id){const m=mById(id);if(!m)return;pv=m;pvs=0;renderPv();go({mediaId:id})}
 // ---- live
 const go=o=>ws.send(JSON.stringify({type:'go',...o}));
-function renderLive(){const k=kind(cur),sl=SL(cur);$('#lvt').textContent=ttl(cur);
-  const rows=c=>(k==='song'?sl.map((s,i)=>card(s,i,c(i),false,first(sl,i))).join(''):k==='pres'?sl.map((s,i)=>pcard(s,i,c(i),cur)).join(''):k==='media'?mcard(cur,c(0)):'')||'<p class="m">Nothing live yet.</p>',g=$('#lvgrid'),base=rows(()=>'');
-  if(g._k!==base){g.innerHTML=rows(i=>i===idx?' on':'');g._k=base}else $$('#lvgrid .card').forEach((c,i)=>c.classList.toggle('on',i===idx));   // same slides: no rebuild, so thumbnails do not reload
+const cardsOf=x=>{const k=kind(x),sl=SL(x);return k==='song'?sl.map((s,i)=>card(s,i,'',false,first(sl,i))).join(''):k==='pres'?sl.map((s,i)=>pcard(s,i,'',x)).join(''):k==='media'?mcard(x,''):''};
+let lvAt='';
+function renderLive(){const inSvc=matches(svc[svcAt],cur),flow=flowOn&&svc.length>0&&(!cur||inSvc),g=$('#lvgrid');$('#lvt').textContent=ttl(cur);$('#flow').classList.toggle('on',flowOn);
+  const h=flow?svc.map((s,n)=>{const x=inSvc&&n===svcAt?cur:itemData(svcT(s),s.id);return `<div class="fi" data-s="${n}"><div class="fh">${n+1}. ${E(s.title)}<small>${E(svcSub(s))}</small></div>${x?cardsOf(x):''}</div>`}).join(''):cardsOf(cur)||'<p class="m">Nothing live yet.</p>';
+  setHtml(g,h);   // same slides: no rebuild, so thumbnails do not reload
+  $$('#lvgrid .fi').forEach(f=>f.classList.toggle('cur',inSvc&&+f.dataset.s===svcAt));
+  $$('#lvgrid .card').forEach(c=>{const f=c.closest('.fi'),i=+c.dataset.i,on=!!cur&&i===idx&&(!f||+f.dataset.s===svcAt);c.classList.toggle('on',on);
+    const p=f?(inSvc&&+f.dataset.s===svcAt?cur:itemData(svcT(svc[+f.dataset.s]),svc[+f.dataset.s].id)):cur;
+    if(kind(p)==='pres'){const n=Chords.steps(p.slides[i]),chip=c.querySelector('.chip');if(chip)chip.textContent='Slide '+(i+1)+(n?(on?` · click ${Math.min(lvStep,n)} of ${n}`:` · ${n} click${n>1?'s':''}`):'')}});
   fitCards('#lvgrid');
-  const a=$('#lvgrid .on');a&&a.scrollIntoView({block:'nearest'});renderOut();renderSvc();renderVbar();renderPres();renderMedia()}
+  const at=(flow?svcAt:'')+':'+(cur?kind(cur)+cur.id:'')+':'+idx,a=$('#lvgrid .card.on');if(a&&at!==lvAt)a.scrollIntoView({block:'nearest'});lvAt=at;
+  renderOut();renderSvc();renderVbar();renderPres();renderMedia()}
+$('#flow').onclick=()=>{flowOn=!flowOn;localStorage.gflow=flowOn?'1':'0';lvAt='';renderLive()};
 function renderVbar(){const v=kind(cur)==='media'&&cur.type==='video';$('#vbar').hidden=!v;if(!v)return;
   $$('#vbar button').forEach(b=>{const d=b.dataset.v;if(d==='play')b.textContent=vid.play?'⏸\uFE0E Pause':'▶\uFE0E Play';else if(d!=='rs')b.classList.toggle('on',!!vid[d])})}
 $('#vbar').onclick=e=>{const d=e.target.dataset.v;if(d)go({vid:d==='play'?{play:!vid.play}:d==='rs'?{restart:true}:d==='loop'?{loop:!vid.loop}:{mute:!vid.mute}})};
@@ -223,34 +244,49 @@ let monRs=null;   // the Screens preview plays the live video too (muted), follo
 function monVid(k){const v=$('#mon_out .in:not(.ghost) video')||$('#mon_out video');if(!v||v.ended&&k!=='media')return;v.muted=true;if(k==='media'){v.loop=!!vid.loop;if(monRs!==vid.rs){monRs=vid.rs;v.currentTime=0}vid.play&&!blank&&!desk?v.play().catch(()=>{}):v.pause()}else v.play().catch(()=>{})}
 function renderMode(){const m=desk?'desktop':blank?'black':'show';$$('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
 // The Screens preview keeps its background layer between slides, so a background video keeps playing and does not flash or restart
-function setMon(el,bg,content,blank,full,fd,ly,tr,trd){if(!el._b){el.innerHTML='<div class="mbl"></div><div class="in"></div>';el._b=el.firstChild;el._c=el.lastChild;el._bh=el._ch=null}
+function setMon(el,bg,content,blank,full,fd,ly,tr,trd,b){if(!el._b){el.innerHTML='<div class="mbl"></div><div class="in"></div>';el._b=el.firstChild;el._c=el.lastChild;el._bh=el._ch=null}
   if(el._bh!==bg){el._b.innerHTML=bg;el._bh=bg}
-  el._b.style.opacity=blank?0:1;   // background fades on Black, as on the projector
-  const c=blank?'':content,key=(full?'F':ly?'L':'')+c,was=el._blank;el._blank=blank;   // text / picture / video: fades out, swaps, fades in, exactly like the output page
-  if(el._ch!==key){clearTimeout(el._tm);const put=()=>{el._c.className='in'+(full?' full':'')+(ly?' ly':'');el._c.style.fontSize='';el._c.innerHTML=c;el._c.style.opacity=1;if(ly)Chords.fitLines(el._c,el.classList.contains('st')?3.4:5.06,.8,'cqw')};
-    if(tr&&!blank&&!was&&el._ch!=null){const old=Chords.ghost(el._c);el._c.style.transition='none';put();Chords.animate(old,el._c,tr,trd)}
-    else if(fd>0&&el._ch!=null){el._c.style.transition='opacity '+fd/2+'s';el._c.style.opacity=0;el._tm=setTimeout(put,fd*500)}else{el._c.style.transition='none';put()}el._ch=key}}
+  el._b.style.transition='opacity '+fd+'s linear';el._b.style.opacity=blank?0:1;   // background fades on Black, as on the projector
+  const c=blank?'':content,key=(full?'F':ly?'L':'')+(b?b.id:'')+c,was=el._blank;el._blank=blank;
+  if(el._ch===key){if(b&&!blank&&b.step!==el._step)Chords.build(el._c,b.s,b.step,b.step===el._step+1);el._step=b?b.step:0;return}
+  const type=tr&&!blank&&!was?tr:fd>0?'fade':'none',sec=el._ch==null||type==='none'?0:tr&&type===tr?trd:fd,old=sec?Chords.ghost(el._c):null;
+  if(!sec){[...el.children].forEach(x=>x.classList.contains('ghost')&&x.remove());el._c.getAnimations().forEach(a=>a.cancel())}
+  el._c.className='in'+(full?' full':'')+(ly?' ly':'');el._c.style.fontSize='';el._c.innerHTML=c;el._ch=key;el._step=b?b.step:0;
+  if(ly)Chords.fitLines(el._c,el.classList.contains('st')?3.4:5.06,.8,'cqw');
+  if(b&&!blank)Chords.build(el._c,b.s,b.step,!b.step,sec);
+  if(old)Chords.animate(old,el._c,type,sec)}
 function renderOut(){const k=kind(cur),s=SL(cur)[idx];let bg='',o='',st='',full=false;
   if(cur){if(k==='song'&&s){bg=monBg(bgNow,'',1);o=Chords.html(s,0,false)}
     else if(k==='pres'&&s){if(s.els){o=Chords.richBox(s,idFile(cur),16/9);full=true}else if(s.img){const m=mById(s.img)||s.im;o=m&&m.type==='video'?`<video class="mb ct" src="/media/${m.file}" autoplay muted playsinline${s.loop?' loop':''}></video>`:monBg(m,'ct');full=true}else{bg=monBg(bgNow,'',1);o=E(s.text||'')}}
     else if(k==='media'){o=monBg(cur,'ct',1);full=true}}
   if(k==='song'&&s)st=Chords.html(s,0,true);else if(k==='pres'&&s&&!s.img)st=E(s.els?Chords.richText(s):s.text||'');
   const ps=k==='pres'&&s,tr=ps?Chords.trans(s,cur):'';
-  setMon($('#mon_out'),bg,o,blank||desk,full,fadeS,k==='song',tr,ps?Chords.transTime(s,cur,fadeS):0);setMon($('#mon_stage'),'',st,false,false,0,k==='song');monVid(k);
+  setMon($('#mon_out'),bg,o,blank||desk,full,fadeS,k==='song',tr,ps?Chords.transTime(s,cur,fadeS):0,ps?{s,step:lvStep,id:cur.id+':'+idx}:null);setMon($('#mon_stage'),'',st,false,false,0,k==='song');monVid(k);
   $('#ph').textContent=(phones?phones+' phone(s) connected':'No phones connected')+(url()?' · '+url():'');renderMode()}
 async function setMode(m){if(m==='desktop'){if(!window.lamp)return alert('Desktop mode works in the LAMP app: it hides the output window so your wallpaper shows on the projector display.');desk=await lamp.setDesktop(true);return renderMode()}
   if(window.lamp&&desk)desk=await lamp.setDesktop(false);go({blank:m==='black'});renderMode()}
 $('#mode').onclick=e=>{const m=e.target.dataset.m;if(m)setMode(m)};
-function next(){if(!cur&&pv)return sendPv();const n=SL(cur).length;if(idx<n-1)return go({slide:idx+1,blank:false});
-  const p=svcIdx();if(p>=0&&svc[p+1])liveSvc(svc[p+1])}
-const prev=()=>{if(idx>0)go({slide:idx-1,blank:false})};
+// Go to slide i of service item n
+function goItem(n,i,st){const s=svc[n];if(!s)return;svcAt=n;const t=svcT(s);go({[t==='song'?'songId':t==='pres'?'presId':'mediaId']:s.id,slide:i,step:st||0,blank:false})}
+const clicks=(x,i)=>kind(x)==='pres'?Chords.steps(x.slides[i]):0;
+function next(){if(!cur){if(flowOn&&svc.length&&(!pv||!$('#v_serv').hidden))return goItem(0,0);return sendPv()}
+  if(lvStep<clicks(cur,idx))return go({step:lvStep+1,blank:false});   // animation clicks come first
+  if(idx<SL(cur).length-1)return go({slide:idx+1,blank:false});
+  if(matches(svc[svcAt],cur)&&svc[svcAt+1])goItem(svcAt+1,0)}
+let backing=false;
+async function prev(){if(!cur||backing)return;
+  if(lvStep>0&&clicks(cur,idx))return go({step:lvStep-1,blank:false});
+  if(idx>0)return go({slide:idx-1,step:clicks(cur,idx-1),blank:false});
+  const n=svcAt-1,s=svc[n];if(!matches(svc[svcAt],cur)||!s)return;backing=true;   // back into the previous item, at its end
+  try{const x=svcT(s)==='media'?mById(s.id):await api(`/api/${svcT(s)==='song'?'songs':'pres'}/${s.id}`),last=Math.max(0,SL(x).length-1);goItem(n,last,clicks(x,last))}finally{backing=false}}
 (function conn(){ws=new WebSocket('ws://'+location.host);ws.onopen=()=>go({fade:+(localStorage.gfade||0),lps:LPS()});
-  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state'){const ch=Chords.lps!==(m.lps||0);Chords.lps=m.lps||0;$('#lps').value=String(Chords.lps);if(ch){pvs=0;renderPv()}fadeS=+m.fade||0;cur=m.song||m.pres||m.media||null;bgNow=m.bg||null;vid=m.vid||vid;idx=m.slide;blank=m.blank;if(document.activeElement!==$('#fade'))$('#fade').value=m.fade||0;renderLive()}else if(m.type==='phones'){phones=m.n;renderOut()}};
+  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state'){const ch=Chords.lps!==(m.lps||0);Chords.lps=m.lps||0;$('#lps').value=String(Chords.lps);if(ch){pvs=0;renderPv()}fadeS=+m.fade||0;cur=m.song||m.pres||m.media||null;bgNow=m.bg||null;vid=m.vid||vid;idx=m.slide;lvStep=m.step||0;if(cur&&!matches(svc[svcAt],cur))svcAt=svcIdx();blank=m.blank;if(document.activeElement!==$('#fade'))$('#fade').value=m.fade||0;renderLive()}else if(m.type==='phones'){phones=m.n;renderOut()}};
   ws.onclose=()=>setTimeout(conn,1000)})();
 $('#next').onclick=next;$('#prev').onclick=prev;
 $('#fade').onfocus=e=>e.target.select();$('#fade').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
-$('#fade').onchange=e=>{const v=Math.max(0,Math.min(3,parseFloat(e.target.value.replace(',','.'))||0));e.target.value=v;localStorage.gfade=v;go({fade:v})};
-$('#lvgrid').onclick=e=>{const c=e.target.closest('.card');if(c)go({slide:+c.dataset.i,blank:false})};
+$('#fade').onchange=e=>{const v=Math.max(0,Math.min(10,parseFloat(e.target.value.replace(',','.'))||0));e.target.value=v;localStorage.gfade=v;go({fade:v})};
+$('#lvgrid').onclick=e=>{const c=e.target.closest('.card');if(!c)return;const f=c.closest('.fi'),i=+c.dataset.i;
+  if(f&&(!cur||+f.dataset.s!==svcAt))return goItem(+f.dataset.s,i);go({slide:i,blank:false})};
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||$$('dialog').some(d=>d.open))return;
   if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()}
   else if(e.key==='b'||e.key==='B')setMode(blank&&!desk?'show':'black');else if(e.key==='Enter')sendPv()});
@@ -413,7 +449,7 @@ addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.
 $('#lib').ondrop=async e=>{const f=[...e.dataTransfer.files];if(!f.length)return;if(!$('#v_pres').hidden){presSub('mine');return importFiles(f)}const k=activeScope();$$('#rail button').find(b=>b.dataset.v===(k||'media')).click();await upload(f,k||'media')};
 // ---- presentations (a presentation is its own set of slides; its pictures belong to it and never appear in Media)
 async function loadPres(){pres=await api('/api/pres');renderPres()}
-function renderPres(){setHtml($('#plist'),pres.map(p=>`<div class="row${isK(pv,'pres',p.id)||isK(cur,'pres',p.id)?' on':''}" data-id="${p.id}"><div><b>${E(p.title)}</b><small>${p.n} slide${p.n===1?'':'s'}</small></div><span><button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button> <button data-a="del" title="Delete">${TRASH}</button></span></div>`).join('')||'<p class="m">No presentations yet. Create one, or import a PowerPoint, a PDF, a folder of PNGs or a single picture.</p>');paintSel('pres')}
+function renderPres(){setHtml($('#plist'),pres.map(p=>`<div class="row rt${isK(pv,'pres',p.id)||isK(cur,'pres',p.id)?' on':''}" data-id="${p.id}">${thumbOf('pres',p.id)}<div><b>${E(p.title)}</b><small>${p.n} slide${p.n===1?'':'s'}</small></div><span><button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button> <button data-a="del" title="Delete">${TRASH}</button></span></div>`).join('')||'<p class="m">No presentations yet. Create one, or import a PowerPoint, a PDF, a folder of PNGs or a single picture.</p>');paintSel('pres')}
 $('#plist').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const id=+r.dataset.id,a=e.target.dataset.a;
   if(a==='add')addSvc('pres',id);else if(a==='edit')editPres(id);else if(a==='del')bulkDelete('pres',S.pres.set.has(id)&&S.pres.set.size>1?[...S.pres.set]:[id]);
   else if(selClick('pres',id,e)){}else if(dbl('r'+id))livePres(id);else previewPres(id)};

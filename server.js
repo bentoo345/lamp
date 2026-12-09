@@ -18,7 +18,7 @@ function start(dbFile, base = 8000) {
   const canva = makeCanva(db, () => server.address().port);
   const newFile = ext => Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;
   const addAsset = (name, ext, data, scope) => { const file = newFile(ext); fs.writeFileSync(path.join(MEDIA, file), data); return db.mediaAdd(name, VID.test('.' + ext) ? 'video' : 'image', file, scope); };
-  let state = { song: null, pres: null, media: null, slide: 0, blank: false, fade: 0, lps: 2, vid: { play: true, loop: false, mute: false, rs: 0 } };
+  let state = { song: null, pres: null, media: null, slide: 0, step: 0, blank: false, fade: 0, lps: 2, vid: { play: true, loop: false, mute: false, rs: 0 } };
   // Remove media rows and their files; clears the live item if it was one of them
   const dropMedia = ids => { let hit = false; for (const id of ids) { const r = db.mediaGet(+id); if (!r) continue; fs.unlink(path.join(MEDIA, r.file), () => {}); db.mediaRemove(r.id); if (state.media && state.media.id === r.id) { state.media = null; hit = true; } } if (hit) bcast(); };
   db.mediaOrphans().forEach(r => dropMedia([r.id]));   // pictures of presentation drafts that were never saved
@@ -177,14 +177,15 @@ function start(dbFile, base = 8000) {
       if (!local) return; // only the host computer can control the slides
       let m; try { m = JSON.parse(raw); } catch { return; }
       if (m.type !== 'go') return;
-      const fresh = () => { state.slide = 0; state.blank = false; state.vid = { ...state.vid, play: true, rs: state.vid.rs + 1 }; };
+      const fresh = () => { state.slide = 0; state.step = 0; state.blank = false; state.vid = { ...state.vid, play: true, rs: state.vid.rs + 1 }; };
       if (m.songId !== undefined) { state.song = m.songId ? db.get(m.songId) : null; state.pres = state.media = null; fresh(); }
       if (m.presId !== undefined) { state.pres = m.presId ? db.presGet(m.presId) : null; state.song = state.media = null; fresh(); }
       if (m.mediaId !== undefined) { state.media = m.mediaId ? db.mediaGet(m.mediaId) || null : null; state.song = state.pres = null; fresh(); }
       if (m.vid && typeof m.vid === 'object') { const v = m.vid; state.vid = { play: v.play === undefined ? state.vid.play : !!v.play, loop: v.loop === undefined ? state.vid.loop : !!v.loop, mute: v.mute === undefined ? state.vid.mute : !!v.mute, rs: v.restart ? state.vid.rs + 1 : state.vid.rs }; if (v.restart) state.vid.play = true; }
-      if (m.slide !== undefined) state.slide = m.slide;
+      if (m.slide !== undefined) { state.slide = m.slide; state.step = 0; }
+      if (m.step !== undefined) state.step = Math.max(0, Math.round(+m.step) || 0);   // clicks made on an animated slide
       if (m.blank !== undefined) state.blank = m.blank;
-      if (m.fade !== undefined) state.fade = Math.max(0, Math.min(3, +m.fade || 0));
+      if (m.fade !== undefined) state.fade = Math.max(0, Math.min(10, +m.fade || 0));
       if (m.lps !== undefined) state.lps = Math.max(0, Math.min(8, Math.round(+m.lps) || 0));
       bcast();
     });

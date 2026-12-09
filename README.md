@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.7.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.7.1-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -13,11 +13,12 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 ## Features
 
 - **Songs:** searchable library with sections, chords, transpose, Nashville numbers, and import from SongSelect PDF (experimental), text chord charts and ChordPro.
-- **Live control:** separate Preview and Live columns, service order, fades, and Show, Black or Desktop output. A clock and the computer's battery level sit at the top.
+- **Whole service on one page:** the order of worship runs top to bottom in the Live column; keep pressing Next, or Prev to go back.
+- **Live control:** separate Preview and Live columns, service order, cross-fades, and Show, Black or Desktop output. A clock and the computer's battery level sit at the top.
 - **Lyrics that stay put:** each lyric line stays on one line and the text shrinks to fit, so two lines per slide means two lines on screen.
 - **Phones:** musicians on the same Wi-Fi scan a QR code and follow along with chords. No app to install.
 - **Presentations:** import PowerPoint (editable, including embedded fonts), PDF or pictures, bring in Canva designs, and edit slides in the app.
-- **Transitions:** cross-fade, push, wipe, zoom or cut, for a whole presentation or one slide, plus animated Canva slides.
+- **Transitions and animation:** cross-fade, push, wipe, zoom or cut between slides, PowerPoint click animations within a slide, and animated Canva slides.
 - **Media and backgrounds:** pictures, video and looping backgrounds.
 
 Lighting and audio control, and Bible verses, are not built yet. See the [roadmap](docs/ROADMAP.md).
@@ -74,11 +75,19 @@ Allow incoming connections when macOS asks, so that phones can connect.
 
 **Presentations** imports PowerPoint, PDF or picture files. **Backgrounds** holds backgrounds, mainly for songs. **Media** holds videos and photos. MP4 (H.264) is the safest video format.
 
+### Running a service
+
+Add songs, presentations and media with **+**, then arrange them in the **Service** tab. With **Whole service** on (above the Live column), every item is listed in order. Press **Next** (or the right arrow or space) to start and keep going: it plays any animation clicks, then the next slide, then the next item. **Prev** (left arrow) steps back the same way. Click any slide to jump to it.
+
+**Fade** is the time, in seconds, to cross-fade to whatever comes next, including Black. 0 cuts.
+
 **Remove or delete:** a cross (×) only takes an item out of the service. The bin icon deletes it.
 
 ### Transitions and animation
 
-Edit a presentation and choose **Transition** at the top for every slide, or under a single slide. **Standard** uses the Fade box in the Live column. PowerPoint slide transitions are matched to the nearest LAMP one on import. Click-by-click animations inside a PowerPoint slide are not played.
+Edit a presentation and choose **Transition** at the top for every slide, or under a single slide. **Standard** is a cross-fade over the Fade time. When Fade is above 0 it also sets the length of the other transitions. PowerPoint slide transitions are matched to the nearest LAMP one on import.
+
+PowerPoint entrance and exit animations are imported too: appear, fade, fly in, float, wipe and zoom (others become a fade). Each **Next** plays one click. Emphasis effects and motion paths are not played. Re-import decks added before v0.7.1.
 
 ### Canva (optional)
 

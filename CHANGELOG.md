@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7.1 - 2026-12-09
+- PowerPoint click animations, whole-service view and true cross-fades
+- Entrance and exit animations (appear, fade, fly, float, wipe, zoom) play click by click; re-import existing decks.
+- The Fade time is now a direct cross-fade to the next slide, item or Black, up to 10 seconds.
+- The Live column can show the whole order of service; Next and Prev walk through it in both directions.
+- Service and presentation lists show thumbnails.
+- "Split: 3 lines" now fills three lines before starting a new slide, and lyric cards share one font size.
+
 ## v0.7.0 - 2026-12-08
 - Slide transitions, animated Canva slides and a battery indicator
 - Presentations can cross-fade, push, wipe or zoom between slides; PowerPoint transitions are imported (re-import to apply).

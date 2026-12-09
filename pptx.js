@@ -121,6 +121,34 @@ function transitionOf(slide) {
   const ms = nv(t.a['p14:dur'], 0);
   return { tr, trd: ms ? Math.max(.1, Math.min(3, ms / 1000)) : ({ slow: 1.2, med: .8 })[t.a.spd] || .5 };
 }
+// ---- animations inside a slide (the main click sequence) -> per shape: {k: click, fx, out, dir, pr: [first, last paragraph], dl, d}
+function* deep(n) { for (const c of (n && n.c) || []) { if (c.n === 'mc:Fallback' && n.c.some(x => x.n === 'mc:Choice')) continue; yield c; yield* deep(c); } }
+const find = (n, f) => { for (const x of deep(n)) if (f(x)) return x; return null; }, all = (n, f) => [...deep(n)].filter(f);
+const FX = { 1: 'appear', 2: 'fly', 7: 'fly', 12: 'fly', 26: 'fly', 10: 'fade', 22: 'wipe', 23: 'zoom', 53: 'zoom', 37: 'up', 42: 'up', 47: 'down' };
+function animationsOf(slide, skip) {
+  const seq = find(slide, n => n.n === 'p:cTn' && n.a.nodeType === 'mainSeq'), out = []; let click = 0;
+  const list = kid(seq, 'p:childTnLst');
+  ((list && list.c) || []).flatMap(n => n.n === 'mc:AlternateContent' ? ((kid(n, 'mc:Choice') || { c: [] }).c) : [n]).filter(n => n.n === 'p:par').forEach((group, g) => {
+    const fx = all(group, n => n.n === 'p:cTn' && n.a.presetClass); if (!fx.length) return;
+    const k = g === 0 && fx[0].a.nodeType !== 'clickEffect' ? 0 : ++click;
+    let start = 0, end = 0;
+    for (const e of fx) {
+      if (e.a.nodeType === 'afterEffect') start = end;
+      const cond = at(e, 'p:stCondLst', 'p:cond'), delay = nv(cond && cond.a.delay, 0) / 1000, dur = Math.max(0, ...all(e, n => n.n === 'p:cTn').map(n => nv(n.a.dur, 0))) / 1000;
+      end = Math.max(end, start + delay + dur);
+      if (e.a.presetClass !== 'entr' && e.a.presetClass !== 'exit') { skip('emphasis or motion-path animations (not played)'); continue; }
+      const seen = new Set();
+      for (const t of all(e, n => n.n === 'p:spTgt')) {
+        const rg = find(t, n => n.n === 'p:pRg'), key = t.a.spid + ':' + (rg ? rg.a.st + '-' + rg.a.end : ''); if (seen.has(key)) continue; seen.add(key);
+        const a = { k, fx: FX[+e.a.presetID] || 'fade', dl: +(start + delay).toFixed(2), d: dur > .002 ? +dur.toFixed(2) : 0 };
+        if (e.a.presetClass === 'exit') a.out = 1;
+        if (a.fx === 'fly' || a.fx === 'wipe') a.dir = nv(e.a.presetSubtype, 0);
+        out.push({ spid: t.a.spid, pr: rg ? [+rg.a.st, +rg.a.end] : null, a });
+      }
+    }
+  });
+  return out;
+}
 // ---- the reader
 module.exports.parse = function parse(buf, store) {
   const z = unzip(buf); if (!z['ppt/presentation.xml']) throw new Error('This does not look like a PowerPoint (.pptx) file. Old .ppt files must be saved as .pptx first.');
@@ -155,7 +183,7 @@ module.exports.parse = function parse(buf, store) {
     const cm = M && at(M.xml, 'p:clrMap'), map = {}; if (cm) Object.assign(map, cm.a); const ctx = { theme, map };
     const mTree = M && treeOf(M.xml), lTree = L && treeOf(L.xml), sTree = treeOf(sx), tx = M && kid(M.xml, 'p:txStyles');
     const fontOf = f => f === '+mj-lt' ? theme.fonts.major : f === '+mn-lt' ? theme.fonts.minor : f;
-    const els = [];
+    const els = [], shapes = {};   // shape id -> the elements made from it
     // --- one text body -> paragraphs
     function paras(sp, ph, chainShapes, ctxStyle) {
       const tb = kid(sp, 'p:txBody'); if (!tb) return null;
@@ -165,7 +193,7 @@ module.exports.parse = function parse(buf, store) {
       const bp = x => first(bps, b => b.a[x]);
       const auto = kid(bps[0], 'a:normAutofit'), scale = auto ? nv(auto.a.fontScale, 100000) / 100000 : 1, less = auto ? nv(auto.a.lnSpcReduction, 0) / 100000 : 0;
       const out = [];
-      for (const p of kids(tb, 'a:p')) {
+      for (const [pi, p] of kids(tb, 'a:p').entries()) {
         const ppr = kid(p, 'a:pPr'), lvl = nv(ppr && ppr.a.lvl, 0), lv = chain.map(c => kid(c, 'a:lvl' + (lvl + 1) + 'pPr')).filter(Boolean), pps = [ppr, ...lv].filter(Boolean), lvShape = [kid(tb, 'a:lstStyle'), ...chainShapes.map(s => at(s, 'p:txBody', 'a:lstStyle'))].filter(Boolean).map(c => kid(c, 'a:lvl' + (lvl + 1) + 'pPr')).filter(Boolean);
         const pa = n => first(pps, x => x.a[n]), pc = n => first(pps, x => kid(x, n));
         const dr = [...(ppr ? [kid(ppr, 'a:defRPr')] : []), ...lv.map(x => kid(x, 'a:defRPr'))].filter(Boolean), hi = n => lv.slice(0, n).length;
@@ -197,7 +225,7 @@ module.exports.parse = function parse(buf, store) {
         para.runs = runs; size0 = runs[0].sz;
         const sbv = spc(sb, size0), sav = spc(sa, size0); if (sbv) para.sb = +sbv.toFixed(1); if (sav) para.sa = +sav.toFixed(1);
         const lines = [[]]; for (const r of runs) { if (r.t === '\n') lines.push([]); else lines[lines.length - 1].push(r); }
-        lines.forEach((rs, i) => { const q = { ...para, runs: rs.length ? rs : [{ ...runs[0], t: '' }] }; if (i) { delete q.sb; delete q.bu; } if (i < lines.length - 1) delete q.sa; out.push(q); });
+        lines.forEach((rs, i) => { const q = { ...para, pi, runs: rs.length ? rs : [{ ...runs[0], t: '' }] }; if (i) { delete q.sb; delete q.bu; } if (i < lines.length - 1) delete q.sa; out.push(q); });
       }
       const ins = [nv(bp('lIns'), 91440), nv(bp('tIns'), 45720), nv(bp('rIns'), 91440), nv(bp('bIns'), 45720)].map(v => +(v / PT).toFixed(1));
       return { paras: out, ins, va: ({ ctr: 'm', b: 'b' })[bp('anchor')] || 't', wrap: bp('wrap') !== 'none' };
@@ -218,6 +246,11 @@ module.exports.parse = function parse(buf, store) {
       // PowerPoint wraps newer objects (icons, effects) in AlternateContent: use the fallback version
       const nodes = tree.c.flatMap(n => n.n === 'mc:AlternateContent' ? ((kid(n, 'mc:Fallback') || kid(n, 'mc:Choice') || { c: [] }).c) : [n]);
       for (const sp of nodes) {
+        const from = layerShapes.length; one(sp);
+        const nvp = own && sp.c.find(c => /^p:nv\w+Pr$/.test(c.n)), cid = nvp && kid(nvp, 'p:cNvPr');
+        if (cid) shapes[cid.a.id] = layerShapes.slice(from);   // a group covers all its children
+      }
+      function one(sp) {
         if (sp.n === 'p:grpSp') {
           const g = at(sp, 'p:grpSpPr', 'a:xfrm'), o = kid(g, 'a:off'), e = kid(g, 'a:ext'), co = kid(g, 'a:chOff'), ce = kid(g, 'a:chExt');
           if (o && e && co && ce && +ce.a.cx && +ce.a.cy) { const kx = e.a.cx / ce.a.cx, ky = e.a.cy / ce.a.cy;
@@ -225,16 +258,16 @@ module.exports.parse = function parse(buf, store) {
           else walk(sp, part, tr, own, layerShapes);
         } else if (sp.n === 'p:graphicFrame') skip('tables, charts or SmartArt');
         else if (sp.n === 'p:sp' || sp.n === 'p:cxnSp' || sp.n === 'p:pic') {
-          const ph = sp.n === 'p:cxnSp' ? null : phKey(sp); if (!own && ph) continue;   // layout/master placeholders are only guides
+          const ph = sp.n === 'p:cxnSp' ? null : phKey(sp); if (!own && ph) return;   // layout/master placeholders are only guides
           const lp = ph ? matchPh(lTree, ph) : null, mpx = ph ? matchPh(mTree, ph) : null;
-          let g = xf(sp) || (lp && xf(lp)) || (mpx && xf(mpx)); if (!g) continue;
+          let g = xf(sp) || (lp && xf(lp)) || (mpx && xf(mpx)); if (!g) return;
           const el = { x: +((tr.ox + tr.sx * g.x) / SW * 100).toFixed(3), y: +((tr.oy + tr.sy * g.y) / SH * 100).toFixed(3), w: +(tr.sx * g.cx / SW * 100).toFixed(3), h: +(tr.sy * g.cy / SH * 100).toFixed(3) };
           if (g.rot) el.rot = +g.rot.toFixed(1);
           if (sp.n === 'p:pic') {
-            const b = at(sp, 'p:blipFill', 'a:blip'), id = b && b.a['r:embed'] && asset(part, b.a['r:embed']); if (!id) continue;
+            const b = at(sp, 'p:blipFill', 'a:blip'), id = b && b.a['r:embed'] && asset(part, b.a['r:embed']); if (!id) return;
             el.t = 'img'; el.img = id; picProps(el, kid(sp, 'p:blipFill'));
             const g2 = at(sp, 'p:spPr', 'a:prstGeom'); if (g2 && g2.a.prst === 'ellipse') el.geom = 'ellipse';
-            layerShapes.push(el); continue;
+            layerShapes.push(el); return;
           }
           const spPr = kid(sp, 'p:spPr'), st = kid(sp, 'p:style'), geom = at(spPr, 'a:prstGeom'), prst = geom ? geom.a.prst : (kid(spPr, 'a:custGeom') ? 'cust' : 'rect');
           if (prst === 'cust' && !isRect(kid(spPr, 'a:custGeom'))) skip('freeform shapes (drawn as rectangles)');
@@ -248,11 +281,11 @@ module.exports.parse = function parse(buf, store) {
           el.t = 'box'; if (prst === 'ellipse' || prst === 'roundRect') el.geom = prst;
           if (fill && fill !== 'none' && prst !== 'line') { if (fill.css) el.fill = fill.css; else if (fill.pic) { const id = asset(part, fill.pic); if (id) { el.fimg = id; picProps(el, kid(spPr, 'a:blipFill')); } } }
           if (lc && lc !== 'none' && lc.css && (lw === undefined || lw > 0)) el.ln = { c: lc.css, w: +(lw || 1).toFixed(2) };
-          if (prst === 'line' || sp.n === 'p:cxnSp') { if (!el.ln) continue; const thin = Math.min(g.cx, g.cy) < 12700 * 3; if (!thin) { skip('diagonal lines'); continue; } const th = el.ln.w; el.fill = el.ln.c; delete el.ln;   // a thin line becomes a thin filled bar
+          if (prst === 'line' || sp.n === 'p:cxnSp') { if (!el.ln) return; const thin = Math.min(g.cx, g.cy) < 12700 * 3; if (!thin) { skip('diagonal lines'); return; } const th = el.ln.w; el.fill = el.ln.c; delete el.ln;   // a thin line becomes a thin filled bar
             if (g.cy < PT * 3) { el.h = +(th / (SH / PT) * 100).toFixed(3); el.y = +(el.y - el.h / 2).toFixed(3); } else { el.w = +(th / (SW / PT) * 100).toFixed(3); el.x = +(el.x - el.w / 2).toFixed(3); } }
           if (hasText) { el.paras = body.paras; el.ins = body.ins; el.va = body.va; if (!body.wrap) el.nw = 1; }
-          if (!el.fill && !el.fimg && !el.ln && !hasText) continue;
-          if (hasText && !phTextOk(ph)) continue;
+          if (!el.fill && !el.fimg && !el.ln && !hasText) return;
+          if (hasText && !phTextOk(ph)) return;
           layerShapes.push(el);
         }
       }
@@ -272,7 +305,15 @@ module.exports.parse = function parse(buf, store) {
     const sp0 = { xml: sx, path: spath }, b = bgOf(sp0) || bgOf(L) || bgOf(M), out = { w: SW / PT, h: SH / PT, bgc: '#ffffff', els };
     if (b) { if (b.f.css) out.bgc = b.f.css; else if (b.f.pic) { const id = asset(b.part.path, b.f.pic); if (id) { out.bgi = id; const am = [sp0, L, M].map(p => p && at(p.xml, 'p:cSld', 'p:bg', 'p:bgPr', 'a:blipFill', 'a:blip', 'a:alphaModFix')).find(Boolean); if (am) out.bgo = nv(am.a.amt, 100000) / 100000; } } }
     const tr = transitionOf(sx); if (tr) Object.assign(out, tr);
-    if (/presetClass=/.test(z[spath]().toString('utf8'))) skip('slides with click or build animations (everything on them appears at once)');
+    for (const { spid, pr, a } of animationsOf(sx, skip)) {
+      const list = shapes[spid]; if (!list || !list.length) { skip('animations on objects that were not imported'); continue; }
+      for (const el of list) {
+        let p = null;
+        if (pr && el.paras) { const hit = el.paras.map((q, i) => (q.pi >= pr[0] && q.pi <= pr[1] ? i : -1)).filter(i => i >= 0); if (!hit.length) continue; p = [hit[0], hit[hit.length - 1]]; }
+        (el.an || (el.an = [])).push(p ? { ...a, p } : { ...a });
+      }
+    }
+    els.forEach(e => (e.paras || []).forEach(q => delete q.pi));
     out.text = els.filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
     slides.push(out);
   }
