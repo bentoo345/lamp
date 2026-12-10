@@ -124,7 +124,8 @@ function transitionOf(slide) {
 // ---- animations inside a slide (the main click sequence) -> per shape: {k: click, fx, out, dir, pr: [first, last paragraph], dl, d}
 function* deep(n) { for (const c of (n && n.c) || []) { if (c.n === 'mc:Fallback' && n.c.some(x => x.n === 'mc:Choice')) continue; yield c; yield* deep(c); } }
 const find = (n, f) => { for (const x of deep(n)) if (f(x)) return x; return null; }, all = (n, f) => [...deep(n)].filter(f);
-const FX = { 1: 'appear', 2: 'fly', 7: 'fly', 12: 'fly', 26: 'fly', 10: 'fade', 22: 'wipe', 23: 'zoom', 53: 'zoom', 37: 'up', 42: 'up', 47: 'down' };
+const FX = { 1: 'appear', 2: 'fly', 7: 'fly', 12: 'fly', 26: 'fly', 10: 'fade', 22: 'wipe', 23: 'zoom', 53: 'zoom', 37: 'up', 42: 'up', 47: 'down',
+  3: 'blinds', 14: 'blinds', 5: 'checker', 4: 'box', 13: 'box', 6: 'circle', 8: 'diamond', 9: 'fade', 16: 'split', 18: 'strips', 20: 'wedge', 21: 'wheel', 17: 'stretch', 31: 'grow' };   // PowerPoint preset numbers -> our effects
 function animationsOf(slide, skip) {
   const seq = find(slide, n => n.n === 'p:cTn' && n.a.nodeType === 'mainSeq'), out = []; let click = 0;
   const list = kid(seq, 'p:childTnLst');
@@ -142,7 +143,7 @@ function animationsOf(slide, skip) {
         const rg = find(t, n => n.n === 'p:pRg'), key = t.a.spid + ':' + (rg ? rg.a.st + '-' + rg.a.end : ''); if (seen.has(key)) continue; seen.add(key);
         const a = { k, fx: FX[+e.a.presetID] || 'fade', dl: +(start + delay).toFixed(2), d: dur > .002 ? +dur.toFixed(2) : 0 };
         if (e.a.presetClass === 'exit') a.out = 1;
-        if (a.fx === 'fly' || a.fx === 'wipe') a.dir = nv(e.a.presetSubtype, 0);
+        if (['fly', 'wipe', 'blinds', 'split'].includes(a.fx)) a.dir = nv(e.a.presetSubtype, 0);
         out.push({ spid: t.a.spid, pr: rg ? [+rg.a.st, +rg.a.end] : null, a });
       }
     }

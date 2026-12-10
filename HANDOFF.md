@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.7.2** (2026-12-08). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.8.1** (2026-12-11). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
@@ -44,7 +44,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - fonts.js: finds fonts (Office app bundles, Office cloud fonts, system folders, `<db name>-fonts/` for user-added .ttf/.otf); /fonts.css, /fonts/<n>, /api/fonts
 - canva.js: Canva Connect API (OAuth PKCE, list designs, export png/mp4); routes /api/canva/{status,config,login,logout,designs,import} and /canva/callback in server.js; keys and tokens in settings key `canva`
 - public/editor.js: slide editor (loaded after operator.html's script and shares its globals, so top-level names must not clash)
-- public/chords.js: shared library (parse ChordPro, chords-above-lyrics to ChordPro, slides, sections, transpose, chord variations, key chords, section colours, SongSelect parsing, lyric search match)
+- public/chords.js: shared library (`fitSong` one text size per song, `joinHyphens`, `frames` incl. mask effects; parse ChordPro, chords-above-lyrics to ChordPro, slides, sections, transpose, chord variations, key chords, section colours, SongSelect parsing, lyric search match)
 - public/operator.html: main UI (rail | library | preview | live | screens), song editor, Media tab, Presentations tab and editor (#pd). Helpers near the top: kind()/same()/SL() treat song, pres and media uniformly; pcard/mcard/slideMon draw non-song slides; setHtml() skips redraws when markup is unchanged (stops video thumbnails flickering). Column widths: COLS/cw/.grip block near the end.
 - public/output.html: projector page: background layer (cross-fades, hidden on Black), then lyrics / presentation text / full-screen picture or video; auto-fit text, fade
 - public/stage.html: phone chord view (transpose, capo, chords toggle, auto-fit text, clock); shows slide text for presentations and the name of live media
@@ -113,14 +113,26 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - v0.7.2 clicks: slide `rv` (Points on click, `Chords.reveal`, overrides imported `an`), slide `hold` (animated video waits for Next; set by Canva anim import).
 - v0.7.2 layout: the Live column does not scroll as a whole; only `#lvgrid` does.
 
+- v0.8.0 split (replaces the v0.7.2 rule): `Chords.slides(text, n)` gives exactly n lines per slide; the last slide of a section may have fewer, even one. Reason (Ben): the point of the button is that the projector shows n lines, assuming each imported line is a good break. A line-break editor may come later. Reverse only if Ben asks.
+- v0.8.0 squish removed: cards (Preview/Live) wrap long lines (`fitCards` is now an empty stub, kept so call sites stay). Projector and Screens preview keep one lyric line per line and use `Chords.fitSong`: the smallest size that fits every slide of the song, cached (only when split is on; split off fits each slide).
+- v0.8.0 import: `Chords.dropNotes` also removes (N.C.)/N.C., broader (To Ch. 3)-style notes, and any bracketed non-chord group beside chords (alternative chords such as (Am) or (4) stay). `tr()` never transposes N.C. (older saved songs too). `IGN` accepts bar lines, repeat marks and dots. pdf.js: a raised "sus"/"2" is glued to a root that ends a longer run (intro line); everything below the CCLI/copyright line is cut by y; `joinHyphens` fixes "Ho - ly" (also used for pasted text). fromSongSelect splits "A | B | C" into "A, B, C" for the artist.
+- v0.8.0 artists: Details tab has chips (`arts`, `addArt`); stored as one string "A, B, C" (no schema change; split on , | ;).
+- v0.8.0 effects: pptx.js `FX` maps more PowerPoint preset numbers (blinds, checker, box, circle, diamond, split, wheel, wedge, strips, stretch, grow; dissolve = fade). `Chords.frames` animates a registered `--p` number through CSS masks/clip-paths (Chromium/Electron only). Subtype numbers for blinds/split directions are from memory of PowerPoint's file format, so directions may be swapped. Decks must be re-imported.
+- v0.8.0 service bars: Live column item headers (`.fh`) are tinted by type (song blue, presentation purple, media green); the current item is solid. Ben asked for service "breaks" to look different; a real heading/break item type (e.g. Welcome, Offering) is not built.
+
+- v0.8.1 lesson: operator.html's CSS variables (`--bg --p --b --t --m --a --c --tc`) and class names (`.chip` = section label, `.card`, `.sec`, `.fh`) are shared. v0.8.0 registered a CSS property named `--p` (panel colour), which blanked every `var(--p)` background, and reused `.chip` for artists. Animation property is now `--fxp`; artist chips are `.arc`. Before adding a variable or class, grep for it first.
+- v0.8.1 testing: the operator page can be loaded headless (Playwright + a static server on public/, `/api/*` mocked) to catch CSS and script errors without Electron.
+
 ## Known bugs and limits
+- v0.8.1 tested headless in Chromium (operator page with mocked API) (mask animations, font fit) and with synthetic PDF text items, not with pdfjs on the real SongSelect PDFs (Holy Forever, Firm Foundation) or in Electron. Ben to re-import both PDFs: check intro "sus", N.C., (To Ch. 3), footer, "Holy".
+- Checkerboard is an approximation (squares wipe in as a grid), not PowerPoint's exact pattern.
+- One very long lyric line makes the whole song's projector text smaller when split is on.
 - Ben reported that PowerPoint animations did not play in v0.7.1. The parser passes PowerPoint-like test XML, so the cause is unknown: need his .pptx. The import now says how many slides had animations.
 - Canva animated slides cannot be split into separate points (one video per page).
 - v0.7.2 tested with pdfjs-dist 6 in the sandbox; the app pins 4.x, so check "offer" and "fire" on the Mac.
 - v0.7.1 tested headless in Chromium with python-pptx files carrying hand-written timing XML; not with a deck animated in PowerPoint itself, in Electron, or on a projector.
 - Animations cannot be added or edited inside LAMP; deleting or adding lines in an animated text box can shift which line animates.
 - The Screens preview cross-fade can dim slightly half-way (the projector does not).
-- Projector text size still varies from slide to slide within a song.
 - v0.7.0 tested headless in Chromium with a SQLite shim (lines, column widths, transitions, a video slide, PowerPoint transitions from a python-pptx file). Not tested in Electron, on a Mac or projector, with a real PowerPoint-made transition, or with real Canva (animated export follows Canva's API reference only).
 - PowerPoint emphasis effects and motion paths are not played (reported on import).
 - A very long lyric line makes that slide's text small; break the line in the song editor.
@@ -150,12 +162,13 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - Fade crossfade can glitch if slides change faster than the fade time.
 
 ## Backlog (priority order)
-1. Canva editing: "update from Canva" / "edit in Canva" for an imported presentation.
-2. Test on Ben's Mac and a real projector; usability pass (Nielsen heuristics).
-3. Bible tab.
-4. Media follow-ups: video scrubber, per-media volume, countdown slides, duplicate presentation, adding animations in the slide editor. Per-song/section lines per slide; song order/arrangement; hotkeys.
-5. Phone remote-control mode; phones without a router.
-6. Add/edit screens; global settings.
-7. Better PDF import (v1.0); lighting control.
+1. Service headings/breaks (a title item between parts of the service), line-break editor for imported songs.
+2. Canva editing: "update from Canva" / "edit in Canva" for an imported presentation.
+3. Test on Ben's Mac and a real projector; usability pass (Nielsen heuristics).
+4. Bible tab.
+5. Media follow-ups: video scrubber, per-media volume, countdown slides, duplicate presentation, adding animations in the slide editor. Per-song/section lines per slide; song order/arrangement; hotkeys.
+6. Phone remote-control mode; phones without a router.
+7. Add/edit screens; global settings.
+8. Better PDF import (v1.0); lighting control.
 
 History: see CHANGELOG.md.

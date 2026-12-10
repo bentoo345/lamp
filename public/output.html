@@ -7,7 +7,8 @@
 <script>
 const t=document.getElementById('t'),bgl=document.getElementById('bg');let last='',bgk='',vs=null,fv=0,wasBlank=true,step=0;
 const E=Chords.esc;
-const fit=()=>{if(!t.classList.contains('mv'))Chords.fitLines(t,9,1.5,'vh')};
+let fitSl=null,fitKey='';
+const fit=()=>{if(t.classList.contains('mv'))return;if(fitSl&&Chords.lps>0)Chords.fitSong(t,fitSl,9,1.5,'vh',fitKey);else Chords.fitLines(t,9,1.5,'vh')};   // a split song keeps one size for all its slides
 addEventListener('resize',fit);document.fonts.ready.then(fit);
 // background layer: cross-fades over the Fade time when it changes; hidden on Black
 function setBg(b,sec){const key=b?b.file:'';if(key===bgk)return;bgk=key;const old=[...bgl.children],tr='opacity '+sec+'s linear';
@@ -18,7 +19,7 @@ function setBg(b,sec){const key=b?b.file:'';if(key===bgk)return;bgk=key;const ol
 function applyVid(m){const v=t.querySelector('video');if(!v||!m.media)return;const o=m.vid||{};v.loop=!!o.loop;v.muted=!!o.mute;
   if(vs!==o.rs){vs=o.rs;v.currentTime=0}(o.play&&!m.blank)?v.play().catch(()=>{}):v.pause()}
 function paint(m){
-  t.className='layer';let h='';const sl=m.song?Chords.slides(m.song.body):[];
+  t.className='layer';let h='';const sl=m.song?Chords.slides(m.song.body):[];fitSl=m.song&&!m.blank?sl:null;fitKey=m.song?m.song.id+':'+m.song.body.length+':'+m.lps:'';
   if(!m.blank){
     if(m.media)h=m.media.type==='video'?`<video src="/media/${m.media.file}" playsinline></video>`:`<img src="/media/${m.media.file}">`;
     else if(m.pres){const s=m.pres.slides[m.slide],fl=id=>m.pres.files&&m.pres.files[id]?'/media/'+m.pres.files[id]:'';if(s)h=s.els?Chords.richBox(Chords.reveal(s),fl,innerWidth/innerHeight):s.im?(s.im.type==='video'?`<video src="/media/${s.im.file}" playsinline preload="auto"${s.loop?' loop':''}></video>`:`<img src="/media/${s.im.file}">`):`<div class="ln">${Chords.textHtml(s)}</div>`}

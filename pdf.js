@@ -14,7 +14,8 @@ function mergeSup(items) {
   for (const b of sorted) {
     if (used.has(b)) continue; used.add(b);
     const cur = { ...b };
-    if (ROOT.test(cur.s.trim())) {
+    const tail = cur.s.trim().split(/\s+/).pop();   // the root may close a longer run such as "| 4 . . 6m | 5"
+    if (ROOT.test(tail)) {
       for (let again = true; again;) {
         again = false;
         for (const s of sorted) {
@@ -76,7 +77,7 @@ function rowsToText(items) {
   R.forEach(r => { r.chord = C.isChordLine(r.line, nums); });
   const gaps = R.slice(1).map((r, k) => R[k].y - r.y).filter(x => x > 0).sort((a, b) => a - b);
   const pair = gaps[Math.floor(gaps.length * 0.25)] || 12, out = []; let inBody = false;
-  const tidy = s => s.replace(/ - (\[[^\]]+\])?/g, '$1').replace(/ {2,}/g, ' ').trim();   // "a - way" -> "away"
+  const tidy = s => C.joinHyphens(s).replace(/ {2,}/g, ' ').trim();   // "a - way" and "Ho -    ly" -> "away", "Holy"
   for (let k = 0; k < R.length; k++) {
     const r = R[k];
     if (HEADONLY.test(r.line.trim())) inBody = true;
@@ -117,7 +118,10 @@ async function pdfToText(buf) {
       let n = 0; for (const i of tc.items) if (i.str) i.str = i.str.replace(/\0/g, () => lig[codes[n++]] || '?');
     }
     const it = tc.items.filter(i => i.str && i.str.trim()).map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width, h: i.height || Math.abs(i.transform[3]) }));
-    if (it.length) pages.push(pageToText(it));
+    const foot = it.filter(i => /(CCLI\s*Song|©|for use solely|ccli\s*license)/i.test(i.s));
+    let body = it;
+    if (foot.length) { const fy = Math.max(...foot.map(i => i.y)); body = it.filter(i => i.y >= fy - 1.5); }   // y grows upwards in a PDF
+    if (body.length) pages.push(pageToText(body));
   }
   return pages.join('\n\n');
 }

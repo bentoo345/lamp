@@ -43,8 +43,9 @@ header>.m{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:
 button,select{white-space:nowrap}button svg{pointer-events:none;vertical-align:-2px}h3>select,h3>button,h4>button{flex:none}
 .row>div{flex:1}.row>span{flex:none;display:flex;gap:3px}.row>span button{padding:6px 8px;min-width:30px}
 .btnrow{display:flex;gap:6px;margin-bottom:6px}.btnrow button{flex:1 1 auto;min-width:0;padding:6px 5px;overflow:hidden;text-overflow:ellipsis}
-.card .ly{font-size:14px;line-height:1.35}.card .ly .tx{font-weight:400}.card .ly .ln{white-space:pre;width:max-content;transform-origin:0 0}.card .ly .ln.c{flex-wrap:nowrap}.card{overflow:hidden;flex:none;scroll-margin-top:38px}
-section[data-col=live]{display:flex;flex-direction:column;overflow:hidden}section[data-col=live]>*{flex:none}section[data-col=live]>#lvgrid{flex:1;min-height:0;overflow:auto}.fi{flex:none;display:flex;flex-direction:column;gap:8px}.fh{position:sticky;top:0;z-index:2;background:var(--p);border:1px solid var(--b);border-radius:6px;padding:5px 9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fh small{color:var(--m);font-weight:400;margin-left:6px}.fi.cur .fh{border-color:var(--a)}
+.card .ly{font-size:14px;line-height:1.35}.card .ly .tx{font-weight:400}.card .ly .ln{white-space:pre-wrap}.card .ly .ln.c{flex-wrap:wrap}.card{overflow:hidden;flex:none;scroll-margin-top:38px}
+section[data-col=live]{display:flex;flex-direction:column;overflow:hidden}section[data-col=live]>*{flex:none}section[data-col=live]>#lvgrid{flex:1;min-height:0;overflow:auto}.fi{flex:none;display:flex;flex-direction:column;gap:8px}.fh{position:sticky;top:0;z-index:2;background:var(--p);border:1px solid var(--b);border-radius:6px;padding:5px 9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fh small{color:var(--m);font-weight:400;margin-left:6px}.fh{border-left:6px solid var(--tc,var(--b));background:color-mix(in srgb,var(--tc,#888) 20%,var(--p))}.t-song{--tc:#4f8cff}.t-pres{--tc:#a678e8}.t-media{--tc:#2fb8a0}.fi.cur .fh{background:var(--tc);color:#fff;border-color:var(--tc)}.fi.cur .fh small{color:#ffffffcc}
+.chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;border:1px solid var(--b);border-radius:6px;padding:4px 6px;background:var(--bg);min-height:34px}.chips input{flex:1;min-width:130px;border:0;background:none;outline:0;color:inherit;padding:4px}.arc{display:inline-flex;gap:2px;align-items:center;background:var(--p);border:1px solid var(--b);border-radius:14px;padding:2px 3px 2px 10px}.arc button{border:0;background:none;padding:0 6px;cursor:pointer;color:var(--m);font-size:15px;line-height:1}
 .row.rt{display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:8px;row-gap:4px}.row.rt>.tm{grid-row:1/3;align-self:center;pointer-events:none}.row.rt>span{grid-column:2}.tm .mon{padding:2cqw}.tm .mon .in{font-size:8cqw}.tm .mon .in.full{font-size:5cqw}
 .mon .in.ly{position:absolute;inset:4% 5%;display:flex;flex-direction:column;justify-content:center;align-items:center}.mon.st .in.ly{justify-content:flex-start;align-items:flex-start;overflow:hidden}.mon .ly .ln{white-space:pre;width:max-content}.mon .ly .ln.c{flex-wrap:nowrap}
 .mon .in.ghost:not(.full):not(.ly){position:absolute;inset:0;display:flex;align-items:center;justify-content:center}.sh .bt{display:flex;gap:6px;margin-left:auto}.sh.trl{margin:6px 0 0}
@@ -121,7 +122,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div id="addbar"><span class="m">Add section:</span> <span id="addbtns"></span></div><p><button id="pastefull">Paste whole song…</button></p><div class="m" id="msg" style="font-size:12px;min-height:16px"></div></div>
 <div><b class="m">Preview (a blank line inside a section starts a new slide)</b><div id="edpv"></div></div></div></div>
 <div id="pg2" hidden><p class="m" style="margin-top:0">About the song. These power search and the filters; they are not shown on screen.</p>
-<div class="form"><label>Artist<input id="f_author"></label><label>CCLI song number<input id="f_ccli"></label><label>Themes<input id="f_tags" placeholder="e.g. grace, salvation, communion"></label><label>Time signature<select id="f_time"><option value="">—</option></select></label><label>Tempo (BPM)<input id="f_tempo" type="number" min="30" max="240"></label><label>Background<select id="f_bg"></select></label></div></div>
+<div class="form"><div><span class="m">Artists (press Enter after each name)</span><div class="chips" id="artists"><input id="f_artin" placeholder="Add an artist"></div><input id="f_author" type="hidden"></div><label>CCLI song number<input id="f_ccli"></label><label>Themes<input id="f_tags" placeholder="e.g. grace, salvation, communion"></label><label>Time signature<select id="f_time"><option value="">—</option></select></label><label>Tempo (BPM)<input id="f_tempo" type="number" min="30" max="240"></label><label>Background<select id="f_bg"></select></label></div></div>
 <div class="foot"><button id="del">Delete</button><span class="grow"></span><button id="back" hidden>← Back</button><button id="nextp">Next: Details →</button><button id="save" class="on">Save</button><button onclick="dlg.close()">Cancel</button></div></dialog>
 <div id="toast"></div>
 <dialog id="ask" style="width:360px"><form method="dialog"><p id="askl" class="m"></p><input id="askv" style="width:100%"><div class="foot"><span class="grow"></span><button value="ok" class="on">OK</button><button value="no">Cancel</button></div></form></dialog>
@@ -159,7 +160,7 @@ const svcT=s=>s.t||'song',svcSub=s=>svcT(s)==='song'?keyOf(s.key):svcT(s)==='pre
 const svcIdx=()=>cur?svc.findIndex(s=>svcT(s)===kind(cur)&&s.id===cur.id):-1;
 const notSvc=(t,id)=>s=>!(svcT(s)===t&&s.id===id);
 // every lyric card uses the same font size; only a line too long for the column is narrowed, so line counts stay true
-const fitCards=g=>$$(g+' .card').forEach(c=>{const room=c.clientWidth-20;if(room>0)c.querySelectorAll('.ly .ln').forEach(l=>{const w=l.offsetWidth;l.style.transform=w>room?`scaleX(${room/w})`:''})});
+const fitCards=()=>{};   // v0.8: cards keep their natural size; a long line simply wraps onto a second row (no squeezing)
 // ---- service items: loaded once, for thumbnails and the whole-service view
 const cache=new Map();let svcAt=+(localStorage.gsat??-1),lvStep=0,flowOn=localStorage.gflow!=='0';
 function itemData(t,id){if(t==='media')return mById(id);const k=t+':'+id;
@@ -227,7 +228,7 @@ const go=o=>ws.send(JSON.stringify({type:'go',...o}));
 const cardsOf=x=>{const k=kind(x),sl=SL(x);return k==='song'?sl.map((s,i)=>card(s,i,'',false,first(sl,i))).join(''):k==='pres'?sl.map((s,i)=>pcard(s,i,'',x)).join(''):k==='media'?mcard(x,''):''};
 let lvAt='';
 function renderLive(){const inSvc=matches(svc[svcAt],cur),flow=flowOn&&svc.length>0&&(!cur||inSvc),g=$('#lvgrid');$('#lvt').textContent=ttl(cur);$('#flow').classList.toggle('on',flowOn);
-  const h=flow?svc.map((s,n)=>{const x=inSvc&&n===svcAt?cur:itemData(svcT(s),s.id);return `<div class="fi" data-s="${n}"><div class="fh">${n+1}. ${E(s.title)}<small>${E(svcSub(s))}</small></div>${x?cardsOf(x):''}</div>`}).join(''):cardsOf(cur)||'<p class="m">Nothing live yet.</p>';
+  const h=flow?svc.map((s,n)=>{const x=inSvc&&n===svcAt?cur:itemData(svcT(s),s.id);return `<div class="fi t-${svcT(s)}" data-s="${n}"><div class="fh">${n+1}. ${E(s.title)}<small>${E(svcSub(s))}</small></div>${x?cardsOf(x):''}</div>`}).join(''):cardsOf(cur)||'<p class="m">Nothing live yet.</p>';
   setHtml(g,h);   // same slides: no rebuild, so thumbnails do not reload
   $$('#lvgrid .fi').forEach(f=>f.classList.toggle('cur',inSvc&&+f.dataset.s===svcAt));
   $$('#lvgrid .card').forEach(c=>{const f=c.closest('.fi'),i=+c.dataset.i,on=!!cur&&i===idx&&(!f||+f.dataset.s===svcAt);c.classList.toggle('on',on);
@@ -252,7 +253,7 @@ function setMon(el,bg,content,blank,full,fd,ly,tr,trd,b){if(!el._b){el.innerHTML
   const type=tr&&!blank&&!was?tr:fd>0?'fade':'none',sec=el._ch==null||type==='none'?0:tr&&type===tr?trd:fd,old=sec?Chords.ghost(el._c):null;
   if(!sec){[...el.children].forEach(x=>x.classList.contains('ghost')&&x.remove());el._c.getAnimations().forEach(a=>a.cancel())}
   el._c.className='in'+(full?' full':'')+(ly?' ly':'');el._c.style.fontSize='';el._c.innerHTML=c;el._ch=key;el._step=b?b.step:0;
-  if(ly)Chords.fitLines(el._c,el.classList.contains('st')?3.4:5.06,.8,'cqw');
+  if(ly){const f=el._sl;if(f&&Chords.lps>0&&!el.classList.contains('st'))Chords.fitSong(el._c,f.sl,5.06,.8,'cqw',f.key);else Chords.fitLines(el._c,el.classList.contains('st')?3.4:5.06,.8,'cqw')}
   if(b&&!blank)Chords.build(el._c,b.s,b.step,!b.step,sec);
   if(old)Chords.animate(old,el._c,type,sec)}
 function renderOut(){const k=kind(cur),s=SL(cur)[idx];let bg='',o='',st='',full=false;
@@ -261,6 +262,7 @@ function renderOut(){const k=kind(cur),s=SL(cur)[idx];let bg='',o='',st='',full=
     else if(k==='media'){o=monBg(cur,'ct',1);full=true}}
   if(k==='song'&&s)st=Chords.html(s,0,true);else if(k==='pres'&&s&&!s.img)st=E(s.els?Chords.richText(s):s.text||'');
   const ps=k==='pres'&&s,tr=ps?Chords.trans(s,cur):'';
+  $('#mon_out')._sl=k==='song'?{sl:SL(cur),key:cur.id+':'+(cur.body||'').length+':'+Chords.lps}:null;
   setMon($('#mon_out'),bg,o,blank||desk,full,fadeS,k==='song',tr,ps?Chords.transTime(s,cur,fadeS):0,ps?{s,step:lvStep,id:cur.id+':'+idx}:null);setMon($('#mon_stage'),'',st,false,false,0,k==='song');monVid(k);
   $('#ph').textContent=(phones?phones+' phone(s) connected':'No phones connected')+(url()?' · '+url():'');renderMode()}
 async function setMode(m){if(m==='desktop'){if(!window.lamp)return alert('Desktop mode works in the LAMP app: it hides the output window so your wallpaper shows on the projector display.');desk=await lamp.setDesktop(true);return renderMode()}
@@ -314,8 +316,15 @@ function chordAt(t){const p=t.selectionStart,re=/\[[^\]]+\]/g;let m;while((m=re.
 function insChord(c){const i=act>=0?act:secs.length-1;if(i<0||!ta(i))return alert('Add a section first.');const t=ta(i);put(i,t.selectionStart,t.selectionEnd,c)}
 function swapChord(c){if(tgt&&ta(tgt.i)&&ta(tgt.i).value.slice(tgt.s,tgt.e)==='['+lastChord+']')return put(tgt.i,tgt.s,tgt.e,c);
   const i=act>=0?act:secs.length-1,t=ta(i),h=t&&chordAt(t);if(h)return put(i,h.s,h.e,c);insChord(c)}
+// several artists: each name is a chip; stored as "A, B, C"
+let arts=[];
+function addArt(t){const v=t===undefined?F('artin').value:t;F('artin').value='';for(const n of String(v).split(/\s*[|;,]\s*/).map(x=>x.trim()).filter(Boolean))if(!arts.some(a=>a.toLowerCase()===n.toLowerCase()))arts.push(n);
+  $$('#artists .arc').forEach(x=>x.remove());arts.forEach((a,i)=>{const c=document.createElement('span');c.className='arc';c.innerHTML=E(a)+'<button type="button" data-i="'+i+'" title="Remove">×</button>';$('#artists').insertBefore(c,F('artin'))});F('author').value=arts.join(', ')}
+$('#artists').onclick=e=>{const b=e.target.closest('button');if(b){arts.splice(+b.dataset.i,1);addArt('')}else F('artin').focus()};
+F('artin').onkeydown=e=>{if(e.key==='Enter'||e.key===','){e.preventDefault();addArt()}else if(e.key==='Backspace'&&!e.target.value&&arts.length){arts.pop();addArt('')}};
+F('artin').onblur=()=>addArt();F('artin').onpaste=()=>setTimeout(()=>addArt());
 async function edit(id,draft){editing=id?await api('/api/songs/'+id):draft||{};   // draft = an import not saved yet
-  for(const k of['title','author','ccli','tags','tempo'])F(k).value=editing[k]||'';F('time').value=editing.timesig||'';
+  for(const k of['title','author','ccli','tags','tempo'])F(k).value=editing[k]||'';arts=[];addArt(editing.author||'');F('time').value=editing.timesig||'';
   const km=/^([A-G][#b]?)(m)?$/.exec(editing.key||'');F('root').value=km?(ALT[km[1]]||km[1]):'';F('mode').value=km&&km[2]?'m':'';
   secs=toEd(Chords.parseSections(editing.body||''));if(!secs.length)secs=[{type:'Verse',num:'1',other:'',text:''}];
   act=-1;tgt=null;lastChord='';F('bg').innerHTML=bgOpts(gset.songBg[id]);$('#trk').value='';$('#msg').textContent='';$('#del').hidden=!id;showPage(1);pal();renderSecs();dlg.showModal()}
@@ -337,7 +346,7 @@ $('#secs').onpaste=e=>{if(!e.target.matches('textarea'))return;const t=e.clipboa
   e.preventDefault();document.execCommand('insertText',false,Chords.toChordPro(t));$('#msg').textContent='✓ Converted '+n+' chord line(s).'};
 $('#pastefull').onclick=()=>{$('#pft').value='';$('#pf').showModal()};
 $('#pfok').onclick=()=>{const n=toEd(Chords.toSections($('#pft').value));if(!n.length)return;secs=secs.filter(s=>s.text.trim()).concat(n);$('#pf').close();renderSecs();$('#msg').textContent='✓ Added '+n.length+' section(s). Check the labels.'};
-$('#save').onclick=async()=>{const body=fromEd();
+$('#save').onclick=async()=>{addArt();const body=fromEd();
   const r=await api('/api/songs',{method:'POST',body:JSON.stringify({id:editing.id,title:F('title').value.trim()||'Untitled',author:F('author').value,ccli:F('ccli').value,timesig:F('time').value,tags:F('tags').value,tempo:F('tempo').value,key:keyStr(),body})});
   const sid=editing.id||r.id,bv=F('bg').value;if(bv!==(gset.songBg[sid]==null?'':String(gset.songBg[sid])))await api('/api/settings',{method:'POST',body:JSON.stringify({songId:sid,songBg:bgVal(bv)})});
   dlg.close();await load();await loadSettings();if(isK(pv,'song',editing.id))preview(pv.id,false);if(isK(cur,'song',editing.id))go({songId:cur.id,slide:Math.min(idx,Math.max(0,Chords.slides(body).length-1))})};

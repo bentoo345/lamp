@@ -3,7 +3,8 @@
   const I = { C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11 };
   const FLATKEYS = ['F','Bb','Eb','Ab','Db','Gb'];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
-  const tr = (c, n, fl) => c.replace(/[A-G][#b]?/g, m => I[m] === undefined ? m : (fl ? F : S)[((I[m] + n) % 12 + 12) % 12]);
+  const NCH = /^\(?N\.?C\.?\)?$/i;   // "no chord": never transposed
+  const tr = (c, n, fl) => NCH.test(c.trim()) ? c : c.replace(/[A-G][#b]?/g, m => I[m] === undefined ? m : (fl ? F : S)[((I[m] + n) % 12 + 12) % 12]);
   const keyInfo = k => { const m = /^([A-G][#b]?)(m(?!aj))?/.exec(k || ''); return m && I[m[1]] !== undefined ? ((I[m[1]] + (m[2] ? 3 : 0)) % 12) : null; };
   const useFlat = (key, n) => { const i = keyInfo(key); return i !== null && FLATKEYS.includes(F[((i + n) % 12 + 12) % 12]); };
   const diatonic = key => {
@@ -19,7 +20,7 @@
                    : [R, R+'sus4', R+'sus2', R+'add9', R+'maj7', R+'7', R+'6', R+'/'+n(4), R+'/'+n(7)];
     return v.filter(x => x !== c);
   };
-  const REST = /^(maj|min|dim|aug|sus|add|m|M|\+|°|ø|\d|#|b|\(|\)|-|,)*$/, IGN = /^(\||-+|\(?x\d+\)?|N\.?C\.?|\/+)$/i;
+  const REST = /^(maj|min|dim|aug|sus|add|m|M|\+|°|ø|\d|#|b|\(|\)|-|,)*$/, IGN = /^(:?\|+:?|-+|\.+|%|\(?x\d+\)?|N\.?C\.?|\/+)$/i;
   const chordTok = x => { const m = /^([A-G][#b]?)([^\s\/]*)(\/[A-G][#b]?)?$/.exec(x.replace(/^\(|\)$/g, '')); return !!m && REST.test(m[2]); };
   const NUMTOK = /^\(?[b#]?[1-7](?:maj|min|dim|aug|sus|add|m|\+|°|ø|\d|\(|\)|-)*(?:\/[b#]?[1-7])?\)?$/;   // Nashville numbers
   const isChordLine = (l, nums) => { const t = l.trim().split(/\s+/), is = nums ? x => NUMTOK.test(x) : chordTok; return l.trim() !== '' && t.some(is) && t.every(x => is(x) || IGN.test(x)); };
@@ -32,9 +33,20 @@
     const names = FLATKEYS.includes(F[k]) ? F : S, note = (acc, d) => names[(k + STEP[d - 1] + (acc === 'b' ? 11 : acc === '#' ? 1 : 0)) % 12];
     return body.replace(/\[(\(?)([b#]?)([1-7])([^\]\/]*?)(?:\/([b#]?)([1-7]))?(\)?)\]/g, (m, o, a, d, q, ba, bd, c) => '[' + o + note(a, +d) + q + (bd ? '/' + note(ba, +bd) : '') + c + ']');
   }
-  // directions such as (To Chorus), (1.) or (x2) are not lyrics or chords
-  const NOTES = /\(\s*(?:to\s+(?:the\s+)?(?:verse|chorus|pre|post|bridge|tag|intro|outro|ending|coda|interlude|refrain|instrumental|turnaround)[^()]*|\d\s*\.|\d(?:st|nd|rd|th)[^()]*|x\s*\d+|\d+\s*x|repeat[^()]*)\s*\)/gi;
-  const dropNotes = t => t.split('\n').map(l => { const x = l.replace(NOTES, m => ' '.repeat(m.length)); return x === l ? l : x.trimEnd(); }).join('\n');   // spaces keep chords over their words
+  // directions such as (To Chorus), (To Ch. 3), (1.) or (x2) are not lyrics or chords; neither is (N.C.)
+  const NOTES = /\(\s*(?:(?:back\s+)?to\s+(?:the\s+)?(?:verse|vs?|chorus|chor|ch|pre[- ]?chorus|pre|pc|post|bridge|br|tag|intro|int|outro|out|ending|end|coda|interlude|refrain|instrumental|turnaround|top|beginning|start|last|next|final)\b\.?[^()]*|\d\s*\.|\d(?:st|nd|rd|th)[^()]*|x\s*\d+|\d+\s*x|repeat[^()]*)\s*\)/gi;
+  const NCR = /\(\s*N\.?C\.?\s*\)|(?<![A-Za-z])N\.C\.?(?![A-Za-z])/g;
+  const GRP = /(^|\s)(\([^()\[\]]*\))(?=\s|$)/g, blank = m => ' '.repeat(m.length);
+  const chordGroup = g => g.slice(1, -1).trim().split(/\s+/).every(t => chordTok(t) || NUMTOK.test(t));   // (Am) or (4) is an alternative chord
+  // spaces keep chords over their words. Beside chords, a bracketed note that is not a chord is removed too.
+  const dropNotes = t => t.split('\n').map(l => {
+    let x = l.replace(NOTES, blank).replace(NCR, blank);
+    const bare = x.replace(GRP, (m, a, g) => a + blank(g));
+    if (/\S/.test(bare) && (isChordLine(bare) || isChordLine(bare, true))) x = x.replace(GRP, (m, a, g) => chordGroup(g) ? m : a + blank(g));
+    return x === l ? l : x.trimEnd();
+  }).join('\n');
+  // "Ho -    ly" and "re - [5]deemed": a spaced hyphen between the syllables of one word is removed
+  const joinHyphens = s => s.replace(/(?<=[\p{L}'\u2019\]])\s*[-\u2010\u2011\u2013]\s+((?:\[[^\]]+\]\s*)*)(?=\p{L})/gu, '$1');
   const HD = /^\s*\[?\s*((?:intro|verse|chorus|pre[- ]?chorus|post[- ]?chorus|bridge|tag|outro|ending|interlude|instrumental|refrain|turnaround|coda)(?:\s*\d+[a-z]?)?(?:\s*\([^)]*\))?)\s*\]?\s*:?\s*$/i;
   const fixHeaders = t => t.replace(/\r/g, '').replace(/\t/g, '    ').replace(/\u00a0/g, ' ').split('\n').map(l => { const m = HD.exec(l); return m ? '{c: ' + m[1] + '}' : l; }).join('\n');
 
@@ -52,7 +64,7 @@
       if (!isChordLine(l, nums)) { out.push(l); continue; }
       const nx = L[i + 1], has = nx !== undefined && nx.trim() && !isChordLine(nx, nums) && !nx.startsWith('{');
       const re = /\S+/g, ins = []; let m;
-      while ((m = re.exec(l))) ins.push([m.index, m[0]]);
+      while ((m = re.exec(l))) if (!NCH.test(m[0])) ins.push([m.index, m[0]]);
       if (!has) { out.push(ins.map(x => '[' + x[1] + ']').join(' ')); continue; }
       let lyr = nx;
       ins.reverse().forEach(([c, ch]) => { if (lyr.length < c) lyr = lyr.padEnd(c); lyr = lyr.slice(0, c) + '[' + ch + ']' + lyr.slice(c); });
@@ -70,7 +82,7 @@
     const out = []; let name = '', cur = [];
     const flush = () => {
       if (cur.length) { const per = n > 0 ? n : cur.length;
-        for (let i = 0, take; i < cur.length; i += take) { take = per > 1 && cur.length - i - per === 1 ? per + 1 : per; out.push({ name, lines: cur.slice(i, i + take) }); } }   // a single leftover line stays with the slide before
+        for (let i = 0; i < cur.length; i += per) out.push({ name, lines: cur.slice(i, i + per) }); }   // exactly n lines per slide; the last may be shorter
       cur = [];
     };
     for (const raw of text.replace(/\r/g, '').split('\n')) {
@@ -152,8 +164,11 @@
     const L = dropNotes(text.replace(/\r/g, '').replace(/\t/g, '    ')).split('\n');
     let ccli = '', key = '', tempo = '', timesig = '', seen = 0;
     const junk = /(©|\bcopyright\b|for use solely|ccli\s*license|www\.|songselect|all rights reserved|used by permission|administered by)/i;
+    let foot = false;   // below the copyright block: publisher lines that run on, "Title - 2" page labels
     const keep = L.filter(l => {
-      const c = /CCLI\s*Song\s*#?\s*(\d+)/i.exec(l); if (c) { ccli = c[1]; return false; }
+      const c = /CCLI\s*Song\s*#?\s*(\d+)/i.exec(l); if (c) { ccli = c[1]; foot = true; return false; }
+      if (junk.test(l)) { foot = true; return false; }
+      if (foot) { if (HD.test(l) || /\[/.test(l) || isChordLine(l) || isChordLine(l, true)) foot = false; else return false; }
       if (l.trim()) seen++;
       if (seen <= 10 && l.length < 90 && !isChordLine(l)) {   // header lines
         const tp = /\bTempo\b\s*[-–:]?\s*(\d{2,3})/.exec(l); if (tp) tempo = tempo || tp[1];
@@ -161,18 +176,18 @@
         const k = /\bKey\b\s*[-–:]?\s*([A-G][#b]?m?)\b/.exec(l); if (k) { key = key || k[1]; return false; }
         if (/\b(Tempo|BPM)\b/.test(l)) return false;
       }
-      return !junk.test(l) && !/^\s*(page\s*)?\d+(\s*(of|\/)\s*\d+)?\s*$/i.test(l);
+      return !/^\s*(page\s*)?\d+(\s*(of|\/)\s*\d+)?\s*$/i.test(l);
     });
     const isHead = l => HD.test(l) || /\[/.test(l) || isChordLine(l) || isChordLine(l, true);
     const first = keep.findIndex(l => l.trim()); let k = Math.max(first, 0) + 1;
     const head = [first >= 0 ? keep[first].trim() : ''];
     while (k < keep.length && !isHead(keep[k]) && head.length < 6) { if (keep[k].trim()) head.push(keep[k].trim()); k++; }
     const structured = k < keep.length && isHead(keep[k]);
-    const author = structured ? (head.slice(1).find(l => !/^\(.*\)$/.test(l) && l.length < 80) || '') : '';
+    const author = structured ? (head.slice(1).find(l => !/^\(.*\)$/.test(l) && l.length < 200) || '').split('|').map(x => x.trim()).filter(Boolean).join(', ') : '';   // several artists: "A | B | C" -> "A, B, C"
     const rest = keep.slice(structured ? k : first + 1).join('\n'), nums = usesNumbers(rest);
     let body = renumber(toChordPro(rest, nums)).trim();
     if (nums) body = fromNumbers(body, key);
-    body = body.replace(/^\{c: (.*)\}$/gm, (m, l) => '{c: ' + joinLabel(splitLabel(l)) + '}');
+    body = body.replace(/^\{c: (.*)\}$/gm, (m, l) => '{c: ' + joinLabel(splitLabel(l)) + '}').split('\n').map(l => l.startsWith('{') ? l : joinHyphens(l)).join('\n');
     return { title: head[0] || filename.replace(/\.[^.]+$/, ''), author, key, ccli, tempo, timesig, body };
   }
   // ---- designed slides (imported PowerPoint or built in the slide editor): {w,h,bgc,bgi,els:[box|img]} drawn with CSS.
@@ -226,6 +241,17 @@
     const over = () => box.scrollHeight > box.clientHeight + 1 || [...box.children].some(c => c.offsetWidth > box.clientWidth + 1);
     while (f > min && over()) { f = Math.max(min, f * .97); box.style.fontSize = f + unit; }
   }
+  // One size for every slide of a song (the smallest that fits them all), measured once and remembered, so the text never jumps in size
+  const fitMemo = new Map();
+  function fitSong(box, sl, max, min, unit, key) {
+    const k = key + ':' + box.clientWidth + 'x' + box.clientHeight + unit; let f = fitMemo.get(k);
+    if (f === undefined) {
+      f = max; const keep = box.innerHTML;
+      for (const s of sl) { box.innerHTML = html(s, 0, false); fitLines(box, max, min, unit); f = Math.min(f, parseFloat(box.style.fontSize)); }
+      box.innerHTML = keep; if (fitMemo.size > 60) fitMemo.clear(); fitMemo.set(k, f);
+    }
+    box.style.fontSize = f + unit;
+  }
   // ---- transitions between presentation slides. '' = standard (the Fade box)
   const TRANS = [['fade', 'Cross-fade'], ['push', 'Push from right'], ['up', 'Push from bottom'], ['wipe', 'Wipe'], ['zoom', 'Zoom'], ['none', 'None (cut)']];
   const trans = (s, p) => (s && s.tr) || (p && p.tr) || '';
@@ -269,7 +295,23 @@
     return reveal(s).els.reduce((m, e) => (e.an || []).reduce((n, a) => Math.max(n, a.k), m), 0);
   };
   const AWAY = { 1: '0 -110cqh', 2: '110cqw 0', 4: '0 110cqh', 8: '-110cqw 0' }, CLIP = { 1: 'inset(0 0 100% 0)', 2: 'inset(0 0 0 100%)', 4: 'inset(100% 0 0 0)', 8: 'inset(0 100% 0 0)' };
+  try { if (typeof CSS !== 'undefined' && CSS.registerProperty) CSS.registerProperty({ name: '--fxp', syntax: '<number>', inherits: false, initialValue: '0' }); } catch (e) {}   // lets masks animate
+  const mask = (img, size, rep) => ({ maskImage: img, maskSize: size || 'auto', maskRepeat: rep || 'no-repeat', WebkitMaskImage: img, WebkitMaskSize: size || 'auto', WebkitMaskRepeat: rep || 'no-repeat' });
+  const maskFrames = m => [{ ...m, '--fxp': 0 }, { ...m, '--fxp': 1 }];
+  const HORIZ = [10, 42, 37, 0];   // PowerPoint's own subtype numbers: horizontal bars / split
   function frames(a) {   // [hidden, shown]
+    const d = a.dir || 0, hz = d === 0 || HORIZ.includes(d);
+    if (a.fx === 'blinds') return maskFrames(hz ? mask('linear-gradient(to bottom,#000 calc(var(--fxp)*100%),transparent 0)', '100% 12.5%', 'repeat-y') : mask('linear-gradient(to right,#000 calc(var(--fxp)*100%),transparent 0)', '12.5% 100%', 'repeat-x'));
+    if (a.fx === 'checker') return maskFrames(mask('conic-gradient(#000 25%,transparent 0 50%,#000 0 75%,transparent 0),linear-gradient(to right,#000 calc(var(--fxp)*100%),transparent 0)', '20cqh 20cqh,100% 100%'));   // squares appear in a chequerboard of wipes
+    if (a.fx === 'wheel') return maskFrames(mask('conic-gradient(#000 calc(var(--fxp)*360deg),transparent 0)'));
+    if (a.fx === 'wedge') return maskFrames(mask('conic-gradient(from calc(var(--fxp)*-180deg),#000 calc(var(--fxp)*360deg),transparent 0)'));
+    if (a.fx === 'circle') return maskFrames(mask('radial-gradient(circle at 50% 50%,#000 calc(var(--fxp)*100%),transparent 0)'));
+    if (a.fx === 'box') return [{ clipPath: 'inset(50% 50% 50% 50%)' }, { clipPath: 'inset(0% 0% 0% 0%)' }];
+    if (a.fx === 'split') return hz ? [{ clipPath: 'inset(50% 0 50% 0)' }, { clipPath: 'inset(0 0 0 0)' }] : [{ clipPath: 'inset(0 50% 0 50%)' }, { clipPath: 'inset(0 0 0 0)' }];
+    if (a.fx === 'diamond') return [{ clipPath: 'polygon(50% 50%,50% 50%,50% 50%,50% 50%)' }, { clipPath: 'polygon(50% -50%,150% 50%,50% 150%,-50% 50%)' }];
+    if (a.fx === 'strips') return [{ clipPath: 'polygon(0 0,0 0,0 0)' }, { clipPath: 'polygon(0 0,250% 0,0 250%)' }];
+    if (a.fx === 'stretch') return [{ transformOrigin: '0 50%', scale: '0 1' }, { transformOrigin: '0 50%', scale: '1 1' }];
+    if (a.fx === 'grow') return [{ opacity: 0, scale: '.1', rotate: '-120deg' }, { opacity: 1, scale: '1', rotate: '0deg' }];
     if (a.fx === 'fly') return [{ translate: AWAY[a.dir] || AWAY[4] }, { translate: '0 0' }];
     if (a.fx === 'wipe') return [{ clipPath: CLIP[a.dir] || CLIP[8] }, { clipPath: 'inset(0 0 0 0)' }];
     if (a.fx === 'zoom') return [{ opacity: 0, scale: '.3' }, { opacity: 1, scale: '1' }];
@@ -301,5 +343,5 @@
     });
   }
   const richText = s => (s.els || []).filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
-  r.Chords = { reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

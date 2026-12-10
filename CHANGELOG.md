@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.8.1 - 2026-12-11
+- Fixes v0.8.0, which lost its colours
+- Section labels (Verse, Chorus) and the panel and dialog backgrounds, including New song, are coloured again.
+- The new artist boxes no longer restyle the section labels.
+
+## v0.8.0 - 2026-12-10
+- Cleaner song splitting, better PDF import, more animations and several artists
+- "Split: 2 lines" now gives exactly two lines per slide on the projector, with one text size for the whole song. Preview and Live no longer squeeze words; a long line wraps.
+- SongSelect PDF import: "sus" chords are read correctly, (N.C.) and notes such as (To Ch. 3) are removed, the copyright footer is no longer treated as lyrics, and "Ho - ly" becomes "Holy".
+- (N.C.) is never transposed.
+- A song can have several artists, added one by one.
+- More PowerPoint effects play: blinds, chequerboard, box, circle, diamond, split, wheel, wedge, strips, stretch and grow (re-import decks to apply).
+- Each part of the service has a coloured title bar in the Live column.
+
 ## v0.7.2 - 2026-12-09
 - Song import fixes and click-by-click points
 - SongSelect PDFs: "ff" and "fi" are read correctly, number (Nashville) charts import as chords, and directions such as "(To Chorus)" are removed.
