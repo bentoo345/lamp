@@ -20,9 +20,9 @@
                    : [R, R+'sus4', R+'sus2', R+'add9', R+'maj7', R+'7', R+'6', R+'/'+n(4), R+'/'+n(7)];
     return v.filter(x => x !== c);
   };
-  const REST = /^(maj|min|dim|aug|sus|add|m|M|\+|°|ø|\d|#|b|\(|\)|-|,)*$/, IGN = /^(:?\|+:?|-+|\.+|%|\(?x\d+\)?|N\.?C\.?|\/+)$/i;
+  const REST = /^(maj|min|dim|aug|sus|add|no|m|M|\+|°|ø|\d|#|b|\(|\)|-|,)*$/, IGN = /^(:?\|+:?|-+|\.+|%|\(?x\d+\)?|N\.?C\.?|\/+)$/i;
   const chordTok = x => { const m = /^([A-G][#b]?)([^\s\/]*)(\/[A-G][#b]?)?$/.exec(x.replace(/^\(|\)$/g, '')); return !!m && REST.test(m[2]); };
-  const NUMTOK = /^\(?[b#]?[1-7](?:maj|min|dim|aug|sus|add|m|\+|°|ø|\d|\(|\)|-)*(?:\/[b#]?[1-7])?\)?$/;   // Nashville numbers
+  const NUMTOK = /^\(?[b#]?[1-7](?:maj|min|dim|aug|sus|add|no|m|\+|°|ø|\d|\(|\)|-)*(?:\/[b#]?[1-7])?\)?$/;   // Nashville numbers
   const isChordLine = (l, nums) => { const t = l.trim().split(/\s+/), is = nums ? x => NUMTOK.test(x) : chordTok; return l.trim() !== '' && t.some(is) && t.every(x => is(x) || IGN.test(x)); };
   // a sheet is numbered when it has no lettered chord lines but several number lines
   const usesNumbers = text => { const L = text.split('\n'); return !/\[\(?[A-G]/.test(text) && !L.some(l => isChordLine(l)) && (L.filter(l => isChordLine(l, true)).length > 1 || /\[\(?[b#]?[1-7]/.test(text)); };
@@ -34,7 +34,7 @@
     return body.replace(/\[(\(?)([b#]?)([1-7])([^\]\/]*?)(?:\/([b#]?)([1-7]))?(\)?)\]/g, (m, o, a, d, q, ba, bd, c) => '[' + o + note(a, +d) + q + (bd ? '/' + note(ba, +bd) : '') + c + ']');
   }
   // directions such as (To Chorus), (To Ch. 3), (1.) or (x2) are not lyrics or chords; neither is (N.C.)
-  const NOTES = /\(\s*(?:(?:back\s+)?to\s+(?:the\s+)?(?:verse|vs?|chorus|chor|ch|pre[- ]?chorus|pre|pc|post|bridge|br|tag|intro|int|outro|out|ending|end|coda|interlude|refrain|instrumental|turnaround|top|beginning|start|last|next|final)\b\.?[^()]*|\d\s*\.|\d(?:st|nd|rd|th)[^()]*|x\s*\d+|\d+\s*x|repeat[^()]*)\s*\)/gi;
+  const NOTES = /\(\s*(?:(?:back\s+)?to\s+(?:the\s+)?(?:verse|vs?|chorus|chor|ch|pre[- ]?chorus|pre|pc|post|bridge|br|tag|intro|int|outro|out|ending|end|coda|interlude|refrain|instr\w*|instrumental|turnaround|top|beginning|start|last|next|final)\b\.?[^()]*|\d\s*\.|\d(?:st|nd|rd|th)[^()]*|(?:last|first|final|next)\s*(?:time|x)[^()]*|x\s*\d+|\d+\s*x|repeat[^()]*|rpt[^()]*)\s*\)/gi;
   const NCR = /\(\s*N\.?C\.?\s*\)|(?<![A-Za-z])N\.C\.?(?![A-Za-z])/g;
   const GRP = /(^|\s)(\([^()\[\]]*\))(?=\s|$)/g, blank = m => ' '.repeat(m.length);
   const chordGroup = g => g.slice(1, -1).trim().split(/\s+/).every(t => chordTok(t) || NUMTOK.test(t));   // (Am) or (4) is an alternative chord

@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.8.1-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.8.2-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -13,6 +13,7 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 ## Features
 
 - **Songs:** searchable library with sections, chords, transpose, Nashville numbers, several artists per song, and import from SongSelect PDF (experimental), text chord charts and ChordPro. Import removes copyright notes, (N.C.) and directions such as (To Ch. 3), and joins split words like "Ho - ly".
+- **Bible:** import your own Bible from two CSV files (books.csv and verses.csv), then search by reference or abbreviation (John 3:16, Jn 3:16-18, 1 Cor 13, Ps 23, Rom 8:28,31) or by any words. Pick verses, choose how many go on each slide, and preview, send live or add to the service. No Bible text is included with LAMP.
 - **Whole service on one page:** the order of worship runs top to bottom in the Live column, with a coloured title bar for each part (songs blue, presentations purple, media green); keep pressing Next, or Prev to go back.
 - **Live control:** separate Preview and Live columns, service order, cross-fades, and Show, Black or Desktop output. A clock and the computer's battery level sit at the top.
 - **Lyrics that stay put:** "Split: 2 lines" puts exactly two lines of the song on the projector (the last slide of a section may have fewer). Each line stays on one line and the whole song uses one text size. Preview and Live cards never squeeze words; a long line simply wraps.

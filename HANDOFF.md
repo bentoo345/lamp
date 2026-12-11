@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.8.1** (2026-12-11). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.8.2** (2026-12-11). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
@@ -44,6 +44,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - fonts.js: finds fonts (Office app bundles, Office cloud fonts, system folders, `<db name>-fonts/` for user-added .ttf/.otf); /fonts.css, /fonts/<n>, /api/fonts
 - canva.js: Canva Connect API (OAuth PKCE, list designs, export png/mp4); routes /api/canva/{status,config,login,logout,designs,import} and /canva/callback in server.js; keys and tokens in settings key `canva`
 - public/editor.js: slide editor (loaded after operator.html's script and shares its globals, so top-level names must not clash)
+- bible.js: Bible CSV import, reference/abbreviation parsing, search route, passage-to-slides. db.js holds the tables (bible_books, bible_verses, bible_fts).
 - public/chords.js: shared library (`fitSong` one text size per song, `joinHyphens`, `frames` incl. mask effects; parse ChordPro, chords-above-lyrics to ChordPro, slides, sections, transpose, chord variations, key chords, section colours, SongSelect parsing, lyric search match)
 - public/operator.html: main UI (rail | library | preview | live | screens), song editor, Media tab, Presentations tab and editor (#pd). Helpers near the top: kind()/same()/SL() treat song, pres and media uniformly; pcard/mcard/slideMon draw non-song slides; setHtml() skips redraws when markup is unchanged (stops video thumbnails flickering). Column widths: COLS/cw/.grip block near the end.
 - public/output.html: projector page: background layer (cross-fades, hidden on Black), then lyrics / presentation text / full-screen picture or video; auto-fit text, fade
@@ -123,7 +124,13 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - v0.8.1 lesson: operator.html's CSS variables (`--bg --p --b --t --m --a --c --tc`) and class names (`.chip` = section label, `.card`, `.sec`, `.fh`) are shared. v0.8.0 registered a CSS property named `--p` (panel colour), which blanked every `var(--p)` background, and reused `.chip` for artists. Animation property is now `--fxp`; artist chips are `.arc`. Before adding a variable or class, grep for it first.
 - v0.8.1 testing: the operator page can be loaded headless (Playwright + a static server on public/, `/api/*` mocked) to catch CSS and script errors without Electron.
 
+- v0.8.2 Bible: tables `bible_books` (shared) and `bible_verses` (per version, FTS5 index). Import replaces a version of the same name. A chosen passage becomes a normal presentation (title like "John 3:16–18 (ESV)", data.bible=1), reused when the same passage is sent again and hidden from the Presentations list; so preview, service, projector and stage need no Bible-specific code. Service items use sub:'Bible'. Slides: verse numbers as superscripts, reference line at the bottom; per slide Auto (about 300 characters, never across a chapter) or 1-3 verses. Ben's CSV format: books.csv (book_id, testament_id, book_name, book_abbreviation), verses.csv (book_id, chapter, verse, text). Ben asked for opinions on the layout; Bible text is not shipped (licence).
+- v0.8.2 import: `REST`/`NUMTOK` accept "no" (D2(no3)); a row that failed chord detection was read as lyrics. pdf.js `cleanPage` drops the "Title - N" label (top of later pages) and everything under the copyright line; `chordTokens` glues "(G2" + ")" and "D" + "2(no3)"; a short lyric row under a full-width lyric row is joined to it (wrapped line). dropNotes also removes (Last x), (To Instr.2), (1.).
+- v0.8.2 test setup: Node 22 `node:sqlite` can stand in for better-sqlite3 (small shim) to run db.js and bible.js without Electron; Playwright drives operator.html against a stub server.
+
 ## Known bugs and limits
+- Bible: not tried in Electron or with a second version; no verse-by-verse live navigation (a passage is slides), no cross-version compare, no abbreviations in other languages.
+- PDF import was checked against pdfjs-like item data built from Ben's PDFs and hand-made items, not pdfjs itself; Ben to re-import Wild Rushing Wind and Gratitude.
 - v0.8.1 tested headless in Chromium (operator page with mocked API) (mask animations, font fit) and with synthetic PDF text items, not with pdfjs on the real SongSelect PDFs (Holy Forever, Firm Foundation) or in Electron. Ben to re-import both PDFs: check intro "sus", N.C., (To Ch. 3), footer, "Holy".
 - Checkerboard is an approximation (squares wipe in as a grid), not PowerPoint's exact pattern.
 - One very long lyric line makes the whole song's projector text smaller when split is on.
@@ -162,10 +169,11 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - Fade crossfade can glitch if slides change faster than the fade time.
 
 ## Backlog (priority order)
-1. Service headings/breaks (a title item between parts of the service), line-break editor for imported songs.
-2. Canva editing: "update from Canva" / "edit in Canva" for an imported presentation.
-3. Test on Ben's Mac and a real projector; usability pass (Nielsen heuristics).
-4. Bible tab.
+1. Bible follow-ups (Ben's opinions): styling of slides, verse navigation while live, favourites.
+2. Service headings/breaks (a title item between parts of the service), line-break editor for imported songs.
+3. Canva editing: "update from Canva" / "edit in Canva" for an imported presentation.
+4. Test on Ben's Mac and a real projector; usability pass (Nielsen heuristics).
+4b. (Bible tab done in v0.8.2.)
 5. Media follow-ups: video scrubber, per-media volume, countdown slides, duplicate presentation, adding animations in the slide editor. Per-song/section lines per slide; song order/arrangement; hotkeys.
 6. Phone remote-control mode; phones without a router.
 7. Add/edit screens; global settings.

@@ -66,8 +66,14 @@ function idxAt(R, cx) {
 }
 function chordTokens(row) {
   const out = [];
-  for (const i of row.items) { const t = tw(i.s) || 1; for (const m of i.s.matchAll(/\S+/g)) out.push({ s: m[0], x: i.x + tw(i.s.slice(0, m.index)) / t * i.w }); }
-  return out;
+  for (const i of row.items) { const t = tw(i.s) || 1; for (const m of i.s.matchAll(/\S+/g)) out.push({ s: m[0], x: i.x + tw(i.s.slice(0, m.index)) / t * i.w, e: i.x + tw(i.s.slice(0, m.index + m[0].length)) / t * i.w }); }
+  const res = [];
+  for (const k of out) {   // "(G2" + ")" and "E" + "(4)" are one chord
+    const p = res[res.length - 1], open = p && (p.s.match(/\(/g) || []).length > (p.s.match(/\)/g) || []).length;
+    const touch = p && k.x - p.e < 3 && /^[0-9(]/.test(k.s) && /^\(?[A-G1-7]/.test(p.s) && !/\)$/.test(p.s);   // "D" + "2(no3)" printed as two pieces
+    if (p && ((/^\)/.test(k.s) && open) || touch || (/^\((?:\d|no\d|add\d+|sus\d?)\)$/.test(k.s) && /^\(?[A-G1-7]/.test(p.s) && !/\(/.test(p.s) && k.x - p.e < 8))) { p.s += k.s; p.e = k.e; } else res.push({ ...k });
+  }
+  return res;
 }
 function rowsToText(items) {
   const rows = [];
@@ -76,17 +82,22 @@ function rowsToText(items) {
   const R = rows.map(r => mkRow(r.items, r.y)), nums = !R.some(r => C.isChordLine(r.line)) && R.filter(r => C.isChordLine(r.line, true)).length > 1;
   R.forEach(r => { r.chord = C.isChordLine(r.line, nums); });
   const gaps = R.slice(1).map((r, k) => R[k].y - r.y).filter(x => x > 0).sort((a, b) => a - b);
-  const pair = gaps[Math.floor(gaps.length * 0.25)] || 12, out = []; let inBody = false;
+  const pair = gaps[Math.floor(gaps.length * 0.25)] || 12, out = []; let inBody = false, lastPair = -1, lastY = 0, lastRight = 0;
+  const lyr = R.filter(r => !r.chord), colL = Math.min(...lyr.map(r => r.items[0].x)), colR = Math.max(...lyr.map(r => Math.max(...r.items.map(i => i.x + i.w))));
   const tidy = s => C.joinHyphens(s).replace(/ {2,}/g, ' ').trim();   // "a - way" and "Ho -    ly" -> "away", "Holy"
   for (let k = 0; k < R.length; k++) {
     const r = R[k];
     if (HEADONLY.test(r.line.trim())) inBody = true;
-    if (!r.chord) { out.push(inBody ? tidy(r.line) : r.line.trim()); continue; }
+    if (!r.chord) {
+      const wrapped = inBody && out.length - 1 === lastPair && !HEADONLY.test(r.line.trim()) && lastY - r.y <= 1.25 * pair && lastRight >= colR - 0.08 * (colR - colL) && r.line.trim().split(/\s+/).length <= 3;   // the end of a lyric line that did not fit the column
+      if (wrapped) { out[out.length - 1] += ' ' + tidy(r.line); lastY = r.y; continue; }
+      out.push(inBody ? tidy(r.line) : r.line.trim()); continue;
+    }
     const nx = R[k + 1], ch = chordTokens(r);
     if (!nx || nx.chord || HEAD.test(nx.line) || (r.y - nx.y) > 1.6 * pair) { out.push(ch.map(c => '[' + c.s + ']').join(' ')); continue; }
     let line = nx.line;
     ch.map(c => [idxAt(nx, c.x), c.s]).reverse().sort((a, b) => b[0] - a[0]).forEach(([ix, s]) => { line = line.slice(0, ix) + '[' + s + ']' + line.slice(ix); });
-    out.push(tidy(line)); k++;
+    out.push(tidy(line)); k++; lastPair = out.length - 1; lastY = nx.y; lastRight = Math.max(...nx.items.map(i => i.x + i.w));
   }
   return out.join('\n');
 }
@@ -105,11 +116,19 @@ function ligatures(buf) {
   return map;
 }
 
+// Drops the "Song title - 2" label (top of later pages) and everything under the copyright block, but keeps the CCLI number line
+function cleanPage(it, p, title, H) {
+  const rx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  it = it.filter(i => { const s = i.s.trim(); return !((title && new RegExp('^' + rx(title) + '\\s*-\\s*\\d{1,2}$').test(s)) || (p > 1 && i.y > H - 34) || (i.y > H - 45 && /\s-\s\d{1,2}$/.test(s))); });
+  const foot = it.filter(i => /(CCLI\s*Song|©|for use solely|ccli\s*license)/i.test(i.s));
+  if (foot.length) { const fy = Math.max(...foot.map(i => i.y)); it = it.filter(i => i.y >= fy - 1.5); }   // y grows upwards in a PDF
+  return it;
+}
 async function pdfToText(buf) {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const lig = ligatures(buf);
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), useSystemFonts: true, isEvalSupported: false }).promise;
-  const pages = [];
+  const pages = []; let title = '';
   for (let p = 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p), tc = await page.getTextContent();
     if (tc.items.some(i => i.str && i.str.includes('\0'))) {   // blanks appear in the same order as their glyphs are drawn
@@ -118,11 +137,10 @@ async function pdfToText(buf) {
       let n = 0; for (const i of tc.items) if (i.str) i.str = i.str.replace(/\0/g, () => lig[codes[n++]] || '?');
     }
     const it = tc.items.filter(i => i.str && i.str.trim()).map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width, h: i.height || Math.abs(i.transform[3]) }));
-    const foot = it.filter(i => /(CCLI\s*Song|©|for use solely|ccli\s*license)/i.test(i.s));
-    let body = it;
-    if (foot.length) { const fy = Math.max(...foot.map(i => i.y)); body = it.filter(i => i.y >= fy - 1.5); }   // y grows upwards in a PDF
+    if (p === 1 && it.length) title = it.reduce((a, b) => b.y > a.y ? b : a).s.trim();   // the song title is the highest text on page 1
+    const body = cleanPage(it, p, title, page.view ? page.view[3] : 842);
     if (body.length) pages.push(pageToText(body));
   }
   return pages.join('\n\n');
 }
-module.exports = pdfToText; module.exports.pageToText = pageToText;
+module.exports = pdfToText; module.exports.pageToText = pageToText; module.exports.cleanPage = cleanPage;

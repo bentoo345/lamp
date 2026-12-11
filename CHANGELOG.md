@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.8.2 - 2026-12-11
+- New Bible tab, and more PDF import fixes
+- Bible: import books.csv and verses.csv, then search a verse (John 3:16, Jn 3:16-18, 1 Cor 13, Ps 23), a book, or any words. Short forms of book names work.
+- Pick verses (Shift-click for a range), choose verses per slide and verse numbers, then Preview, Send live or + Service.
+- PDF import: chords such as E(4) and D2(no3) are read correctly, so instrumental lines no longer turn into lyrics.
+- PDF import: "Song title - 2" page labels and "(Last x)" are removed, and a lyric line that wraps ("throne" / "room") is joined again.
+
 ## v0.8.1 - 2026-12-11
 - Fixes v0.8.0, which lost its colours
 - Section labels (Verse, Chorus) and the panel and dialog backgrounds, including New song, are coloured again.

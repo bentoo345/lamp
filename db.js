@@ -15,6 +15,12 @@ module.exports = file => {
   CREATE TABLE IF NOT EXISTS pres(id INTEGER PRIMARY KEY, title TEXT NOT NULL, data TEXT DEFAULT '{}', updated INTEGER);
   CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);`);
   for (const c of ["scope TEXT DEFAULT 'media'", 'owner INTEGER']) { try { db.exec('ALTER TABLE media ADD COLUMN ' + c); } catch {} }   // v0.5.1: scope = media | bg | pres
+  db.exec(`
+  CREATE TABLE IF NOT EXISTS bible_books(id INTEGER PRIMARY KEY, name TEXT NOT NULL, abbr TEXT DEFAULT '', testament INTEGER DEFAULT 0);
+  CREATE TABLE IF NOT EXISTS bible_verses(ver TEXT NOT NULL, book INTEGER NOT NULL, chapter INTEGER NOT NULL, verse INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY(ver, book, chapter, verse));
+  CREATE VIRTUAL TABLE IF NOT EXISTS bible_fts USING fts5(text, content='bible_verses', content_rowid='rowid');
+  CREATE TRIGGER IF NOT EXISTS bible_ai AFTER INSERT ON bible_verses BEGIN INSERT INTO bible_fts(rowid,text) VALUES(new.rowid,new.text); END;
+  CREATE TRIGGER IF NOT EXISTS bible_ad AFTER DELETE ON bible_verses BEGIN INSERT INTO bible_fts(bible_fts,rowid,text) VALUES('delete',old.rowid,old.text); END;`);
   const ins = db.prepare('INSERT INTO songs(title,author,skey,tempo,tags,body,updated,ccli,timesig) VALUES(?,?,?,?,?,?,?,?,?)');
   const upd = db.prepare('UPDATE songs SET title=?,author=?,skey=?,tempo=?,tags=?,body=?,updated=?,ccli=?,timesig=? WHERE id=?');
   const v = s => [s.title || 'Untitled', s.author || '', s.key || '', s.tempo || '', s.tags || '', s.body || '', Date.now(), s.ccli || '', s.timesig || ''];
@@ -35,12 +41,36 @@ module.exports = file => {
     mediaRename: (id, name) => db.prepare('UPDATE media SET name=? WHERE id=?').run(name, id),
     mediaRemove: id => db.prepare('DELETE FROM media WHERE id=?').run(id),
     // ---- presentations: data = JSON {bg, tr, slides:[{text, img, bg, tr, trd, loop}]}
-    presList: () => db.prepare('SELECT id,title,data FROM pres ORDER BY title COLLATE NOCASE').all().map(r => { let n = 0; try { n = JSON.parse(r.data).slides.length; } catch {} return { id: r.id, title: r.title, n }; }),
+    presList: () => db.prepare('SELECT id,title,data FROM pres ORDER BY title COLLATE NOCASE').all().map(r => { let n = 0, b = 0; try { const d = JSON.parse(r.data); n = d.slides.length; b = d.bible; } catch {} return { id: r.id, title: r.title, n, b }; }).filter(r => !r.b).map(({ id, title, n }) => ({ id, title, n })),   // Bible passages are presentations too, but not listed
+    presBibleId: title => { for (const r of db.prepare('SELECT id,data FROM pres WHERE title=?').all(title)) { try { if (JSON.parse(r.data).bible) return r.id; } catch {} } return undefined; },
     presGet(id) { const r = db.prepare('SELECT id,title,data FROM pres WHERE id=?').get(id); if (!r) return null; let d = {}; try { d = JSON.parse(r.data); } catch {} return { id: r.id, title: r.title, bg: d.bg == null ? null : d.bg, tr: d.tr || '', slides: d.slides || [] }; },
-    presSave(p) { const d = JSON.stringify({ bg: p.bg == null ? null : p.bg, tr: p.tr || '', slides: p.slides || [] }), t = p.title || 'Untitled';
+    presSave(p) { const d = JSON.stringify({ bg: p.bg == null ? null : p.bg, tr: p.tr || '', slides: p.slides || [], ...(p.bible ? { bible: 1 } : {}) }), t = p.title || 'Untitled';
       if (p.id) { db.prepare('UPDATE pres SET title=?,data=?,updated=? WHERE id=?').run(t, d, Date.now(), p.id); return p.id; }
       return Number(db.prepare('INSERT INTO pres(title,data,updated) VALUES(?,?,?)').run(t, d, Date.now()).lastInsertRowid); },
     presRemove: id => db.prepare('DELETE FROM pres WHERE id=?').run(id),
+    // ---- Bible: books are shared by every version; verses belong to a version (ESV, ...)
+    bibleVersions: () => db.prepare('SELECT ver, COUNT(*) AS n FROM bible_verses GROUP BY ver ORDER BY ver').all(),
+    bibleBooks: () => db.prepare('SELECT id,name,abbr,testament FROM bible_books ORDER BY id').all(),
+    bibleImport: db.transaction((ver, books, verses) => {
+      db.prepare('DELETE FROM bible_verses WHERE ver=?').run(ver);
+      const bk = db.prepare('INSERT INTO bible_books(id,name,abbr,testament) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,abbr=excluded.abbr,testament=excluded.testament');
+      for (const b of books) bk.run(b.id, b.name, b.abbr, b.testament);
+      const iv = db.prepare('INSERT OR REPLACE INTO bible_verses(ver,book,chapter,verse,text) VALUES(?,?,?,?,?)');
+      for (const v of verses) iv.run(ver, v.book, v.chapter, v.verse, v.text);
+    }),
+    bibleRemove: ver => db.prepare('DELETE FROM bible_verses WHERE ver=?').run(ver),
+    bibleMax: (ver, book) => (db.prepare('SELECT MAX(chapter) AS m FROM bible_verses WHERE ver=? AND book=?').get(ver, book) || {}).m || 0,
+    // r = {c1, v1, c2, v2}; v1 null = from the start of c1, v2 null = to the end of c2
+    bibleRange: (ver, book, r) => db.prepare('SELECT chapter,verse,text FROM bible_verses WHERE ver=? AND book=? AND (chapter>? OR (chapter=? AND verse>=?)) AND (chapter<? OR (chapter=? AND verse<=?)) ORDER BY chapter,verse')
+      .all(ver, book, r.c1, r.c1, r.v1 == null ? 0 : r.v1, r.c2, r.c2, r.v2 == null ? 9999 : r.v2),
+    bibleSearch(ver, q, limit = 100) {
+      const w = (q.match(/[\p{L}\p{N}']+/gu) || []).map(x => x.replace(/"/g, ''));
+      if (!w.length) return [];
+      const st = db.prepare('SELECT b.id AS bookId, b.name AS book, v.chapter, v.verse, v.text FROM bible_fts f JOIN bible_verses v ON v.rowid=f.rowid JOIN bible_books b ON b.id=v.book WHERE bible_fts MATCH ? AND v.ver=? ORDER BY v.book, v.chapter, v.verse LIMIT ?');
+      const out = [], seen = new Set();   // the exact phrase first, then every verse that has all the words (the last word may be unfinished)
+      for (const m of [...(w.length > 1 ? ['"' + w.join(' ') + '"'] : []), w.map(x => `"${x}"*`).join(' ')]) for (const r of st.all(m, ver, limit)) { const k = r.bookId + ':' + r.chapter + ':' + r.verse; if (!seen.has(k)) { seen.add(k); out.push(r); } }
+      return out.slice(0, limit);
+    },
     // ---- settings: bg = global background media id (or null), songBg = {songId: mediaId | 'none'}
     setGet(k, d) { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); try { return r ? JSON.parse(r.v) : d; } catch { return d; } },
     setSet: (k, v) => db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)),

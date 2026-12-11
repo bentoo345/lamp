@@ -30,3 +30,8 @@ out/
 *.m4v
 *.mov
 *.webm
+
+# Bible text is licensed: keep your own CSV files out of the repository
+books.csv
+verses.csv
+bible/

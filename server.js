@@ -1,7 +1,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const { WebSocketServer } = require('ws');
 const QR = require('qrcode');
-const openDb = require('./db');
+const openDb = require('./db'), bible = require('./bible');
 const makeFonts = require('./fonts'), makeCanva = require('./canva');
 const { execFile } = require('child_process');
 const PUB = path.join(__dirname, 'public');
@@ -125,6 +125,7 @@ function start(dbFile, base = 8000) {
         if (pm && req.method === 'GET') return json(res, 200, db.presGet(+pm[1]) || {});
         if (pm && req.method === 'DELETE') { removePres(+pm[1]); return json(res, 200, { ok: 1 }); }
         const m = p.match(/^\/api\/songs\/(\d+)$/);
+        if (p.startsWith('/api/bible/')) return bible.route(db, req, p, u, () => body(req), (c, o) => json(res, c, o), local);
         if (p === '/api/facets') return json(res, 200, db.facets());
         if (p === '/api/songs' && req.method === 'GET') return json(res, 200, db.search(u.searchParams.get('q') || '', { key: u.searchParams.get('key'), theme: u.searchParams.get('theme'), time: u.searchParams.get('time') }));
         if (p === '/api/songs' && req.method === 'POST') { const b = await body(req); return json(res, 200, { id: Array.isArray(b) ? db.saveMany(b) : db.save(b) }); }

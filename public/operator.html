@@ -45,6 +45,10 @@ button,select{white-space:nowrap}button svg{pointer-events:none;vertical-align:-
 .btnrow{display:flex;gap:6px;margin-bottom:6px}.btnrow button{flex:1 1 auto;min-width:0;padding:6px 5px;overflow:hidden;text-overflow:ellipsis}
 .card .ly{font-size:14px;line-height:1.35}.card .ly .tx{font-weight:400}.card .ly .ln{white-space:pre-wrap}.card .ly .ln.c{flex-wrap:wrap}.card{overflow:hidden;flex:none;scroll-margin-top:38px}
 section[data-col=live]{display:flex;flex-direction:column;overflow:hidden}section[data-col=live]>*{flex:none}section[data-col=live]>#lvgrid{flex:1;min-height:0;overflow:auto}.fi{flex:none;display:flex;flex-direction:column;gap:8px}.fh{position:sticky;top:0;z-index:2;background:var(--p);border:1px solid var(--b);border-radius:6px;padding:5px 9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fh small{color:var(--m);font-weight:400;margin-left:6px}.fh{border-left:6px solid var(--tc,var(--b));background:color-mix(in srgb,var(--tc,#888) 20%,var(--p))}.t-song{--tc:#4f8cff}.t-pres{--tc:#a678e8}.t-media{--tc:#2fb8a0}.fi.cur .fh{background:var(--tc);color:#fff;border-color:var(--tc)}.fi.cur .fh small{color:#ffffffcc}
+#bmain a{color:var(--a)}.bf{display:grid;gap:8px;margin:8px 0}.bf label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--m)}
+.bbar{position:sticky;top:-10px;z-index:3;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:6px 8px;margin:8px 0}.bbar select{padding:3px 6px}
+.bh{display:flex;gap:6px;align-items:center;margin:10px 0 4px}.bh b{flex:1;font-size:15px}.bch{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin-top:8px}
+.vr,.vh{padding:6px 8px;border-radius:6px;cursor:pointer;line-height:1.45;user-select:none}.vr:hover,.vh:hover{background:#21252c}.vr.sel{background:#2d3a52;box-shadow:inset 3px 0 0 #4f8cff}.vr sup{color:var(--a);font-weight:700;margin-right:5px;font-size:11px}.vh b{color:var(--a);margin-right:6px}.vh mark{background:#e0a63a55;color:inherit;border-radius:2px}.vc{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--m);margin:10px 8px 2px}
 .chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;border:1px solid var(--b);border-radius:6px;padding:4px 6px;background:var(--bg);min-height:34px}.chips input{flex:1;min-width:130px;border:0;background:none;outline:0;color:inherit;padding:4px}.arc{display:inline-flex;gap:2px;align-items:center;background:var(--p);border:1px solid var(--b);border-radius:14px;padding:2px 3px 2px 10px}.arc button{border:0;background:none;padding:0 6px;cursor:pointer;color:var(--m);font-size:15px;line-height:1}
 .row.rt{display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:8px;row-gap:4px}.row.rt>.tm{grid-row:1/3;align-self:center;pointer-events:none}.row.rt>span{grid-column:2}.tm .mon{padding:2cqw}.tm .mon .in{font-size:8cqw}.tm .mon .in.full{font-size:5cqw}
 .mon .in.ly{position:absolute;inset:4% 5%;display:flex;flex-direction:column;justify-content:center;align-items:center}.mon.st .in.ly{justify-content:flex-start;align-items:flex-start;overflow:hidden}.mon .ly .ln{white-space:pre;width:max-content}.mon .ly .ln.c{flex-wrap:nowrap}
@@ -84,7 +88,16 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <input id="q" placeholder="Search title, artist or lyrics…" style="width:100%;margin-bottom:6px">
 <div id="filters"><select id="fk"></select><select id="fth"></select><select id="ft"></select></div><div id="list"></div></div>
 <div id="v_serv" hidden><h4>Service order <button id="clr">Clear</button></h4><div id="svc"></div></div>
-<div id="v_bible" hidden class="m"><p>Bible verses are planned for a later version.</p></div>
+<div id="v_bible" hidden>
+<div id="bsetup" hidden><b>Import a Bible</b>
+<p class="m" style="font-size:12px">Choose two CSV files. <b>books.csv</b> has the columns book_id, testament_id, book_name, book_abbreviation. <b>verses.csv</b> has book_id, chapter, verse, text. Importing the same version name again replaces it. Bible text is not included with LAMP; use a translation you are licensed to use.</p>
+<div class="bf"><label>Version name<input id="b_ver" value="ESV" size="8"></label><label>books.csv<input id="b_books" type="file" accept=".csv,text/csv"></label><label>verses.csv<input id="b_verses" type="file" accept=".csv,text/csv"></label></div>
+<div class="btnrow"><button id="b_go" class="on">Import</button><button id="b_cancel">Cancel</button></div><div id="b_msg" class="m" style="min-height:18px"></div></div>
+<div id="bmain" hidden>
+<div class="btnrow"><input id="bq" placeholder="John 3:16 · Ps 23 · 1 Cor 13:4-7 · or any words" autocomplete="off" spellcheck="false" style="flex:1"><select id="bver" title="Version"></select></div>
+<div id="bact" class="bbar" hidden><span id="bcount" class="m"></span><span class="grow"></span><label class="m">Per slide <select id="bper"><option value="auto">Auto</option><option value="1">1 verse</option><option value="2">2 verses</option><option value="3">3 verses</option></select></label><label class="m"><input type="checkbox" id="bnum"> Verse numbers</label><button id="b_pv">Preview</button><button id="b_live" class="on">Send live</button><button id="b_add">+ Service</button></div>
+<div id="bres"></div>
+<div class="m" style="margin-top:12px;font-size:12px"><a href="#" id="b_more">Import another version…</a><span id="b_rm"></span></div></div></div>
 <div id="v_pres" hidden><div id="psub"><button data-s="mine" class="on">My presentations</button><button data-s="canva">Canva</button></div>
 <div id="v_mine"><div class="btnrow"><button id="pnew" class="on">+ New</button><button onclick="pimp.click()" title="Import a PowerPoint, PDF or pictures">Import file</button><button onclick="pdir.click()" title="Import a folder of pictures as one presentation">Import folder</button></div>
 <input id="pimp" type="file" multiple hidden accept=".pptx,.pdf,image/*"><input id="pdir" type="file" multiple hidden webkitdirectory>
@@ -156,7 +169,7 @@ const idFile=p=>id=>{const m=mById(id);return m?'/media/'+m.file:(p&&p.files&&p.
 const pcard=(s,i,cls,p)=>`<div class="card${cls}" data-i="${i}" style="--c:#4a5160"><i class="chip">Slide ${i+1}</i>${slideMon(s,p)}</div>`;
 const mcard=(m,cls)=>`<div class="card${cls}" data-i="0" style="--c:#4a5160"><i class="chip">${E(m.name)}</i><div class="mon">${monBg(m,'ct')}</div></div>`;
 const setHtml=(el,h)=>{if(el._h!==h){el.innerHTML=h;el._h=h}};
-const svcT=s=>s.t||'song',svcSub=s=>svcT(s)==='song'?keyOf(s.key):svcT(s)==='pres'?'Presentation':(s.sub||'Media');
+const svcT=s=>s.t||'song',svcSub=s=>svcT(s)==='song'?keyOf(s.key):svcT(s)==='pres'?(s.sub||'Presentation'):(s.sub||'Media');
 const svcIdx=()=>cur?svc.findIndex(s=>svcT(s)===kind(cur)&&s.id===cur.id):-1;
 const notSvc=(t,id)=>s=>!(svcT(s)===t&&s.id===id);
 // every lyric card uses the same font size; only a line too long for the column is narrowed, so line counts stay true
@@ -183,7 +196,7 @@ if(navigator.getBattery)navigator.getBattery().then(b=>{const show=()=>{const p=
 const TRASH='<svg width="14" height="15" viewBox="0 0 14 15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 3.5h12M5 3.5V1.500h4v2M2.5 3.5l.7 10h7.6l.7-10M5.5 6v5M8.500 6v5"/></svg>';
 document.addEventListener('loadedmetadata',e=>{const v=e.target;if(v.dataset&&'end' in v.dataset)v.currentTime=Math.max(0,v.duration-.05)},true);
 // ---- left rail
-$('#rail').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#rail button').forEach(x=>x.classList.toggle('on',x===b));for(const k of['songs','serv','bible','pres','bg','media'])$('#v_'+k).hidden=k!==b.dataset.v;if(b.dataset.v==='pres'&&!$('#v_canva').hidden)cvOpen()};
+$('#rail').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#rail button').forEach(x=>x.classList.toggle('on',x===b));for(const k of['songs','serv','bible','pres','bg','media'])$('#v_'+k).hidden=k!==b.dataset.v;if(b.dataset.v==='pres'&&!$('#v_canva').hidden)cvOpen();if(b.dataset.v==='bible')bOpen()};
 function presSub(k){$$('#psub button').forEach(b=>b.classList.toggle('on',b.dataset.s===k));$('#v_mine').hidden=k!=='mine';$('#v_canva').hidden=k!=='canva';if(k==='canva')cvOpen()}
 $('#psub').onclick=e=>{const b=e.target.closest('button');if(b)presSub(b.dataset.s)};
 // ---- songs
@@ -560,5 +573,60 @@ async function cvAnim(id,title,n){if(!n){const r=await cvPost('pages',{id});if(r
 async function addFonts(files){for(const f of files){const r=await fetch('/api/fonts?name='+encodeURIComponent(f.name),{method:'POST',body:f}).then(r=>r.json());if(r.error)return alert(r.error)}$('#fcss').href='/fonts.css?'+Date.now();toast(files.length+' font file(s) added')}
 $('#lps').value=String(Chords.lps);
 load();renderSvc();renderPv();renderLive();loadSettings();loadMedia();loadPres();
+// ---- Bible: search a reference or words, pick verses, send them as a presentation
+const bb={ver:localStorage.gbver||'',vers:[],res:null,sel:new Set(),anchor:null,pick:null,seq:0};
+const bk=(c,v)=>c+':'+v,bHint='<div class="m" style="margin-top:10px;line-height:1.6">Type a verse (<b>John 3:16</b>, <b>Ps 23</b>, <b>1 Cor 13:4-7</b>, <b>Rom 8:28,31</b>), a book (<b>Romans</b>) or any words (<b>love one another</b>). Short forms such as Jn, Mt, 1Co and Rev work.</div>';
+async function bOpen(force){const st=await api('/api/bible/status');bb.vers=st.versions.map(v=>v.ver);
+  if(!bb.vers.includes(bb.ver))bb.ver=bb.vers[0]||'';
+  $('#bsetup').hidden=bb.vers.length>0&&!force;$('#bmain').hidden=!bb.vers.length||!!force;$('#b_cancel').hidden=!bb.vers.length;
+  $('#bver').innerHTML=bb.vers.map(v=>`<option${v===bb.ver?' selected':''}>${E(v)}</option>`).join('');$('#bver').hidden=bb.vers.length<2;
+  $('#b_rm').innerHTML=bb.ver?` · <a href="#" id="b_del">Remove ${E(bb.ver)}</a>`:'';
+  $('#bper').value=localStorage.gbper||'auto';$('#bnum').checked=localStorage.gbnum!=='0';
+  if(!$('#bmain').hidden){$('#bq').focus();bSearch()}}
+let bT;$('#bq').oninput=()=>{clearTimeout(bT);bT=setTimeout(bSearch,180)};
+$('#bver').onchange=e=>{bb.ver=e.target.value;localStorage.gbver=bb.ver;bSearch()};
+async function bSearch(){const q=$('#bq').value.trim(),n=++bb.seq;
+  if(!q){bb.res=null;bb.sel=new Set();bRender();return}
+  const r=await api('/api/bible/search?ver='+encodeURIComponent(bb.ver)+'&q='+encodeURIComponent(q));if(n!==bb.seq)return;
+  bb.res=r;bb.sel=new Set();bb.anchor=null;
+  if(r.kind==='passage'){if(!r.whole)r.verses.forEach(v=>bb.sel.add(bk(v.chapter,v.verse)));
+    if(bb.pick){const p=bb.pick;bb.pick=null;bb.sel=new Set([bk(p.c,p.v)]);bb.anchor=bk(p.c,p.v)}}
+  bRender();if(bb.res.kind==='passage'&&bb.sel.size===1){const el=$('#bres .vr.sel');if(el)el.scrollIntoView({block:'center'})}}
+function bRender(){const r=bb.res,el=$('#bres');let h='';
+  if(!r)h=bHint;
+  else if(r.kind==='none')h=`<div class="m" style="margin-top:10px">${E(r.msg||'Nothing found.')}</div>`+bHint;
+  else if(r.kind==='book')h=`<div class="bh"><b>${E(r.book)}</b><span class="m">${r.chapters} chapter${r.chapters===1?'':'s'}</span></div><div class="bch">${Array.from({length:r.chapters},(_,i)=>`<button data-q="${E(r.book)} ${i+1}">${i+1}</button>`).join('')}</div>`;
+  else if(r.kind==='passage'){const c=r.chapter,ce=r.chapterEnd;let prev=0;
+    h=`<div class="bh"><button data-q="${E(r.book)} ${c-1}" ${c<=1?'disabled':''} title="Previous chapter">‹</button><b>${E(r.ref)} <span class="m" style="font-weight:400">${E(r.ver)}</span></b><button data-q="${E(r.book)} ${ce+1}" ${ce>=r.chapters?'disabled':''} title="Next chapter">›</button></div>`;
+    h+=r.verses.map(v=>{const d=c!==ce&&v.chapter!==prev?`<div class="vc">Chapter ${v.chapter}</div>`:'';prev=v.chapter;return d+`<div class="vr${bb.sel.has(bk(v.chapter,v.verse))?' sel':''}" data-c="${v.chapter}" data-v="${v.verse}"><sup>${v.verse}</sup>${E(v.text)}</div>`}).join('');
+    if(r.whole)h+='<div class="m" style="margin:8px">Click a verse to select it; Shift-click extends the selection.</div>'}
+  else{const ws=($('#bq').value.match(/[\p{L}\p{N}']+/gu)||[]).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),re=ws.length?new RegExp('('+ws.join('|')+')','gi'):null;
+    if(r.books&&r.books.length)h+=`<div class="m" style="margin-top:10px">Did you mean: ${r.books.map(b=>`<button data-q="${E(b.q)}" style="margin:2px">${E(b.name)}</button>`).join('')}</div>`;
+    h+=r.results.length?`<div class="m" style="margin:10px 0 4px">${r.results.length>=100?'First 100 verses':r.results.length+' verse'+(r.results.length===1?'':'s')}</div>`+r.results.map(x=>`<div class="vh" data-b="${E(x.book)}" data-c="${x.chapter}" data-v="${x.verse}"><b>${E(x.book)} ${x.chapter}:${x.verse}</b>${E(x.text).replace(re||/$^/,'<mark>$1</mark>')}</div>`).join(''):(r.books&&r.books.length?'':'<div class="m" style="margin-top:10px">No verses found.</div>')}
+  el.innerHTML=h;bBar()}
+function bSelList(){return [...bb.sel].map(k=>k.split(':').map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1])}
+function bBar(){const n=bb.sel.size,on=bb.res&&bb.res.kind==='passage';$('#bact').hidden=!on;if(!on)return;
+  $('#bcount').textContent=n?n+' verse'+(n===1?'':'s')+' selected':'No verses selected';['#b_pv','#b_live','#b_add'].forEach(s=>$(s).disabled=!n)}
+$('#bres').onclick=e=>{const q=e.target.closest('[data-q]');if(q&&!q.disabled){$('#bq').value=q.dataset.q;bSearch();return}
+  const h=e.target.closest('.vh');if(h){bb.pick={c:+h.dataset.c,v:+h.dataset.v};$('#bq').value=h.dataset.b+' '+h.dataset.c;bSearch();return}
+  const v=e.target.closest('.vr');if(!v)return;const k=bk(v.dataset.c,v.dataset.v),vs=bb.res.verses.map(x=>bk(x.chapter,x.verse));
+  if(e.shiftKey&&bb.anchor){const a=vs.indexOf(bb.anchor),b=vs.indexOf(k);bb.sel=new Set(vs.slice(Math.min(a,b),Math.max(a,b)+1))}
+  else if(e.metaKey||e.ctrlKey){bb.sel.has(k)?bb.sel.delete(k):bb.sel.add(k);bb.anchor=k}
+  else{bb.sel=new Set([k]);bb.anchor=k}
+  $$('#bres .vr').forEach(x=>x.classList.toggle('sel',bb.sel.has(bk(x.dataset.c,x.dataset.v))));bBar()};
+$('#bres').ondblclick=e=>{const v=e.target.closest('.vr');if(!v)return;const k=bk(v.dataset.c,v.dataset.v);if(!bb.sel.has(k)){bb.sel=new Set([k]);bb.anchor=k;$$('#bres .vr').forEach(x=>x.classList.toggle('sel',bb.sel.has(bk(x.dataset.c,x.dataset.v))));bBar()}bMake(r=>livePres(r.id))};
+async function bMake(then){if(!bb.sel.size||!bb.res)return;
+  const r=await api('/api/bible/passage',{method:'POST',body:JSON.stringify({ver:bb.res.ver,bookId:bb.res.bookId,verses:bSelList(),per:$('#bper').value,nums:$('#bnum').checked})});
+  if(!r.id){toast(r.error||'Could not make the slides');return}cache.delete('pres:'+r.id);then(r)}
+$('#b_pv').onclick=()=>bMake(r=>previewPres(r.id));$('#b_live').onclick=()=>bMake(r=>livePres(r.id));$('#b_add').onclick=()=>bMake(r=>svcAdd({t:'pres',id:r.id,title:r.title,sub:'Bible'}));
+$('#bper').onchange=e=>localStorage.gbper=e.target.value;$('#bnum').onchange=e=>localStorage.gbnum=e.target.checked?'1':'0';
+$('#b_more').onclick=e=>{e.preventDefault();$('#b_msg').textContent='';bOpen(true)};$('#b_cancel').onclick=()=>bOpen();
+$('#b_rm').onclick=async e=>{if(e.target.id!=='b_del')return;e.preventDefault();if(!confirm('Remove '+bb.ver+' from LAMP? You can import it again later.'))return;await api('/api/bible/delete',{method:'POST',body:JSON.stringify({ver:bb.ver})});bb.ver='';bOpen()};
+$('#b_go').onclick=async()=>{const b=$('#b_books').files[0],v=$('#b_verses').files[0],m=$('#b_msg');
+  if(!b||!v){m.textContent='Choose both files first.';return}
+  m.textContent='Importing… this takes a few seconds.';$('#b_go').disabled=true;
+  try{const r=await api('/api/bible/import',{method:'POST',body:JSON.stringify({ver:$('#b_ver').value,books:await b.text(),verses:await v.text()})});
+    if(r.error)m.textContent=r.error;else{bb.ver=r.ver;localStorage.gbver=r.ver;m.textContent='';toast('Imported '+r.ver+': '+r.verses.toLocaleString()+' verses');await bOpen()}}
+  catch(e){m.textContent='Import failed: '+e.message}$('#b_go').disabled=false};
 </script>
 <script src="editor.js"></script>
