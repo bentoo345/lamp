@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.8.2** (2026-12-11). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.8.4** (2026-12-12). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
@@ -128,7 +128,14 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - v0.8.2 import: `REST`/`NUMTOK` accept "no" (D2(no3)); a row that failed chord detection was read as lyrics. pdf.js `cleanPage` drops the "Title - N" label (top of later pages) and everything under the copyright line; `chordTokens` glues "(G2" + ")" and "D" + "2(no3)"; a short lyric row under a full-width lyric row is joined to it (wrapped line). dropNotes also removes (Last x), (To Instr.2), (1.).
 - v0.8.2 test setup: Node 22 `node:sqlite` can stand in for better-sqlite3 (small shim) to run db.js and bible.js without Electron; Playwright drives operator.html against a stub server.
 
+- v0.8.3: the Songs list has one "+ Add song ▾" menu (Import from files / Paste a song / Write a new song) because Ben kept pressing "New song" when he meant Import; files can also be dropped on the list (`importSongs(files)`). The Bible tab's default page is the book list (OT/NT, accordion to chapters; `/api/bible/status` now returns chapter `counts`); "☰ All books" returns to it. Import: "(N.C. b65)" drops N.C. and its bracket (`dropNotes` balances brackets); lone brackets are removed in `chordTokens`; "(V)" style markers are notes.
+
+- v0.8.4 import: bar lines `|`, `||:`, `:||`, `%` and rest dots are dropped everywhere (`BARS` in chords.js and pdf.js; a line of only symbols is removed), because Ben says they mean nothing to him. (Rhythm dots in "4 . . 6m" go too.)
+- v0.8.4 Bible header: `#bhead` is one sticky block (version select + Import… + search + the send bar) with a solid background and negative margins to cover the column padding. Do not make the pieces sticky separately: text showed through the gaps. Chapter counts are no longer shown.
+- v0.8.4 Canva: `http()` in canva.js tries Electron `net.fetch`, then Node fetch, then `https` over IPv4, with a readable error (`why(e)` reads e.cause.code). Ben's "fetch failed" on sign-in is probably one network path failing (IPv6, proxy or VPN); the real cause is unconfirmed, as it could not be reproduced without network access.
+
 ## Known bugs and limits
+- If Canva sign-in still fails after v0.8.4, the new message names the underlying error (for example ENOTFOUND or ETIMEDOUT): ask Ben for it.
 - Bible: not tried in Electron or with a second version; no verse-by-verse live navigation (a passage is slides), no cross-version compare, no abbreviations in other languages.
 - PDF import was checked against pdfjs-like item data built from Ben's PDFs and hand-made items, not pdfjs itself; Ben to re-import Wild Rushing Wind and Gratitude.
 - v0.8.1 tested headless in Chromium (operator page with mocked API) (mask animations, font fit) and with synthetic PDF text items, not with pdfjs on the real SongSelect PDFs (Holy Forever, Firm Foundation) or in Electron. Ben to re-import both PDFs: check intro "sus", N.C., (To Ch. 3), footer, "Holy".

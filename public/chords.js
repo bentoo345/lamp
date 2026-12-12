@@ -3,7 +3,7 @@
   const I = { C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11 };
   const FLATKEYS = ['F','Bb','Eb','Ab','Db','Gb'];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
-  const NCH = /^\(?N\.?C\.?\)?$/i;   // "no chord": never transposed
+  const BARS = /^(:?\|+:?|\.+|%)$/;   // bar lines, repeat signs and rest dots are dropped on import\n  const NCH = /^\(?N\.?C\.?\)?$/i;   // "no chord": never transposed
   const tr = (c, n, fl) => NCH.test(c.trim()) ? c : c.replace(/[A-G][#b]?/g, m => I[m] === undefined ? m : (fl ? F : S)[((I[m] + n) % 12 + 12) % 12]);
   const keyInfo = k => { const m = /^([A-G][#b]?)(m(?!aj))?/.exec(k || ''); return m && I[m[1]] !== undefined ? ((I[m[1]] + (m[2] ? 3 : 0)) % 12) : null; };
   const useFlat = (key, n) => { const i = keyInfo(key); return i !== null && FLATKEYS.includes(F[((i + n) % 12 + 12) % 12]); };
@@ -20,7 +20,7 @@
                    : [R, R+'sus4', R+'sus2', R+'add9', R+'maj7', R+'7', R+'6', R+'/'+n(4), R+'/'+n(7)];
     return v.filter(x => x !== c);
   };
-  const REST = /^(maj|min|dim|aug|sus|add|no|m|M|\+|°|ø|\d|#|b|\(|\)|-|,)*$/, IGN = /^(:?\|+:?|-+|\.+|%|\(?x\d+\)?|N\.?C\.?|\/+)$/i;
+  const REST = /^(maj|min|dim|aug|sus|add|no|m|M|\+|°|ø|\d|#|b|\(|\)|-|,)*$/, IGN = /^([()]+|:?\|+:?|-+|\.+|%|\(?x\d+\)?|N\.?C\.?|\/+)$/i;
   const chordTok = x => { const m = /^([A-G][#b]?)([^\s\/]*)(\/[A-G][#b]?)?$/.exec(x.replace(/^\(|\)$/g, '')); return !!m && REST.test(m[2]); };
   const NUMTOK = /^\(?[b#]?[1-7](?:maj|min|dim|aug|sus|add|no|m|\+|°|ø|\d|\(|\)|-)*(?:\/[b#]?[1-7])?\)?$/;   // Nashville numbers
   const isChordLine = (l, nums) => { const t = l.trim().split(/\s+/), is = nums ? x => NUMTOK.test(x) : chordTok; return l.trim() !== '' && t.some(is) && t.every(x => is(x) || IGN.test(x)); };
@@ -34,13 +34,16 @@
     return body.replace(/\[(\(?)([b#]?)([1-7])([^\]\/]*?)(?:\/([b#]?)([1-7]))?(\)?)\]/g, (m, o, a, d, q, ba, bd, c) => '[' + o + note(a, +d) + q + (bd ? '/' + note(ba, +bd) : '') + c + ']');
   }
   // directions such as (To Chorus), (To Ch. 3), (1.) or (x2) are not lyrics or chords; neither is (N.C.)
-  const NOTES = /\(\s*(?:(?:back\s+)?to\s+(?:the\s+)?(?:verse|vs?|chorus|chor|ch|pre[- ]?chorus|pre|pc|post|bridge|br|tag|intro|int|outro|out|ending|end|coda|interlude|refrain|instr\w*|instrumental|turnaround|top|beginning|start|last|next|final)\b\.?[^()]*|\d\s*\.|\d(?:st|nd|rd|th)[^()]*|(?:last|first|final|next)\s*(?:time|x)[^()]*|x\s*\d+|\d+\s*x|repeat[^()]*|rpt[^()]*)\s*\)/gi;
-  const NCR = /\(\s*N\.?C\.?\s*\)|(?<![A-Za-z])N\.C\.?(?![A-Za-z])/g;
+  const NOTES = /\(\s*(?:(?:back\s+)?to\s+(?:the\s+)?(?:verse|vs?|chorus|chor|ch|pre[- ]?chorus|pre|pc|post|bridge|br|tag|intro|int|outro|out|ending|end|coda|interlude|refrain|instr\w*|instrumental|turnaround|top|beginning|start|last|next|final)\b\.?[^()]*|\d\s*\.|\d(?:st|nd|rd|th)[^()]*|(?:last|first|final|next)\s*(?:time|x)[^()]*|x\s*\d+|\d+\s*x|repeat[^()]*|rpt[^()]*|(?:v|vs|ch|c|pc|br|b)\s*\d*)\s*\)/gi;
+  const NCR = /\(\s*N\.?C\.?\s*\)|\(?(?<![A-Za-z])N\.C\.?(?![A-Za-z])/g;
   const GRP = /(^|\s)(\([^()\[\]]*\))(?=\s|$)/g, blank = m => ' '.repeat(m.length);
   const chordGroup = g => g.slice(1, -1).trim().split(/\s+/).every(t => chordTok(t) || NUMTOK.test(t));   // (Am) or (4) is an alternative chord
   // spaces keep chords over their words. Beside chords, a bracketed note that is not a chord is removed too.
   const dropNotes = t => t.split('\n').map(l => {
-    let x = l.replace(NOTES, blank).replace(NCR, blank);
+    let x = l.replace(NOTES, blank), y = x.replace(NCR, blank);
+    if (y !== x) { const o = (y.match(/\(/g) || []).length; for (let c = (y.match(/\)/g) || []).length; c > o; c--) y = y.replace(/\)([^)]*)$/, ' $1'); }   // "(N.C. b65)": the bracket opened by N.C. goes with it
+    x = y;
+    if (/\|/.test(x) && /^[\s|:.%]+$/.test(x)) return '';   // a line of nothing but bars and repeat signs (what is left of "||: N.C. | N.C. :||")
     const bare = x.replace(GRP, (m, a, g) => a + blank(g));
     if (/\S/.test(bare) && (isChordLine(bare) || isChordLine(bare, true))) x = x.replace(GRP, (m, a, g) => chordGroup(g) ? m : a + blank(g));
     return x === l ? l : x.trimEnd();
@@ -64,7 +67,7 @@
       if (!isChordLine(l, nums)) { out.push(l); continue; }
       const nx = L[i + 1], has = nx !== undefined && nx.trim() && !isChordLine(nx, nums) && !nx.startsWith('{');
       const re = /\S+/g, ins = []; let m;
-      while ((m = re.exec(l))) if (!NCH.test(m[0])) ins.push([m.index, m[0]]);
+      while ((m = re.exec(l))) if (!NCH.test(m[0]) && !BARS.test(m[0])) ins.push([m.index, m[0]]);
       if (!has) { out.push(ins.map(x => '[' + x[1] + ']').join(' ')); continue; }
       let lyr = nx;
       ins.reverse().forEach(([c, ch]) => { if (lyr.length < c) lyr = lyr.padEnd(c); lyr = lyr.slice(0, c) + '[' + ch + ']' + lyr.slice(c); });

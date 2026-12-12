@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.8.4 - 2026-12-12
+- Bible tab: the top bar (version, Import, search, send buttons) is solid and no longer lets text show through
+- Bible tab: version picker and Import button at the top, and the chapter counts are gone
+- PDF import: bar lines, repeat signs and dots are removed, and a line of only N.C. disappears
+- Canva sign-in: tries three network routes before giving up, and the error now says what went wrong
+
+## v0.8.3 - 2026-12-11
+- One "+ Add song" button (import, paste, or write a new song), and song files can be dropped on the list
+- The Bible tab opens on the list of all books; click a book to open its chapters
+- PDF import: chord rows with (N.C. b65) are read as chords, and (V) markers are removed
+
 ## v0.8.2 - 2026-12-11
 - New Bible tab, and more PDF import fixes
 - Bible: import books.csv and verses.csv, then search a verse (John 3:16, Jn 3:16-18, 1 Cor 13, Ps 23), a book, or any words. Short forms of book names work.

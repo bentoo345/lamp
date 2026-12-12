@@ -73,7 +73,8 @@ function chordTokens(row) {
     const touch = p && k.x - p.e < 3 && /^[0-9(]/.test(k.s) && /^\(?[A-G1-7]/.test(p.s) && !/\)$/.test(p.s);   // "D" + "2(no3)" printed as two pieces
     if (p && ((/^\)/.test(k.s) && open) || touch || (/^\((?:\d|no\d|add\d+|sus\d?)\)$/.test(k.s) && /^\(?[A-G1-7]/.test(p.s) && !/\(/.test(p.s) && k.x - p.e < 8))) { p.s += k.s; p.e = k.e; } else res.push({ ...k });
   }
-  return res;
+  const BARS = /^(:?\|+:?|\.+|%)$/;
+  return res.filter(k => !BARS.test(k.s)).map(k => ({ ...k, s: k.s.includes('(') && k.s.includes(')') ? k.s : k.s.replace(/^\(+|\)+$/g, '') })).filter(k => k.s);   // a lone bracket left behind by "(N.C. b65)" is not a chord
 }
 function rowsToText(items) {
   const rows = [];
@@ -102,7 +103,7 @@ function rowsToText(items) {
   return out.join('\n');
 }
 function pageToText(items) {
-  const clean = items.map(i => { const s = C.dropNotes(i.s); return s === i.s ? i : { ...i, s, w: i.w * Math.max(1, s.length) / i.s.length }; }).filter(i => i.s.trim());
+  const clean = items.map(i => { const s = C.dropNotes(i.s); return s === i.s ? i : { ...i, s, w: i.w * Math.max(1, s.length) / i.s.length }; }).filter(i => i.s.trim() && !/^[\s|:.%]+$/.test(i.s));
   return columns(mergeSup(clean)).map(rowsToText).join('\n');
 }
 // Ligatures such as "ff" and "fi" come out as blank characters; the PDF spells them out in /ActualText marks

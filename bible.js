@@ -108,7 +108,7 @@ function slides(bookName, ver, vs, per, nums) {
 // ---- web routes. send(code, object); body() reads the JSON request.
 async function route(db, req, p, u, body, send, local) {
   const ver0 = () => u.searchParams.get('ver') || (db.bibleVersions()[0] || {}).ver || '';
-  if (p === '/api/bible/status') return send(200, { versions: db.bibleVersions(), books: db.bibleBooks() });
+  if (p === '/api/bible/status') return send(200, { versions: db.bibleVersions(), books: db.bibleBooks(), counts: db.bibleCounts(ver0()) });   // counts: chapters in each book
   if (p === '/api/bible/import' && req.method === 'POST') {
     if (!local) return send(403, { error: 'Only the host computer can import a Bible' });
     const b = await body(), ver = String(b.ver || '').trim().replace(/[^\w .+-]/g, '').slice(0, 20) || 'Bible';

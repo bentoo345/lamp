@@ -59,6 +59,7 @@ module.exports = file => {
       for (const v of verses) iv.run(ver, v.book, v.chapter, v.verse, v.text);
     }),
     bibleRemove: ver => db.prepare('DELETE FROM bible_verses WHERE ver=?').run(ver),
+    bibleCounts: ver => Object.fromEntries(db.prepare('SELECT book, MAX(chapter) AS n FROM bible_verses WHERE ver=? GROUP BY book').all(ver).map(r => [r.book, r.n])),
     bibleMax: (ver, book) => (db.prepare('SELECT MAX(chapter) AS m FROM bible_verses WHERE ver=? AND book=?').get(ver, book) || {}).m || 0,
     // r = {c1, v1, c2, v2}; v1 null = from the start of c1, v2 null = to the end of c2
     bibleRange: (ver, book, r) => db.prepare('SELECT chapter,verse,text FROM bible_verses WHERE ver=? AND book=? AND (chapter>? OR (chapter=? AND verse>=?)) AND (chapter<? OR (chapter=? AND verse<=?)) ORDER BY chapter,verse')
