@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.8.6** (2026-12-13). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.9.0** (2026-12-13). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
@@ -143,7 +143,10 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - v0.8.6 BUG LESSON: in v0.8.4 a `\n` typed inside a patch string became a literal backslash-n inside a `//` comment in chords.js, which swallowed `const NCH` and broke every file import and transposing, while my tests (which never called parseImport) still passed. test/smoke.js now covers parseImport; run `npm test` and exercise the real import path before shipping.
 - v0.8.6 Screens column: Ben reported that a Live-column slide click sometimes did not reach the Screens preview (the projector was fine) and Show/Black needed two clicks. Not reproducible in headless Chromium against the real server and WebSocket code (single clicks always worked), so the cause is unconfirmed. Changes made as likely causes: Electron windows now use `acceptFirstMouse: true` (a click on an inactive window used to only focus it) and `backgroundThrottling: false`; Show/Black and same-item Live clicks update the preview at once instead of waiting for the server echo; `fitLines` estimates the size from one measurement instead of shrinking 3% at a time (a long song could block the window for a while on its first view); `renderOut` is wrapped so one error cannot leave the preview stale and shows a toast. If it persists, ask Ben whether the Screens preview stays on the old slide or freezes, and for the Electron console output (View > Toggle Developer Tools).
 
+- v0.9.0 text style: settings key `styles` {song, bible, songs:{id:partial}}; a song override stores only what differs from All songs. server `styleNow()` sends `state.style`; `Chords.textStyle/styleSize` apply it on output.html and the Screens preview. Not applied to Preview/Live cards, phones or ordinary presentations. Dialog: "Aa Text" in the Preview header. Fix: `.amenu button` must allow wrapping (global button rule is nowrap).
+
 ## Known bugs and limits
+- v0.9.0 not run in Electron or on a projector.
 - If Canva sign-in still fails after v0.8.4, the new message names the underlying error (for example ENOTFOUND or ETIMEDOUT): ask Ben for it.
 - Bible: not tried in Electron or with a second version; no verse-by-verse live navigation (a passage is slides), no cross-version compare, no abbreviations in other languages.
 - PDF import was checked against pdfjs-like item data built from Ben's PDFs and hand-made items, not pdfjs itself; Ben to re-import Wild Rushing Wind and Gratitude.
@@ -185,6 +188,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - Fade crossfade can glitch if slides change faster than the fade time.
 
 ## Backlog (priority order)
+0. v0.9.x, asked by Ben, not built yet: search YouTube from the Media tab (proposed: YouTube Data API key or paste a link, play through the embedded player; no downloading).
 1. Bible follow-ups (Ben's opinions): styling of slides, verse navigation while live, favourites.
 2. Service headings/breaks (a title item between parts of the service), line-break editor for imported songs.
 3. Canva editing: "update from Canva" / "edit in Canva" for an imported presentation.

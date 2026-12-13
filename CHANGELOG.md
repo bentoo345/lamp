@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.0 - 2026-12-13
+
+- Text style for songs and Bible passages
+- Font, size, colour, alignment, position, bold, capitals and shadow, for all songs, all Bible passages or one song
+- Fixed text in the "+ Add song" menu not wrapping
+
 ## v0.8.6 - 2026-12-13
 - Import OpenLP songs (.xml), as many as you like: pick files, pick a folder, or drop files or a folder on the Songs list; mix them with SongSelect PDFs and text files
 - The same song in two files is combined, and songs already in your library are skipped; LAMP shows a summary before saving

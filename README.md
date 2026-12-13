@@ -24,6 +24,9 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 
 Lighting and audio control, and Bible verses, are not built yet. See the [roadmap](docs/ROADMAP.md).
 
+## Text style
+Press **Aa Text** above the Preview column to set the font, size, colour, alignment, position, bold, capitals and shadow. Choose **All songs**, **All Bible passages** or **Only this song** (preview the song first). Text that would not fit is shrunk automatically.
+
 ## Requirements
 
 - A Mac. LAMP is developed on Apple Silicon; Intel Macs, Windows and Linux are untested.

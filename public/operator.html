@@ -45,7 +45,7 @@ button,select{white-space:nowrap}button svg{pointer-events:none;vertical-align:-
 .btnrow{display:flex;gap:6px;margin-bottom:6px}.btnrow button{flex:1 1 auto;min-width:0;padding:6px 5px;overflow:hidden;text-overflow:ellipsis}
 .card .ly{font-size:14px;line-height:1.35}.card .ly .tx{font-weight:400}.card .ly .ln{white-space:pre-wrap}.card .ly .ln.c{flex-wrap:wrap}.card{overflow:hidden;flex:none;scroll-margin-top:38px}
 section[data-col=live]{display:flex;flex-direction:column;overflow:hidden}section[data-col=live]>*{flex:none}section[data-col=live]>#lvgrid{flex:1;min-height:0;overflow:auto}.fi{flex:none;display:flex;flex-direction:column;gap:8px}.fh{position:sticky;top:0;z-index:2;background:var(--p);border:1px solid var(--b);border-radius:6px;padding:5px 9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fh small{color:var(--m);font-weight:400;margin-left:6px}.fh{border-left:6px solid var(--tc,var(--b));background:color-mix(in srgb,var(--tc,#888) 20%,var(--p))}.t-song{--tc:#4f8cff}.t-pres{--tc:#a678e8}.t-media{--tc:#2fb8a0}.fi.cur .fh{background:var(--tc);color:#fff;border-color:var(--tc)}.fi.cur .fh small{color:#ffffffcc}
-#bmain a{color:var(--a)}button:disabled{opacity:.38;cursor:not-allowed;filter:saturate(.5)}.amenu{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:20;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:4px;box-shadow:0 8px 24px #000a}.amenu button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:none;padding:8px 10px;gap:2px;text-align:left}.amenu button:hover{background:#2a2f38}.amenu span{font-size:11px;color:var(--m);font-weight:400}#ipb{position:fixed;left:84px;bottom:18px;z-index:60;background:#1d2026;border:1px solid var(--b);border-radius:8px;padding:8px 14px;box-shadow:0 8px 24px #000a;font-size:13px}#v_songs.drop{outline:2px dashed var(--a);outline-offset:-4px}
+#bmain a{color:var(--a)}button:disabled{opacity:.38;cursor:not-allowed;filter:saturate(.5)}.amenu{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:20;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:4px;box-shadow:0 8px 24px #000a}.amenu button{white-space:normal;text-align:left;display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:none;padding:8px 10px;gap:2px;text-align:left}.amenu button:hover{background:#2a2f38}.amenu span{font-size:11px;color:var(--m);font-weight:400}#ipb{position:fixed;left:84px;bottom:18px;z-index:60;background:#1d2026;border:1px solid var(--b);border-radius:8px;padding:8px 14px;box-shadow:0 8px 24px #000a;font-size:13px}#v_songs.drop{outline:2px dashed var(--a);outline-offset:-4px}
 .bk{border-radius:6px}.bkh{display:flex;gap:8px;align-items:center;padding:7px 8px;cursor:pointer;border-radius:6px}.bkh:hover,.bk.open>.bkh{background:#21252c}.bkh b{flex:1;font-weight:600}.car{width:12px;color:var(--m)}.bk .bch{padding:2px 8px 10px 28px}.bkall{margin-top:8px}
 .bf{display:grid;gap:8px;margin:8px 0}.bf label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--m)}
 #bhead{position:sticky;top:-10px;z-index:5;background:var(--bg);margin:-10px -10px 6px;padding:10px;border-bottom:1px solid var(--b);display:flex;flex-direction:column;gap:8px}#bhead .btnrow{align-items:center}#bq{width:100%}.bbar[hidden]{display:none}.bbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:6px 8px;margin:0}.bbar select{padding:3px 6px}
@@ -121,7 +121,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div class="m" style="font-size:12px;margin-bottom:8px">Click = preview · double-click = send live. Shift-click selects a range, right-click to delete. You can also drag files in here. Videos: MP4 (H.264) is the safest.</div>
 <div class="m" id="mst" style="font-size:12px;min-height:16px"></div><div id="mgrid"></div></div>
 </section><i class="grip" data-g="lib"></i>
-<section data-col="pv"><h3>Preview <span id="pvt"></span><select id="lps" title="How many lines per slide"><option value="0">Split: off</option><option value="1">Split: 1 line</option><option value="2">Split: 2 lines</option><option value="3">Split: 3 lines</option><option value="4">Split: 4 lines</option></select><button id="pvc">Chords</button></h3><div id="pvgrid" class="col"></div></section><i class="grip" data-g="pv"></i>
+<section data-col="pv"><h3>Preview <span id="pvt"></span><button id="tsb" title="Font, size and colour for songs and Bible">Aa Text</button><select id="lps" title="How many lines per slide"><option value="0">Split: off</option><option value="1">Split: 1 line</option><option value="2">Split: 2 lines</option><option value="3">Split: 3 lines</option><option value="4">Split: 4 lines</option></select><button id="pvc">Chords</button></h3><div id="pvgrid" class="col"></div></section><i class="grip" data-g="pv"></i>
 <section data-col="live"><div class="bar"><div class="big"><button id="prev">◀ Prev</button><button id="next">Next ▶</button></div>
 <div id="ctl2"><div class="seg" id="mode"><button data-m="show" class="on">Show</button><button data-m="black">Black</button><button data-m="desktop">Desktop</button></div>
 <label class="fade">Fade<input id="fade" type="text" inputmode="decimal" autocomplete="off" value="0" title="Seconds to fade to the next slide, item or Black (0 to 10). Type a number and press Return."><i>s</i></label></div>
@@ -142,6 +142,16 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div class="form"><div><span class="m">Artists (press Enter after each name)</span><div class="chips" id="artists"><input id="f_artin" placeholder="Add an artist"></div><input id="f_author" type="hidden"></div><label>CCLI song number<input id="f_ccli"></label><label>Themes<input id="f_tags" placeholder="e.g. grace, salvation, communion"></label><label>Time signature<select id="f_time"><option value="">—</option></select></label><label>Tempo (BPM)<input id="f_tempo" type="number" min="30" max="240"></label><label>Background<select id="f_bg"></select></label></div></div>
 <div class="foot"><button id="del">Delete</button><span class="grow"></span><button id="back" hidden>← Back</button><button id="nextp">Next: Details →</button><button id="save" class="on">Save</button><button onclick="dlg.close()">Cancel</button></div></dialog>
 <div id="toast"></div>
+<dialog id="tsd" style="width:460px"><h3>Text style</h3><select id="ts_scope" style="width:100%"></select>
+<div id="ts_prev" class="mon" style="margin:10px 0"><div class="in">Amazing grace, how sweet the sound</div></div>
+<div style="display:grid;grid-template-columns:90px 1fr;gap:6px;align-items:center">
+<span>Font</span><select id="ts_font"></select><span>Size (pt)</span><input id="ts_size" type="number" min="40" max="220" step="4">
+<span>Colour</span><input id="ts_color" type="color" style="height:34px;width:70px;padding:2px">
+<span>Align</span><select id="ts_align"><option value="center">Centre</option><option value="left">Left</option><option value="right">Right</option></select>
+<span>Position</span><select id="ts_pos"><option value="middle">Middle</option><option value="top">Top</option><option value="bottom">Bottom</option></select>
+<span>Style</span><span><label><input type="checkbox" id="ts_bold"> Bold</label> <label><input type="checkbox" id="ts_caps"> All caps</label> <label><input type="checkbox" id="ts_shadow"> Shadow</label></span></div>
+<p class="m" style="font-size:12px">Size is the largest the text gets on a 1080p screen. A slide that would not fit is still shrunk.</p>
+<div class="foot"><button id="ts_reset">Reset</button><span class="grow"></span><button id="ts_save" class="on">Save</button><button onclick="tsd.close()">Cancel</button></div></dialog>
 <dialog id="ask" style="width:360px"><form method="dialog"><p id="askl" class="m"></p><input id="askv" style="width:100%"><div class="foot"><span class="grow"></span><button value="ok" class="on">OK</button><button value="no">Cancel</button></div></form></dialog>
 <dialog id="sd">
 <div class="sdbar"><button id="sdun" title="Undo (⌘Z)">↶</button><button id="sdre" title="Redo (⇧⌘Z)">↷</button><span class="sep"></span><button id="sdt">+ Text</button><button id="sdi">+ Picture</button><button data-shape="rect">▭ Rectangle</button><button data-shape="ellipse">◯ Circle</button><span class="sep"></span><span class="m">Slide colour</span><input id="sdbg" type="color"><button id="sdbgx" hidden>Remove background picture</button><button id="sdfont">+ Font…</button><span class="grow"></span><button id="sdok" class="on">Done</button><button id="sdno">Cancel</button></div>
@@ -158,7 +168,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <script src="chords.js"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],api=(u,o)=>fetch(u,o).then(r=>r.json()).then(j=>{if(o&&o.method&&/^\/api\/(songs|pres)/.test(u)){cache.clear();setTimeout(redraw)}return j}),E=Chords.esc;
-let songs=[],svc=JSON.parse(localStorage.gset||'[]'),pv=null,pvs=0,pvChords=localStorage.gpvc!=='0',cur=null,idx=0,blank=false,desk=false,phones=0,ws,editing=null,lastChord='',info={},secs=[],act=-1,tgt=null,media=[],allm=[],bgs=[],pres=[],gset={bg:null,songBg:{}},vid={play:true,loop:false,mute:false},bgNow=null,pe=null,fadeS=0;
+let songs=[],svc=JSON.parse(localStorage.gset||'[]'),pv=null,pvs=0,pvChords=localStorage.gpvc!=='0',cur=null,idx=0,blank=false,desk=false,phones=0,ws,editing=null,lastChord='',info={},secs=[],act=-1,tgt=null,media=[],allm=[],bgs=[],pres=[],gset={bg:null,songBg:{},styles:{}},vid={play:true,loop:false,mute:false},bgNow=null,pe=null,fadeS=0;
 const LPS=()=>localStorage.glps===undefined?2:+localStorage.glps;Chords.lps=LPS();
 let lc={k:'',t:0};const dbl=k=>{const n=Date.now(),r=lc.k===k&&n-lc.t<400;lc={k,t:r?0:n};return r};
 const keyOf=k=>k?'Key of '+k:'',sub=s=>[s.author,keyOf(s.key)].filter(Boolean).join(' · ');
@@ -265,23 +275,25 @@ function renderMode(){const m=desk?'desktop':blank?'black':'show';$$('#mode butt
 function setMon(el,bg,content,blank,full,fd,ly,tr,trd,b){if(!el._b){el.innerHTML='<div class="mbl"></div><div class="in"></div>';el._b=el.firstChild;el._c=el.lastChild;el._bh=el._ch=null}
   if(el._bh!==bg){el._b.innerHTML=bg;el._bh=bg}
   el._b.style.transition='opacity '+fd+'s linear';el._b.style.opacity=blank?0:1;   // background fades on Black, as on the projector
-  const c=blank?'':content,key=(full?'F':ly?'L':'')+(b?b.id:'')+c,was=el._blank;el._blank=blank;
+  const c=blank?'':content,ts=full||el.classList.contains('st')?null:el._st,key=JSON.stringify(ts||0)+(full?'F':ly?'L':'')+(b?b.id:'')+c,was=el._blank;el._blank=blank;
   if(el._ch===key){if(b&&!blank&&b.step!==el._step)Chords.build(el._c,b.s,b.step,b.step===el._step+1);el._step=b?b.step:0;return}
   const type=tr&&!blank&&!was?tr:fd>0?'fade':'none',sec=el._ch==null||type==='none'?0:tr&&type===tr?trd:fd,old=sec?Chords.ghost(el._c):null;
   if(!sec){[...el.children].forEach(x=>x.classList.contains('ghost')&&x.remove());el._c.getAnimations().forEach(a=>a.cancel())}
-  el._c.className='in'+(full?' full':'')+(ly?' ly':'');el._c.style.fontSize='';el._c.innerHTML=c;el._ch=key;el._step=b?b.step:0;
-  if(ly){const f=el._sl;if(f&&Chords.lps>0&&!el.classList.contains('st'))Chords.fitSong(el._c,f.sl,5.06,.8,'cqw',f.key);else Chords.fitLines(el._c,el.classList.contains('st')?3.4:5.06,.8,'cqw')}
+  el._c.className='in'+(full?' full':'')+(ly?' ly':'');el._c.style.fontSize='';el._c.innerHTML=c;Chords.textStyle(el._c,ts);el._ch=key;el._step=b?b.step:0;
+  const z=Chords.styleSize(ts);if(ly){const f=el._sl;if(f&&Chords.lps>0&&!el.classList.contains('st'))Chords.fitSong(el._c,f.sl,5.06*z,.8,'cqw',f.key+JSON.stringify(ts));else Chords.fitLines(el._c,el.classList.contains('st')?3.4:5.06*z,.8,'cqw')}
+  else if(z!==1)el._c.style.fontSize=5*z+'cqw';
   if(b&&!blank)Chords.build(el._c,b.s,b.step,!b.step,sec);
   if(old)Chords.animate(old,el._c,type,sec)}
 function renderOut(){try{renderOut1()}catch(e){console.error('Screens preview:',e);if(!renderOut.warned){renderOut.warned=1;toast('Screens preview problem: '+e.message)}
   for(const m of [$('#mon_out'),$('#mon_stage')]){m._ch=null;[...m.children].forEach(x=>x.classList&&x.classList.contains('ghost')&&x.remove())}}}
+const styleFor=it=>{const st=gset.styles||{},k=kind(it);return k==='song'?{...st.song,...(st.songs||{})[it.id]}:k==='pres'&&it.bible?st.bible||{}:null};
 function renderOut1(){const k=kind(cur),s=SL(cur)[idx];let bg='',o='',st='',full=false;
   if(cur){if(k==='song'&&s){bg=monBg(bgNow,'',1);o=Chords.html(s,0,false)}
     else if(k==='pres'&&s){if(s.els){o=Chords.richBox(Chords.reveal(s),idFile(cur),16/9);full=true}else if(s.img){const m=mById(s.img)||s.im;o=m&&m.type==='video'?`<video class="mb ct" src="/media/${m.file}" ${s.hold?'preload="auto"':'autoplay'} muted playsinline${s.loop?' loop':''}></video>`:monBg(m,'ct');full=true}else{bg=monBg(bgNow,'',1);o=s.rv?`<div>${Chords.textHtml(s)}</div>`:E(s.text||'')}}
     else if(k==='media'){o=monBg(cur,'ct',1);full=true}}
   if(k==='song'&&s)st=Chords.html(s,0,true);else if(k==='pres'&&s&&!s.img)st=E(s.els?Chords.richText(s):s.text||'');
   const ps=k==='pres'&&s,tr=ps?Chords.trans(s,cur):'';
-  $('#mon_out')._sl=k==='song'?{sl:SL(cur),key:cur.id+':'+(cur.body||'').length+':'+Chords.lps}:null;
+  $('#mon_out')._st=styleFor(cur);$('#mon_out')._sl=k==='song'?{sl:SL(cur),key:cur.id+':'+(cur.body||'').length+':'+Chords.lps}:null;
   setMon($('#mon_out'),bg,o,blank||desk,full,fadeS,k==='song',tr,ps?Chords.transTime(s,cur,fadeS):0,ps?{s,step:lvStep,id:cur.id+':'+idx}:null);setMon($('#mon_stage'),'',st,false,false,0,k==='song');monVid(k);
   $('#ph').textContent=(phones?phones+' phone(s) connected':'No phones connected')+(url()?' · '+url():'');renderMode()}
 async function setMode(m){if(m==='desktop'){if(!window.lamp)return alert('Desktop mode works in the LAMP app: it hides the output window so your wallpaper shows on the projector display.');desk=await lamp.setDesktop(true);return renderMode()}
@@ -448,6 +460,22 @@ $$('.grip').forEach(g=>{const i=COLS.findIndex(c=>c[0]===g.dataset.g);
 // refit lyric cards while a column is dragged
 for(const [c,g] of [['pv','#pvgrid'],['live','#lvgrid']])new ResizeObserver(()=>fitCards(g)).observe($(`section[data-col=${c}]`));
 // ---- settings and backgrounds
+const TSD={font:'',size:96,color:'#ffffff',align:'center',pos:'middle',bold:true,caps:false,shadow:true},TSK=Object.keys(TSD);
+const tsEl=k=>$('#ts_'+k),tsBool=k=>typeof TSD[k]==='boolean';
+const tsRead=()=>Object.fromEntries(TSK.map(k=>[k,tsBool(k)?tsEl(k).checked:k==='size'?Math.min(220,Math.max(40,+tsEl(k).value||96)):tsEl(k).value]));
+const tsShow=()=>{const v=tsRead(),b=$('#ts_prev .in');Chords.textStyle(b,v);b.style.fontSize=5*Chords.styleSize(v)+'cqw'};
+function tsBase(){const s=$('#ts_scope').value,st=gset.styles||{};return {...TSD,...(s==='bible'?{}:st.song)}}
+function tsFill(){const s=$('#ts_scope').value,st=gset.styles||{},v={...tsBase(),...(s==='bible'?st.bible:s==='song'?{}:(st.songs||{})[s])};for(const k of TSK)tsEl(k)[tsBool(k)?'checked':'value']=v[k];tsShow()}
+async function textDialog(song,bible){await loadSettings();const f=await api('/api/fonts');
+  tsEl('font').innerHTML='<option value="">Standard (system)</option>'+f.map(x=>{const n=E(x.family||x.name||x);return `<option value="${n}">${n}</option>`}).join('');
+  $('#ts_scope').innerHTML='<option value="song">All songs</option><option value="bible">All Bible passages</option>'+(song?`<option value="${song.id}">Only this song: ${E(song.title)}</option>`:'');
+  $('#ts_scope').value=song?song.id:bible?'bible':'song';tsFill();tsd.showModal();tsShow()}
+$('#tsb').onclick=()=>textDialog(kind(pv)==='song'?pv:null,!!(pv&&pv.bible));
+$('#ts_scope').onchange=tsFill;for(const k of TSK)tsEl(k).oninput=tsShow;
+async function tsPost(value){await api('/api/settings',{method:'POST',body:JSON.stringify({style:{scope:$('#ts_scope').value,value}})});await loadSettings()}
+$('#ts_save').onclick=async()=>{const s=$('#ts_scope').value,all=s==='song'||s==='bible',base=all?TSD:tsBase(),v=tsRead();
+  await tsPost(Object.fromEntries(TSK.filter(k=>v[k]!==base[k]).map(k=>[k,v[k]])));tsd.close()};
+$('#ts_reset').onclick=async()=>{await tsPost(null);tsFill()};   // a song goes back to the All songs style
 async function loadSettings(){gset=await api('/api/settings');renderMedia();renderPv();renderLive()}
 const setBg=async id=>{await api('/api/settings',{method:'POST',body:JSON.stringify({bg:id})});await loadSettings()};
 // mode: song = default means the global background; pres = no background unless chosen; slide = same as the presentation unless chosen

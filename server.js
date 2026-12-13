@@ -26,8 +26,13 @@ function start(dbFile, base = 8000) {
   const pdfjsFile = n => { for (const d of [path.join(__dirname, 'node_modules'), ...(require.resolve.paths('pdfjs-dist') || [])]) { const f = path.join(d, 'pdfjs-dist', 'build', n); if (fs.existsSync(f)) return f; } return null; };
   // Background that applies right now: slide > presentation > song override > global default ('none' = no background)
   const bgOf = id => id && id !== 'none' ? db.mediaGet(+id) || null : null;
-  const view = () => ({ ...state, fontsV: fonts.v, bg: effBg(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(s => ({ ...s, im: bgOf(s.img) })) } });
+  const view = () => ({ ...state, fontsV: fonts.v, bg: effBg(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(s => ({ ...s, im: bgOf(s.img) })) } });
   const presFiles = p => { const o = {}; for (const s of p.slides) for (const id of [s.bgi, ...(s.els || []).map(e => e.img || e.fimg)]) { const m = id && bgOf(id); if (m) o[id] = m.file; } return o; };   // media id -> file, for designed slides
+  const styleNow = () => {
+    const st = db.setGet('styles', {});
+    if (state.song) return { ...st.song, ...(st.songs || {})[state.song.id] };
+    return state.pres && state.pres.bible ? st.bible || {} : null;
+  };
   const effBg = () => {
     const set = db.setGet('bg', null), sb = db.setGet('songBg', {});
     const pick = (...c) => { for (const x of c) if (x != null) return bgOf(x); return bgOf(set); };
@@ -95,11 +100,17 @@ function start(dbFile, base = 8000) {
         const mm = p.match(/^\/api\/media\/(\d+)$/);
         if (mm && req.method === 'DELETE') { dropMedia([+mm[1]]); return json(res, 200, { ok: 1 }); }
         if (mm && req.method === 'PUT') { const b = await body(req); db.mediaRename(+mm[1], String(b.name || '').trim() || 'media'); return json(res, 200, { ok: 1 }); }
-        if (p === '/api/settings' && req.method === 'GET') return json(res, 200, { bg: db.setGet('bg', null), songBg: db.setGet('songBg', {}) });
+        if (p === '/api/settings' && req.method === 'GET') return json(res, 200, { bg: db.setGet('bg', null), songBg: db.setGet('songBg', {}), styles: db.setGet('styles', {}) });
         if (p === '/api/settings' && req.method === 'POST') {
           const b = await body(req);
           if ('bg' in b) db.setSet('bg', b.bg || null);
           if (b.songId) { const sb = db.setGet('songBg', {}); if (b.songBg == null) delete sb[b.songId]; else sb[b.songId] = b.songBg; db.setSet('songBg', sb); }
+          if (b.style) {   // { scope: 'song' | 'bible' | a song id, value: style or null }
+            const st = db.setGet('styles', {}), { scope, value } = b.style;
+            if (scope === 'song' || scope === 'bible') st[scope] = value || {};
+            else { st.songs = st.songs || {}; if (value && Object.keys(value).length) st.songs[scope] = value; else delete st.songs[scope]; }
+            db.setSet('styles', st);
+          }
           bcast(); return json(res, 200, { ok: 1 });
         }
         // ---- presentations

@@ -301,6 +301,16 @@
     });
     return h + '</div>';
   }
+  // ---- text style for songs and Bible passages. size is in points on a 1080p screen (96 = standard)
+  const styleSize = st => ((st && +st.size) || 96) / 96;
+  function textStyle(box, st) {
+    st = st || {}; const s = box.style, side = { left: 'flex-start', right: 'flex-end' }[st.align];
+    s.fontFamily = st.font ? JSON.stringify(st.font) + ', system-ui, sans-serif' : '';
+    s.color = st.color || ''; s.fontWeight = st.bold === false ? '400' : ''; s.textTransform = st.caps ? 'uppercase' : '';
+    s.textAlign = st.align || ''; s.alignItems = side || ''; s.justifyContent = { top: 'flex-start', bottom: 'flex-end' }[st.pos] || '';
+    s.textShadow = st.shadow === false ? 'none' : '';
+    [...box.children].forEach(x => { x.style.fontWeight = st.bold === false ? '400' : ''; });
+  }
   // Shrink a box's text until every line fits on one line and the whole slide fits in the box (so "2 lines" really shows 2 lines)
   function fitLines(box, max, min, unit) {
     let f = max; box.style.fontSize = f + unit;
@@ -420,5 +430,5 @@
     });
   }
   const richText = s => (s.els || []).filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
-  r.Chords = { sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);
