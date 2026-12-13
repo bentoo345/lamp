@@ -36,7 +36,7 @@ h3,h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05e
 .tile{background:var(--p);border:1px solid var(--b);border-radius:8px;padding:8px;margin-bottom:12px}
 .mon{position:relative;aspect-ratio:16/9;background:#000;container-type:inline-size;overflow:hidden;border-radius:6px;display:flex;align-items:center;justify-content:center;text-align:center;padding:3cqw}.mon .in{font-size:5cqw;font-weight:700;line-height:1.25}
 .mon .in{position:relative;white-space:pre-wrap;text-shadow:0 1px 4px #000}.mbl{position:absolute;inset:0;overflow:hidden;transition:opacity .4s}.mon .in.full{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-shadow:none}.mb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.mb.ct{object-fit:contain}
-.mon .in.tx{position:absolute;inset:4% 4%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-wrap:balance}.mon.st .in{text-shadow:none}.mon.st{background:#14161a;align-items:flex-start;justify-content:flex-start;text-align:left}.mon.st .in{font-size:3.4cqw;font-weight:400}
+.mon iframe.mb{border:0;pointer-events:none}.mon .in.tx{position:absolute;inset:4% 4%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-wrap:balance}.mon.st .in{text-shadow:none}.mon.st{background:#14161a;align-items:flex-start;justify-content:flex-start;text-align:left}.mon.st .in{font-size:3.4cqw;font-weight:400}
 #clk{font:600 20px ui-monospace,monospace;letter-spacing:.04em;white-space:nowrap}
 header>.m{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bat{display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}#bat i{position:relative;width:26px;height:13px;border:1.5px solid var(--m);border-radius:3px;padding:1.5px}#bat i::after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:4px;background:var(--m);border-radius:0 2px 2px 0}#bat i b{display:block;height:100%;background:var(--t);border-radius:1px}#bat.chg i b{background:#4cc46a}#bat.low i b{background:#ef6f5e}
@@ -180,13 +180,14 @@ const first=(a,i)=>i===0||a[i-1].name!==a[i].name;   // title only on the first 
 const kind=x=>!x?'':x.slides?'pres':x.file?'media':'song',same=(a,b)=>!!a&&!!b&&kind(a)===kind(b)&&a.id===b.id,isK=(x,k,id)=>!!x&&kind(x)===k&&x.id===id;
 const SL=x=>!x?[]:kind(x)==='song'?Chords.slides(x.body):kind(x)==='pres'?x.slides:[x],ttl=x=>x?(x.title||x.name||''):'';
 const mById=id=>allm.find(m=>m.id===+id)||null;
-const ytImg=m=>`https://i.ytimg.com/vi/${m.file}/hqdefault.jpg`;
-const monBg=(b,c,play)=>b?(b.type==='youtube'?`<img class="mb ${c||''}" src="${ytImg(b)}">`:b.type==='image'?`<img class="mb ${c||''}" src="/media/${b.file}" loading="lazy">`:play?`<video class="mb ${c||''}" src="/media/${b.file}" autoplay loop muted playsinline></video>`:`<video class="mb ${c||''}" src="/media/${b.file}#t=0.1" preload="metadata" muted></video>`):'';
+const ytImg=m=>`https://i.ytimg.com/vi/${m.file}/mqdefault.jpg`;
+const ytFrame=m=>`<iframe class="mb" src="https://www.youtube.com/embed/${m.file}?enablejsapi=1&autoplay=1&mute=1&controls=0&rel=0&playsinline=1&loop=1&playlist=${m.file}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+const monBg=(b,c,play)=>b?(b.type==='youtube'?(play?ytFrame(b):`<img class="mb ${c||''}" src="${ytImg(b)}">`):b.type==='image'?`<img class="mb ${c||''}" src="/media/${b.file}" loading="lazy">`:play?`<video class="mb ${c||''}" src="/media/${b.file}" autoplay loop muted playsinline></video>`:`<video class="mb ${c||''}" src="/media/${b.file}#t=0.1" preload="metadata" muted></video>`):'';
 const effBgOf=(s,p)=>{if(s.img)return null;for(const x of[s.bg,p&&p.bg])if(x!=null&&x!=='')return x==='none'?null:mById(x);return null};   // presentations: no background unless chosen
 const slideMon=(s,p)=>{if(s.els)return `<div class="mon">${Chords.richBox(s,idFile(p),16/9)}</div>`;const im=s.img?(mById(s.img)||s.im||null):null;return `<div class="mon">${im?(im.type==='video'?`<video class="mb ct" src="/media/${im.file}" preload="auto" muted data-end></video>`:monBg(im,'ct')):monBg(effBgOf(s,p))}${s.img?'':`<div class="in">${E(s.text||'')}</div>`}</div>`};
 const idFile=p=>id=>{const m=mById(id);return m?'/media/'+m.file:(p&&p.files&&p.files[id]?'/media/'+p.files[id]:'')};
 const pcard=(s,i,cls,p)=>`<div class="card${cls}" data-i="${i}" style="--c:#4a5160"><i class="chip">Slide ${i+1}</i>${slideMon(s,p)}</div>`;
-const mcard=(m,cls)=>`<div class="card${cls}" data-i="0" style="--c:#4a5160"><i class="chip">${E(m.name)}</i><div class="mon">${monBg(m,'ct')}</div></div>`;
+const mcard=(m,cls,play)=>`<div class="card${cls}" data-i="0" style="--c:#4a5160"><i class="chip">${E(m.name)}</i><div class="mon">${monBg(m,'ct',play)}</div></div>`;
 const setHtml=(el,h)=>{if(el._h!==h){el.innerHTML=h;el._h=h}};
 const svcT=s=>s.t||'song',svcSub=s=>svcT(s)==='song'?keyOf(s.key):svcT(s)==='pres'?(s.sub||'Presentation'):(s.sub||'Media');
 const svcIdx=()=>cur?svc.findIndex(s=>svcT(s)===kind(cur)&&s.id===cur.id):-1;
@@ -250,7 +251,7 @@ async function preview(id,useQ){pv=await api('/api/songs/'+id);const q=useQ?$('#
 async function previewPres(id){const r=await api('/api/pres/'+id);if(!r.id)return;pv=r;pvs=0;renderPv();load();renderPres();renderMedia()}
 function previewMedia(id){pv=mById(id);pvs=0;renderPv();load();renderPres();renderMedia()}
 function renderPv(){const k=kind(pv),sl=SL(pv);$('#pvt').textContent=ttl(pv);$('#pvc').classList.toggle('on',pvChords);$('#pvc').hidden=$('#lps').hidden=!!pv&&k!=='song';
-  $('#pvgrid').innerHTML=(k==='song'?sl.map((s,i)=>card(s,i,i===pvs?' sel':'',pvChords,first(sl,i))).join(''):k==='pres'?sl.map((s,i)=>pcard(s,i,i===pvs?' sel':'',pv)).join(''):k==='media'?mcard(pv,' sel'):'')||'<p class="m">Click a song, presentation or media item to preview it. Double-click to send it live.</p>';fitCards('#pvgrid')}
+  $('#pvgrid').innerHTML=(k==='song'?sl.map((s,i)=>card(s,i,i===pvs?' sel':'',pvChords,first(sl,i))).join(''):k==='pres'?sl.map((s,i)=>pcard(s,i,i===pvs?' sel':'',pv)).join(''):k==='media'?mcard(pv,' sel',true):'')||'<p class="m">Click a song, presentation or media item to preview it. Double-click to send it live.</p>';fitCards('#pvgrid')}
 $('#lps').onchange=e=>{const v=+e.target.value;localStorage.glps=v;Chords.lps=v;pvs=0;renderPv();go({lps:v,slide:0})};
 $('#pvc').onclick=()=>{pvChords=!pvChords;localStorage.gpvc=pvChords?'1':'0';renderPv()};
 $('#pvgrid').onclick=e=>{const c=e.target.closest('.card');if(!c)return;const i=+c.dataset.i;pvs=i;
@@ -261,7 +262,7 @@ async function livePres(id){const r=await api('/api/pres/'+id);if(!r.id)return;p
 function liveMedia(id){const m=mById(id);if(!m)return;pv=m;pvs=0;renderPv();go({mediaId:id})}
 // ---- live
 const go=o=>ws.send(JSON.stringify({type:'go',...o}));
-const cardsOf=x=>{const k=kind(x),sl=SL(x);return k==='song'?sl.map((s,i)=>card(s,i,'',false,first(sl,i))).join(''):k==='pres'?sl.map((s,i)=>pcard(s,i,'',x)).join(''):k==='media'?mcard(x,''):''};
+const cardsOf=x=>{const k=kind(x),sl=SL(x);return k==='song'?sl.map((s,i)=>card(s,i,'',false,first(sl,i))).join(''):k==='pres'?sl.map((s,i)=>pcard(s,i,'',x)).join(''):k==='media'?mcard(x,'',same(x,cur)):''};
 let lvAt='';
 function renderLive(){const inSvc=matches(svc[svcAt],cur),flow=flowOn&&svc.length>0&&(!cur||inSvc),g=$('#lvgrid');$('#lvt').textContent=ttl(cur);$('#flow').classList.toggle('on',flowOn);
   const h=flow?svc.map((s,n)=>{const x=inSvc&&n===svcAt?cur:itemData(svcT(s),s.id);return `<div class="fi t-${svcT(s)}" data-s="${n}"><div class="fh">${n+1}. ${E(s.title)}<small>${E(svcSub(s))}</small></div>${x?cardsOf(x):''}</div>`}).join(''):cardsOf(cur)||'<p class="m">Nothing live yet.</p>';
@@ -272,26 +273,33 @@ function renderLive(){const inSvc=matches(svc[svcAt],cur),flow=flowOn&&svc.lengt
     if(kind(p)==='pres'){const n=Chords.steps(p.slides[i]),chip=c.querySelector('.chip');if(chip)chip.textContent='Slide '+(i+1)+(n?(on?` · click ${Math.min(lvStep,n)} of ${n}`:` · ${n} click${n>1?'s':''}`):'')}});
   fitCards('#lvgrid');
   const at=(flow?svcAt:'')+':'+(cur?kind(cur)+cur.id:'')+':'+idx,a=$('#lvgrid .card.on');if(a&&at!==lvAt)a.scrollIntoView({block:'nearest'});lvAt=at;
-  renderOut();renderSvc();renderVbar();renderPres();renderMedia()}
+  renderOut();syncLive();renderSvc();renderVbar();renderPres();renderMedia()}
 $('#flow').onclick=()=>{flowOn=!flowOn;localStorage.gflow=flowOn?'1':'0';lvAt='';renderLive()};
 function renderVbar(){const v=kind(cur)==='media'&&(cur.type==='video'||cur.type==='youtube');$('#vbar').hidden=!v;if(!v)return;
   $$('#vbar button').forEach(b=>{const d=b.dataset.v;if(d==='play')b.textContent=vid.play?'⏸\uFE0E Pause':'▶\uFE0E Play';else if(d!=='rs')b.classList.toggle('on',!!vid[d])})}
 $('#vbar').onclick=e=>{const d=e.target.dataset.v;if(d)go({vid:d==='play'?{play:!vid.play}:d==='rs'?{restart:true}:d==='loop'?{loop:!vid.loop}:{mute:!vid.mute}})};
 let monRs=null;   // the Screens preview plays the live video too (muted), following Pause / Restart / Loop
+// Live card and Screens follow Play / Pause / Restart (the Preview card just plays)
+let liveRs=null;
+function syncLive(){if(kind(cur)!=='media')return;const on=vid.play&&!blank&&!desk,again=liveRs!==vid.rs;liveRs=vid.rs;
+  $$('#mon_out iframe, #lvgrid .card.on iframe').forEach(f=>{const send=(func,args=[])=>f.contentWindow&&f.contentWindow.postMessage(JSON.stringify({event:'command',func,args}),'*');
+    const run=()=>send(on?'playVideo':'pauseVideo');f.onload=()=>setTimeout(run,800);run();if(again)send('seekTo',[0,true])});
+  $$('#lvgrid .card.on video').forEach(v=>{if(again)v.currentTime=0;on?v.play().catch(()=>{}):v.pause()})}
 function monVid(k){const v=$('#mon_out .in:not(.ghost) video')||$('#mon_out video');if(!v||v.ended&&k!=='media'||k==='pres'&&((cur.slides[idx]||{}).hold))return;v.muted=true;if(k==='media'){v.loop=!!vid.loop;if(monRs!==vid.rs){monRs=vid.rs;v.currentTime=0}vid.play&&!blank&&!desk?v.play().catch(()=>{}):v.pause()}else v.play().catch(()=>{})}
 function renderMode(){const m=desk?'desktop':blank?'black':'show';$$('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
 // The Screens preview keeps its background layer between slides, so a background video keeps playing and does not flash or restart
 function setMon(el,bg,content,blank,full,fd,ly,tr,trd,b){if(!el._b){el.innerHTML='<div class="mbl"></div><div class="in"></div>';el._b=el.firstChild;el._c=el.lastChild;el._bh=el._ch=null}
   if(el._bh!==bg){el._b.innerHTML=bg;el._bh=bg}
   el._b.style.transition='opacity '+fd+'s linear';el._b.style.opacity=blank?0:1;   // background fades on Black, as on the projector
-  const c=blank?'':content,ts=full||el.classList.contains('st')?null:el._st,key=JSON.stringify(ts||0)+(full?'F':ly?'L':'')+(b?b.id:'')+c,was=el._blank;el._blank=blank;
-  if(el._ch===key){if(b&&!blank&&b.step!==el._step)Chords.build(el._c,b.s,b.step,b.step===el._step+1);el._step=b?b.step:0;return}
-  const type=tr&&!blank&&!was?tr:fd>0?'fade':'none',sec=el._ch==null||type==='none'?0:tr&&type===tr?trd:fd,old=sec?Chords.ghost(el._c):null;
+  const c=content,ts=full||el.classList.contains('st')?null:el._st,key=JSON.stringify(ts||0)+(full?'F':ly?'L':'')+(b?b.id:'')+c,was=el._blank;el._blank=blank;
+  el._c.style.transition='opacity '+fd+'s linear';el._c.style.opacity=blank?0:1;
+  if(el._ch===key){if(b&&b.step!==el._step)Chords.build(el._c,b.s,b.step,b.step===el._step+1);el._step=b?b.step:0;return}
+  const type=tr&&!blank&&!was?tr:fd>0?'fade':'none',sec=el._ch==null||type==='none'?0:tr&&type===tr?trd:fd,old=sec?(el._c.querySelectorAll('iframe').forEach(x=>x.remove()),Chords.ghost(el._c)):null;
   if(!sec){[...el.children].forEach(x=>x.classList.contains('ghost')&&x.remove());el._c.getAnimations().forEach(a=>a.cancel())}
   el._c.className='in'+(full?' full':'')+(ly?' ly':ts?' tx':'');el._c.style.fontSize='';el._c.innerHTML=ts&&!ly&&c?`<div>${c}</div>`:c;Chords.textStyle(el._c,ts);el._ch=key;el._step=b?b.step:0;
   const z=Chords.styleSize(ts);if(ly){const f=el._sl;if(f&&Chords.lps>0&&!el.classList.contains('st'))Chords.fitSong(el._c,f.sl,5.06*z,.8,'cqw',f.key+JSON.stringify(ts));else Chords.fitLines(el._c,el.classList.contains('st')?3.4:5.06*z,.8,'cqw')}
   else if(ts&&c)Chords.fitLines(el._c,5.06*z,.8,'cqw');
-  if(b&&!blank)Chords.build(el._c,b.s,b.step,!b.step,sec);
+  if(b)Chords.build(el._c,b.s,b.step,!b.step,sec);
   if(old)Chords.animate(old,el._c,type,sec)}
 function renderOut(){try{renderOut1()}catch(e){console.error('Screens preview:',e);if(!renderOut.warned){renderOut.warned=1;toast('Screens preview problem: '+e.message)}
   for(const m of [$('#mon_out'),$('#mon_stage')]){m._ch=null;[...m.children].forEach(x=>x.classList&&x.classList.contains('ghost')&&x.remove())}}}
@@ -539,7 +547,8 @@ addEventListener('keydown',e=>{const k=activeScope();if(!k||/^(INPUT|TEXTAREA|SE
 // ---- media and backgrounds
 const thumb=m=>m.type==='youtube'?`<img class="th" src="${ytImg(m)}" loading="lazy">`:m.type==='video'?`<video class="th" src="/media/${m.file}#t=0.1" preload="metadata" muted></video>`:`<img class="th" src="/media/${m.file}" loading="lazy">`;
 const ytPost=(path,o)=>api('/api/youtube/'+path,{method:'POST',body:JSON.stringify(o)}),ytSay=t=>$('#yt_msg').textContent=t;
-async function ytAdd(url){ytSay('Adding…');const r=await ytPost('add',{url});ytSay(r.error||(r.had?'Already in Media.':'Added to Media.'));if(r.ok)await loadMedia()}
+async function ytAdd(url){ytSay('Adding…');const r=await ytPost('add',{url});if(!r.ok)return ytSay(r.error||'Could not add that video.');
+  await loadMedia();$('#yt_q').value='';$('#yt_res').innerHTML='';ytSay('');ytd.close();toast(r.had?'Already in Media':'Added to Media')}
 const plain=s=>new DOMParser().parseFromString(s,'text/html').body.textContent;
 async function ytGo(){const q=$('#yt_q').value.trim();if(!q)return;$('#yt_res').innerHTML='';
   if(/youtu\.?be/i.test(q))return ytAdd(q);

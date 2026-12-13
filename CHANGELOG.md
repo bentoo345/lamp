@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.5 - 2026-12-14
+
+- YouTube and fade-to-black fixes
+- The YouTube window closes and clears after adding
+- YouTube fills the whole projector screen
+- Preview, Live and Screens play videos (muted)
+- Black now fades picture and sound
+
 ## v0.9.4 - 2026-12-13
 
 - Add YouTube videos under Media

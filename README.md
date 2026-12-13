@@ -25,7 +25,7 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 Lighting and audio control, and Bible verses, are not built yet. See the [roadmap](docs/ROADMAP.md).
 
 ## YouTube videos
-In **Media**, press **+ Add from YouTube…** and paste a link. To search inside LAMP, create a free YouTube Data API v3 key in Google Cloud Console and save it in the same window. Videos stream through YouTube's player, so internet is needed and adverts may appear. Nothing is downloaded.
+In **Media**, press **+ Add from YouTube…** and paste a link. To search inside LAMP, create a free YouTube Data API v3 key in Google Cloud Console and save it in the same window. Preview, Live and Screens play a muted copy; the projector fills the screen, trimming the edges slightly. Videos stream through YouTube's player, so internet is needed and adverts may appear. Nothing is downloaded.
 
 ## Text style
 **Aa Text** above the Preview column sets the global style (font, size, colour, alignment, position, bold, capitals, shadow) for all songs or all Bible passages. To make one song different, edit it, open the **Style** tab and tick **Use this song's own text style**. The song's background is chosen on the same tab. Text that would not fit is shrunk automatically, and very long Bible verses are split over several slides.
