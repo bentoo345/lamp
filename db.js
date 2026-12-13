@@ -44,7 +44,7 @@ module.exports = file => {
     // ---- presentations: data = JSON {bg, tr, slides:[{text, img, bg, tr, trd, loop}]}
     presList: () => db.prepare('SELECT id,title,data FROM pres ORDER BY title COLLATE NOCASE').all().map(r => { let n = 0, b = 0; try { const d = JSON.parse(r.data); n = d.slides.length; b = d.bible; } catch {} return { id: r.id, title: r.title, n, b }; }).filter(r => !r.b).map(({ id, title, n }) => ({ id, title, n })),   // Bible passages are presentations too, but not listed
     presBibleId: title => { for (const r of db.prepare('SELECT id,data FROM pres WHERE title=?').all(title)) { try { if (JSON.parse(r.data).bible) return r.id; } catch {} } return undefined; },
-    presGet(id) { const r = db.prepare('SELECT id,title,data FROM pres WHERE id=?').get(id); if (!r) return null; let d = {}; try { d = JSON.parse(r.data); } catch {} return { id: r.id, title: r.title, bg: d.bg == null ? null : d.bg, tr: d.tr || '', slides: d.slides || [] }; },
+    presGet(id) { const r = db.prepare('SELECT id,title,data FROM pres WHERE id=?').get(id); if (!r) return null; let d = {}; try { d = JSON.parse(r.data); } catch {} return { id: r.id, title: r.title, bg: d.bg == null ? null : d.bg, tr: d.tr || '', slides: d.slides || [], ...(d.bible ? { bible: 1 } : {}) }; },
     presSave(p) { const d = JSON.stringify({ bg: p.bg == null ? null : p.bg, tr: p.tr || '', slides: p.slides || [], ...(p.bible ? { bible: 1 } : {}) }), t = p.title || 'Untitled';
       if (p.id) { db.prepare('UPDATE pres SET title=?,data=?,updated=? WHERE id=?').run(t, d, Date.now(), p.id); return p.id; }
       return Number(db.prepare('INSERT INTO pres(title,data,updated) VALUES(?,?,?)').run(t, d, Date.now()).lastInsertRowid); },

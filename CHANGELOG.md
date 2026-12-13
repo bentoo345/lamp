@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.1 - 2026-12-13
+
+- Style tab in the song editor, and fixed Bible text style
+- A song can use its own text style; otherwise it follows the global one
+- Aa Text now sets only the global styles for songs and Bible
+- Background choice moved to the Style tab
+
 ## v0.9.0 - 2026-12-13
 
 - Text style for songs and Bible passages

@@ -30,7 +30,7 @@ function start(dbFile, base = 8000) {
   const presFiles = p => { const o = {}; for (const s of p.slides) for (const id of [s.bgi, ...(s.els || []).map(e => e.img || e.fimg)]) { const m = id && bgOf(id); if (m) o[id] = m.file; } return o; };   // media id -> file, for designed slides
   const styleNow = () => {
     const st = db.setGet('styles', {});
-    if (state.song) return { ...st.song, ...(st.songs || {})[state.song.id] };
+    if (state.song) { const own = (st.songs || {})[state.song.id]; return own && own.on !== false ? { ...st.song, ...own } : st.song || {}; }
     return state.pres && state.pres.bible ? st.bible || {} : null;
   };
   const effBg = () => {

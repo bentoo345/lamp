@@ -25,7 +25,7 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 Lighting and audio control, and Bible verses, are not built yet. See the [roadmap](docs/ROADMAP.md).
 
 ## Text style
-Press **Aa Text** above the Preview column to set the font, size, colour, alignment, position, bold, capitals and shadow. Choose **All songs**, **All Bible passages** or **Only this song** (preview the song first). Text that would not fit is shrunk automatically.
+**Aa Text** above the Preview column sets the global style (font, size, colour, alignment, position, bold, capitals, shadow) for all songs or all Bible passages. To make one song different, edit it, open the **Style** tab and tick **Use this song's own text style**. The song's background is chosen on the same tab. Text that would not fit is shrunk automatically.
 
 ## Requirements
 

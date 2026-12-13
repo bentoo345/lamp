@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.9.0** (2026-12-13). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.9.1** (2026-12-13). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
@@ -144,6 +144,8 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - v0.8.6 Screens column: Ben reported that a Live-column slide click sometimes did not reach the Screens preview (the projector was fine) and Show/Black needed two clicks. Not reproducible in headless Chromium against the real server and WebSocket code (single clicks always worked), so the cause is unconfirmed. Changes made as likely causes: Electron windows now use `acceptFirstMouse: true` (a click on an inactive window used to only focus it) and `backgroundThrottling: false`; Show/Black and same-item Live clicks update the preview at once instead of waiting for the server echo; `fitLines` estimates the size from one measurement instead of shrinking 3% at a time (a long song could block the window for a while on its first view); `renderOut` is wrapped so one error cannot leave the preview stale and shows a toast. If it persists, ask Ben whether the Screens preview stays on the old slide or freezes, and for the Electron console output (View > Toggle Developer Tools).
 
 - v0.9.0 text style: settings key `styles` {song, bible, songs:{id:partial}}; a song override stores only what differs from All songs. server `styleNow()` sends `state.style`; `Chords.textStyle/styleSize` apply it on output.html and the Screens preview. Not applied to Preview/Live cards, phones or ordinary presentations. Dialog: "Aa Text" in the Preview header. Fix: `.amenu button` must allow wrapping (global button rule is nowrap).
+
+- v0.9.1 (Ben): per-song style lives in the song editor's Style tab (pg3) behind an "own style" tick; `styles.songs[id]` is a full style plus `on` (unticked keeps values). Aa Text is global only. Background select moved to Style. Bible style bug: `db.presGet` had dropped the `bible` flag.
 
 ## Known bugs and limits
 - v0.9.0 not run in Electron or on a projector.
