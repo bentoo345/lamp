@@ -328,7 +328,9 @@
     }
     for (let n = 0; n < 40 && f > min && over(); n++) { f = Math.max(min, f * .97); box.style.fontSize = f + unit; }
   }
-  // One size for every slide of a song (the smallest that fits them all), measured once and remembered, so the text never jumps in size
+  // One size for a song (the smallest that fits every slide), measured once and remembered. It never drops below SONG_FLOOR of the chosen
+  // size, so songs stay alike: a slide with an unusually long line shrinks on its own instead of dragging the whole song down
+  const SONG_FLOOR = .8;
   const fitMemo = new Map();
   function fitSong(box, sl, max, min, unit, key) {
     const k = key + ':' + box.clientWidth + 'x' + box.clientHeight + unit; let f = fitMemo.get(k);
@@ -337,7 +339,7 @@
       for (const s of sl) { box.innerHTML = html(s, 0, false); fitLines(box, max, min, unit); f = Math.min(f, parseFloat(box.style.fontSize)); }
       box.innerHTML = keep; if (fitMemo.size > 60) fitMemo.clear(); fitMemo.set(k, f);
     }
-    box.style.fontSize = f + unit;
+    fitLines(box, Math.max(f, max * SONG_FLOOR), min, unit);   // shrinks this slide only if it has to
   }
   // ---- transitions between presentation slides. '' = standard (the Fade box)
   const TRANS = [['fade', 'Cross-fade'], ['push', 'Push from right'], ['up', 'Push from bottom'], ['wipe', 'Wipe'], ['zoom', 'Zoom'], ['none', 'None (cut)']];

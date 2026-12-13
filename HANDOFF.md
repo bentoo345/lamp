@@ -1,6 +1,11 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.9.2** (2026-12-13). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.9.3** (2026-12-13). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+
+## Ben's standing remarks (read first)
+- Keep iterations and replies tight: he is on the free plan and wants more edits for less processing, still with great results.
+- Text size: each song follows the global style unless given its own. The global size may be huge; "Split: n lines" (n lines on screen) is what caps it, and he likes that. But text should not shrink more than needed, and size should not differ drastically between songs. Current answer: `SONG_FLOOR` = 0.8 in chords.js `fitSong` (tune this first if he still finds it too small or too uneven).
+- Bible slides show the whole selected range on every slide.
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
@@ -151,6 +156,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - Ben is on the free plan: keep iterations and replies lean.
 
 ## Known bugs and limits
+- v0.9.3 sizing not checked in a browser, Electron or on a projector. With split on, an outlier slide is smaller than the rest of its song.
 - v0.9.2 layout not checked in a browser, Electron or on a projector.
 - v0.9.0 not run in Electron or on a projector.
 - If Canva sign-in still fails after v0.8.4, the new message names the underlying error (for example ENOTFOUND or ETIMEDOUT): ask Ben for it.

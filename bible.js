@@ -114,8 +114,8 @@ function slides(bookName, ver, vs, per, nums) {
     g.push(v); len += v.text.length;
   }
   if (g.length) groups.push(g);
-  const multi = vs.length > 1;
-  return groups.flatMap(a => splitLong(a.map(v => (nums && multi ? sup(v.verse) + ' ' : '') + v.text.replace(/\s+/g, ' ').trim()).join(' ')).map(t => ({ text: t + '\n\n— ' + label(bookName, a) + ' (' + ver + ')' })));
+  const multi = vs.length > 1, ref = label(bookName, vs) + ' (' + ver + ')';   // every slide shows the whole selection
+  return groups.flatMap(a => splitLong(a.map(v => (nums && multi ? sup(v.verse) + ' ' : '') + v.text.replace(/\s+/g, ' ').trim()).join(' ')).map(t => ({ text: t + '\n\n— ' + ref })));
 }
 
 // ---- web routes. send(code, object); body() reads the JSON request.

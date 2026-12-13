@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.3 - 2026-12-13
+
+- Larger, more consistent song text
+- One long line now shrinks only its own slide
+- Slightly narrower side margins on the projector
+- Bible slides show the whole selected range, such as Esther 8:7–8
+
 ## v0.9.2 - 2026-12-13
 
 - Bible text style and wrapping fixes
