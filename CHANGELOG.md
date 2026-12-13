@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.6 - 2026-12-14
+
+- Captions, YouTube title and service tags
+- YouTube captions are switched off
+- The YouTube title no longer shows cut off on the projector
+- Service items are tagged Song, Bible, Presentation or Media
+
 ## v0.9.5 - 2026-12-14
 
 - YouTube and fade-to-black fixes

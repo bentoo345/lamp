@@ -182,6 +182,8 @@ const SL=x=>!x?[]:kind(x)==='song'?Chords.slides(x.body):kind(x)==='pres'?x.slid
 const mById=id=>allm.find(m=>m.id===+id)||null;
 const ytImg=m=>`https://i.ytimg.com/vi/${m.file}/mqdefault.jpg`;
 const ytFrame=m=>`<iframe class="mb" src="https://www.youtube.com/embed/${m.file}?enablejsapi=1&autoplay=1&mute=1&controls=0&rel=0&playsinline=1&loop=1&playlist=${m.file}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+// preview players: captions off once they start
+addEventListener('load',e=>{const f=e.target;if(f.tagName!=='IFRAME')return;[800,3000,6000].forEach(ms=>setTimeout(()=>{for(const m of['captions','cc'])f.contentWindow&&f.contentWindow.postMessage(JSON.stringify({event:'command',func:'unloadModule',args:[m]}),'*')},ms))},true);
 const monBg=(b,c,play)=>b?(b.type==='youtube'?(play?ytFrame(b):`<img class="mb ${c||''}" src="${ytImg(b)}">`):b.type==='image'?`<img class="mb ${c||''}" src="/media/${b.file}" loading="lazy">`:play?`<video class="mb ${c||''}" src="/media/${b.file}" autoplay loop muted playsinline></video>`:`<video class="mb ${c||''}" src="/media/${b.file}#t=0.1" preload="metadata" muted></video>`):'';
 const effBgOf=(s,p)=>{if(s.img)return null;for(const x of[s.bg,p&&p.bg])if(x!=null&&x!=='')return x==='none'?null:mById(x);return null};   // presentations: no background unless chosen
 const slideMon=(s,p)=>{if(s.els)return `<div class="mon">${Chords.richBox(s,idFile(p),16/9)}</div>`;const im=s.img?(mById(s.img)||s.im||null):null;return `<div class="mon">${im?(im.type==='video'?`<video class="mb ct" src="/media/${im.file}" preload="auto" muted data-end></video>`:monBg(im,'ct')):monBg(effBgOf(s,p))}${s.img?'':`<div class="in">${E(s.text||'')}</div>`}</div>`};
@@ -189,7 +191,7 @@ const idFile=p=>id=>{const m=mById(id);return m?'/media/'+m.file:(p&&p.files&&p.
 const pcard=(s,i,cls,p)=>`<div class="card${cls}" data-i="${i}" style="--c:#4a5160"><i class="chip">Slide ${i+1}</i>${slideMon(s,p)}</div>`;
 const mcard=(m,cls,play)=>`<div class="card${cls}" data-i="0" style="--c:#4a5160"><i class="chip">${E(m.name)}</i><div class="mon">${monBg(m,'ct',play)}</div></div>`;
 const setHtml=(el,h)=>{if(el._h!==h){el.innerHTML=h;el._h=h}};
-const svcT=s=>s.t||'song',svcSub=s=>svcT(s)==='song'?keyOf(s.key):svcT(s)==='pres'?(s.sub||'Presentation'):(s.sub||'Media');
+const svcT=s=>s.t||'song',svcSub=s=>svcT(s)==='song'?['Song',keyOf(s.key)].filter(Boolean).join(' · '):svcT(s)==='media'?'Media':s.sub==='Bible'?'Bible':'Presentation';
 const svcIdx=()=>cur?svc.findIndex(s=>svcT(s)===kind(cur)&&s.id===cur.id):-1;
 const notSvc=(t,id)=>s=>!(svcT(s)===t&&s.id===id);
 // every lyric card uses the same font size; only a line too long for the column is narrowed, so line counts stay true
@@ -283,7 +285,7 @@ let monRs=null;   // the Screens preview plays the live video too (muted), follo
 let liveRs=null;
 function syncLive(){if(kind(cur)!=='media')return;const on=vid.play&&!blank&&!desk,again=liveRs!==vid.rs;liveRs=vid.rs;
   $$('#mon_out iframe, #lvgrid .card.on iframe').forEach(f=>{const send=(func,args=[])=>f.contentWindow&&f.contentWindow.postMessage(JSON.stringify({event:'command',func,args}),'*');
-    const run=()=>send(on?'playVideo':'pauseVideo');f.onload=()=>setTimeout(run,800);run();if(again)send('seekTo',[0,true])});
+    const run=()=>send(on?'playVideo':'pauseVideo');f.onload=()=>[800,3000,6000].forEach(ms=>setTimeout(()=>{run();send('unloadModule',['captions']);send('unloadModule',['cc'])},ms));run();if(again)send('seekTo',[0,true])});
   $$('#lvgrid .card.on video').forEach(v=>{if(again)v.currentTime=0;on?v.play().catch(()=>{}):v.pause()})}
 function monVid(k){const v=$('#mon_out .in:not(.ghost) video')||$('#mon_out video');if(!v||v.ended&&k!=='media'||k==='pres'&&((cur.slides[idx]||{}).hold))return;v.muted=true;if(k==='media'){v.loop=!!vid.loop;if(monRs!==vid.rs){monRs=vid.rs;v.currentTime=0}vid.play&&!blank&&!desk?v.play().catch(()=>{}):v.pause()}else v.play().catch(()=>{})}
 function renderMode(){const m=desk?'desktop':blank?'black':'show';$$('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}

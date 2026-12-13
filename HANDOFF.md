@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.9.5** (2026-12-13). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.9.6** (2026-12-13). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## Ben's standing remarks (read first)
 - Keep iterations and replies tight: he is on the free plan and wants more edits for less processing, still with great results.
@@ -159,7 +159,10 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 
 - v0.9.5: Black no longer removes content: output.html fades `#fg`/`#bg` opacity (and volume via `setLevel`), pausing video after the fade; setMon does the same. Ben wants Preview/Live/Screens to play video (replaces the v0.5 stills rule for media items); they are separate muted players, so may drift. Projector YouTube is scaled to cover the screen (edges trimmed).
 
+- v0.9.6: captions removed with postMessage `unloadModule` (undocumented, retried on timers). Projector iframe is 400px taller than the cover size so title/logo are off-screen; note YouTube's API terms disallow obscuring player parts. Service tags come from the item type (`svcSub`).
+
 ## Known bugs and limits
+- v0.9.6 captions and title fix not tried with real YouTube.
 - v0.9.5 not run in Electron, on a projector or with real YouTube.
 - v0.9.4 YouTube playback and search not tried (no internet in the build sandbox). Possible trouble: embed error 153 or autoplay with sound in Electron; adverts may show; going to Black restarts the video.
 - v0.9.3 sizing not checked in a browser, Electron or on a projector. With split on, an outlier slide is smaller than the rest of its song.
