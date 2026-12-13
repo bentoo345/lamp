@@ -36,7 +36,7 @@ h3,h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05e
 .tile{background:var(--p);border:1px solid var(--b);border-radius:8px;padding:8px;margin-bottom:12px}
 .mon{position:relative;aspect-ratio:16/9;background:#000;container-type:inline-size;overflow:hidden;border-radius:6px;display:flex;align-items:center;justify-content:center;text-align:center;padding:3cqw}.mon .in{font-size:5cqw;font-weight:700;line-height:1.25}
 .mon .in{position:relative;white-space:pre-wrap;text-shadow:0 1px 4px #000}.mbl{position:absolute;inset:0;overflow:hidden;transition:opacity .4s}.mon .in.full{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-shadow:none}.mb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.mb.ct{object-fit:contain}
-.mon .in.tx{position:absolute;inset:4% 3%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-wrap:balance}.mon.st .in{text-shadow:none}.mon.st{background:#14161a;align-items:flex-start;justify-content:flex-start;text-align:left}.mon.st .in{font-size:3.4cqw;font-weight:400}
+.mon .in.tx{position:absolute;inset:4% 4%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-wrap:balance}.mon.st .in{text-shadow:none}.mon.st{background:#14161a;align-items:flex-start;justify-content:flex-start;text-align:left}.mon.st .in{font-size:3.4cqw;font-weight:400}
 #clk{font:600 20px ui-monospace,monospace;letter-spacing:.04em;white-space:nowrap}
 header>.m{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bat{display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}#bat i{position:relative;width:26px;height:13px;border:1.5px solid var(--m);border-radius:3px;padding:1.5px}#bat i::after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:4px;background:var(--m);border-radius:0 2px 2px 0}#bat i b{display:block;height:100%;background:var(--t);border-radius:1px}#bat.chg i b{background:#4cc46a}#bat.low i b{background:#ef6f5e}
@@ -53,7 +53,7 @@ section[data-col=live]{display:flex;flex-direction:column;overflow:hidden}sectio
 .vr,.vh{padding:6px 8px;border-radius:6px;cursor:pointer;line-height:1.45;user-select:none}.vr:hover,.vh:hover{background:#21252c}.vr.sel{background:#2d3a52;box-shadow:inset 3px 0 0 #4f8cff}.vr sup{color:var(--a);font-weight:700;margin-right:5px;font-size:11px}.vh b{color:var(--a);margin-right:6px}.vh mark{background:#e0a63a55;color:inherit;border-radius:2px}.vc{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--m);margin:10px 8px 2px}
 .chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;border:1px solid var(--b);border-radius:6px;padding:4px 6px;background:var(--bg);min-height:34px}.chips input{flex:1;min-width:130px;border:0;background:none;outline:0;color:inherit;padding:4px}.arc{display:inline-flex;gap:2px;align-items:center;background:var(--p);border:1px solid var(--b);border-radius:14px;padding:2px 3px 2px 10px}.arc button{border:0;background:none;padding:0 6px;cursor:pointer;color:var(--m);font-size:15px;line-height:1}
 .row.rt{display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:8px;row-gap:4px}.row.rt>.tm{grid-row:1/3;align-self:center;pointer-events:none}.row.rt>span{grid-column:2}.tm .mon{padding:2cqw}.tm .mon .in{font-size:8cqw}.tm .mon .in.full{font-size:5cqw}
-.mon .in.ly{position:absolute;inset:4% 3%;display:flex;flex-direction:column;justify-content:center;align-items:center}.mon.st .in.ly{justify-content:flex-start;align-items:flex-start;overflow:hidden}.mon .ly .ln{white-space:pre;width:max-content}.mon .ly .ln.c{flex-wrap:nowrap}
+.mon .in.ly{position:absolute;inset:4% 4%;display:flex;flex-direction:column;justify-content:center;align-items:center}.mon.st .in.ly{justify-content:flex-start;align-items:flex-start;overflow:hidden}.mon .ly .ln{white-space:pre;width:max-content}.mon .ly .ln.c{flex-wrap:nowrap}
 .mon .in.ghost:not(.full):not(.ly):not(.tx){position:absolute;inset:0;display:flex;align-items:center;justify-content:center}.sh .bt{display:flex;gap:6px;margin-left:auto}.sh.trl{margin:6px 0 0}
 dialog{background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:10px;width:min(1100px,96vw)}dialog::backdrop{background:#0008}
 .ed{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}#edl{max-height:56vh;overflow:auto;padding-right:6px}#edpv{height:56vh;overflow:auto;background:var(--bg);padding:8px;border-radius:6px}
@@ -117,6 +117,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div class="tile"><h4>Default background <button id="bgclr">Clear</button></h4><div id="bgcur" class="m">None</div></div>
 <div class="m" id="bst" style="font-size:12px;min-height:16px"></div><div id="bgrid"></div></div>
 <div id="v_media" hidden><button id="mnew" class="on" style="width:100%;margin-bottom:6px" onclick="mimp.click()">+ Add photos, videos or other items…</button>
+<button id="ytb" style="width:100%;margin-bottom:6px">+ Add from YouTube…</button>
 <input id="mimp" type="file" multiple hidden accept="image/*,video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm">
 <div class="m" style="font-size:12px;margin-bottom:8px">Click = preview · double-click = send live. Shift-click selects a range, right-click to delete. You can also drag files in here. Videos: MP4 (H.264) is the safest.</div>
 <div class="m" id="mst" style="font-size:12px;min-height:16px"></div><div id="mgrid"></div></div>
@@ -149,6 +150,12 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <dialog id="tsd" style="width:460px"><h3>Global text style</h3><select id="ts_scope" style="width:100%"></select>
 <div id="ts_form"></div>
 <div class="foot"><button id="ts_reset">Reset</button><span class="grow"></span><button id="ts_save" class="on">Save</button><button onclick="tsd.close()">Cancel</button></div></dialog>
+<dialog id="ytd" style="width:480px"><h3>Add from YouTube</h3>
+<div style="display:flex;gap:6px"><input id="yt_q" style="flex:1;min-width:0" placeholder="Paste a link, or type to search"><button id="yt_go" class="on">Go</button></div>
+<p id="yt_msg" class="m" style="font-size:12px"></p><div id="yt_res" style="max-height:45vh;overflow:auto"></div>
+<details><summary class="m">Search key (only needed for searching)</summary><p class="m" style="font-size:12px">Create a free “YouTube Data API v3” key in Google Cloud Console and paste it here. Pasting links works without one.</p><input id="yt_key" type="password" style="width:70%"> <button id="yt_ks">Save key</button></details>
+<p class="m" style="font-size:12px">YouTube videos need internet while playing, and may show adverts.</p>
+<div class="foot"><span class="grow"></span><button onclick="ytd.close()">Close</button></div></dialog>
 <dialog id="ask" style="width:360px"><form method="dialog"><p id="askl" class="m"></p><input id="askv" style="width:100%"><div class="foot"><span class="grow"></span><button value="ok" class="on">OK</button><button value="no">Cancel</button></div></form></dialog>
 <dialog id="sd">
 <div class="sdbar"><button id="sdun" title="Undo (⌘Z)">↶</button><button id="sdre" title="Redo (⇧⌘Z)">↷</button><span class="sep"></span><button id="sdt">+ Text</button><button id="sdi">+ Picture</button><button data-shape="rect">▭ Rectangle</button><button data-shape="ellipse">◯ Circle</button><span class="sep"></span><span class="m">Slide colour</span><input id="sdbg" type="color"><button id="sdbgx" hidden>Remove background picture</button><button id="sdfont">+ Font…</button><span class="grow"></span><button id="sdok" class="on">Done</button><button id="sdno">Cancel</button></div>
@@ -173,7 +180,8 @@ const first=(a,i)=>i===0||a[i-1].name!==a[i].name;   // title only on the first 
 const kind=x=>!x?'':x.slides?'pres':x.file?'media':'song',same=(a,b)=>!!a&&!!b&&kind(a)===kind(b)&&a.id===b.id,isK=(x,k,id)=>!!x&&kind(x)===k&&x.id===id;
 const SL=x=>!x?[]:kind(x)==='song'?Chords.slides(x.body):kind(x)==='pres'?x.slides:[x],ttl=x=>x?(x.title||x.name||''):'';
 const mById=id=>allm.find(m=>m.id===+id)||null;
-const monBg=(b,c,play)=>b?(b.type==='image'?`<img class="mb ${c||''}" src="/media/${b.file}" loading="lazy">`:play?`<video class="mb ${c||''}" src="/media/${b.file}" autoplay loop muted playsinline></video>`:`<video class="mb ${c||''}" src="/media/${b.file}#t=0.1" preload="metadata" muted></video>`):'';
+const ytImg=m=>`https://i.ytimg.com/vi/${m.file}/hqdefault.jpg`;
+const monBg=(b,c,play)=>b?(b.type==='youtube'?`<img class="mb ${c||''}" src="${ytImg(b)}">`:b.type==='image'?`<img class="mb ${c||''}" src="/media/${b.file}" loading="lazy">`:play?`<video class="mb ${c||''}" src="/media/${b.file}" autoplay loop muted playsinline></video>`:`<video class="mb ${c||''}" src="/media/${b.file}#t=0.1" preload="metadata" muted></video>`):'';
 const effBgOf=(s,p)=>{if(s.img)return null;for(const x of[s.bg,p&&p.bg])if(x!=null&&x!=='')return x==='none'?null:mById(x);return null};   // presentations: no background unless chosen
 const slideMon=(s,p)=>{if(s.els)return `<div class="mon">${Chords.richBox(s,idFile(p),16/9)}</div>`;const im=s.img?(mById(s.img)||s.im||null):null;return `<div class="mon">${im?(im.type==='video'?`<video class="mb ct" src="/media/${im.file}" preload="auto" muted data-end></video>`:monBg(im,'ct')):monBg(effBgOf(s,p))}${s.img?'':`<div class="in">${E(s.text||'')}</div>`}</div>`};
 const idFile=p=>id=>{const m=mById(id);return m?'/media/'+m.file:(p&&p.files&&p.files[id]?'/media/'+p.files[id]:'')};
@@ -266,7 +274,7 @@ function renderLive(){const inSvc=matches(svc[svcAt],cur),flow=flowOn&&svc.lengt
   const at=(flow?svcAt:'')+':'+(cur?kind(cur)+cur.id:'')+':'+idx,a=$('#lvgrid .card.on');if(a&&at!==lvAt)a.scrollIntoView({block:'nearest'});lvAt=at;
   renderOut();renderSvc();renderVbar();renderPres();renderMedia()}
 $('#flow').onclick=()=>{flowOn=!flowOn;localStorage.gflow=flowOn?'1':'0';lvAt='';renderLive()};
-function renderVbar(){const v=kind(cur)==='media'&&cur.type==='video';$('#vbar').hidden=!v;if(!v)return;
+function renderVbar(){const v=kind(cur)==='media'&&(cur.type==='video'||cur.type==='youtube');$('#vbar').hidden=!v;if(!v)return;
   $$('#vbar button').forEach(b=>{const d=b.dataset.v;if(d==='play')b.textContent=vid.play?'⏸\uFE0E Pause':'▶\uFE0E Play';else if(d!=='rs')b.classList.toggle('on',!!vid[d])})}
 $('#vbar').onclick=e=>{const d=e.target.dataset.v;if(d)go({vid:d==='play'?{play:!vid.play}:d==='rs'?{restart:true}:d==='loop'?{loop:!vid.loop}:{mute:!vid.mute}})};
 let monRs=null;   // the Screens preview plays the live video too (muted), following Pause / Restart / Loop
@@ -529,9 +537,20 @@ addEventListener('keydown',e=>{const k=activeScope();if(!k||/^(INPUT|TEXTAREA|SE
   else if((e.key==='Delete'||e.key==='Backspace')&&S[k].set.size){e.preventDefault();bulkDelete(k,[...S[k].set])}
   else if((e.metaKey||e.ctrlKey)&&e.key==='a'){e.preventDefault();S[k].set=new Set(GR[k].list().map(x=>x.id));paintSel(k)}});
 // ---- media and backgrounds
-const thumb=m=>m.type==='video'?`<video class="th" src="/media/${m.file}#t=0.1" preload="metadata" muted></video>`:`<img class="th" src="/media/${m.file}" loading="lazy">`;
+const thumb=m=>m.type==='youtube'?`<img class="th" src="${ytImg(m)}" loading="lazy">`:m.type==='video'?`<video class="th" src="/media/${m.file}#t=0.1" preload="metadata" muted></video>`:`<img class="th" src="/media/${m.file}" loading="lazy">`;
+const ytPost=(path,o)=>api('/api/youtube/'+path,{method:'POST',body:JSON.stringify(o)}),ytSay=t=>$('#yt_msg').textContent=t;
+async function ytAdd(url){ytSay('Adding…');const r=await ytPost('add',{url});ytSay(r.error||(r.had?'Already in Media.':'Added to Media.'));if(r.ok)await loadMedia()}
+const plain=s=>new DOMParser().parseFromString(s,'text/html').body.textContent;
+async function ytGo(){const q=$('#yt_q').value.trim();if(!q)return;$('#yt_res').innerHTML='';
+  if(/youtu\.?be/i.test(q))return ytAdd(q);
+  if(!(await api('/api/youtube/status')).hasKey)return ytSay('To search inside LAMP, add a key below. Or find the video in your browser and paste its link here.');
+  ytSay('Searching…');const r=await api('/api/youtube/search?q='+encodeURIComponent(q));ytSay(r.error||(r.results.length?'':'Nothing found.'));
+  $('#yt_res').innerHTML=(r.results||[]).map(v=>`<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><img src="${ytImg({file:v.id})}" style="width:96px;border-radius:4px"><div style="flex:1;min-width:0"><b>${E(plain(v.title))}</b><br><small class="m">${E(plain(v.channel))}</small></div><button data-id="${v.id}">Add</button></div>`).join('')}
+$('#ytb').onclick=()=>{ytSay('');ytd.showModal()};$('#yt_go').onclick=ytGo;$('#yt_q').onkeydown=e=>{if(e.key==='Enter')ytGo()};
+$('#yt_res').onclick=e=>{const id=e.target.dataset.id;if(id)ytAdd('https://youtu.be/'+id)};
+$('#yt_ks').onclick=async()=>{await ytPost('key',{key:$('#yt_key').value});$('#yt_key').value='';ytSay('Key saved.')};
 async function loadMedia(){allm=await api('/api/media');media=allm.filter(m=>m.scope==='media');bgs=allm.filter(m=>m.scope==='bg');renderMedia();renderPv();renderLive()}   // renderLive/Pv too: after a reload the slides draw before the media list arrives
-function renderGrid(k,btns,empty){setHtml($(GR[k].el),GR[k].list().map(m=>`<div class="mc${same(pv,m)||same(cur,m)?' on':''}" data-id="${m.id}"><div class="tw">${thumb(m)}${m.type==='video'?'<b>▶ video</b>':''}${k==='bg'&&m.id===gset.bg?'<b class="df">★ Default</b>':''}</div><div class="nm" title="${E(m.name)}">${E(m.name)}</div><div class="ab">${k==='bg'?(m.id===gset.bg?'<button class="wide on" data-a="bgoff" title="Click to stop using this as the default background">★ Default background</button>':'<button class="wide" data-a="bg" title="Show this behind every song (a song can still choose its own)">☆ Set as default</button>'):''}${btns}</div></div>`).join('')||`<p class="m" style="grid-column:1/-1">${empty}</p>`);paintSel(k)}
+function renderGrid(k,btns,empty){setHtml($(GR[k].el),GR[k].list().map(m=>`<div class="mc${same(pv,m)||same(cur,m)?' on':''}" data-id="${m.id}"><div class="tw">${thumb(m)}${m.type==='video'?'<b>▶ video</b>':m.type==='youtube'?'<b>▶ YouTube</b>':''}${k==='bg'&&m.id===gset.bg?'<b class="df">★ Default</b>':''}</div><div class="nm" title="${E(m.name)}">${E(m.name)}</div><div class="ab">${k==='bg'?(m.id===gset.bg?'<button class="wide on" data-a="bgoff" title="Click to stop using this as the default background">★ Default background</button>':'<button class="wide" data-a="bg" title="Show this behind every song (a song can still choose its own)">☆ Set as default</button>'):''}${btns}</div></div>`).join('')||`<p class="m" style="grid-column:1/-1">${empty}</p>`);paintSel(k)}
 function renderMedia(){const g=mById(gset.bg);
   setHtml($('#bgcur'),g?`<div class="tw">${thumb(g)}</div><div style="margin-top:4px">${E(g.name)}</div>`:'None. Songs show on black.');
   renderGrid('media','<button data-a="svc" title="Add to service">+</button><button data-a="del" title="Delete">'+TRASH+'</button>','No media yet. Add photos, videos and other items.');

@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.9.3** (2026-12-13). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.9.4** (2026-12-13). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## Ben's standing remarks (read first)
 - Keep iterations and replies tight: he is on the free plan and wants more edits for less processing, still with great results.
@@ -155,7 +155,10 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - v0.9.2: cards are styled by `fitCards` (no longer a stub). Non-song styled text uses `.in.tx`. `fitLines` binary-searches wrapped text and sums child heights (scrollHeight misses upward overflow). bible.js `splitLong` cuts slides over 300 characters and collapses CSV whitespace.
 - Ben is on the free plan: keep iterations and replies lean.
 
+- v0.9.4 YouTube: media row type `youtube`, file = video id; youtube.js (oEmbed title, Data API search, key in settings `ytKey`); output.html embeds the player and sends postMessage commands; Preview/Live/Screens show the thumbnail only (no second player). Never download videos. Margins: projector 4vh 4vw; Ben is happy with the text sizing, keep it.
+
 ## Known bugs and limits
+- v0.9.4 YouTube playback and search not tried (no internet in the build sandbox). Possible trouble: embed error 153 or autoplay with sound in Electron; adverts may show; going to Black restarts the video.
 - v0.9.3 sizing not checked in a browser, Electron or on a projector. With split on, an outlier slide is smaller than the rest of its song.
 - v0.9.2 layout not checked in a browser, Electron or on a projector.
 - v0.9.0 not run in Electron or on a projector.
@@ -200,7 +203,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - Fade crossfade can glitch if slides change faster than the fade time.
 
 ## Backlog (priority order)
-0. v0.9.x, asked by Ben, not built yet: search YouTube from the Media tab (proposed: YouTube Data API key or paste a link, play through the embedded player; no downloading).
+0. Built in v0.9.4 (youtube.js): search YouTube from the Media tab (proposed: YouTube Data API key or paste a link, play through the embedded player; no downloading).
 1. Bible follow-ups (Ben's opinions): styling of slides, verse navigation while live, favourites.
 2. Service headings/breaks (a title item between parts of the service), line-break editor for imported songs.
 3. Canva editing: "update from Canva" / "edit in Canva" for an imported presentation.

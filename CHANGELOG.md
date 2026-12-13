@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.4 - 2026-12-13
+
+- Add YouTube videos under Media
+- Paste a link, or search with your own free YouTube key
+- Play, Loop, Mute and Restart work on the projector
+- Slightly wider text margins
+
 ## v0.9.3 - 2026-12-13
 
 - Larger, more consistent song text

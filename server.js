@@ -1,3 +1,4 @@
+const yt = require('./youtube');
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const { WebSocketServer } = require('ws');
 const QR = require('qrcode');
@@ -49,6 +50,20 @@ function start(dbFile, base = 8000) {
       if (p.startsWith('/api/')) {
         if (p === '/api/info') return json(res, 200, { port: server.address().port, ips: lanIps() });
         if (!local) return json(res, 403, { error: 'local only' });
+        if (p.startsWith('/api/youtube/')) {
+          const b = req.method === 'POST' ? await body(req) : {}, key = db.setGet('ytKey', '');
+          try {
+            if (p === '/api/youtube/status') return json(res, 200, { hasKey: !!key });
+            if (p === '/api/youtube/key') { db.setSet('ytKey', String(b.key || '').trim()); return json(res, 200, { ok: 1 }); }
+            if (p === '/api/youtube/search') return json(res, 200, { results: await yt.search(u.searchParams.get('q') || '', key) });
+            if (p === '/api/youtube/add') {
+              const id = yt.videoId(b.url); if (!id) return json(res, 200, { error: 'That is not a YouTube video link.' });
+              const old = db.mediaList().find(m => m.type === 'youtube' && m.file === id);
+              if (!old) db.mediaAdd(await yt.title(id), 'youtube', id);
+              return json(res, 200, { ok: 1, had: !!old });
+            }
+          } catch (e) { return json(res, 200, { error: e.message === 'fetch failed' ? 'Could not reach YouTube. Check the internet connection.' : e.message }); }
+        }
         if (p === '/api/qr') {
           const svg = await QR.toString(u.searchParams.get('text') || '', { type: 'svg', margin: 1 });
           res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return res.end(svg);
