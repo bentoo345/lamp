@@ -23,7 +23,8 @@ app.whenReady().then(async () => {
   port = await start(path.join(app.getPath('userData'), 'lamp.db'));
   win = new BrowserWindow({
     width: 1400, height: 860, minWidth: 1180, minHeight: 640, title: 'LAMP', backgroundColor: '#14161a',
-    webPreferences: { preload: path.join(__dirname, 'preload.js') }
+    acceptFirstMouse: true,   // the first click on the window is a click, not just "bring the window forward"
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false }   // the Screens preview keeps updating even when the window is covered
   });
   win.setMenuBarVisibility(false);
   recover(win);
@@ -34,7 +35,7 @@ app.whenReady().then(async () => {
 ipcMain.handle('toggle-output', () => {
   if (out) { out.close(); out = null; return false; }
   const ds = screen.getAllDisplays(), ext = ds.find(d => d.id !== screen.getPrimaryDisplay().id);
-  const webPreferences = { autoplayPolicy: 'no-user-gesture-required' };
+  const webPreferences = { autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false };
   out = new BrowserWindow(ext
     ? { ...ext.bounds, frame: false, hasShadow: false, backgroundColor: '#000', alwaysOnTop: true, skipTaskbar: true, webPreferences }
     : { width: 960, height: 540, title: 'LAMP Output', backgroundColor: '#000', webPreferences });

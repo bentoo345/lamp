@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.8.4-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.8.6-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -12,8 +12,8 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 
 ## Features
 
-- **Songs:** searchable library with sections, chords, transpose, Nashville numbers, several artists per song, and import from SongSelect PDF (experimental), text chord charts and ChordPro, from the "+ Add song" menu or by dropping files on the list. Import removes copyright notes, page labels, bar lines and repeat signs, (N.C.) and directions such as (To Ch. 3), and joins split words like "Ho - ly".
-- **Bible:** import your own Bible from two CSV files (books.csv and verses.csv). The Bible tab opens on the list of all books; click a book to see its chapters. The version picker and Import button sit at the top. Or search by reference or abbreviation (John 3:16, Jn 3:16-18, 1 Cor 13, Ps 23, Rom 8:28,31) or by any words. Pick verses, choose how many go on each slide, and preview, send live or add to the service. No Bible text is included with LAMP.
+- **Songs:** searchable library with sections, chords, transpose, Nashville numbers, several artists per song, and import from SongSelect PDF (experimental), OpenLP song files (.xml), text chord charts and ChordPro, from the "+ Add song" menu or by dropping files or folders on the list. Import removes copyright notes, page labels, bar lines and repeat signs, (N.C.) and directions such as (To Ch. 3), and joins split words like "Ho - ly".
+- **Bible:** import your own Bible from two CSV files (books.csv and verses.csv). The Bible tab opens on the list of all books; click a book to see its chapters. The version picker and Import button sit at the top. Or search by reference or abbreviation (John 3:16, Jn 3:16-18, 1 Cor 13, Ps 23, Rom 8:28,31) or by any words. Click a verse to preview it and double-click to send it live, like everywhere else in LAMP. Shift-click selects a range, and the buttons stay greyed out until something is selected. No Bible text is included with LAMP.
 - **Whole service on one page:** the order of worship runs top to bottom in the Live column, with a coloured title bar for each part (songs blue, presentations purple, media green); keep pressing Next, or Prev to go back.
 - **Live control:** separate Preview and Live columns, service order, cross-fades, and Show, Black or Desktop output. A clock and the computer's battery level sit at the top.
 - **Lyrics that stay put:** "Split: 2 lines" puts exactly two lines of the song on the projector (the last slide of a section may have fewer). Each line stays on one line and the whole song uses one text size. Preview and Live cards never squeeze words; a long line simply wraps.
@@ -94,7 +94,13 @@ PowerPoint entrance and exit animations are imported too: appear, fade, fly in, 
 
 ### Importing songs
 
-**Songs → Import…** reads SongSelect chord-sheet PDFs (letter or Nashville number charts), text chord charts and ChordPro. Number charts are converted to letters in the song's key, so transposing works and phones can still show numbers. Directions such as "(To Chorus)" are dropped. One file opens in the editor and is saved only if you press **Save**.
+Use **+ Add song** on the Songs tab, then **Import from files** (pick as many as you like) or **Import a folder**. You can also drop files or a whole folder onto the song list.
+
+- **SongSelect PDFs** (letter or Nashville number charts), **OpenLP song files** (`.xml`, the OpenLyrics format), text chord charts and ChordPro can be mixed in one import.
+- **OpenLP:** title, alternate title, authors, CCLI number, key, themes, tempo, chords and the slide breaks are kept, and the verse order is followed. If a file has no key, one is worked out from its chords.
+- **Many files at once:** LAMP shows how many songs it found, combines files that are the same song (matched by CCLI number or title, for example a PDF and an OpenLP file) and skips songs already in your library, then asks you to confirm. Files it cannot read are listed.
+- **Clean-up:** copyright footers, page labels, bar lines, repeat signs, "(N.C.)" and directions such as "(To Chorus)" are dropped. Number charts are converted to letters in the song's key, so transposing works and phones can still show numbers.
+- **One file** opens in the editor and is saved only if you press **Save**.
 
 ### Canva (optional)
 
@@ -116,6 +122,6 @@ Songs, media, fonts and Canva keys stay on your computer, in `~/Library/Applicat
 
 ## For developers
 
-[HANDOFF.md](HANDOFF.md) describes the architecture, decisions and known issues.
+[HANDOFF.md](HANDOFF.md) describes the architecture, decisions and known issues. `npm test` runs quick checks of the importers (no extra installs).
 
 To release a tested version, double-click `publish.command`. It commits, tags, pushes and creates the GitHub Release. It needs the [GitHub CLI](https://cli.github.com), signed in once with `gh auth login`, and write access to the repository.

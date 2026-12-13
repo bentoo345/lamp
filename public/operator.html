@@ -45,7 +45,7 @@ button,select{white-space:nowrap}button svg{pointer-events:none;vertical-align:-
 .btnrow{display:flex;gap:6px;margin-bottom:6px}.btnrow button{flex:1 1 auto;min-width:0;padding:6px 5px;overflow:hidden;text-overflow:ellipsis}
 .card .ly{font-size:14px;line-height:1.35}.card .ly .tx{font-weight:400}.card .ly .ln{white-space:pre-wrap}.card .ly .ln.c{flex-wrap:wrap}.card{overflow:hidden;flex:none;scroll-margin-top:38px}
 section[data-col=live]{display:flex;flex-direction:column;overflow:hidden}section[data-col=live]>*{flex:none}section[data-col=live]>#lvgrid{flex:1;min-height:0;overflow:auto}.fi{flex:none;display:flex;flex-direction:column;gap:8px}.fh{position:sticky;top:0;z-index:2;background:var(--p);border:1px solid var(--b);border-radius:6px;padding:5px 9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fh small{color:var(--m);font-weight:400;margin-left:6px}.fh{border-left:6px solid var(--tc,var(--b));background:color-mix(in srgb,var(--tc,#888) 20%,var(--p))}.t-song{--tc:#4f8cff}.t-pres{--tc:#a678e8}.t-media{--tc:#2fb8a0}.fi.cur .fh{background:var(--tc);color:#fff;border-color:var(--tc)}.fi.cur .fh small{color:#ffffffcc}
-#bmain a{color:var(--a)}.amenu{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:20;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:4px;box-shadow:0 8px 24px #000a}.amenu button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:none;padding:8px 10px;gap:2px;text-align:left}.amenu button:hover{background:#2a2f38}.amenu span{font-size:11px;color:var(--m);font-weight:400}#v_songs.drop{outline:2px dashed var(--a);outline-offset:-4px}
+#bmain a{color:var(--a)}button:disabled{opacity:.38;cursor:not-allowed;filter:saturate(.5)}.amenu{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:20;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:4px;box-shadow:0 8px 24px #000a}.amenu button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:none;padding:8px 10px;gap:2px;text-align:left}.amenu button:hover{background:#2a2f38}.amenu span{font-size:11px;color:var(--m);font-weight:400}#ipb{position:fixed;left:84px;bottom:18px;z-index:60;background:#1d2026;border:1px solid var(--b);border-radius:8px;padding:8px 14px;box-shadow:0 8px 24px #000a;font-size:13px}#v_songs.drop{outline:2px dashed var(--a);outline-offset:-4px}
 .bk{border-radius:6px}.bkh{display:flex;gap:8px;align-items:center;padding:7px 8px;cursor:pointer;border-radius:6px}.bkh:hover,.bk.open>.bkh{background:#21252c}.bkh b{flex:1;font-weight:600}.car{width:12px;color:var(--m)}.bk .bch{padding:2px 8px 10px 28px}.bkall{margin-top:8px}
 .bf{display:grid;gap:8px;margin:8px 0}.bf label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--m)}
 #bhead{position:sticky;top:-10px;z-index:5;background:var(--bg);margin:-10px -10px 6px;padding:10px;border-bottom:1px solid var(--b);display:flex;flex-direction:column;gap:8px}#bhead .btnrow{align-items:center}#bq{width:100%}.bbar[hidden]{display:none}.bbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:6px 8px;margin:0}.bbar select{padding:3px 6px}
@@ -84,9 +84,9 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <main>
 <nav id="rail"><button class="on" data-v="songs"><i>♪</i>Songs</button><button data-v="serv"><i>☰</i>Service</button><button data-v="bible"><i>✝</i>Bible</button><button data-v="pres"><i>▭</i>Presentations</button><button data-v="bg"><i>▨</i>Backgrounds</button><button data-v="media"><i>▶</i>Media</button></nav>
 <section id="lib" data-col="lib">
-<div id="v_songs"><div style="position:relative;margin-bottom:6px"><button id="new" class="on" style="width:100%">+ Add song ▾</button><div id="addmenu" class="amenu" hidden><button data-a="imp"><b>Import from files</b><span>SongSelect PDF, .txt chord chart or ChordPro</span></button><button data-a="paste"><b>Paste a song</b><span>Words and chords copied from anywhere</span></button><button data-a="blank"><b>Write a new song</b><span>Start from an empty page</span></button></div></div>
-<input id="imp" type="file" multiple hidden accept=".pdf,.txt,.pro,.cho,.crd,.chordpro,.chopro,.onsong">
-<div class="m" style="font-size:12px;margin-bottom:8px">Add: import SongSelect chord-sheet PDFs (experimental), .txt chord charts or ChordPro (.cho .crd .pro). You can also drop the files here.</div>
+<div id="v_songs"><div style="position:relative;margin-bottom:6px"><button id="new" class="on" style="width:100%">+ Add song ▾</button><div id="addmenu" class="amenu" hidden><button data-a="imp"><b>Import from files</b><span>SongSelect PDF, OpenLP .xml, .txt, ChordPro: pick as many as you like</span></button><button data-a="dir"><b>Import a folder</b><span>Every song file inside, such as an OpenLP export</span></button><button data-a="paste"><b>Paste a song</b><span>Words and chords copied from anywhere</span></button><button data-a="blank"><b>Write a new song</b><span>Start from an empty page</span></button></div></div>
+<input id="imp" type="file" multiple hidden accept=".pdf,.xml,.txt,.pro,.cho,.crd,.chordpro,.chopro,.onsong"><input id="impdir" type="file" webkitdirectory multiple hidden>
+<div class="m" style="font-size:12px;margin-bottom:8px">Add: import SongSelect chord-sheet PDFs (experimental), OpenLP .xml files, .txt chord charts or ChordPro. Pick many files or a folder at once, or drop them here.</div>
 <input id="q" placeholder="Search title, artist or lyrics…" style="width:100%;margin-bottom:6px">
 <div id="filters"><select id="fk"></select><select id="fth"></select><select id="ft"></select></div><div id="list"></div></div>
 <div id="v_serv" hidden><h4>Service order <button id="clr">Clear</button></h4><div id="svc"></div></div>
@@ -273,7 +273,9 @@ function setMon(el,bg,content,blank,full,fd,ly,tr,trd,b){if(!el._b){el.innerHTML
   if(ly){const f=el._sl;if(f&&Chords.lps>0&&!el.classList.contains('st'))Chords.fitSong(el._c,f.sl,5.06,.8,'cqw',f.key);else Chords.fitLines(el._c,el.classList.contains('st')?3.4:5.06,.8,'cqw')}
   if(b&&!blank)Chords.build(el._c,b.s,b.step,!b.step,sec);
   if(old)Chords.animate(old,el._c,type,sec)}
-function renderOut(){const k=kind(cur),s=SL(cur)[idx];let bg='',o='',st='',full=false;
+function renderOut(){try{renderOut1()}catch(e){console.error('Screens preview:',e);if(!renderOut.warned){renderOut.warned=1;toast('Screens preview problem: '+e.message)}
+  for(const m of [$('#mon_out'),$('#mon_stage')]){m._ch=null;[...m.children].forEach(x=>x.classList&&x.classList.contains('ghost')&&x.remove())}}}
+function renderOut1(){const k=kind(cur),s=SL(cur)[idx];let bg='',o='',st='',full=false;
   if(cur){if(k==='song'&&s){bg=monBg(bgNow,'',1);o=Chords.html(s,0,false)}
     else if(k==='pres'&&s){if(s.els){o=Chords.richBox(Chords.reveal(s),idFile(cur),16/9);full=true}else if(s.img){const m=mById(s.img)||s.im;o=m&&m.type==='video'?`<video class="mb ct" src="/media/${m.file}" ${s.hold?'preload="auto"':'autoplay'} muted playsinline${s.loop?' loop':''}></video>`:monBg(m,'ct');full=true}else{bg=monBg(bgNow,'',1);o=s.rv?`<div>${Chords.textHtml(s)}</div>`:E(s.text||'')}}
     else if(k==='media'){o=monBg(cur,'ct',1);full=true}}
@@ -283,7 +285,7 @@ function renderOut(){const k=kind(cur),s=SL(cur)[idx];let bg='',o='',st='',full=
   setMon($('#mon_out'),bg,o,blank||desk,full,fadeS,k==='song',tr,ps?Chords.transTime(s,cur,fadeS):0,ps?{s,step:lvStep,id:cur.id+':'+idx}:null);setMon($('#mon_stage'),'',st,false,false,0,k==='song');monVid(k);
   $('#ph').textContent=(phones?phones+' phone(s) connected':'No phones connected')+(url()?' · '+url():'');renderMode()}
 async function setMode(m){if(m==='desktop'){if(!window.lamp)return alert('Desktop mode works in the LAMP app: it hides the output window so your wallpaper shows on the projector display.');desk=await lamp.setDesktop(true);return renderMode()}
-  if(window.lamp&&desk)desk=await lamp.setDesktop(false);go({blank:m==='black'});renderMode()}
+  if(window.lamp&&desk)desk=await lamp.setDesktop(false);go({blank:m==='black'});blank=m==='black';renderMode();renderOut()}
 $('#mode').onclick=e=>{const m=e.target.dataset.m;if(m)setMode(m)};
 // Go to slide i of service item n
 function goItem(n,i,st){const s=svc[n];if(!s)return;svcAt=n;const t=svcT(s);go({[t==='song'?'songId':t==='pres'?'presId':'mediaId']:s.id,slide:i,step:st||0,blank:false})}
@@ -305,7 +307,7 @@ $('#next').onclick=next;$('#prev').onclick=prev;
 $('#fade').onfocus=e=>e.target.select();$('#fade').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('#fade').onchange=e=>{const v=Math.max(0,Math.min(10,parseFloat(e.target.value.replace(',','.'))||0));e.target.value=v;localStorage.gfade=v;go({fade:v})};
 $('#lvgrid').onclick=e=>{const c=e.target.closest('.card');if(!c)return;const f=c.closest('.fi'),i=+c.dataset.i;
-  if(f&&(!cur||+f.dataset.s!==svcAt))return goItem(+f.dataset.s,i);go({slide:i,blank:false})};
+  if(f&&(!cur||+f.dataset.s!==svcAt))return goItem(+f.dataset.s,i);go({slide:i,blank:false});idx=i;lvStep=0;blank=false;renderLive()};
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||$$('dialog').some(d=>d.open))return;
   if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()}
   else if(e.key==='b'||e.key==='B')setMode(blank&&!desk?'show':'black');else if(e.key==='Enter')sendPv()});
@@ -347,10 +349,10 @@ async function edit(id,draft){editing=id?await api('/api/songs/'+id):draft||{}; 
   act=-1;tgt=null;lastChord='';F('bg').innerHTML=bgOpts(gset.songBg[id]);$('#trk').value='';$('#msg').textContent='';$('#del').hidden=!id;showPage(1);pal();renderSecs();dlg.showModal()}
 $('#del').innerHTML=$('#pdel').innerHTML=TRASH+' Delete';
 const am=$('#addmenu');$('#new').onclick=e=>{e.stopPropagation();am.hidden=!am.hidden};document.addEventListener('click',e=>{if(!am.hidden&&!e.target.closest('#addmenu'))am.hidden=true});
-am.onclick=async e=>{const b=e.target.closest('button');if(!b)return;am.hidden=true;if(b.dataset.a==='imp')imp.click();else{await edit(0);if(b.dataset.a==='paste'){$('#pft').value='';$('#pf').showModal()}}};
+am.onclick=async e=>{const b=e.target.closest('button');if(!b)return;am.hidden=true;if(b.dataset.a==='imp')imp.click();else if(b.dataset.a==='dir')impdir.click();else{await edit(0);if(b.dataset.a==='paste'){$('#pft').value='';$('#pf').showModal()}}};
 {const vs=$('#v_songs'),ok=e=>[...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files');   // drop song files anywhere on the Songs list
 vs.ondragover=e=>{if(ok(e)){e.preventDefault();vs.classList.add('drop')}};vs.ondragleave=e=>{if(!vs.contains(e.relatedTarget))vs.classList.remove('drop')};
-vs.ondrop=e=>{vs.classList.remove('drop');if(!ok(e))return;e.preventDefault();importSongs([...e.dataTransfer.files].filter(f=>/\.(pdf|txt|pro|cho|crd|chordpro|chopro|onsong)$/i.test(f.name)))}}
+vs.ondrop=async e=>{vs.classList.remove('drop');if(!ok(e))return;e.preventDefault();const ens=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean),fb=[...e.dataTransfer.files];importSongs(await dropped(ens,fb))}}
 F('root').onchange=F('mode').onchange=pal;
 function showPage(p){$$('.tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.p===p));$('#pg1').hidden=p!==1;$('#pg2').hidden=p!==2;$('#back').hidden=p!==2;$('#nextp').hidden=p!==1}
 $('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)showPage(+b.dataset.p)};$('#nextp').onclick=()=>showPage(2);$('#back').onclick=()=>showPage(1);
@@ -374,15 +376,39 @@ $('#save').onclick=async()=>{addArt();const body=fromEd();
   dlg.close();await load();await loadSettings();if(isK(pv,'song',editing.id))preview(pv.id,false);if(isK(cur,'song',editing.id))go({songId:cur.id,slide:Math.min(idx,Math.max(0,Chords.slides(body).length-1))})};
 $('#del').onclick=async()=>{if(confirm('Delete this song?')){await api('/api/songs/'+editing.id,{method:'DELETE'});svc=svc.filter(notSvc('song',editing.id));if(isK(pv,'song',editing.id)){pv=null;renderPv()}dlg.close();load();renderSvc()}};
 $('#imp').onchange=e=>{const fs=[...e.target.files];e.target.value='';importSongs(fs)};
-async function importSongs(files){const all=[],bad=[];if(!files.length)return;
-  for(const f of files){try{
-    if(/\.pdf$/i.test(f.name)){const r=await fetch('/api/pdf',{method:'POST',body:f}).then(r=>r.json());if(r.error)throw new Error(r.error);all.push(Chords.fromSongSelect(r.text,f.name))}
-    else all.push(Chords.parseImport(await f.text(),f.name))}catch(err){bad.push(f.name+': '+err.message)}}
-  const msg=bad.length?'\n\nCould not read:\n'+bad.join('\n'):'';
-  if(all.length===1){if(msg)alert('Read 1 song.'+msg);await edit(0,all[0]);$('#msg').textContent='Not saved yet. Check it, then press Save (Cancel discards it).';return}
-  if(!all.length||!confirm('Save '+all.length+' songs to the library?'+msg))return;
-  for(let i=0;i<all.length;i+=200)await api('/api/songs',{method:'POST',body:JSON.stringify(all.slice(i,i+200))});
-  alert(all.length+' song(s) imported'+msg);load()};
+// ---- importing many song files at once: SongSelect PDFs, OpenLP / OpenLyrics .xml, chord charts and ChordPro, in any mix, from files or a whole folder
+const IMPORT_EXT=/\.(pdf|txt|pro|cho|crd|chordpro|chopro|onsong|xml)$/i;
+function ipb(msg){let e=$('#ipb');if(!e){e=document.createElement('div');e.id='ipb';document.body.append(e)}if(msg==null)e.remove();else e.textContent=msg}
+async function importSongs(files){files=[...files];const songsIn=files.filter(f=>IMPORT_EXT.test(f.name)),other=files.length-songsIn.length;
+  if(!songsIn.length){if(files.length)alert('No song files found. LAMP can import SongSelect PDFs, OpenLP .xml files, .txt chord charts and ChordPro files.');return}
+  const parsed=[],bad=[];
+  for(let n=0;n<songsIn.length;n++){const f=songsIn[n];if(songsIn.length>1)ipb('Reading song '+(n+1)+' of '+songsIn.length+'…');
+    try{let s;
+      if(/\.pdf$/i.test(f.name)){const r=await fetch('/api/pdf',{method:'POST',body:f}).then(r=>r.json());if(r.error)throw new Error(r.error);s=Chords.fromSongSelect(r.text,f.name);s._pdf=1}
+      else if(/\.xml$/i.test(f.name))s=Chords.fromOpenLyrics(await f.text(),f.name);
+      else s=Chords.parseImport(await f.text(),f.name);
+      parsed.push(s)}catch(err){bad.push(f.name+': '+err.message)}
+    if(n%10===9)await new Promise(r=>setTimeout(r));}   // let the window breathe while reading hundreds of files
+  ipb(null);
+  const batch=[];let merged=0;
+  for(const s of parsed){const i=batch.findIndex(x=>Chords.sameSong(x,s));if(i<0)batch.push(s);else{batch[i]=Chords.mergeSongs(batch[i],s);merged++}}
+  const msg=(bad.length?'\n\nCould not read '+bad.length+' file'+(bad.length>1?'s':'')+':\n'+bad.slice(0,8).join('\n')+(bad.length>8?'\n…and '+(bad.length-8)+' more':''):'');
+  if(songsIn.length===1&&batch.length===1){if(msg)alert('Read 1 song.'+msg);const o=batch[0];delete o._pdf;await edit(0,o);$('#msg').textContent='Not saved yet. Check it, then press Save (Cancel discards it).';return}
+  let have=[];try{have=await api('/api/songs/index')}catch(e){}
+  const fresh=batch.filter(s=>!have.some(h=>Chords.sameSong(h,s))),dups=batch.length-fresh.length;
+  if(!fresh.length){alert((dups?'All '+dups+' song'+(dups>1?'s are':' is')+' already in your library, so nothing was imported.':'No songs could be read.')+msg);return}
+  const lines=['Import '+fresh.length+' song'+(fresh.length>1?'s':'')+' into the library?'];
+  if(merged)lines.push(merged+' duplicate file'+(merged>1?'s were':' was')+' combined (for example a PDF and an OpenLP file of the same song).');
+  if(dups)lines.push(dups+' song'+(dups>1?'s are':' is')+' already in your library and will be skipped.');
+  if(other)lines.push(other+' other file'+(other>1?'s were':' was')+' ignored.');
+  if(!confirm(lines.join('\n')+msg))return;
+  fresh.forEach(s=>delete s._pdf);
+  for(let i=0;i<fresh.length;i+=100){ipb('Saving songs '+Math.min(i+100,fresh.length)+' of '+fresh.length+'…');await api('/api/songs',{method:'POST',body:JSON.stringify(fresh.slice(i,i+100))})}
+  ipb(null);toast('Imported '+fresh.length+' song'+(fresh.length>1?'s':''));load()}
+$('#impdir').onchange=e=>{const fs=[...e.target.files];e.target.value='';importSongs(fs)};
+// dropping files or whole folders onto the Songs list
+async function dropped(ens,fallback){const out=[];const walk=async en=>{if(en.isFile)out.push(await new Promise((ok,no)=>en.file(ok,no)));else if(en.isDirectory){const rd=en.createReader();let all=[];for(;;){const b=await new Promise((ok,no)=>rd.readEntries(ok,no));if(!b.length)break;all=all.concat(b)}for(const c of all)await walk(c)}};
+  if(ens.length)for(const en of ens)await walk(en);else out.push(...fallback);return out}
 // ---- right-click menu on songs
 async function delSong(id){const s=songs.find(x=>x.id===id);if(!confirm('Delete “'+(s?s.title:'this song')+'”? This cannot be undone.'))return;
   await api('/api/songs/'+id,{method:'DELETE'});svc=svc.filter(notSvc('song',id));if(isK(pv,'song',id)){pv=null;renderPv()}renderSvc();load()}
@@ -604,10 +630,10 @@ function bBooks(){const grp=(t,l)=>{const a=bb.books.filter(b=>(b.testament||(b.
 async function bSearch(){const q=$('#bq').value.trim(),n=++bb.seq;
   if(!q){bb.res=null;bb.sel=new Set();bRender();return}
   const r=await api('/api/bible/search?ver='+encodeURIComponent(bb.ver)+'&q='+encodeURIComponent(q));if(n!==bb.seq)return;
-  bb.res=r;bb.sel=new Set();bb.anchor=null;
+  bb.res=r;bb.sel=new Set();bb.anchor=null;let wasPick=false;
   if(r.kind==='passage'){if(!r.whole)r.verses.forEach(v=>bb.sel.add(bk(v.chapter,v.verse)));
-    if(bb.pick){const p=bb.pick;bb.pick=null;bb.sel=new Set([bk(p.c,p.v)]);bb.anchor=bk(p.c,p.v)}}
-  bRender();if(bb.res.kind==='passage'&&bb.sel.size===1){const el=$('#bres .vr.sel');if(el)el.scrollIntoView({block:'center'})}}
+    if(bb.pick){wasPick=true;const p=bb.pick;bb.pick=null;bb.sel=new Set([bk(p.c,p.v)]);bb.anchor=bk(p.c,p.v)}}
+  bRender();if(bb.res.kind==='passage'&&bb.sel.size===1){const el=$('#bres .vr.sel');if(el)el.scrollIntoView({block:'center'});if(wasPick)bMake(r=>previewPres(r.id))}}
 function bRender(){const r=bb.res,el=$('#bres');let h='';
   if(!r)h=bBooks();
   else if(r.kind==='none')h=`<div class="m" style="margin-top:10px">${E(r.msg||'Nothing found.')}</div>`+bHint;
@@ -615,7 +641,7 @@ function bRender(){const r=bb.res,el=$('#bres');let h='';
   else if(r.kind==='passage'){const c=r.chapter,ce=r.chapterEnd;let prev=0;
     h=`<div class="bh"><button data-q="${E(r.book)} ${c-1}" ${c<=1?'disabled':''} title="Previous chapter">‹</button><b>${E(r.ref)} <span class="m" style="font-weight:400">${E(r.ver)}</span></b><button data-q="${E(r.book)} ${ce+1}" ${ce>=r.chapters?'disabled':''} title="Next chapter">›</button></div>`;
     h+=r.verses.map(v=>{const d=c!==ce&&v.chapter!==prev?`<div class="vc">Chapter ${v.chapter}</div>`:'';prev=v.chapter;return d+`<div class="vr${bb.sel.has(bk(v.chapter,v.verse))?' sel':''}" data-c="${v.chapter}" data-v="${v.verse}"><sup>${v.verse}</sup>${E(v.text)}</div>`}).join('');
-    if(r.whole)h+='<div class="m" style="margin:8px">Click a verse to select it; Shift-click extends the selection.</div>'}
+    if(r.whole)h+='<div class="m" style="margin:8px">Click a verse to preview it, double-click to send it live. Shift-click selects a range.</div>'}
   else{const ws=($('#bq').value.match(/[\p{L}\p{N}']+/gu)||[]).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),re=ws.length?new RegExp('('+ws.join('|')+')','gi'):null;
     if(r.books&&r.books.length)h+=`<div class="m" style="margin-top:10px">Did you mean: ${r.books.map(b=>`<button data-q="${E(b.q)}" style="margin:2px">${E(b.name)}</button>`).join('')}</div>`;
     h+=r.results.length?`<div class="m" style="margin:10px 0 4px">${r.results.length>=100?'First 100 verses':r.results.length+' verse'+(r.results.length===1?'':'s')}</div>`+r.results.map(x=>`<div class="vh" data-b="${E(x.book)}" data-c="${x.chapter}" data-v="${x.verse}"><b>${E(x.book)} ${x.chapter}:${x.verse}</b>${E(x.text).replace(re||/$^/,'<mark>$1</mark>')}</div>`).join(''):(r.books&&r.books.length?'':'<div class="m" style="margin-top:10px">No verses found.</div>')}
@@ -631,7 +657,7 @@ $('#bres').onclick=e=>{const bh=e.target.closest('.bkh');if(bh){const id=+bh.par
   if(e.shiftKey&&bb.anchor){const a=vs.indexOf(bb.anchor),b=vs.indexOf(k);bb.sel=new Set(vs.slice(Math.min(a,b),Math.max(a,b)+1))}
   else if(e.metaKey||e.ctrlKey){bb.sel.has(k)?bb.sel.delete(k):bb.sel.add(k);bb.anchor=k}
   else{bb.sel=new Set([k]);bb.anchor=k}
-  $$('#bres .vr').forEach(x=>x.classList.toggle('sel',bb.sel.has(bk(x.dataset.c,x.dataset.v))));bBar()};
+  $$('#bres .vr').forEach(x=>x.classList.toggle('sel',bb.sel.has(bk(x.dataset.c,x.dataset.v))));bBar();bMake(r=>previewPres(r.id))};
 $('#bres').ondblclick=e=>{const v=e.target.closest('.vr');if(!v)return;const k=bk(v.dataset.c,v.dataset.v);if(!bb.sel.has(k)){bb.sel=new Set([k]);bb.anchor=k;$$('#bres .vr').forEach(x=>x.classList.toggle('sel',bb.sel.has(bk(x.dataset.c,x.dataset.v))));bBar()}bMake(r=>livePres(r.id))};
 async function bMake(then){if(!bb.sel.size||!bb.res)return;
   const r=await api('/api/bible/passage',{method:'POST',body:JSON.stringify({ver:bb.res.ver,bookId:bb.res.bookId,verses:bSelList(),per:$('#bper').value,nums:$('#bnum').checked})});

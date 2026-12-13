@@ -3,7 +3,8 @@
   const I = { C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11 };
   const FLATKEYS = ['F','Bb','Eb','Ab','Db','Gb'];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
-  const BARS = /^(:?\|+:?|\.+|%)$/;   // bar lines, repeat signs and rest dots are dropped on import\n  const NCH = /^\(?N\.?C\.?\)?$/i;   // "no chord": never transposed
+  const BARS = /^(:?\|+:?|\.+|%)$/;   // bar lines, repeat signs and rest dots are dropped on import
+  const NCH = /^\(?N\.?C\.?\)?$/i;   // "no chord": never transposed
   const tr = (c, n, fl) => NCH.test(c.trim()) ? c : c.replace(/[A-G][#b]?/g, m => I[m] === undefined ? m : (fl ? F : S)[((I[m] + n) % 12 + 12) % 12]);
   const keyInfo = k => { const m = /^([A-G][#b]?)(m(?!aj))?/.exec(k || ''); return m && I[m[1]] !== undefined ? ((I[m[1]] + (m[2] ? 3 : 0)) % 12) : null; };
   const useFlat = (key, n) => { const i = keyInfo(key); return i !== null && FLATKEYS.includes(F[((i + n) % 12 + 12) % 12]); };
@@ -162,6 +163,68 @@
   const color = n => { n = (n || '').toLowerCase();
     return /pre/.test(n) && /chorus/.test(n) ? '#a678e8' : /post/.test(n) && /chorus/.test(n) ? '#f0954a' : /chorus|refrain/.test(n) ? '#ef6f5e' : /verse/.test(n) ? '#4f8cff' : /bridge/.test(n) ? '#2fb8a0'
       : /tag|ending|coda/.test(n) ? '#e873b4' : /intro|outro|interlude|instrumental|turnaround/.test(n) ? '#7d8aa3' : '#8b93a1'; };
+  // ---- OpenLP / OpenLyrics song file (.xml) -> song. Chords are <chord name="A"/> in front of the text; <br/> ends a line;
+  // OpenLP's page-break <p/> becomes a blank line, which LAMP reads as a new slide. verseOrder is followed when the file has one.
+  const unxml = s => String(s).replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (m, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" })[e.toLowerCase()] || (e[1] === 'x' || e[1] === 'X' ? String.fromCodePoint(parseInt(e.slice(2), 16)) : String.fromCodePoint(+e.slice(1))));
+  const OLTYPE = { v: 'Verse', c: 'Chorus', p: 'Pre-Chorus', b: 'Bridge', t: 'Tag', i: 'Intro', e: 'Ending', o: 'Other' };
+  const ROOTS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+  // the key whose own chords (I IV V major; ii iii vi minor) cover most of the song; the first and last chord count extra
+  function guessKey(body) {
+    const cs = [...String(body).matchAll(/\[([A-G][#b]?)(m(?!aj))?[^\]\/]*(?:\/[^\]]*)?\]/g)].map(m => [I[m[1]], !!m[2]]).filter(c => c[0] !== undefined);
+    if (!cs.length) return '';
+    let best = -1, bk = 0;
+    for (let t = 0; t < 12; t++) {
+      let sc = 0;
+      for (const [r, mi] of cs) { const d = (r - t + 12) % 12; if (mi ? [2, 4, 9].includes(d) : [0, 5, 7].includes(d)) sc++; }
+      if (!cs[0][1] && cs[0][0] === t) sc += 2; if (!cs[cs.length - 1][1] && cs[cs.length - 1][0] === t) sc += 2;
+      if (sc > best) { best = sc; bk = t; }
+    }
+    return ROOTS[bk];
+  }
+  function fromOpenLyrics(xml, filename) {
+    const x = String(xml).replace(/^\uFEFF/, '');
+    if (!/<song[\s>]/.test(x) || !/<lyrics[\s>]/.test(x)) throw new Error('not an OpenLP / OpenLyrics song file');
+    const txt = s => unxml(String(s).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+    const props = (/<properties[^>]*>([\s\S]*?)<\/properties>/.exec(x) || [, ''])[1];
+    const all = tag => [...props.matchAll(new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + tag + '>', 'g'))].map(m => txt(m[1])).filter(Boolean);
+    const titles = all('title'), authors = all('author');
+    let key = all('key')[0] || '', hint = '';
+    const order = (all('verseOrder')[0] || '').split(/[\s,]+/).filter(Boolean);
+    const verses = {}, names = [];
+    for (const m of x.matchAll(/<verse\b([^>]*)>([\s\S]*?)<\/verse>/g)) {
+      const name = ((/\bname="([^"]*)"/.exec(m[1]) || [, ''])[1]).trim(), k = name.toLowerCase();
+      if (!name || verses[k]) continue;   // a second language of the same verse is ignored
+      let t = [...m[2].matchAll(/<lines\b[^>]*>([\s\S]*?)<\/lines>/g)].map(a => a[1]).join('<br/>')
+        .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+        .replace(/\[=([A-Ga-g][#b]?m?)\]/g, (z, kk) => { hint = hint || kk; return ''; }).replace(/\[\]/g, '')   // OpenLP's "[=E]" marks the key
+        .replace(/<chord\b([^>]*?)\/?>(?:<\/chord>)?/g, (z, a) => { const g = n => (new RegExp('\\b' + n + '="([^"]*)"').exec(a) || [, ''])[1]; const c = g('name') || g('root') + g('structure') + (g('bass') ? '/' + g('bass') : ''); return c ? '[' + unxml(c) + ']' : ''; })
+        .replace(/<br\s*\/?>/gi, '\n').replace(/<p\b[^>]*\/>|<\/?p\b[^>]*>/gi, '\n').replace(/<comment>[\s\S]*?<\/comment>/gi, '').replace(/<[^>]+>/g, '');
+      t = unxml(t).replace(/\r/g, '').split('\n').map(l => l.replace(/[ \t]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+      const mm = /^([a-z])(\d*)([a-z]?)$/i.exec(name);
+      const label = mm && OLTYPE[mm[1].toLowerCase()] ? (OLTYPE[mm[1].toLowerCase()] === 'Other' && !mm[2] ? 'Other' : OLTYPE[mm[1].toLowerCase()] + (mm[2] ? ' ' + mm[2] + mm[3].toUpperCase() : '')) : name;
+      verses[k] = { label: joinLabel(splitLabel(label)), t }; names.push(k);
+    }
+    const seq = (order.length ? order.map(o => o.toLowerCase()).filter(o => verses[o]) : []).concat([]);
+    const use = seq.length ? seq : names;
+    if (!use.length) throw new Error('no lyrics in this file');
+    const body = use.map(k => '{c: ' + verses[k].label + '}\n' + verses[k].t).join('\n\n');
+    if (!key && hint) key = hint;
+    if (!key) key = guessKey(body);
+    let title = titles[0] || filename.replace(/\.[^.]+$/, '');
+    const alt = titles.slice(1).filter(a => a.toLowerCase() !== titles[0].toLowerCase());
+    if (alt.length && titles[0] && !title.includes('(')) title += ' (' + alt.join(' / ') + ')';
+    return { title, author: authors.join(', '), key, ccli: (all('ccliNo')[0] || '').replace(/\D/g, ''), tempo: (all('tempo')[0] || '').replace(/[^\d.]/g, ''), timesig: all('timeSignature')[0] || '', tags: all('theme').join(', '), body };
+  }
+  // ---- the same song in two files (a PDF and an OpenLP file, say): matched by CCLI number or title, and combined
+  const normT=t=>String(t||'').toLowerCase().replace(/\(.*?\)/g,' ').replace(/[^a-z0-9]+/g,'');   // "10,000 Reasons (Bless The Lord)" and "10000 Reasons" match
+  const sameSong=(a,b)=>(a.ccli&&b.ccli&&a.ccli===b.ccli)||(normT(a.title)&&normT(a.title)===normT(b.title));
+  const hasChords=b=>/\[[^\]]+\]/.test(b);
+  // the better copy of one song (chords first, then the fuller one, then the SongSelect PDF) is kept and filled in from the other
+  function mergeSongs(a,b){const win=(x,y)=>{const cx=hasChords(x.body),cy=hasChords(y.body);if(cx!==cy)return cx;const lx=x.body.length,ly=y.body.length;if(Math.abs(lx-ly)>.15*Math.max(lx,ly))return lx>ly;return !!x._pdf||!y._pdf},[m,o]=win(a,b)?[a,b]:[b,a];
+    for(const k of['key','ccli','tempo','timesig'])if(!m[k]&&o[k])m[k]=o[k];
+    if((o.author||'').split(',').length>(m.author||'').split(',').length)m.author=o.author;
+    if(o.tags)m.tags=[...new Set([...(m.tags||'').split(','),...o.tags.split(',')].map(x=>x.trim()).filter(Boolean))].join(', ');
+    m._pdf=m._pdf||o._pdf;return m}
   // Text laid out from a CCLI SongSelect chord-sheet PDF -> song
   function fromSongSelect(text, filename) {
     const L = dropNotes(text.replace(/\r/g, '').replace(/\t/g, '    ')).split('\n');
@@ -242,7 +305,12 @@
   function fitLines(box, max, min, unit) {
     let f = max; box.style.fontSize = f + unit;
     const over = () => box.scrollHeight > box.clientHeight + 1 || [...box.children].some(c => c.offsetWidth > box.clientWidth + 1);
-    while (f > min && over()) { f = Math.max(min, f * .97); box.style.fontSize = f + unit; }
+    const W = box.clientWidth, H = box.clientHeight;
+    if (W && H) {   // text scales with its font size, so one measurement gives nearly the right size; a few small steps finish the job
+      const w = Math.max(1, ...[...box.children].map(c => c.offsetWidth)), h = Math.max(1, box.scrollHeight);
+      f = Math.max(min, max * Math.min(1, W / w, H / h)); box.style.fontSize = f + unit;
+    }
+    for (let n = 0; n < 40 && f > min && over(); n++) { f = Math.max(min, f * .97); box.style.fontSize = f + unit; }
   }
   // One size for every slide of a song (the smallest that fits them all), measured once and remembered, so the text never jumps in size
   const fitMemo = new Map();
@@ -269,7 +337,13 @@
   // Move what a layer shows into a copy underneath it, so the old and new slide can be on screen together
   function ghost(layer) {
     [...layer.parentNode.children].forEach(x => x.classList.contains('ghost') && x.remove());
-    const g = layer.cloneNode(false); g.removeAttribute('id'); g.classList.add('ghost'); g.append(...layer.childNodes); layer.before(g); return g;
+    const g = layer.cloneNode(false); g.removeAttribute('id'); g.classList.add('ghost');
+    const pn = layer.parentNode;
+    if (pn.classList.contains('mon') && !layer.classList.contains('full') && !layer.classList.contains('ly')) {   // Screens column: keep the outgoing text exactly where and as wide as it was, so it does not re-wrap while it fades
+      const r = layer.getBoundingClientRect(), p = pn.getBoundingClientRect();
+      Object.assign(g.style, { position: 'absolute', left: r.left - p.left + 'px', top: r.top - p.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: '0', padding: '0' });
+    }
+    g.append(...layer.childNodes); layer.before(g); return g;
   }
   function animate(old, layer, type, sec) {
     layer.getAnimations().forEach(a => a.cancel());
@@ -346,5 +420,5 @@
     });
   }
   const richText = s => (s.els || []).filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
-  r.Chords = { joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

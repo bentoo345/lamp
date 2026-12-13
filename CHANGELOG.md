@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.8.6 - 2026-12-13
+- Import OpenLP songs (.xml), as many as you like: pick files, pick a folder, or drop files or a folder on the Songs list; mix them with SongSelect PDFs and text files
+- The same song in two files is combined, and songs already in your library are skipped; LAMP shows a summary before saving
+- Fixed: importing a file did nothing since v0.8.4 (a mistake in my change for bar lines)
+- Screens column: Show, Black and Live-column slide clicks now show straight away, the window accepts the first click, and the text fitting is quicker
+- Added `npm test`, a quick check of the importers
+
+## v0.8.5 - 2026-12-12
+- Bible: click a verse to preview it, double-click to send it live (the buttons are still there, and are greyed out until you select a verse)
+- Fixed a small jump in the Screens column when moving to the next Bible slide: the outgoing text no longer re-wraps while it fades
+
 ## v0.8.4 - 2026-12-12
 - Bible tab: the top bar (version, Import, search, send buttons) is solid and no longer lets text show through
 - Bible tab: version picker and Import button at the top, and the chapter counts are gone

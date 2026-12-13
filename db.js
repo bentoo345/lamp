@@ -30,6 +30,7 @@ module.exports = file => {
     saveMany: db.transaction(a => a.map(save)),
     get: id => db.prepare('SELECT id,title,author,skey AS key,tempo,tags,body,ccli,timesig FROM songs WHERE id=?').get(id),
     remove: id => db.prepare('DELETE FROM songs WHERE id=?').run(id),
+    songIndex: () => db.prepare('SELECT id,title,ccli FROM songs').all(),   // every song, for spotting duplicates when importing many files
     // ---- media library (files live in the media folder; this is the index)
     // scope: 'media' (Media tab), 'bg' (Backgrounds tab), 'pres' (pictures that belong to one presentation; owner = its id, null while a draft)
     mediaList: () => db.prepare("SELECT id,name,type,file,COALESCE(scope,'media') AS scope,owner FROM media ORDER BY added DESC, id DESC").all(),

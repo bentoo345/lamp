@@ -127,6 +127,7 @@ function start(dbFile, base = 8000) {
         const m = p.match(/^\/api\/songs\/(\d+)$/);
         if (p.startsWith('/api/bible/')) return bible.route(db, req, p, u, () => body(req), (c, o) => json(res, c, o), local);
         if (p === '/api/facets') return json(res, 200, db.facets());
+        if (p === '/api/songs/index' && req.method === 'GET') return json(res, 200, db.songIndex());
         if (p === '/api/songs' && req.method === 'GET') return json(res, 200, db.search(u.searchParams.get('q') || '', { key: u.searchParams.get('key'), theme: u.searchParams.get('theme'), time: u.searchParams.get('time') }));
         if (p === '/api/songs' && req.method === 'POST') { const b = await body(req); return json(res, 200, { id: Array.isArray(b) ? db.saveMany(b) : db.save(b) }); }
         if (m && req.method === 'GET') return json(res, 200, db.get(+m[1]) || {});
