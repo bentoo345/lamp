@@ -314,8 +314,14 @@
   // Shrink a box's text until every line fits on one line and the whole slide fits in the box (so "2 lines" really shows 2 lines)
   function fitLines(box, max, min, unit) {
     let f = max; box.style.fontSize = f + unit;
-    const over = () => box.scrollHeight > box.clientHeight + 1 || [...box.children].some(c => c.offsetWidth > box.clientWidth + 1);
+    const over = () => box.scrollHeight > box.clientHeight + 1 || [...box.children].reduce((a, c) => a + c.offsetHeight, 0) > box.clientHeight + 1 || [...box.children].some(c => c.offsetWidth > box.clientWidth + 1);
     const W = box.clientWidth, H = box.clientHeight;
+    if (W && H && !box.classList.contains('ly')) {   // wrapped text does not scale in a straight line, so search
+      if (!over()) return;
+      let lo = min, hi = max;
+      for (let n = 0; n < 9; n++) { const mid = (lo + hi) / 2; box.style.fontSize = mid + unit; if (over()) hi = mid; else lo = mid; }
+      box.style.fontSize = lo + unit; return;
+    }
     if (W && H) {   // text scales with its font size, so one measurement gives nearly the right size; a few small steps finish the job
       const w = Math.max(1, ...[...box.children].map(c => c.offsetWidth)), h = Math.max(1, box.scrollHeight);
       f = Math.max(min, max * Math.min(1, W / w, H / h)); box.style.fontSize = f + unit;
@@ -349,7 +355,7 @@
     [...layer.parentNode.children].forEach(x => x.classList.contains('ghost') && x.remove());
     const g = layer.cloneNode(false); g.removeAttribute('id'); g.classList.add('ghost');
     const pn = layer.parentNode;
-    if (pn.classList.contains('mon') && !layer.classList.contains('full') && !layer.classList.contains('ly')) {   // Screens column: keep the outgoing text exactly where and as wide as it was, so it does not re-wrap while it fades
+    if (pn.classList.contains('mon') && !layer.classList.contains('full') && !layer.classList.contains('ly') && !layer.classList.contains('tx')) {   // Screens column: keep the outgoing text exactly where and as wide as it was, so it does not re-wrap while it fades
       const r = layer.getBoundingClientRect(), p = pn.getBoundingClientRect();
       Object.assign(g.style, { position: 'absolute', left: r.left - p.left + 'px', top: r.top - p.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: '0', padding: '0' });
     }

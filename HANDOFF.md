@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.9.1** (2026-12-13). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.9.2** (2026-12-13). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## What it is
 Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
@@ -147,7 +147,11 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 
 - v0.9.1 (Ben): per-song style lives in the song editor's Style tab (pg3) behind an "own style" tick; `styles.songs[id]` is a full style plus `on` (unticked keeps values). Aa Text is global only. Background select moved to Style. Bible style bug: `db.presGet` had dropped the `bible` flag.
 
+- v0.9.2: cards are styled by `fitCards` (no longer a stub). Non-song styled text uses `.in.tx`. `fitLines` binary-searches wrapped text and sums child heights (scrollHeight misses upward overflow). bible.js `splitLong` cuts slides over 300 characters and collapses CSV whitespace.
+- Ben is on the free plan: keep iterations and replies lean.
+
 ## Known bugs and limits
+- v0.9.2 layout not checked in a browser, Electron or on a projector.
 - v0.9.0 not run in Electron or on a projector.
 - If Canva sign-in still fails after v0.8.4, the new message names the underlying error (for example ENOTFOUND or ETIMEDOUT): ask Ben for it.
 - Bible: not tried in Electron or with a second version; no verse-by-verse live navigation (a passage is slides), no cross-version compare, no abbreviations in other languages.

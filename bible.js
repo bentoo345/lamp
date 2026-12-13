@@ -92,6 +92,19 @@ function label(bookName, vs) {
   return bookName + ' ' + runs.map((r, i) => i && r.c1 === runs[i - 1].c2 ? `${r.v1 === r.v2 ? r.v1 : r.v1 + '–' + r.v2}` : part(r)).join(', ');
 }
 // per: 'auto' (up to about 300 characters, never across a chapter) or a number of verses per slide
+// Text too long for one slide is cut into even parts, at punctuation where possible
+function splitLong(t) {
+  if (t.length <= 300) return [t];
+  const goal = t.length / Math.ceil(t.length / 260), out = []; let cur = '';
+  for (const w of t.split(' ')) {
+    if (cur && cur.length + w.length > goal * 1.15) { out.push(cur); cur = ''; }
+    cur += (cur ? ' ' : '') + w;
+    if (cur.length >= goal * .75 && /[.;:!?,”’"']$/.test(w)) { out.push(cur); cur = ''; }
+  }
+  if (cur) { if (out.length && cur.length < 60) out[out.length - 1] += ' ' + cur; else out.push(cur); }
+  return out;
+}
+
 function slides(bookName, ver, vs, per, nums) {
   const groups = []; let g = [], len = 0;
   for (const v of vs) {
@@ -102,7 +115,7 @@ function slides(bookName, ver, vs, per, nums) {
   }
   if (g.length) groups.push(g);
   const multi = vs.length > 1;
-  return groups.map(a => ({ text: a.map(v => (nums && multi ? sup(v.verse) + ' ' : '') + v.text).join(' ') + '\n\n— ' + label(bookName, a) + ' (' + ver + ')' }));
+  return groups.flatMap(a => splitLong(a.map(v => (nums && multi ? sup(v.verse) + ' ' : '') + v.text.replace(/\s+/g, ' ').trim()).join(' ')).map(t => ({ text: t + '\n\n— ' + label(bookName, a) + ' (' + ver + ')' })));
 }
 
 // ---- web routes. send(code, object); body() reads the JSON request.

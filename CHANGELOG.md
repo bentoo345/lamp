@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.2 - 2026-12-13
+
+- Bible text style and wrapping fixes
+- Preview and Live cards show the chosen font and colour
+- Very long verses are split over several slides, with more even line wrapping
+- Top and bottom positions now show in the style examples
+
 ## v0.9.1 - 2026-12-13
 
 - Style tab in the song editor, and fixed Bible text style
