@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.7 - 2026-12-14
+
+- Search, Bible import and projector fixes
+- Song search forgives typing mistakes and puts exact wording first
+- Import a Bible from a single CSV
+- Projector covers the whole display; presentations fill it
+- Clicking a video on the projector pauses every screen together
+- The Live column shows a still; the Open button follows the output window
+
 ## v0.9.6 - 2026-12-14
 
 - Captions, YouTube title and service tags

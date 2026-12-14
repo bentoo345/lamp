@@ -2,7 +2,7 @@
 <style>html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;cursor:none}
 #bg,#fg{position:absolute;inset:0}#fg{isolation:isolate}#bg .b{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .layer{position:absolute;inset:4vh 4vw;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font:700 9vh/1.25 system-ui,sans-serif;text-shadow:0 2px 8px #000}.ln{white-space:pre-wrap}.ly .ln{white-space:pre;width:max-content}.layer:not(.ly) .ln{text-wrap:balance}
-.layer.mv{inset:0;text-shadow:none;overflow:hidden}.mv>iframe{flex:none;width:max(100vw,177.78vh)!important;height:calc(max(100vh,56.25vw) + 400px)!important}.rs{position:relative;overflow:hidden;container-type:size}.re{position:absolute;box-sizing:border-box}.mv>img,.mv>video,.mv>iframe{width:100%;height:100%;object-fit:contain;background:#000;border:0}</style>
+iframe{pointer-events:none}.layer.mv{inset:0;text-shadow:none;overflow:hidden}.mv>iframe{flex:none;width:max(100vw,177.78vh)!important;height:calc(max(100vh,56.25vw) + 400px)!important}.rs{position:relative;overflow:hidden;container-type:size}.re{position:absolute;box-sizing:border-box}.mv>img,.mv>video,.mv>iframe{width:100%;height:100%;object-fit:contain;background:#000;border:0}</style>
 <link rel="stylesheet" id="fcss" href="/fonts.css"><div id="bg"></div><div id="fg" data-iso><div id="t" class="layer"></div></div><script src="chords.js"></script>
 <script>
 const t=document.getElementById('t'),bgl=document.getElementById('bg');let last='',bgk='',vs=null,fv=0,wasBlank=true,step=0;
@@ -29,6 +29,12 @@ function ytApply(){const m=ytm,o=(m&&m.vid)||{};if(!m)return;ytCmd(o.mute?'mute'
 function applyVid(m){ytm=m.media&&m.media.type==='youtube'?m:null;if(ytm){const x=t.querySelector('iframe');if(x){x.onload=()=>{ytApply();setTimeout(ytApply,1000);[500,1500,3000,6000,12000].forEach(ms=>setTimeout(noCC,ms))};ytApply()}return}const v=t.querySelector('video');if(!v||!m.media)return;const o=m.vid||{};v.loop=!!o.loop;v.muted=!!o.mute;
   if(vs!==o.rs){vs=o.rs;v.currentTime=0}clearTimeout(pzT);v.volume=vol;
   if(o.play&&!m.blank)v.play().catch(()=>{});else if(m.blank&&o.play)pzT=setTimeout(()=>v.pause(),(m.fade||0)*1000);else v.pause()}
+function fill(){const e=t.querySelector(':scope>img,:scope>video,:scope>.rs');if(!e||!presOn)return;
+  const s=m0&&m0.pres&&m0.pres.slides[m0.slide]||{},w=e.naturalWidth||e.videoWidth||s.w||960,h=e.naturalHeight||e.videoHeight||s.h||540;
+  if(Math.abs(Math.log(innerWidth/innerHeight/(w/h)))>.13){return}   // very different shapes keep their bars rather than distort
+  e.style.width='100%';e.style.height='100%';e.style.objectFit='fill';e.style.aspectRatio='auto'}
+let m0=null,presOn=false;
+addEventListener('load',fill,true);addEventListener('loadedmetadata',fill,true);
 function paint(m){
   t.className='layer';let h='';const sl=m.song?Chords.slides(m.song.body):[];fitSl=m.song?sl:null;fitKey=m.song?m.song.id+':'+m.song.body.length+':'+m.lps:'';
   {
@@ -36,10 +42,12 @@ function paint(m){
     else if(m.pres){const s=m.pres.slides[m.slide],fl=id=>m.pres.files&&m.pres.files[id]?'/media/'+m.pres.files[id]:'';if(s)h=s.els?Chords.richBox(Chords.reveal(s),fl,innerWidth/innerHeight):s.im?(s.im.type==='video'?`<video src="/media/${s.im.file}" playsinline preload="auto"${s.loop?' loop':''}></video>`:`<img src="/media/${s.im.file}">`):`<div class="ln">${Chords.textHtml(s)}</div>`}
     else if(sl[m.slide]){h=Chords.html(sl[m.slide],0,false);t.classList.add('ly')}
     if(m.media||(m.pres&&m.pres.slides[m.slide]&&(m.pres.slides[m.slide].im||m.pres.slides[m.slide].els)))t.classList.add('mv')}
-  t.innerHTML=h;vs=null;fit();applyVid(m);
+  t.innerHTML=h;vs=null;m0=m;presOn=!!m.pres;fit();fill();applyVid(m);
   const v=m.pres&&!m.blank&&!((m.pres.slides[m.slide]||{}).hold)&&t.querySelector('video');if(v)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}   // animated slide: plays once and holds its last frame
-(function conn(){const w=new WebSocket('ws://'+location.host);
-w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type!=='state')return;Chords.lps=m.lps||0;sty=m.style||null;
+let sock=null,playing=null;   // null = no video on screen
+addEventListener('click',()=>{if(playing!==null&&sock&&sock.readyState===1)sock.send(JSON.stringify({type:'go',vid:{play:!playing}}))});
+(function conn(){const w=sock=new WebSocket('ws://'+location.host);
+w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type!=='state')return;Chords.lps=m.lps||0;sty=m.style||null;playing=!m.blank&&m.media&&m.media.type!=='image'?!!(m.vid&&m.vid.play):null;
  if(m.fontsV&&m.fontsV!==fv){fv=m.fontsV;document.getElementById('fcss').href='/fonts.css?v='+fv}
  const fade=m.fade||0;bgl.style.transition='opacity '+fade+'s linear';bgl.style.opacity=m.blank?0:1;setBg(m.bg,fade);
  fg.style.transition='opacity '+fade+'s linear';fg.style.opacity=m.blank?0:1;setLevel(m.blank?0:1,fade);

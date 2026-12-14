@@ -1,5 +1,7 @@
+const songSearch = require('./search');
 const Database = require('better-sqlite3');
 module.exports = file => {
+  let index = null;
   const db = new Database(file);
   db.pragma('journal_mode = WAL');
   db.exec(`
@@ -77,15 +79,16 @@ module.exports = file => {
     setGet(k, d) { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); try { return r ? JSON.parse(r.v) : d; } catch { return d; } },
     setSet: (k, v) => db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)),
     search(q, f = {}) {
-      const t = q.trim().split(/\s+/).map(w => w.replace(/"/g, '')).filter(Boolean).map(w => `"${w}"*`);
       const w = [], p = [];
       if (f.key) { w.push('s.skey=?'); p.push(f.key); }
       if (f.time) { w.push('s.timesig=?'); p.push(f.time); }
       if (f.theme) { w.push("(',' || replace(replace(lower(s.tags),', ',','),' ,',',') || ',') LIKE ?"); p.push('%,' + f.theme.toLowerCase() + ',%'); }
-      const W = w.length ? (t.length ? ' AND ' : ' WHERE ') + w.join(' AND ') : '';
-      return t.length
-        ? db.prepare('SELECT s.id,s.title,s.author,s.skey AS key FROM fts f JOIN songs s ON s.id=f.rowid WHERE fts MATCH ?' + W + ' ORDER BY rank LIMIT 200').all(t.join(' '), ...p)
-        : db.prepare('SELECT s.id,s.title,s.author,s.skey AS key FROM songs s' + W + ' ORDER BY s.title COLLATE NOCASE LIMIT 500').all(...p);
+      const rows = db.prepare('SELECT s.id,s.title,s.author,s.skey AS key FROM songs s' + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY s.title COLLATE NOCASE').all(...p);
+      if (!q.trim()) return rows.slice(0, 500);
+      const ver = db.prepare('SELECT total_changes()').pluck().get();   // rebuild the word index only after something changed
+      if (!index || index.ver !== ver) index = { ver, ...songSearch.makeIndex(db.prepare('SELECT id,title,author,tags,body FROM songs').all()) };
+      const byId = new Map(rows.map(r => [r.id, r]));
+      return songSearch.find(index, q).map(id => byId.get(id)).filter(Boolean).slice(0, 200);
     },
     facets() {
       const col = c => db.prepare(`SELECT DISTINCT ${c} AS v FROM songs WHERE ${c}<>'' ORDER BY ${c}`).all().map(r => r.v);

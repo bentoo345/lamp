@@ -94,6 +94,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div id="bsetup" hidden><b>Import a Bible</b>
 <p class="m" style="font-size:12px">Choose two CSV files. <b>books.csv</b> has the columns book_id, testament_id, book_name, book_abbreviation. <b>verses.csv</b> has book_id, chapter, verse, text. Importing the same version name again replaces it. Bible text is not included with LAMP; use a translation you are licensed to use.</p>
 <div class="bf"><label>Version name<input id="b_ver" value="ESV" size="8"></label><label>books.csv<input id="b_books" type="file" accept=".csv,text/csv"></label><label>verses.csv<input id="b_verses" type="file" accept=".csv,text/csv"></label></div>
+<div class="bf"><label>…or one CSV with everything (Book Name, Chapter, Verse, Text)<input id="b_one" type="file" accept=".csv,text/csv"></label></div>
 <div class="btnrow"><button id="b_go" class="on">Import</button><button id="b_cancel">Cancel</button></div><div id="b_msg" class="m" style="min-height:18px"></div></div>
 <div id="bmain" hidden>
 <div id="bhead"><div class="btnrow"><span class="m">Version</span><select id="bver" title="Bible version" style="flex:1"></select><button id="b_more" title="Import a Bible from CSV files">Import…</button></div>
@@ -264,7 +265,7 @@ async function livePres(id){const r=await api('/api/pres/'+id);if(!r.id)return;p
 function liveMedia(id){const m=mById(id);if(!m)return;pv=m;pvs=0;renderPv();go({mediaId:id})}
 // ---- live
 const go=o=>ws.send(JSON.stringify({type:'go',...o}));
-const cardsOf=x=>{const k=kind(x),sl=SL(x);return k==='song'?sl.map((s,i)=>card(s,i,'',false,first(sl,i))).join(''):k==='pres'?sl.map((s,i)=>pcard(s,i,'',x)).join(''):k==='media'?mcard(x,'',same(x,cur)):''};
+const cardsOf=x=>{const k=kind(x),sl=SL(x);return k==='song'?sl.map((s,i)=>card(s,i,'',false,first(sl,i))).join(''):k==='pres'?sl.map((s,i)=>pcard(s,i,'',x)).join(''):k==='media'?mcard(x,''):''};
 let lvAt='';
 function renderLive(){const inSvc=matches(svc[svcAt],cur),flow=flowOn&&svc.length>0&&(!cur||inSvc),g=$('#lvgrid');$('#lvt').textContent=ttl(cur);$('#flow').classList.toggle('on',flowOn);
   const h=flow?svc.map((s,n)=>{const x=inSvc&&n===svcAt?cur:itemData(svcT(s),s.id);return `<div class="fi t-${svcT(s)}" data-s="${n}"><div class="fh">${n+1}. ${E(s.title)}<small>${E(svcSub(s))}</small></div>${x?cardsOf(x):''}</div>`}).join(''):cardsOf(cur)||'<p class="m">Nothing live yet.</p>';
@@ -343,6 +344,7 @@ addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeEl
   if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()}
   else if(e.key==='b'||e.key==='B')setMode(blank&&!desk?'show':'black');else if(e.key==='Enter')sendPv()});
 // ---- screens
+if(window.lamp&&lamp.onOutputClosed)lamp.onOutputClosed(()=>{desk=false;$('#out').textContent='Open';$('#out').classList.remove('on');renderMode();renderOut()});
 $('#out').onclick=async()=>{if(!window.lamp)return alert('The output window opens in the LAMP app. In a browser, open /output.html in a second window.');
   const o=await lamp.toggleOutput();desk=false;$('#out').textContent=o?'Close':'Open';$('#out').classList.toggle('on',o);renderMode()};
 $('#qrb').onclick=async()=>{const u=url();$('#qrurl').textContent=u||'No network found. Connect to Wi-Fi, then restart LAMP.';
@@ -740,10 +742,11 @@ $('#b_pv').onclick=()=>bMake(r=>previewPres(r.id));$('#b_live').onclick=()=>bMak
 $('#bper').onchange=e=>localStorage.gbper=e.target.value;$('#bnum').onchange=e=>localStorage.gbnum=e.target.checked?'1':'0';
 $('#b_more').onclick=()=>{$('#b_msg').textContent='';bOpen(true)};$('#b_cancel').onclick=()=>bOpen();
 $('#b_rm').onclick=async e=>{if(e.target.id!=='b_del')return;e.preventDefault();if(!confirm('Remove '+bb.ver+' from LAMP? You can import it again later.'))return;await api('/api/bible/delete',{method:'POST',body:JSON.stringify({ver:bb.ver})});bb.ver='';bOpen()};
+$('#b_one').onchange=e=>{const f=e.target.files[0];if(f)$('#b_ver').value=f.name.replace(/\.csv$/i,'').toUpperCase().slice(0,12)};
 $('#b_go').onclick=async()=>{const b=$('#b_books').files[0],v=$('#b_verses').files[0],m=$('#b_msg');
-  if(!b||!v){m.textContent='Choose both files first.';return}
+  const one=$('#b_one').files[0];if(!one&&!(b&&v)){m.textContent='Choose one combined CSV, or both files.';return}
   m.textContent='Importing… this takes a few seconds.';$('#b_go').disabled=true;
-  try{const r=await api('/api/bible/import',{method:'POST',body:JSON.stringify({ver:$('#b_ver').value,books:await b.text(),verses:await v.text()})});
+  try{const r=await api('/api/bible/import',{method:'POST',body:JSON.stringify({ver:$('#b_ver').value,...(one?{single:await one.text()}:{books:await b.text(),verses:await v.text()})})});
     if(r.error)m.textContent=r.error;else{bb.ver=r.ver;localStorage.gbver=r.ver;m.textContent='';toast('Imported '+r.ver+': '+r.verses.toLocaleString()+' verses');await bOpen()}}
   catch(e){m.textContent='Import failed: '+e.message}$('#b_go').disabled=false};
 </script>

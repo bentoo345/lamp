@@ -42,6 +42,24 @@ function readVerses(text) {
   return table(text).map(r => ({ book: +r.book_id, chapter: +r.chapter, verse: +r.verse, text: (r.text || '').replace(/\s+/g, ' ').trim() })).filter(v => v.book && v.chapter && v.verse && v.text);
 }
 
+// one file with everything: "Book Name", "Book Number", Chapter, Verse, Text (any notes above the heading row are skipped)
+function readSingle(text) {
+  const rows = parseCsv(text), h = rows.findIndex(r => { const l = r.map(x => x.trim().toLowerCase()); return ['chapter', 'verse', 'text'].every(k => l.includes(k)); });
+  if (h < 0) return { books: [], verses: [] };
+  const head = rows[h].map(x => x.trim().toLowerCase()), at = (...n) => head.findIndex(x => n.includes(x));
+  const name = at('book name', 'book_name', 'book'), num = at('book number', 'book_number', 'book_id'), c = at('chapter'), v = at('verse'), t = at('text');
+  const books = new Map(), verses = [];
+  for (const r of rows.slice(h + 1)) {
+    const bn = (r[name] || '').trim(); if (!bn) continue;
+    const id = num >= 0 ? +r[num] : ([...books.values()].find(b => b.name === bn) || { id: books.size + 1 }).id;
+    const x = { book: id, chapter: +r[c], verse: +r[v], text: (r[t] || '').replace(/[¶\[\]‹›]/g, '').replace(/\s+/g, ' ').trim() };
+    if (!x.book || !x.chapter || !x.verse || !x.text) continue;
+    if (!books.has(id)) books.set(id, { id, name: bn, abbr: '', testament: id <= 39 ? 1 : 2 });
+    verses.push(x);
+  }
+  return { books: [...books.values()], verses };
+}
+
 // ---- books: "Jn", "1 cor", "II Kings", "psalm" -> a book, or the list of books that start that way
 function makeIndex(books) {
   return books.map(b => { const keys = new Set([norm(b.name), norm(b.abbr), ...(ALIASES[norm(b.name)] || '').split(' ')].filter(Boolean)); return { ...b, n: norm(b.name), keys }; });
@@ -125,7 +143,8 @@ async function route(db, req, p, u, body, send, local) {
   if (p === '/api/bible/import' && req.method === 'POST') {
     if (!local) return send(403, { error: 'Only the host computer can import a Bible' });
     const b = await body(), ver = String(b.ver || '').trim().replace(/[^\w .+-]/g, '').slice(0, 20) || 'Bible';
-    const books = readBooks(b.books || ''), verses = readVerses(b.verses || '');
+    const one = b.single ? readSingle(b.single) : null, had = new Map(db.bibleBooks().map(x => [x.id, x.abbr]));
+    const books = one ? one.books.map(x => ({ ...x, abbr: had.get(x.id) || '' })) : readBooks(b.books || ''), verses = one ? one.verses : readVerses(b.verses || '');
     if (!books.length || !verses.length) return send(400, { error: 'Could not read the CSV files. books.csv needs book_id, book_name, book_abbreviation; verses.csv needs book_id, chapter, verse, text.' });
     db.bibleImport(ver, books, verses);
     return send(200, { ver, books: books.length, verses: verses.length });
@@ -164,4 +183,4 @@ async function route(db, req, p, u, body, send, local) {
   }
   return send(404, {});
 }
-module.exports = { parseCsv, readBooks, readVerses, makeIndex, parseRef, resolveBook, label, slides, route, norm };
+module.exports = { readSingle, parseCsv, readBooks, readVerses, makeIndex, parseRef, resolveBook, label, slides, route, norm };

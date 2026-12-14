@@ -24,6 +24,9 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 
 Lighting and audio control, and Bible verses, are not built yet. See the [roadmap](docs/ROADMAP.md).
 
+## Search and Bibles
+Song search looks at titles, artists, themes and lyrics, forgives typing mistakes and lists exact wording first. A Bible can be imported from one CSV (Book Name, Book Number, Chapter, Verse, Text) or from separate books.csv and verses.csv files.
+
 ## YouTube videos
 In **Media**, press **+ Add from YouTube…** and paste a link. To search inside LAMP, create a free YouTube Data API v3 key in Google Cloud Console and save it in the same window. Preview, Live and Screens play a muted copy; the projector fills the screen, trimming the edges slightly. Videos stream through YouTube's player, so internet is needed and adverts may appear. Nothing is downloaded.
 

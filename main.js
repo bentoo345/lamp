@@ -43,7 +43,9 @@ ipcMain.handle('toggle-output', () => {
   out.setMenuBarVisibility(false);
   recover(out);
   out.loadURL(`http://127.0.0.1:${port}/output.html`);
-  out.on('closed', () => { out = null; });
+  if (ext && process.platform === 'darwin') out.setSimpleFullScreen(true);   // cover the whole display, menu bar area included
+  const me = out;
+  out.on('closed', () => { if (out === me) out = null; if (!out && win && !win.isDestroyed()) win.webContents.send('output-closed'); });
   return true;
 });
 
