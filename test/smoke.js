@@ -91,4 +91,17 @@ t('import pattern: a split word is joined wherever the chord sits', () => {
   n++;
 }
 
+// v0.10.6 click stops, standardised formatting, main screen layout
+{
+  const S = require('../public/screens'), a = require('assert');
+  const s = { hold: true, img: 1, stops: [0.8, 2.8, 4.8] };
+  a.strictEqual(C.steps(s), 2); a.strictEqual(C.stopAt(s, 0), 0.8); a.strictEqual(C.stopAt(s, 9), 4.8); a.strictEqual(C.stopAt({ hold: true, img: 1 }, 1), -1);
+  const p = { slides: [s, { text: 'x' }] };
+  a.deepStrictEqual([C.upNext(p, 0, 1).i, C.upNext(p, 0, 1).step], [0, 2]); a.deepStrictEqual([C.upNext(p, 0, 2).i, C.upNext(p, 0, 2).step], [1, 0]); a.strictEqual(C.upNext(p, 1, 0), null);
+  const c = S.clean({ type: 'stage', forceFont: 1 }); a.strictEqual(c.forceFont, true); a.strictEqual(c.forceSize, false);
+  a.strictEqual(S.clean({ id: 'l', type: 'lower', boxes: S.PRESETS.lower.boxes }).videos, false);
+  a.ok(S.speaker(false).includes('#e5484d') && !S.speaker(true).includes('#e5484d'));
+  n++;
+}
+
 console.log(n + ' checks passed' + (process.exitCode ? ' (with failures)' : ''));

@@ -1,9 +1,9 @@
 <!doctype html><meta charset="utf-8"><title>LAMP Output</title>
 <style>html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;cursor:none}
-#bg,#fg{position:absolute;inset:0}#fg{isolation:isolate}#bg .b{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#bg,#fg,#ov{position:absolute;inset:0}#ov{pointer-events:none;z-index:5;font:700 4vh/1.2 system-ui,sans-serif}#ov>div{position:absolute;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}#fg{isolation:isolate}#bg .b{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .layer{position:absolute;inset:4vh 4vw;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font:700 9vh/1.25 system-ui,sans-serif;text-shadow:0 2px 8px #000}.ln{white-space:pre-wrap}.ly .ln{white-space:pre;width:max-content}.layer:not(.ly) .ln{text-wrap:balance}
 iframe{pointer-events:none}.layer.mv{inset:0;text-shadow:none;overflow:hidden}.mv>iframe{flex:none;width:max(100vw,177.78vh)!important;height:calc(max(100vh,56.25vw) + 400px)!important}.rs{position:relative;overflow:hidden;container-type:size}.re{position:absolute;box-sizing:border-box}.mv>img,.mv>video,.mv>iframe{width:100%;height:100%;object-fit:contain;background:#000;border:0}</style>
-<link rel="stylesheet" id="fcss" href="/fonts.css"><div id="bg"></div><div id="fg" data-iso><div id="t" class="layer"></div></div><script src="chords.js"></script>
+<link rel="stylesheet" id="fcss" href="/fonts.css"><div id="bg"></div><div id="fg" data-iso><div id="t" class="layer"></div></div><div id="ov"></div><script src="chords.js"></script>
 <script>
 const t=document.getElementById('t'),bgl=document.getElementById('bg');let last='',bgk='',vs=null,fv=0,wasBlank=true,step=0;
 const E=Chords.esc;
@@ -26,7 +26,7 @@ const noCC=()=>{ytCmd('unloadModule',['captions']);ytCmd('unloadModule',['cc'])}
 function ytApply(){const m=ytm,o=(m&&m.vid)||{};if(!m)return;ytCmd(o.mute?'mute':'unMute');clearTimeout(pzT);putVol();noCC();
   if(o.play&&!m.blank)ytCmd('playVideo');else pzT=setTimeout(()=>ytCmd('pauseVideo'),m.blank&&o.play?(m.fade||0)*1000:0);
   if(vs!==o.rs){if(vs!==null)ytCmd('seekTo',[0,true]);vs=o.rs}}
-function applyVid(m){ytm=m.media&&m.media.type==='youtube'?m:null;if(ytm){const x=t.querySelector('iframe');if(x){x.onload=()=>{ytApply();setTimeout(ytApply,1000);[500,1500,3000,6000,12000].forEach(ms=>setTimeout(noCC,ms))};ytApply()}return}const v=t.querySelector('video');if(!v||!m.media)return;const o=m.vid||{};v.loop=!!o.loop;v.muted=!!o.mute;
+function applyVid(m){ytm=m.media&&m.media.type==='youtube'?m:null;if(ytm){const x=t.querySelector('iframe');if(x){x.onload=()=>{Chords.ytWatch(x);[500,2000].forEach(ms=>setTimeout(()=>Chords.ytWatch(x),ms));ytApply();setTimeout(ytApply,1000);[500,1500,3000,6000,12000].forEach(ms=>setTimeout(noCC,ms))};ytApply()}return}const v=t.querySelector('video');if(!v||!m.media)return;const o=m.vid||{};v.loop=!!o.loop;v.muted=!!o.mute;
   if(vs!==o.rs){vs=o.rs;v.currentTime=0}clearTimeout(pzT);v.volume=vol;
   if(o.play&&!m.blank)v.play().catch(()=>{});else if(m.blank&&o.play)pzT=setTimeout(()=>v.pause(),(m.fade||0)*1000);else v.pause()}
 function fill(){const e=t.querySelector(':scope>img,:scope>video,:scope>.rs');if(!e||!presOn)return;
@@ -34,6 +34,22 @@ function fill(){const e=t.querySelector(':scope>img,:scope>video,:scope>.rs');if
   if(Math.abs(Math.log(innerWidth/innerHeight/(w/h)))>.13){return}   // very different shapes keep their bars rather than distort
   e.style.width='100%';e.style.height='100%';e.style.objectFit='fill';e.style.aspectRatio='auto'}
 let m0=null,presOn=false;
+// Layout set on the main screen's Edit: where the words sit, plus a title, key, clock, labels and borders
+const cfgFor=m=>{const c=m.main;if(!c)return null;const slides=!!(m.pres||m.media);
+  if(slides&&c.pres)return{...c,...c.pres};return slides&&t.classList.contains('mv')?null:c};
+function layout(m){const c=cfgFor(m),b=c&&c.boxes.words;
+  if(b)Object.assign(t.style,{inset:'auto',left:b.x+'%',top:b.y+'%',width:b.w+'%',height:b.h+'%'});else{t.style.inset='';t.style.left=t.style.top=t.style.width=t.style.height=''}}
+let ovKey='',lastMain='';
+function overlay(m){const c=cfgFor(m)||m.main;if(!c){$ov.innerHTML='';return}
+  const o={title:m.song?m.song.title:m.pres?m.pres.title+' · '+(m.slide+1)+' of '+m.pres.slides.length:m.media?m.media.name:'',key:m.song&&m.song.key?'Key of '+m.song.key:'',clock:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+  const k=JSON.stringify([c.boxes,c.extras,o,innerWidth,innerHeight,sty&&sty.font]);if(k===ovKey)return;ovKey=k;
+  const f=sty&&sty.font?`font-family:${JSON.stringify(sty.font)},system-ui,sans-serif;`:'';
+  $ov.innerHTML=['title','key','clock'].filter(n=>c.boxes[n].on&&o[n]).map(n=>{const b=c.boxes[n];return`<div style="${f}left:${b.x}%;top:${b.y}%;width:${b.w}%;height:${b.h}%;font-size:${Math.min(innerHeight*b.h/100*.75,n==='key'?innerWidth*b.w/100*.2:1e4)}px;text-shadow:0 2px 8px #000">${E(o[n])}</div>`}).join('')
+   +c.extras.map(x=>`<div style="${f}left:${x.x}%;top:${x.y}%;width:${x.w}%;height:${x.h}%;color:${x.color};${x.t==='rect'?`border:${x.line*innerHeight/100/4}px solid ${x.color}`:`font-size:${Math.min(innerHeight*x.h/100*.7,innerWidth*x.w/100/(Math.max(3,x.text.length)*.62))}px;text-shadow:0 2px 8px #000`}">${x.t==='rect'?'':E(x.text)}</div>`).join('')}
+const $ov=document.getElementById('ov');setInterval(()=>m0&&overlay(m0),15000);
+// the screens and phones follow this video: its position goes to LAMP every few seconds
+setInterval(()=>{if(!sock||sock.readyState!==1||!m0||!m0.media||m0.blank||!(m0.vid&&m0.vid.play))return;let p=null;const v=t.querySelector('video'),x=t.querySelector('iframe');
+  if(v&&!v.paused)p=v.currentTime;if(x&&x._t!==undefined&&Date.now()-x._at<2500)p=x._t+(x._ps===1?(Date.now()-x._at)/1000:0);if(p!==null)sock.send(JSON.stringify({type:'vpos',t:p}))},4000);
 addEventListener('load',fill,true);addEventListener('loadedmetadata',fill,true);
 function paint(m){
   t.className='layer';let h='';const sl=m.song?Chords.slides(m.song.body):[];fitSl=m.song?sl:null;fitKey=m.song?m.song.id+':'+m.song.body.length+':'+m.lps:'';
@@ -42,17 +58,18 @@ function paint(m){
     else if(m.pres){const s=m.pres.slides[m.slide],fl=id=>m.pres.files&&m.pres.files[id]?'/media/'+m.pres.files[id]:'';if(s)h=s.els?Chords.richBox(Chords.reveal(s),fl,innerWidth/innerHeight):s.im?(s.im.type==='video'?`<video src="/media/${s.im.file}${s.hold&&Chords.stopAt(s,0)>0?'#t='+Chords.stopAt(s,0):''}" playsinline preload="auto"${s.loop?' loop':''}></video>`:`<img src="/media/${s.im.file}">`):`<div class="ln">${Chords.textHtml(s)}</div>`}
     else if(sl[m.slide]){h=Chords.html(sl[m.slide],0,false);t.classList.add('ly')}
     if(m.media||(m.pres&&m.pres.slides[m.slide]&&(m.pres.slides[m.slide].im||m.pres.slides[m.slide].els)))t.classList.add('mv')}
-  t.innerHTML=h;vs=null;m0=m;presOn=!!m.pres;fit();fill();applyVid(m);
+  t.innerHTML=h;vs=null;m0=m;presOn=!!m.pres;layout(m);fit();fill();applyVid(m);overlay(m);
   const v=m.pres&&!m.blank&&!((m.pres.slides[m.slide]||{}).hold)&&t.querySelector('video');if(v)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}   // animated slide: plays once and holds its last frame
 let sock=null,playing=null;   // null = no video on screen
 addEventListener('click',()=>{const ps=m0&&m0.pres&&m0.pres.slides[m0.slide];if(ps&&!m0.blank&&step<Chords.steps(ps)&&sock.readyState===1)return sock.send(JSON.stringify({type:'go',step:step+1}));if(playing!==null&&sock&&sock.readyState===1)sock.send(JSON.stringify({type:'go',vid:{play:!playing}}))});
 (function conn(){const w=sock=new WebSocket('ws://'+location.host);
-w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type!=='state')return;Chords.lps=m.lps||0;sty=m.style||null;playing=!m.blank&&m.media&&m.media.type!=='image'?!!(m.vid&&m.vid.play):null;
+w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type!=='state')return;ovKey='';Chords.lps=m.lps||0;sty=m.style||null;playing=!m.blank&&m.media&&m.media.type!=='image'?!!(m.vid&&m.vid.play):null;
  if(m.fontsV&&m.fontsV!==fv){fv=m.fontsV;document.getElementById('fcss').href='/fonts.css?v='+fv}
  const fade=m.fade||0;bgl.style.transition='opacity '+fade+'s linear';bgl.style.opacity=m.blank?0:1;setBg(m.bg,fade);
- fg.style.transition='opacity '+fade+'s linear';fg.style.opacity=m.blank?0:1;setLevel(m.blank?0:1,fade);
+ fg.style.transition='opacity '+fade+'s linear';fg.style.opacity=m.blank?0:1;$ov.style.transition='opacity '+fade+'s linear';$ov.style.opacity=m.blank?0:1;setLevel(m.blank?0:1,fade);
  const ps=m.pres&&m.pres.slides[m.slide];
  const k=JSON.stringify([m.song&&m.song.id,m.song&&m.song.body,m.pres&&m.pres.id,ps,m.media&&m.media.id,m.media&&m.media.type==='youtube'&&m.vid&&m.vid.loop,m.slide,m.lps,m.style]);
+ const mk=JSON.stringify([m.main,innerWidth,innerHeight]);if(mk!==lastMain&&m0){lastMain=mk;layout(m);fit();ovKey=''}overlay(m);   // a changed main-screen layout shows at once
  if(k===last){if(ps&&m.step!==step)Chords.build(t,ps,m.step,m.step===step+1);step=m.step;applyVid(m);
   const pv=ps&&!m.blank&&wasBlank&&!ps.hold&&t.querySelector('video');if(pv&&pv.paused&&!pv.ended)pv.play().catch(()=>{});wasBlank=m.blank;return}last=k;step=m.step;
  const tr=ps&&!m.blank&&!wasBlank?Chords.trans(ps,m.pres):'';wasBlank=m.blank;

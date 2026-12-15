@@ -20,11 +20,12 @@ function start(dbFile, base = 8000) {
   const canva = makeCanva(db, () => server.address().port);
   const newFile = ext => Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;
   const addAsset = (name, ext, data, scope) => { const file = newFile(ext); fs.writeFileSync(path.join(MEDIA, file), data); return db.mediaAdd(name, VID.test('.' + ext) ? 'video' : 'image', file, scope); };
-  let state = { song: null, pres: null, media: null, slide: 0, step: 0, blank: false, fade: 0, lps: 2, vid: { play: true, loop: false, mute: false, rs: 0 }, metro: { bpm: 0, beats: 0, sig: '', src: '', t0: 0 } };
+  let state = { song: null, pres: null, media: null, slide: 0, step: 0, blank: false, fade: 0, lps: 2, vid: { play: true, loop: false, mute: false, rs: 0, pos: 0, since: Date.now() }, metro: { bpm: 0, beats: 0, sig: '', src: '', t0: 0 } };
   // The metronome belongs to the live song: it needs both a tempo and a time signature. Start/Stop is remembered
   const songTempo = (s, restart) => { if (!s) return; const src = s.tempo + '|' + s.timesig; if (restart || src !== state.metro.src) { const bpm = Screens.bpmOf(s.tempo, 0), beats = Screens.beatsOf(s.timesig, 0); state.metro = { bpm, beats, sig: beats ? String(s.timesig) : '', src, t0: Date.now() }; } };
   const metroNow = () => { const m = state.metro, ready = !!(state.song && m.bpm && m.beats), armed = db.setGet('metroOn', true); return { ...m, ready, armed, on: ready && armed }; };
   const screens = () => db.setGet('screens', []).map(Screens.clean);
+  const mainCfg = () => Screens.clean(db.setGet('main', null) || { ...Screens.PRESETS.audience, id: 'main', name: 'Main screen' });
   const phoneCfg = () => Screens.phone(db.setGet('phone', null));
   const setMetro = on => { if (on && !db.setGet('metroOn', true)) state.metro.t0 = Date.now(); db.setSet('metroOn', on); };   // starting begins on beat one
   // the only fonts other devices may fetch: those on the live presentation and on added screens
@@ -36,7 +37,7 @@ function start(dbFile, base = 8000) {
   const pdfjsFile = n => { for (const d of [path.join(__dirname, 'node_modules'), ...(require.resolve.paths('pdfjs-dist') || [])]) { const f = path.join(d, 'pdfjs-dist', 'build', n); if (fs.existsSync(f)) return f; } return null; };
   // Background that applies right now: slide > presentation > song override > global default ('none' = no background)
   const bgOf = id => id && id !== 'none' ? db.mediaGet(+id) || null : null;
-  const view = () => ({ ...state, metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), fontsV: fonts.v, bg: effBg(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(s => ({ ...s, im: bgOf(s.img) })) } });
+  const view = () => ({ ...state, metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), main: mainCfg(), fontsV: fonts.v, bg: effBg(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(s => ({ ...s, im: bgOf(s.img) })) } });
   const presFiles = p => { const o = {}; for (const s of p.slides) for (const id of [s.bgi, ...(s.els || []).map(e => e.img || e.fimg)]) { const m = id && bgOf(id); if (m) o[id] = m.file; } return o; };   // media id -> file, for designed slides
   const styleNow = () => {
     const st = db.setGet('styles', {});
@@ -145,6 +146,7 @@ function start(dbFile, base = 8000) {
           bcast(); return json(res, 200, { ok: 1 });
         }
         if (p === '/api/phone' && req.method === 'POST') { db.setSet('phone', Screens.phone(await body(req))); bcast(); return json(res, 200, { ok: 1 }); }
+        if (p === '/api/main' && req.method === 'POST') { const c = Screens.clean({ ...(await body(req)), type: 'audience', id: 'main', name: 'Main screen' }); c.boxes.words.on = true; if (c.pres) c.pres.boxes.words.on = true; db.setSet('main', c); bcast(); return json(res, 200, { ok: 1 }); }
         if (p === '/api/screens' && req.method === 'POST') {
           const list = (await body(req)).screens;
           if (!Array.isArray(list) || list.length > 12) return json(res, 200, { error: 'LAMP can hold up to 12 added screens.' });
@@ -235,15 +237,19 @@ function start(dbFile, base = 8000) {
       // Start / Stop of the metronome is the one thing a phone may change, if the operator allows it
       if (m && m.type === 'metro') { const o = phoneCfg(); if (local || (o.metro && o.metroCtl)) { setMetro(!!m.on); bcast(); } return; }
       if (!local) return; // only the host computer can control the slides
+      // the projector reports where its video is, so phones and screens can stay with it
+      if (m.type === 'vpos') { if (typeof m.t === 'number' && m.t >= 0 && state.media) { state.vid.pos = m.t; state.vid.since = Date.now(); bcast(); } return; }
       if (m.type !== 'go') return;
-      const fresh = () => { state.slide = 0; state.step = 0; state.blank = false; state.vid = { ...state.vid, play: true, rs: state.vid.rs + 1 }; };
+      const t0 = Date.now(), pos0 = state.vid.pos + (state.vid.play && !state.blank ? (t0 - state.vid.since) / 1000 : 0); let reset = false;   // where the video is now
+      const fresh = () => { reset = true; state.slide = 0; state.step = 0; state.blank = false; state.vid = { ...state.vid, play: true, rs: state.vid.rs + 1 }; };
       if (m.songId !== undefined) { const was = state.song && state.song.id; state.song = m.songId ? db.get(m.songId) : null; state.pres = state.media = null; fresh(); if (state.song && state.song.id !== was) songTempo(state.song, true); }
       if (m.presId !== undefined) { state.pres = m.presId ? db.presGet(m.presId) : null; state.song = state.media = null; fresh(); }
       if (m.mediaId !== undefined) { state.media = m.mediaId ? db.mediaGet(m.mediaId) || null : null; state.song = state.pres = null; fresh(); }
-      if (m.vid && typeof m.vid === 'object') { const v = m.vid; state.vid = { play: v.play === undefined ? state.vid.play : !!v.play, loop: v.loop === undefined ? state.vid.loop : !!v.loop, mute: v.mute === undefined ? state.vid.mute : !!v.mute, rs: v.restart ? state.vid.rs + 1 : state.vid.rs }; if (v.restart) state.vid.play = true; }
+      if (m.vid && typeof m.vid === 'object') { const v = m.vid; state.vid = { play: v.play === undefined ? state.vid.play : !!v.play, loop: v.loop === undefined ? state.vid.loop : !!v.loop, mute: v.mute === undefined ? state.vid.mute : !!v.mute, rs: v.restart ? state.vid.rs + 1 : state.vid.rs }; if (v.restart) { state.vid.play = true; reset = true; } }
       if (m.slide !== undefined) { state.slide = m.slide; state.step = 0; }
       if (m.step !== undefined) state.step = Math.max(0, Math.round(+m.step) || 0);   // clicks made on an animated slide
       if (m.blank !== undefined) state.blank = m.blank;
+      state.vid.pos = reset ? 0 : pos0; state.vid.since = t0;
       if (m.fade !== undefined) state.fade = Math.max(0, Math.min(10, +m.fade || 0));
       if (m.metro && typeof m.metro === 'object') {
         const c = m.metro, now = Date.now();

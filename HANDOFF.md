@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.10.4** (2026-12-15). v0.10 theme (Ben): screen editing, adding screens to the Screens column, metronome on them; also bug fixes and leaner packaging. Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.10.6** (2026-12-15). v0.10 theme (Ben): screen editing, adding screens to the Screens column, metronome on them; also bug fixes and leaner packaging. Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## Ben's standing remarks (read first)
 - Keep iterations and replies tight: he is on the free plan and wants more edits for less processing, still with great results.
@@ -184,6 +184,14 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - v0.10.4 no-flash rule: never put new slide HTML straight into a visible box. Build it with `Chords.stage`, then `Chords.whenReady` moves the same nodes in once pictures and video frames can be painted (1.5 s limit). Used by stage.html, screen.html and setMon.
 - v0.10.4: `video[data-live]` + `Chords.follow` mirror the live media video (muted) on screens and phones, shown even when a screen hides backgrounds; phones may fetch the live media file. `go.metro.sig` changes the time signature until another song goes live (not saved to the song).
 
+- v0.10.5: screen setting `videos` (live Media-tab videos, YouTube and pictures; default on for Confidence and Audience, off for lower/upper/blank, also for older saved screens). YouTube on screens and phones is an iframe from `Chords.ytTag`, driven by `Chords.follow` through the player API. `Chords.ready` copies each video's first picture into the video's own CSS background so it never shows black while starting.
+- v0.10.5: Pause / Restart / Loop reach `#mon_out` and `#mon_stage` (`monVid`, `syncLive`).
+
+- v0.10.6 video sync: `state.vid` has `pos` (seconds) at `since` (server ms), moved on every `go` and reset on restart or a new item. The projector (output.html) is the master: it sends `{type:'vpos',t}` every 4 s while a Media-tab video plays. Screens and phones run `Chords.follow(root, vid, blank, now)` every second and when a tab wakes, and seek if more than 0.7 s out (YouTube: 1.2 s, using the player's `infoDelivery` messages after `ytWatch`).
+- v0.10.6 YouTube on screens and phones: iframe 220 px taller than the picture inside a clipping box (`Chords.ytTag`), so its title and buttons are cropped. Phones hide the top row and controls while media plays, and the controls while a presentation plays.
+- v0.10.6 `build()` never seeks to where a video already is, and stops an animation on a video frame without jumping back; both caused blinks. `ready()` keeps a frame copy as background unless it is all black.
+- v0.10.6 main screen layout: settings key `main` (`Screens.clean`, type audience, POST /api/main, `state.main`), edited with the same dialog (`isMain`: hides name, options and formatting; font, size and colour stay in Aa Text). output.html `layout()` sets the words box and `overlay()` draws title, key, clock, labels and borders. With "Separate layout for slides and media" it uses `main.pres`; without it, slides and media stay full-bleed. Screen settings `forceFont` / `forceSize` restyle designed slides in screen.html (`unify`).
+
 ## Import patterns (Ben: importing is a key feature; learn from every file)
 Each fixed pattern gets a synthetic case in test/smoke.js (no real lyrics in the repo). Run the real PDF through `pdfToText` then `Chords.fromSongSelect`, and read every line, before saying an import works.
 - Syllable splits: "a - way", "Ho -    ly", "- -", and a chord on either side of the hyphen ("a [C]- lone"). A hyphen with no spaces, or before a capital ("El - Shaddai"), stays.
@@ -195,14 +203,16 @@ Each fixed pattern gets a synthetic case in test/smoke.js (no real lyrics in the
 - v0.10.2 timing: screen.html measures the server clock with `{type:'time'}` pings (best round trip), draws beats on animation frames, subtracts audio output latency; per-device nudge in localStorage `metroNudge`.
 
 ## Known bugs and limits
-- v0.10.4: click finding was tested only on a made-up WebM, not on a real Canva MP4. Continuous animation or very short pauses give wrong or no stops (correct them by hand). Videos on phones and screens are not frame-synced with the projector. Flash fix not seen on a real iPhone.
+- v0.10.6 tested headless in Chromium (uploaded video, three-way sync, pause and restart, main screen layout, forced font and size). Not tested: real YouTube (no internet in the sandbox, so crop height and seek-sync are untried), iOS pausing, a real Canva MP4 for the flash fix, Electron. The main screen's overlay and words box are in % of the screen and do not shrink text beyond what Aa Text fits. The main screen has no beat dots or next-slide box.
+- v0.10.5: tested headless in Chromium only (uploaded video, not real YouTube: needs internet on the phone). Projector window (output.html) was not changed for the Canva flash, as it was not reported there.
+- v0.10.4: click finding was tested only on a made-up WebM, not on a real Canva MP4. Continuous animation or very short pauses give wrong or no stops (correct them by hand). Flash fix not seen on a real iPhone.
 - v0.10.3 tested headless in Chromium (real server, SQLite stand-in, phone on a non-local address). Not in Electron, on a real iPhone or with Ben's PowerPoint. A font that exists only as .ttc on the Mac still falls back on phones. Phones have no beat timing nudge buttons. Labels sit above slides; there is no label text size beyond resizing its box.
 - v0.10.2 not tried on a real iPhone or over real Wi-Fi: silent-switch sound and beat timing are unconfirmed. "Words only" screens show all text of a designed slide at once.
 - "VALIDATION_ERROR_DESERIALIZATION_FAILED ... blink.mojom.WidgetInputHandler" (Ben, v0.10.0): Electron/macOS refuses a malformed input event, often after an app switch; input can stick until Cmd+R. Not caused by LAMP code (public reports, e.g. electron#56084). Do not filter it out of the log.
 - v0.10.1 tested headless in Chromium only (dragging, rename, reorder, metronome on/off, slides on stage screen and phone, repeat clicks) and the PDF with pdfjs-dist 6. Not in Electron, on a second display or a real phone.
 - v0.10.0 tested headless in Chromium against the real server (stand-ins for SQLite, ws and qrcode): adding and editing screens, stage/lower-third/phone layouts, metronome controls, live edits, LAN access. NOT run in Electron, on a second display, on a real device, or with click sound heard; install time and size not measured; `npm run dist` untested.
 - Added screens: fade is a fade-in only; no slide transitions; YouTube shows a still; video is not synchronised and is muted; Desktop mode does not affect them.
-- v0.9.7 not run in Electron or on a projector. Video position is not synchronised between players, only play, pause and restart.
+- v0.9.7 not run in Electron or on a projector. (Video position is synchronised since v0.10.6.)
 - v0.9.6 captions and title fix not tried with real YouTube.
 - v0.9.5 not run in Electron, on a projector or with real YouTube.
 - v0.9.4 YouTube playback and search not tried (no internet in the build sandbox). Possible trouble: embed error 153 or autoplay with sound in Electron; adverts may show; going to Black restarts the video.

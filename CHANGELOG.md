@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.10.6 - 2026-12-15
+
+- Videos stay in step on phones, edit the main screen, match fonts on slides and a new sound icon
+- Videos on phones and added screens now follow the projected video, including after an iPad sleeps in another tab
+- Phones no longer show the title and buttons while a video plays, and YouTube's own title bar is cropped out
+- Fewer black flashes on Canva slides
+- The click-sound button is now a speaker, with a red cross when off
+- Screens can use their own font and text size for slides too
+- The main screen has an Edit button: place the words, and add a title, key, clock, labels and borders
+- Fixed: videos on "Fill the screen" screens ignored Pause and Restart
+
+## v0.10.5 - 2026-12-15
+
+- Black flash on Canva slides, YouTube on phones and no videos on lower thirds
+- Canva slides no longer flash black when changing slide
+- YouTube videos now play on phones and the Confidence screen, and follow Pause and Restart
+- Pause and Restart now also control the phone preview in the Screens column
+- New screen option "Live videos and pictures", off for lower thirds, upper thirds and blank screens
+
 ## v0.10.4 - 2026-12-15
 
 - Canva clicks, steadier slide changes, video on screens and time signature control

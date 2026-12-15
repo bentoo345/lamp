@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.10.4-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.10.6-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -50,7 +50,10 @@ Other devices can fetch the presentation slide that is live (and the next one), 
 ## Animated Canva slides
 Import with animations and LAMP looks for the places where each slide's video rests, so that **Next** moves through them one click at a time. For presentations imported earlier, open the editor, wait for **Clicks checked**, then **Save**. If a slide is wrong, edit its **Clicks at** times (in seconds: before the first click, then after each one). Added screens show the next click in **Next slide**.
 
-While a video from the Media tab is live, phones and added screens show it too, without sound. The metronome's time signature can be changed from the **Metronome** tile; it lasts until the next song.
+While a video or YouTube link from the Media tab is live, phones and added screens show it too, without sound, following Pause and Restart and staying in step with the projector, even after a phone has been asleep (phones need internet for YouTube). Lower thirds, upper thirds and blank screens leave videos out; tick **Live videos and pictures** in a screen's options to change that. The metronome's time signature can be changed from the **Metronome** tile; it lasts until the next song.
+
+## The main screen and slide fonts
+Press **Edit** on the **Main screen** tile to move the words and add a title, key, clock, text labels and borders. Font, size and colour stay in **Aa Text**. Tick **Separate layout for slides and media** to arrange slides differently from songs. In an added screen's options, **Use this font on slides too** and **Use this text size on slides too** make PowerPoint and Canva slides match the screen.
 
 ## Musicians' phones
 Press **Edit** on the **Musicians' phones** tile to choose what every phone shows: title, key, clock, section names, next slide, chords, the key, capo, numbers, view and text size buttons, and the metronome. A preview updates as you tick; press **Save** to apply.

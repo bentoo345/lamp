@@ -422,13 +422,18 @@
   function build(root, s, step, run, wait) {
     const v = s && s.hold && root.querySelector('video');
     if (v) {   // `stops` are the times where the video rests; click k plays from stop k-1 to stop k
-      clearInterval(v._w);
+      clearInterval(v._w); const tok = v._f = (v._f || 0) + 1;
       const set = () => {
         const end = Math.max(0, v.duration - .05), at = k => { const t = stopAt(s, k); return t < 0 ? end : Math.min(t, end); };
+        const goto = t => { if (Math.abs(v.currentTime - t) > .1) v.currentTime = t; };   // a needless seek makes the picture blink
         if (run && step) {
-          v.currentTime = at(step - 1); v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
-          if (s.stops && s.stops.length > 1) { const to = at(step); v._w = setInterval(() => { if (!v.isConnected) clearInterval(v._w); else if (v.currentTime >= to) { clearInterval(v._w); v.pause(); v.currentTime = to; } }, 30); }
-        } else { v.pause(); v.currentTime = at(step); }
+          goto(at(step - 1)); v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+          if (s.stops && s.stops.length > 1) {
+            const to = at(step), stop = () => { clearInterval(v._w); v.pause(); if (v.currentTime - to > .25) v.currentTime = to; };   // rests where it is, without jumping back
+            if (v.requestVideoFrameCallback) { const f = (now, meta) => { if (v._f !== tok || !v.isConnected) return; if (meta.mediaTime >= to - .02) stop(); else v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); }
+            else v._w = setInterval(() => { if (v._f !== tok || !v.isConnected || v.currentTime >= to - .02) { clearInterval(v._w); if (v._f === tok) stop(); } }, 30);
+          }
+        } else { v.pause(); goto(at(step)); }
       };
       if (v.readyState) set(); else v.addEventListener('loadedmetadata', set, { once: true });
     }
@@ -453,7 +458,7 @@
   const stopAt = (s, step) => s.stops && s.stops.length > 1 ? s.stops[Math.min(step, s.stops.length - 1)] : step ? -1 : 0;   // -1 = last frame
   function vid(file, s, step, attrs) {
     const t = s.hold ? stopAt(s, step) : null;
-    return `<video src="/media/${esc(file)}${t > 0 ? '#t=' + t : ''}"${t === null ? ' autoplay' : ` data-t="${t}"`} preload="auto" muted playsinline${s.loop ? ' loop' : ''}${attrs || ''}></video>`;
+    return `<video src="/media/${esc(file)}${t !== null && t >= 0 ? '#t=' + (t || .001) : ''}"${t === null ? ' autoplay' : ` data-t="${t}"`} preload="auto" muted playsinline${s.loop ? ' loop' : ''}${attrs || ''}></video>`;
   }
   // the next press of Next: another click on this slide, or else the following slide before any click
   const upNext = (p, i, step) => step < steps(p.slides[i]) ? { s: p.slides[i], i, step: step + 1 } : p.slides[i + 1] ? { s: p.slides[i + 1], i: i + 1, step: 0 } : null;
@@ -463,21 +468,47 @@
     const jobs = [], pic = src => { const i = new Image(); i.src = src; jobs.push(i.decode().catch(() => {})); };
     box.querySelectorAll('img').forEach(i => jobs.push(i.decode().catch(() => {})));
     box.querySelectorAll('[style*="url("]').forEach(e => { for (const m of e.getAttribute('style').matchAll(/url\(["']?([^"')]+)/g)) pic(m[1]); });
+    // a video holds a copy of its first picture as its own background, so it never shows black while it starts up
+    const keep = v => { try { const c = document.createElement('canvas'); c.width = 640; c.height = Math.round(640 * v.videoHeight / v.videoWidth) || 360; const g = c.getContext('2d'); g.drawImage(v, 0, 0, c.width, c.height);
+      const px = g.getImageData(0, 0, c.width, c.height).data; let lit = 0; for (let i = 0; i < px.length; i += 388) if (px[i] + px[i + 1] + px[i + 2] > 36) lit++; if (!lit) return;   // an all-black copy would be the flash itself
+      v.style.background = `url(${c.toDataURL('image/jpeg', .8)}) center/contain no-repeat`; } catch (e) {} };
     box.querySelectorAll('video').forEach(v => jobs.push(new Promise(ok => {
-      const go = () => { const t = v.dataset.t; if (t === undefined) return ok(); v.addEventListener('seeked', ok, { once: true }); v.currentTime = t < 0 ? Math.max(0, v.duration - .05) : +t; };
+      const done = () => { keep(v); ok(); };
+      const go = () => { const t = v.dataset.t; if (t === undefined) return v.hasAttribute('data-live') ? done() : ok(); const to = t < 0 ? Math.max(0, v.duration - .05) : +t; if (Math.abs(v.currentTime - to) < .05 && v.readyState >= 2) return done(); v.addEventListener('seeked', done, { once: true }); v.currentTime = to; };
       v.addEventListener('loadeddata', go, { once: true }); v.addEventListener('error', ok, { once: true });
     })));
     return jobs.length ? Promise.race([Promise.all(jobs), new Promise(ok => setTimeout(ok, 1500))]) : null;
   }
   const whenReady = (box, fn) => { const w = ready(box); if (w) w.then(fn); else fn(); };
-  // a video from the Media tab follows Play / Pause / Restart / Loop, without sound
-  function follow(root, o, blank) {
+  // YouTube: the iframe is taller than the picture and clipped, so its title and buttons sit outside what is shown
+  const ytTag = (id, cq, loop) => `<div style="position:relative;overflow:hidden;flex:none;${cq ? 'width:min(100cqw,177.78cqh);height:min(56.25cqw,100cqh)' : 'width:100%;aspect-ratio:16/9'}"><iframe data-live src="https://www.youtube.com/embed/${esc(id)}?enablejsapi=1&autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0${loop ? '&loop=1&playlist=' + esc(id) : ''}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;left:0;top:50%;width:100%;height:calc(100% + 220px);transform:translateY(-50%);border:0;pointer-events:none"></iframe></div>`;
+  const ytSend = (f, func, args = []) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+  const ytWatch = f => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');   // makes the player report its position
+  if (typeof addEventListener === 'function') addEventListener('message', e => {
+    if (typeof e.data !== 'string' || !/youtube\.com$/.test(new URL(e.origin).hostname)) return;
+    let d; try { d = JSON.parse(e.data); } catch { return; }
+    if (d.event !== 'infoDelivery' || !d.info) return;
+    for (const f of document.querySelectorAll('iframe[data-live]')) if (f.contentWindow === e.source) {
+      if (d.info.currentTime !== undefined) { f._t = d.info.currentTime; f._at = Date.now(); }
+      if (d.info.duration) f._d = d.info.duration; if (d.info.playerState !== undefined) f._ps = d.info.playerState;
+    }
+  });
+  // A Media-tab video on a screen or phone follows the projector: the server keeps its position (`pos` at time `since`), so a
+  // device that was asleep, or joins late, jumps back into step. `now()` is the server's clock.
+  function follow(root, o, blank, now) {
+    now = now || Date.now; const on = o.play && !blank, pos = d => { let p = (o.pos || 0) + (on ? (now() - (o.since || now())) / 1000 : 0); if (d > 0) p = o.loop ? p % d : Math.min(p, d - .05); return Math.max(0, p); };
+    root.querySelectorAll('iframe[data-live]').forEach(f => {
+      if (!f._hook) { f._hook = 1; f.addEventListener('load', () => [800, 2500, 6000].forEach(ms => setTimeout(() => { ytWatch(f); ytSend(f, 'mute'); ytSend(f, 'unloadModule', ['captions']); ytSend(f, on ? 'playVideo' : 'pauseVideo'); }, ms))); }
+      ytWatch(f); ytSend(f, 'mute'); ytSend(f, on ? 'playVideo' : 'pauseVideo');
+      const e = pos(f._d || 0), cur = f._t === undefined ? null : f._t + (on && f._ps === 1 ? (Date.now() - f._at) / 1000 : 0);
+      if (cur !== null && Math.abs(cur - e) > 1.2 && (f._d || !o.loop)) ytSend(f, 'seekTo', [e, true]);
+    });
     root.querySelectorAll('video[data-live]').forEach(v => {
-      if (v._rs !== o.rs) { if (v._rs !== undefined) v.currentTime = 0; v._rs = o.rs; }
-      v.muted = true; v.loop = !!o.loop;
-      if (o.play && !blank) { if (!v.ended) v.play().catch(() => {}); } else v.pause();
+      v.muted = true; v.loop = !!o.loop; const d = v.duration || 0, e = pos(d);
+      if (d && Math.abs(v.currentTime - e) > (on ? .7 : .25)) v.currentTime = e;
+      if (on) { if (v.paused && !v.ended) v.play().catch(() => {}); } else v.pause();
     });
   }
   const richText = s => (s.els || []).filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
-  r.Chords = { stopAt, vid, upNext, stage, whenReady, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

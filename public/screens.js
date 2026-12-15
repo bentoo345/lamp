@@ -1,7 +1,7 @@
 // Added screens: presets, safe defaults and metronome timing. Shared by the server, screen.html and the operator.
 (function () {
   const BASE = { name: 'Screen', type: 'blank', font: '', size: 100, color: '#ffffff', chordColor: '#e0a63a', bg: '#000000', align: 'center', pos: 'middle',
-    bold: true, caps: false, shadow: true, band: false, chords: false, numbers: false, section: false, media: true, black: true, fade: true, flash: false, slides: 'box' };
+    bold: true, caps: false, shadow: true, band: false, chords: false, numbers: false, section: false, media: true, videos: true, forceFont: false, forceSize: false, black: true, fade: true, flash: false, slides: 'box' };
   // every item on a screen is a box in % of the screen: [on, x, y, width, height]
   const boxes = o => Object.fromEntries(['words', 'next', 'title', 'key', 'clock', 'metro'].map((k, i) => { const [on, x, y, w, h] = o[i]; return [k, { on: !!on, x, y, w, h }]; }));
   const full = [1, 4, 4, 92, 92], NX = [0, 4, 72, 92, 22], TI = [0, 3, 3, 54, 7], KY = [0, 58, 3, 17, 7], CL = [0, 77, 3, 20, 7], ME = [0, 30, 90, 40, 7], on = b => [1, ...b.slice(1)];
@@ -36,6 +36,8 @@
   // what the musicians' phones show
   const PHONE = ['title', 'key', 'clock', 'next', 'section', 'chords', 'transpose', 'numbers', 'view', 'zoom', 'metro', 'metroCtl'];
   const phone = s => Object.fromEntries(PHONE.map(k => [k, s && s[k] !== undefined ? !!s[k] : true]));
+  // the click-sound button: a speaker, with a red cross over it while the sound is off
+  const speaker = on => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>${on ? '' : '<path d="M5 5l14 14M19 5 5 19" stroke="#e5484d" stroke-width="3"/>'}</svg>`;
   // books one click for the beat after `b`, allowing for the speaker's delay
   function click(ac, m, b, frame) {
     const at = ac.currentTime + (b.wait + frame) / 1000 - (ac.outputLatency || ac.baseLatency || 0);
@@ -52,6 +54,7 @@
       const v = s[k];
       o[k] = typeof d === 'boolean' ? (v === undefined ? d : !!v) : PICK[k] ? (PICK[k].includes(v) ? v : d) : /^#/.test(d) ? (/^#[0-9a-f]{6}$/i.test(v) ? v : d) : typeof d === 'number' ? num(v, 30, 200, d) : String(v === undefined ? d : v).slice(0, 60);
     }
+    if (s.videos === undefined) o.videos = o.type === 'stage' || o.type === 'audience';   // lower thirds, upper thirds and blank screens stay clear of videos
     o.name = o.name.trim() || BASE.name;
     o.boxes = {};
     for (const [k, d] of Object.entries(PRESETS[o.type].boxes)) {
@@ -71,6 +74,6 @@
     const len = 60000 / m.bpm, t = Math.max(0, now - m.t0), n = Math.floor(t / len), i = n % m.beats;
     return { n, i, accent: i === 0 ? 2 : m.beats > 3 && m.beats % 3 === 0 && i % 3 === 0 ? 1 : 0, wait: len - (t % len), len };
   }
-  const api = { BASE, PRESETS, clean, beat, bpmOf, beatsOf, phone, click };
+  const api = { BASE, PRESETS, clean, beat, bpmOf, beatsOf, phone, click, speaker };
   if (typeof module === 'object' && module.exports) module.exports = api; else window.Screens = api;
 })();
