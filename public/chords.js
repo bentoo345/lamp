@@ -390,7 +390,7 @@
   const textHtml = s => { if (!s.rv) return esc(s.text || ''); let k = 0; return String(s.text || '').split('\n').map(l => l.trim() ? `<div data-l="${++k}">${esc(l)}</div>` : '<div>&nbsp;</div>').join(''); };
   const steps = s => {
     if (!s) return 0;
-    if (s.img) return s.hold ? 1 : 0;   // animated slide waiting for a click
+    if (s.img) return s.hold ? Math.max(1, (s.stops || []).length - 1) : 0;   // animated slide: one click per still picture after the first
     if (!s.els) return s.rv ? String(s.text || '').split('\n').filter(l => l.trim()).length : 0;
     return reveal(s).els.reduce((m, e) => (e.an || []).reduce((n, a) => Math.max(n, a.k), m), 0);
   };
@@ -421,8 +421,15 @@
   // Show a slide as it looks after `step` clicks; `run` plays the animations belonging to that click
   function build(root, s, step, run, wait) {
     const v = s && s.hold && root.querySelector('video');
-    if (v) {   // before the click: first frame; after: plays (or, coming backwards, shows the last frame)
-      const set = () => { if (!step) { v.pause(); v.currentTime = 0; } else if (run) { v.currentTime = 0; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else { v.pause(); v.currentTime = Math.max(0, v.duration - .05); } };
+    if (v) {   // `stops` are the times where the video rests; click k plays from stop k-1 to stop k
+      clearInterval(v._w);
+      const set = () => {
+        const end = Math.max(0, v.duration - .05), at = k => { const t = stopAt(s, k); return t < 0 ? end : Math.min(t, end); };
+        if (run && step) {
+          v.currentTime = at(step - 1); v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+          if (s.stops && s.stops.length > 1) { const to = at(step); v._w = setInterval(() => { if (!v.isConnected) clearInterval(v._w); else if (v.currentTime >= to) { clearInterval(v._w); v.pause(); v.currentTime = to; } }, 30); }
+        } else { v.pause(); v.currentTime = at(step); }
+      };
       if (v.readyState) set(); else v.addEventListener('loadedmetadata', set, { once: true });
     }
     if (s && !s.els) root.querySelectorAll('[data-l]').forEach(n => { n.getAnimations().forEach(x => x.cancel()); const k = +n.dataset.l; n.style.visibility = !s.rv || k <= step ? '' : 'hidden';
@@ -442,6 +449,35 @@
       });
     });
   }
+  // ---- video frames, what comes next, and swapping slides without a flash
+  const stopAt = (s, step) => s.stops && s.stops.length > 1 ? s.stops[Math.min(step, s.stops.length - 1)] : step ? -1 : 0;   // -1 = last frame
+  function vid(file, s, step, attrs) {
+    const t = s.hold ? stopAt(s, step) : null;
+    return `<video src="/media/${esc(file)}${t > 0 ? '#t=' + t : ''}"${t === null ? ' autoplay' : ` data-t="${t}"`} preload="auto" muted playsinline${s.loop ? ' loop' : ''}${attrs || ''}></video>`;
+  }
+  // the next press of Next: another click on this slide, or else the following slide before any click
+  const upNext = (p, i, step) => step < steps(p.slides[i]) ? { s: p.slides[i], i, step: step + 1 } : p.slides[i + 1] ? { s: p.slides[i + 1], i: i + 1, step: 0 } : null;
+  const stage = html => { const d = document.createElement('div'); d.innerHTML = html; return d; };
+  // null when there is nothing to load, otherwise a promise for when every picture and video frame can be painted
+  function ready(box) {
+    const jobs = [], pic = src => { const i = new Image(); i.src = src; jobs.push(i.decode().catch(() => {})); };
+    box.querySelectorAll('img').forEach(i => jobs.push(i.decode().catch(() => {})));
+    box.querySelectorAll('[style*="url("]').forEach(e => { for (const m of e.getAttribute('style').matchAll(/url\(["']?([^"')]+)/g)) pic(m[1]); });
+    box.querySelectorAll('video').forEach(v => jobs.push(new Promise(ok => {
+      const go = () => { const t = v.dataset.t; if (t === undefined) return ok(); v.addEventListener('seeked', ok, { once: true }); v.currentTime = t < 0 ? Math.max(0, v.duration - .05) : +t; };
+      v.addEventListener('loadeddata', go, { once: true }); v.addEventListener('error', ok, { once: true });
+    })));
+    return jobs.length ? Promise.race([Promise.all(jobs), new Promise(ok => setTimeout(ok, 1500))]) : null;
+  }
+  const whenReady = (box, fn) => { const w = ready(box); if (w) w.then(fn); else fn(); };
+  // a video from the Media tab follows Play / Pause / Restart / Loop, without sound
+  function follow(root, o, blank) {
+    root.querySelectorAll('video[data-live]').forEach(v => {
+      if (v._rs !== o.rs) { if (v._rs !== undefined) v.currentTime = 0; v._rs = o.rs; }
+      v.muted = true; v.loop = !!o.loop;
+      if (o.play && !blank) { if (!v.ended) v.play().catch(() => {}); } else v.pause();
+    });
+  }
   const richText = s => (s.els || []).filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
-  r.Chords = { textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { stopAt, vid, upNext, stage, whenReady, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

@@ -27,7 +27,7 @@
 <script src="chords.js"></script><script src="screens.js"></script>
 <script>
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),E=Chords.esc,preview=q.has('preview'),editing=q.has('edit');
-let mode='song',cur=null,cfg=null,draft=null,st=null,off=null,synced=false,shown=-1,built={},key='',bgKey='',fv=0,bt=0,ac=null,sound=false;
+let keys={},seq={},busy={},used=0,shownOnce=false,mode='song',cur=null,cfg=null,draft=null,st=null,off=null,synced=false,shown=-1,built={},key='',bgKey='',fv=0,bt=0,ac=null,sound=false;
 const SAMPLE={song:{id:0,title:'Amazing Grace',key:'G',body:'{c: Verse 1}\n[G]Amazing [G7]grace, how [C]sweet the [G]sound\nThat saved a [D]wretch like [D7]me\n{c: Verse 2}\n[G]’Twas grace that [C]taught my [G]heart to fear\nAnd grace my [D]fears re[G]lieved'},slide:0};
 const SAMPLE_P={pres:{id:0,title:'Announcements',files:{},slides:[{text:'Welcome\nService starts at 10'},{text:'Youth night\nFriday 7.30 pm'}]},slide:0};
 // ---- metronome: every screen works out the beat from the LAMP computer's clock (measured below), so they stay together
@@ -58,26 +58,30 @@ function fit(box,max){const x=box.firstElementChild;if(!x||x.classList.contains(
   for(let n=0;n<9;n++){const mid=(lo+hi)/2;box.style.fontSize=mid+'px';over()?hi=mid:lo=mid}box.style.fontSize=lo+'px';return lo}
 // words for the words and next boxes, or a whole slide / picture / video
 function content(){const c=cfg,live=mode==='pres'?st&&(st.pres||st.media):st&&st.song,m=!editing?st||{}:live?st:mode==='pres'?SAMPLE_P:SAMPLE;cur=m;
-  const o={words:'',next:'',full:'',title:'',key:''};
+  const o={words:'',next:'',full:'',title:'',key:'',after:null};
   const lab=n=>c.section?`<div class="lab" style="color:${Chords.color(n)}">${E(n)}</div>`:'',band=x=>c.band?`<div class="band">${x}</div>`:`<div>${x}</div>`;
   const lines=t=>t?`<div class="wr">${t.split('\n').map(l=>`<div class="ln">${E(l)||'&nbsp;'}</div>`).join('')}</div>`:'';
   if(m.song){const s=m.song,sl=Chords.slides(s.body),x=sl[m.slide],y=sl[m.slide+1],nk=c.numbers&&s.key?s.key:'',fl=Chords.useFlat(s.key,0),text=z=>Chords.html(z,0,c.chords,fl,nk);
     o.title=s.title;o.key=s.key?'Key of '+s.key:'';
     if(x)o.words=band(lab(x.name)+text(x));
     o.next=`<div>${y?lab(y.name)+text(y):'<div class="ln">End of song</div>'}</div>`}
-  else if(m.pres){const p=m.pres,s=p.slides[m.slide],y=p.slides[m.slide+1],file=id=>p.files&&p.files[id]?'/media/'+p.files[id]:'';
+  else if(m.pres){const p=m.pres,s=p.slides[m.slide],file=id=>p.files&&p.files[id]?'/media/'+p.files[id]:'';
     o.title=p.title+' · '+(m.slide+1)+' of '+p.slides.length;
     const text=z=>z?(z.els?Chords.richText(z):z.text||''):'';
     const points=z=>!z.els&&z.rv?`<div class="wr">${Chords.textHtml(z)}</div>`:lines(text(z));   // "Points on click" lines appear one by one
-    const pic=(z,box,live)=>{const b=c.boxes[box],ar=box?innerWidth*b.w/(innerHeight*b.h):innerWidth/innerHeight;
-      return z.els?Chords.richBox(live?Chords.reveal(z):z,file,ar):!z.im?'':z.im.type==='video'?(live?`<video src="/media/${E(z.im.file)}" ${z.hold?'preload="auto"':'autoplay'} muted playsinline${z.loop?' loop':''}></video>`:'<div class="ln">Video</div>'):`<img src="/media/${E(z.im.file)}">`};
+    const pic=(z,box,step)=>{const b=c.boxes[box],ar=box?innerWidth*b.w/(innerHeight*b.h):innerWidth/innerHeight;
+      if(z.els)return Chords.richBox(Chords.reveal(z),file,ar);if(!z.im)return'';
+      if(z.im.type!=='video')return`<img src="/media/${E(z.im.file)}">`;
+      // the current slide starts before its first click (build() moves it on); "next" is a still of how it will look
+      return step===null?Chords.vid(z.im.file,z,0):Chords.vid(z.im.file,z.hold?z:{...z,hold:true,stops:null},z.hold?step:1)};
     const visual=z=>z&&(z.els||z.im)&&c.slides!=='text';
-    if(visual(s)){if(c.slides==='fill')o.full=c.boxes.words.on?pic(s,'',1):'';else o.words=`<div class="vis">${pic(s,'words',1)}</div>`}
+    if(visual(s)){if(c.slides==='fill')o.full=c.boxes.words.on?pic(s,'',null):'';else o.words=`<div class="vis">${pic(s,'words',null)}</div>`}
     else if(text(s))o.words=band(points(s));
-    o.next=visual(y)?`<div class="vis">${pic(y,'next',0)}</div>`:`<div>${y?lines(text(y)):'<div class="ln">End</div>'}</div>`}
+    const n=Chords.upNext(p,m.slide,cur===st?st.step:0),y=n&&n.s;o.after=n&&{...n,at:p.id+':'+n.i+':'+n.step};
+    o.next=visual(y)?`<div class="vis">${pic(y,'next',n.step)}</div>`:`<div>${y?points(y)||'':'<div class="ln">End</div>'}</div>`}
   else if(m.media){const x=m.media;o.title=x.name;
-    const v=x.type==='youtube'?`<img src="https://i.ytimg.com/vi/${E(x.file)}/hqdefault.jpg">`:x.type==='video'?`<video src="/media/${E(x.file)}" autoplay muted playsinline loop></video>`:`<img src="/media/${E(x.file)}">`;
-    if(!c.media)o.words=band(lines('Now showing: '+x.name));else if(c.slides==='fill')o.full=c.boxes.words.on?v:'';else o.words=`<div class="vis">${v}</div>`}
+    const v=x.type==='youtube'?`<img src="https://i.ytimg.com/vi/${E(x.file)}/hqdefault.jpg">`:x.type==='video'?`<video data-live src="/media/${E(x.file)}" preload="auto" muted playsinline></video>`:`<img src="/media/${E(x.file)}">`;
+    if(c.slides==='fill')o.full=c.boxes.words.on?v:'';else o.words=`<div class="vis">${v}</div>`}
   return o}
 function render(){
   const base=draft||(st&&(st.screens||[]).find(s=>s.id===q.get('id')))||null,slideMode=editing?mode==='pres':!!(st&&(st.pres||st.media));
@@ -89,7 +93,7 @@ function render(){
   const o=content(),fd=c.fade&&st&&st.fade||0;
   for(const e of[w,$('full'),$('bg')]){e.style.transition='opacity '+fd+'s linear';e.style.opacity=dark?0:1}
   const side={left:'flex-start',right:'flex-end',center:'center'}[c.align];
-  for(const k of['words','next','title','key','clock','metro']){const b=c.boxes[k],e=$(k);e.hidden=!b.on||(k==='words'&&!!o.full);
+  for(const k of['words','next','title','key','clock','metro']){const b=c.boxes[k],e=$(k);if(k!=='words')e.hidden=!b.on;
     Object.assign(e.style,{left:b.x+'%',top:b.y+'%',width:b.w+'%',height:b.h+'%'});
     if(k==='metro')continue;
     Object.assign(e.style,{fontFamily:c.font?JSON.stringify(c.font)+', system-ui, sans-serif':'',textShadow:c.shadow?'0 2px 8px #000':'none',textTransform:c.caps?'uppercase':'',fontWeight:c.bold?700:400});
@@ -97,17 +101,26 @@ function render(){
     if(k==='title'||k==='clock'||k==='key')e.style.fontSize=Math.min(innerHeight*b.h/100*.75,k==='key'?innerWidth*b.w/100*.2:1e4)+'px'}
   const bg=c.media&&st&&st.bg&&!o.full?st.bg:null,bk=bg?bg.file:'';
   if(bk!==bgKey){bgKey=bk;$('bg').innerHTML=!bg?'':bg.type==='video'?`<video src="/media/${E(bg.file)}" autoplay loop muted playsinline></video>`:`<img src="/media/${E(bg.file)}">`}
-  const k=JSON.stringify([o,c,innerWidth,innerHeight]),redrawn=k!==key;
-  if(redrawn){const changed=key&&!draft;key=k;$('title').innerHTML=`<div>${E(o.title)}</div>`;$('key').innerHTML=`<div>${E(o.key)}</div>`;
+  const size=[c,innerWidth,innerHeight],max=9*unit()*c.size/100,head=JSON.stringify([o.title,o.key,size]);
+  if(head!==keys.head){keys.head=head;$('title').innerHTML=`<div>${E(o.title)}</div>`;$('key').innerHTML=`<div>${E(o.key)}</div>`;
     Object.assign($('extra').style,{fontFamily:c.font?JSON.stringify(c.font)+', system-ui, sans-serif':'',textShadow:c.shadow?'0 2px 8px #000':'none'});
-    $('extra').innerHTML=c.extras.map(x=>`<div style="left:${x.x}%;top:${x.y}%;width:${x.w}%;height:${x.h}%;color:${x.color};${x.t==='rect'?`border:${x.line*unit()/4}px solid ${x.color}`:`font-size:${Math.min(innerHeight*x.h/100*.7,innerWidth*x.w/100/(Math.max(3,x.text.length)*.62))}px`}">${x.t==='rect'?'':E(x.text)}</div>`).join('');
-    $('words').innerHTML=o.full?'':o.words;$('next').innerHTML=o.next;$('full').innerHTML=o.full;$('full').hidden=!o.full;
-    const max=9*unit()*c.size/100,used=c.boxes.words.on?fit($('words'),max):0;if(c.boxes.next.on)fit($('next'),(used||max)*.7);
-    if(changed&&fd)for(const e of[$('words'),$('next'),$('full')])e.animate([{opacity:0},{opacity:e.id==='next'?.45:1}],{duration:fd*1000})}
-  // slides wait for the same clicks as the main screen; only a change of slide or click touches them, so a playing video is left alone
-  const ps=cur===st&&st&&st.pres&&st.pres.slides[st.slide],at=ps?st.pres.id+':'+st.slide:'';
-  if(ps&&(redrawn||at!==built.at||st.step!==built.step))Chords.build(o.full?$('full'):$('words'),ps,st.step,at===built.at?!redrawn&&st.step===built.step+1:!st.step,0);
-  built={at,step:ps?st.step:0};
+    $('extra').innerHTML=c.extras.map(x=>`<div style="left:${x.x}%;top:${x.y}%;width:${x.w}%;height:${x.h}%;color:${x.color};${x.t==='rect'?`border:${x.line*unit()/4}px solid ${x.color}`:`font-size:${Math.min(innerHeight*x.h/100*.7,innerWidth*x.w/100/(Math.max(3,x.text.length)*.62))}px`}">${x.t==='rect'?'':E(x.text)}</div>`).join('')}
+  // slides wait for the same clicks as the main screen
+  const live=()=>cur===st&&st&&st.pres&&st.pres.slides[st.slide],clickOn=el=>{const ps=live(),at=ps?st.pres.id+':'+st.slide:'';
+    if(ps)Chords.build(el,ps,st.step,at===built.at?st.step===built.step+1:!st.step,0);built={at,step:ps?st.step:0}};
+  const fade=(el,to)=>{if(fd&&!draft&&shownOnce)el.animate([{opacity:0},{opacity:to}],{duration:fd*1000})};
+  // each part is swapped only once its pictures are ready, so nothing flashes
+  const swap=(name,htmls,k,after)=>{if(keys[name]===k)return false;keys[name]=k;const n=seq[name]=(seq[name]||0)+1,box=Chords.stage(htmls.map(h=>`<div>${h}</div>`).join(''));busy[name]=true;
+    Chords.whenReady(box,()=>{if(n!==seq[name])return;busy[name]=false;after([...box.children].map(d=>[...d.childNodes]))});return true};
+  const fitNext=()=>{if(c.boxes.next.on)fit($('next'),(used||max)*.7)};
+  const ps=live(),at=ps?st.pres.id+':'+st.slide:'';
+  const redrawn=swap('now',[o.full?'':o.words,o.full],JSON.stringify([o.words,o.full,at,size]),([w,f])=>{
+    $('words').replaceChildren(...w);$('full').replaceChildren(...f);$('full').hidden=!o.full;$('words').hidden=!c.boxes.words.on||!!o.full;
+    used=c.boxes.words.on?fit($('words'),max):0;clickOn(o.full?$('full'):$('words'));fitNext();fade($(o.full?'full':'words'),1);
+    if(cur===st&&st&&st.media)Chords.follow($('wrap'),st.vid,st.blank);shownOnce=true});
+  if(!redrawn&&!busy.now){if(ps&&(at!==built.at||st.step!==built.step))clickOn(o.full?$('full'):$('words'));if(cur===st&&st&&st.media)Chords.follow($('wrap'),st.vid,st.blank)}
+  const nx=o.after;
+  swap('next',[o.next],JSON.stringify([o.next,nx&&nx.at,size]),([x])=>{$('next').replaceChildren(...x);if(nx)Chords.build($('next'),nx.s,nx.step,false,0);fitNext();fade($('next'),.45)});
   $('ctl').hidden=preview||!(c.boxes.metro.on||c.flash);$('nud').textContent=(nudge>0?'+':'')+nudge+' ms';tick()}
 (function clock(){$('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});setTimeout(clock,1000-Date.now()%1000+5)})();
 addEventListener('resize',()=>{key='';render()});document.fonts.ready.then(()=>{key='';render()});

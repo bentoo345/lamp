@@ -140,7 +140,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div id="vbar" hidden><button data-v="play">⏸&#xFE0E; Pause</button><button data-v="rs">⟲ Restart</button><button data-v="loop">Loop</button><button data-v="mute">Mute</button></div></div>
 <h3 style="margin-top:6px">Live <span id="lvt"></span><button id="flow" title="Show the whole order of service, top to bottom">Whole service</button></h3><div id="lvgrid" class="col"></div></section><i class="grip" data-g="live"></i>
 <section data-col="scr"><h3>Screens</h3>
-<div class="tile"><h4>Metronome <span id="mt_dots"></span></h4><div class="mtr"><button id="mt_on" title="Start or stop on every screen that shows the metronome">Start</button><button id="mt_down" title="Slower">−</button><input id="mt_bpm" inputmode="numeric" title="Beats per minute (follows the live song’s tempo)"><button id="mt_up" title="Faster">+</button><span class="m">BPM</span><b id="mt_sig" title="Time signature of the live song"></b><button id="mt_tap" title="Tap in time to set the tempo">Tap</button></div><div class="m" id="mt_note" style="font-size:12px"></div></div>
+<div class="tile"><h4>Metronome <span id="mt_dots"></span></h4><div class="mtr"><button id="mt_on" title="Start or stop on every screen that shows the metronome">Start</button><button id="mt_down" title="Slower">−</button><input id="mt_bpm" inputmode="numeric" title="Beats per minute (follows the live song’s tempo)"><button id="mt_up" title="Faster">+</button><span class="m">BPM</span><select id="mt_sig" title="Time signature (follows the live song until you change it)"></select><button id="mt_tap" title="Tap in time to set the tempo">Tap</button></div><div class="m" id="mt_note" style="font-size:12px"></div></div>
 <div id="tiles">
 <div class="tile" data-id="main"><h4><span>Main screen</span><button id="out">Open</button></h4><div class="mon" id="mon_out"><div class="in"></div></div></div>
 <div class="tile" data-id="phones"><h4><span>Musicians’ phones</span><span class="acts"><button id="phe" title="Choose what the phones show">Edit</button><button id="qrb">QR code</button></span></h4><div class="mon st" id="mon_stage"><div class="in"></div></div><div class="m" style="margin-top:6px;font-size:12px">Each person scans the code and picks their own key and view.</div><div class="m" id="ph" style="margin-top:6px;font-size:12px"></div></div>
@@ -215,7 +215,7 @@ const ytFrame=m=>`<iframe class="mb" src="https://www.youtube.com/embed/${m.file
 addEventListener('load',e=>{const f=e.target;if(f.tagName!=='IFRAME')return;[800,3000,6000].forEach(ms=>setTimeout(()=>{for(const m of['captions','cc'])f.contentWindow&&f.contentWindow.postMessage(JSON.stringify({event:'command',func:'unloadModule',args:[m]}),'*')},ms))},true);
 const monBg=(b,c,play)=>b?(b.type==='youtube'?(play?ytFrame(b):`<img class="mb ${c||''}" src="${ytImg(b)}">`):b.type==='image'?`<img class="mb ${c||''}" src="/media/${b.file}" loading="lazy">`:play?`<video class="mb ${c||''}" src="/media/${b.file}" autoplay loop muted playsinline></video>`:`<video class="mb ${c||''}" src="/media/${b.file}#t=0.1" preload="metadata" muted></video>`):'';
 const effBgOf=(s,p)=>{if(s.img)return null;for(const x of[s.bg,p&&p.bg])if(x!=null&&x!=='')return x==='none'?null:mById(x);return null};   // presentations: no background unless chosen
-const slideMon=(s,p)=>{if(s.els)return `<div class="mon">${Chords.richBox(s,idFile(p),16/9)}</div>`;const im=s.img?(mById(s.img)||s.im||null):null;return `<div class="mon">${im?(im.type==='video'?`<video class="mb ct" src="/media/${im.file}" preload="auto" muted data-end></video>`:monBg(im,'ct')):monBg(effBgOf(s,p))}${s.img?'':`<div class="in">${E(s.text||'')}</div>`}</div>`};
+const slideMon=(s,p)=>{if(s.els)return `<div class="mon">${Chords.richBox(s,idFile(p),16/9)}</div>`;const im=s.img?(mById(s.img)||s.im||null):null;return `<div class="mon">${im?(im.type==='video'?`<video class="mb ct" src="/media/${im.file}${s.hold&&s.stops&&s.stops.length>1?'#t='+s.stops[0]+'" preload="auto" muted':'" preload="auto" muted data-end'}></video>`:monBg(im,'ct')):monBg(effBgOf(s,p))}${s.img?'':`<div class="in">${E(s.text||'')}</div>`}</div>`};
 const idFile=p=>id=>{const m=mById(id);return m?'/media/'+m.file:(p&&p.files&&p.files[id]?'/media/'+p.files[id]:'')};
 const pcard=(s,i,cls,p)=>`<div class="card${cls}" data-i="${i}" style="--c:#4a5160"><i class="chip">Slide ${i+1}</i>${slideMon(s,p)}</div>`;
 const mcard=(m,cls,play)=>`<div class="card${cls}" data-i="0" style="--c:#4a5160"><i class="chip">${E(m.name)}</i><div class="mon">${monBg(m,'ct',play)}</div></div>`;
@@ -320,29 +320,31 @@ function monVid(k){const v=$('#mon_out .in:not(.ghost) video')||$('#mon_out vide
 function renderMode(){const m=desk?'desktop':blank?'black':'show';$$('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
 // The Screens preview keeps its background layer between slides, so a background video keeps playing and does not flash or restart
 function setMon(el,bg,content,blank,full,fd,ly,tr,trd,b){if(!el._b){el.innerHTML='<div class="mbl"></div><div class="in"></div>';el._b=el.firstChild;el._c=el.lastChild;el._bh=el._ch=null}
-  if(el._bh!==bg){el._b.innerHTML=bg;el._bh=bg}
+  if(el._bh!==bg){el._bh=bg;const nb=Chords.stage(bg);Chords.whenReady(nb,()=>{if(el._bh===bg)el._b.replaceChildren(...nb.childNodes)})}
   el._b.style.transition='opacity '+fd+'s linear';el._b.style.opacity=blank?0:1;   // background fades on Black, as on the projector
   const c=content,ts=full||el.classList.contains('st')?null:el._st,key=JSON.stringify(ts||0)+(full?'F':ly?'L':'')+(b?b.id:'')+c,was=el._blank;el._blank=blank;
   el._c.style.transition='opacity '+fd+'s linear';el._c.style.opacity=blank?0:1;
-  if(el._ch===key){if(b&&b.step!==el._step)Chords.build(el._c,b.s,b.step,b.step===el._step+1);el._step=b?b.step:0;return}
-  const type=tr&&!blank&&!was?tr:fd>0?'fade':'none',sec=el._ch==null||type==='none'?0:tr&&type===tr?trd:fd,old=sec?(el._c.querySelectorAll('iframe').forEach(x=>x.remove()),Chords.ghost(el._c)):null;
+  if(el._ch===key){if(!el._busy){if(b&&b.step!==el._step)Chords.build(el._c,b.s,b.step,b.step===el._step+1);el._step=b?b.step:0}else el._b2=b;return}
+  const first=el._ch==null,box=Chords.stage(ts&&!ly&&c?`<div>${c}</div>`:c),n=el._n=(el._n||0)+1;el._ch=key;el._busy=true;el._b2=b;
+  Chords.whenReady(box,()=>{if(n!==el._n)return;el._busy=false;const b=el._b2;
+  const type=tr&&!blank&&!was?tr:fd>0?'fade':'none',sec=first||type==='none'?0:tr&&type===tr?trd:fd,old=sec?(el._c.querySelectorAll('iframe').forEach(x=>x.remove()),Chords.ghost(el._c)):null;
   if(!sec){[...el.children].forEach(x=>x.classList.contains('ghost')&&x.remove());el._c.getAnimations().forEach(a=>a.cancel())}
-  el._c.className='in'+(full?' full':'')+(ly?' ly':ts?' tx':'');el._c.style.fontSize='';el._c.innerHTML=ts&&!ly&&c?`<div>${c}</div>`:c;Chords.textStyle(el._c,ts);el._ch=key;el._step=b?b.step:0;
+  el._c.className='in'+(full?' full':'')+(ly?' ly':ts?' tx':'');el._c.style.fontSize='';el._c.replaceChildren(...box.childNodes);Chords.textStyle(el._c,ts);el._step=b?b.step:0;
   const z=Chords.styleSize(ts);if(ly){const f=el._sl;if(f&&Chords.lps>0&&!el.classList.contains('st'))Chords.fitSong(el._c,f.sl,5.06*z,.8,'cqw',f.key+JSON.stringify(ts));else Chords.fitLines(el._c,el.classList.contains('st')?3.4:5.06*z,.8,'cqw')}
   else if(ts&&c)Chords.fitLines(el._c,5.06*z,.8,'cqw');
   if(b)Chords.build(el._c,b.s,b.step,!b.step,sec);
-  if(old)Chords.animate(old,el._c,type,sec)}
+  if(old)Chords.animate(old,el._c,type,sec);if(el.id==='mon_out'&&cur)monVid(kind(cur))})}
 function renderOut(){try{renderOut1()}catch(e){console.error('Screens preview:',e);if(!renderOut.warned){renderOut.warned=1;toast('Screens preview problem: '+e.message)}
   for(const m of [$('#mon_out'),$('#mon_stage')]){m._ch=null;[...m.children].forEach(x=>x.classList&&x.classList.contains('ghost')&&x.remove())}}}
 const styleFor=it=>{const st=gset.styles||{},k=kind(it);const own=k==='song'&&(st.songs||{})[it.id];return k==='song'?(own&&own.on!==false?{...st.song,...own}:{...st.song}):k==='pres'&&it.bible?st.bible||{}:null};
 function renderOut1(){const k=kind(cur),s=SL(cur)[idx];let bg='',o='',st='',full=false;
   if(cur){if(k==='song'&&s){bg=monBg(bgNow,'',1);o=Chords.html(s,0,false)}
-    else if(k==='pres'&&s){if(s.els){o=Chords.richBox(Chords.reveal(s),idFile(cur),16/9);full=true}else if(s.img){const m=mById(s.img)||s.im;o=m&&m.type==='video'?`<video class="mb ct" src="/media/${m.file}" ${s.hold?'preload="auto"':'autoplay'} muted playsinline${s.loop?' loop':''}></video>`:monBg(m,'ct');full=true}else{bg=monBg(bgNow,'',1);o=s.rv?`<div>${Chords.textHtml(s)}</div>`:E(s.text||'')}}
+    else if(k==='pres'&&s){if(s.els){o=Chords.richBox(Chords.reveal(s),idFile(cur),16/9);full=true}else if(s.img){const m=mById(s.img)||s.im;o=m&&m.type==='video'?Chords.vid(m.file,s,0,' class="mb ct"'):monBg(m,'ct');full=true}else{bg=monBg(bgNow,'',1);o=s.rv?`<div>${Chords.textHtml(s)}</div>`:E(s.text||'')}}
     else if(k==='media'){o=monBg(cur,'ct',1);full=true}}
   if(k==='song'&&s)st=Chords.html(s,0,true);else if(k==='pres'&&s&&!s.img)st=E(s.els?Chords.richText(s):s.text||'');
   const ps=k==='pres'&&s,tr=ps?Chords.trans(s,cur):'';
   $('#mon_out')._st=styleFor(cur);$('#mon_out')._sl=k==='song'?{sl:SL(cur),key:cur.id+':'+(cur.body||'').length+':'+Chords.lps}:null;
-  setMon($('#mon_out'),bg,o,blank||desk,full,fadeS,k==='song',tr,ps?Chords.transTime(s,cur,fadeS):0,ps?{s,step:lvStep,id:cur.id+':'+idx}:null);const vis=k==='pres'&&s&&!!(s.els||s.img);if(ps&&!vis&&s.rv)st=Chords.textHtml(s);setMon($('#mon_stage'),'',vis?o:st,false,vis,0,k==='song','',0,ps?{s,step:lvStep,id:cur.id+':'+idx}:null);monVid(k);
+  setMon($('#mon_out'),bg,o,blank||desk,full,fadeS,k==='song',tr,ps?Chords.transTime(s,cur,fadeS):0,ps?{s,step:lvStep,id:cur.id+':'+idx}:null);const vis=k==='media'&&!!cur||k==='pres'&&s&&!!(s.els||s.img);if(ps&&!vis&&s.rv)st=Chords.textHtml(s);setMon($('#mon_stage'),'',vis?o:st,false,vis,0,k==='song','',0,ps?{s,step:lvStep,id:cur.id+':'+idx}:null);monVid(k);
   $('#ph').textContent=(phones?phones+' phone(s) connected':'No phones connected')+(url()?' · '+url():'');renderMode()}
 async function setMode(m){if(m==='desktop'){if(!window.lamp)return alert('Desktop mode works in the LAMP app: it hides the output window so your wallpaper shows on the projector display.');desk=await lamp.setDesktop(true);return renderMode()}
   if(window.lamp&&desk)desk=await lamp.setDesktop(false);go({blank:m==='black'});blank=m==='black';renderMode();renderOut()}
@@ -621,7 +623,7 @@ $('#plist').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const id=+
   else if(selClick('pres',id,e)){}else if(dbl('r'+id))livePres(id);else previewPres(id)};
 const pd=$('#pd'),pst=t=>$('#pst').textContent=t||'',stem=n=>n.replace(/\.[^.]+$/,'');let pdraft=new Set(),psaved=false,pickIdx=-1;
 const trOpts=(sel,none)=>`<option value="">${none}</option>`+Chords.TRANS.map(([v,t])=>`<option value="${v}"${sel===v?' selected':''}>${t}</option>`).join('');
-function openEditor(){$('#p_tr').innerHTML=trOpts(pe.tr,'Standard (Fade box)');$('#p_title').value=pe.title||'';$('#p_bg').innerHTML=bgOpts(pe.bg,'pres');$('#pdel').hidden=!pe.id;psaved=false;renderPe();pd.showModal()}
+function openEditor(){$('#p_tr').innerHTML=trOpts(pe.tr,'Standard (Fade box)');$('#p_title').value=pe.title||'';$('#p_bg').innerHTML=bgOpts(pe.bg,'pres');$('#pdel').hidden=!pe.id;psaved=false;renderPe();pd.showModal();findClicks(pe.slides).then(()=>{if(pd.open)renderPe()})}
 async function editPres(id){pdraft=new Set();pe=id?await api('/api/pres/'+id):{title:'',bg:null,slides:[{text:'',img:null,bg:null}]};if(!pe.slides)return;openEditor()}
 pd.addEventListener('close',async()=>{if(psaved){psaved=false;pdraft.clear();return}   // cancelled: throw away pictures uploaded for this draft
   if(pdraft.size){const ids=[...pdraft];pdraft.clear();await api('/api/assets/discard',{method:'POST',body:JSON.stringify({ids})});await loadMedia()}});
@@ -653,9 +655,24 @@ async function importFiles(files,folder){const all=natural(files),pick=r=>all.fi
     if(pdraft.size)await api('/api/assets/discard',{method:'POST',body:JSON.stringify({ids:[...pdraft]})});pdraft.clear();await Promise.all([loadPres(),loadMedia()])}}
 $('#pimp').onchange=async e=>{const f=[...e.target.files];e.target.value='';await importFiles(f)};
 $('#pdir').onchange=async e=>{const f=[...e.target.files];e.target.value='';await importFiles(f,f[0]&&f[0].webkitRelativePath.split('/')[0])};
+// Finds where an animated slide holds still: the first still is the slide before any click, each later one is a click
+async function findStops(file){const v=document.createElement('video');v.muted=true;v.preload='auto';
+  const wait=e=>new Promise((ok,no)=>{v.addEventListener(e,ok,{once:true});v.addEventListener('error',no,{once:true})});
+  const loaded=wait('loadeddata');v.src='/media/'+file;await loaded;
+  const g=Object.assign(document.createElement('canvas'),{width:96,height:54}).getContext('2d',{willReadFrequently:true}),end=v.duration-.05,stops=[];
+  const grab=async t=>{const p=wait('seeked');v.currentTime=t;await p;g.drawImage(v,0,0,96,54);return g.getImageData(0,0,96,54).data};
+  const same=(a,b)=>{let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>30)n++;return n<=5};
+  let prev=null,held=null,run=0;
+  for(let t=0;t<=end&&t<120;t+=.2){const f=await grab(t);run=prev&&same(f,prev)?run+1:0;prev=f;if(run===3&&(!held||!same(f,held))){stops.push(+(t-.4).toFixed(2));held=f}}
+  if(held&&!same(await grab(end),held))stops.push(+end.toFixed(2));
+  return stops.length>1?stops.slice(0,20):[]}
+// fills in click points for animated slides that have none yet (all of them when `again` is a slide)
+async function findClicks(slides,again){const todo=again?[again]:slides.filter(s=>s.hold&&s.img&&s.stops===undefined&&(mById(s.img)||{}).type==='video');let n=0;
+  for(const s of todo){toast('Looking for clicks: slide '+(++n)+' of '+todo.length+'…');try{s.stops=await findStops(mById(s.img).file)}catch(e){console.warn('Clicks:',e)}}
+  if(todo.length)toast('Clicks checked. Press Save to keep them.')}
 const ppv=()=>$('#ppv').innerHTML=pe.slides.map(s=>slideMon(s,pe)).join('');
 function renderPe(focus){
-  $('#psl').innerHTML=pe.slides.map((s,i)=>{const im=s.img?mById(s.img):null;return `<div class="sec" data-i="${i}" style="--c:#4a5160"><div class="sh"><b>Slide ${i+1}</b>${s.els?'<span class="m">Designed slide</span><button data-a="edit" class="on">Edit slide…</button>':`<select class="si"><option value="">Text slide</option><option value="pic"${s.img?' selected':''}>${im&&im.type==='video'?'Animated slide':'Picture slide'}</option></select>`}${s.els?'':s.img?'':`<select class="sb" title="Background for this slide">${bgOpts(s.bg,'slide')}</select>`}<span class="grow"></span><span class="bt"><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="rm" title="Delete slide">${TRASH}</button></span></div>${s.els?`<div style="max-width:240px;cursor:pointer" data-a="edit">${slideMon(s,pe)}</div>`:s.img?`<div class="tw" style="max-width:200px">${im?thumb(im):'<span class="m">Picture missing</span>'}</div>`:`<textarea rows="${Math.max(3,(s.text||'').split('\n').length+1)}" placeholder="Slide text">${E(s.text||'')}</textarea>`}<div class="sh trl"><select class="st" title="Transition onto this slide">${trOpts(s.tr,'Transition: as presentation')}</select>${im&&im.type==='video'?`<label class="m"><input type="checkbox" class="sh_hold"${s.hold?' checked':''}> Play on click</label><label class="m"><input type="checkbox" class="sl"${s.loop?' checked':''}> Loop</label>`:s.img?'':`<label class="m" title="Next brings in one line at a time"><input type="checkbox" class="sh_rv"${s.rv?' checked':''}> Points on click</label>${!s.rv&&Chords.steps(s)?`<span class="m">${Chords.steps(s)} click(s) from PowerPoint</span>`:''}`}</div></div>`}).join('')||'<p class="m">No slides yet. Use the buttons below.</p>';
+  $('#psl').innerHTML=pe.slides.map((s,i)=>{const im=s.img?mById(s.img):null;return `<div class="sec" data-i="${i}" style="--c:#4a5160"><div class="sh"><b>Slide ${i+1}</b>${s.els?'<span class="m">Designed slide</span><button data-a="edit" class="on">Edit slide…</button>':`<select class="si"><option value="">Text slide</option><option value="pic"${s.img?' selected':''}>${im&&im.type==='video'?'Animated slide':'Picture slide'}</option></select>`}${s.els?'':s.img?'':`<select class="sb" title="Background for this slide">${bgOpts(s.bg,'slide')}</select>`}<span class="grow"></span><span class="bt"><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="rm" title="Delete slide">${TRASH}</button></span></div>${s.els?`<div style="max-width:240px;cursor:pointer" data-a="edit">${slideMon(s,pe)}</div>`:s.img?`<div class="tw" style="max-width:200px">${im?thumb(im):'<span class="m">Picture missing</span>'}</div>`:`<textarea rows="${Math.max(3,(s.text||'').split('\n').length+1)}" placeholder="Slide text">${E(s.text||'')}</textarea>`}<div class="sh trl"><select class="st" title="Transition onto this slide">${trOpts(s.tr,'Transition: as presentation')}</select>${im&&im.type==='video'?`<label class="m"><input type="checkbox" class="sh_hold"${s.hold?' checked':''}> Play on click</label><label class="m"><input type="checkbox" class="sl"${s.loop?' checked':''}> Loop</label>${s.hold?`<label class="m" title="Seconds into the video where it rests: before the first click, then after each click">Clicks at <input class="sh_st" style="width:130px" value="${(s.stops||[]).join(', ')}" placeholder="one click"></label><button data-a="find">Find</button>`:''}`:s.img?'':`<label class="m" title="Next brings in one line at a time"><input type="checkbox" class="sh_rv"${s.rv?' checked':''}> Points on click</label>${!s.rv&&Chords.steps(s)?`<span class="m">${Chords.steps(s)} click(s) from PowerPoint</span>`:''}`}</div></div>`}).join('')||'<p class="m">No slides yet. Use the buttons below.</p>';
   ppv();if(focus!=null){const t=$(`#psl .sec[data-i="${focus}"] textarea`);t&&t.focus()}}
 $('#p_tr').onchange=e=>{pe.tr=e.target.value;pe.slides.forEach(s=>{delete s.tr;delete s.trd});renderPe()};   // one choice for the whole presentation
 $('#p_bg').onchange=e=>{pe.bg=bgVal(e.target.value);ppv()};$('#p_title').oninput=e=>pe.title=e.target.value;
@@ -664,12 +681,13 @@ $('#psl').onchange=e=>{const sc=e.target.closest('.sec');if(!sc)return;const i=+
   if(e.target.matches('.si')){if(e.target.value==='pic'){pickIdx=i;$('#ppic').click();renderPe()}else{pe.slides[i].img=null;renderPe()}}
   else if(e.target.matches('.st')){const s=pe.slides[i];delete s.trd;if(e.target.value)s.tr=e.target.value;else delete s.tr}
   else if(e.target.matches('.sl'))pe.slides[i].loop=e.target.checked;
-  else if(e.target.matches('.sh_hold'))pe.slides[i].hold=e.target.checked;
+  else if(e.target.matches('.sh_hold')){pe.slides[i].hold=e.target.checked;renderPe()}
+  else if(e.target.matches('.sh_st')){const t=[...new Set(e.target.value.split(/[\s,;]+/).filter(Boolean).map(Number).filter(x=>x>=0))].sort((a,b)=>a-b);pe.slides[i].stops=t.length>1?t:[];renderPe()}
   else if(e.target.matches('.sh_rv')){pe.slides[i].rv=e.target.checked;renderPe()}
   else if(e.target.matches('.sb')){pe.slides[i].bg=bgVal(e.target.value);ppv()}};
 $('#ppic').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{pe.slides[pickIdx].img=await putAsset(f,f.name,'pres');await loadMedia();renderPe()}catch(err){alert(err.message)}};
 $('#psl').onclick=e=>{const a=e.target.dataset.a,sc=e.target.closest('.sec');if(!a||!sc)return;const i=+sc.dataset.i,L=pe.slides;
-  if(a==='edit')return openSd(i);if(a==='rm')L.splice(i,1);else if(a==='dup')L.splice(i+1,0,JSON.parse(JSON.stringify(L[i])));else if(a==='up'&&i>0)[L[i-1],L[i]]=[L[i],L[i-1]];else if(a==='dn'&&i<L.length-1)[L[i+1],L[i]]=[L[i],L[i+1]];renderPe()};
+  if(a==='edit')return openSd(i);if(a==='find')return findClicks(pe.slides,L[i]).then(renderPe);if(a==='rm')L.splice(i,1);else if(a==='dup')L.splice(i+1,0,JSON.parse(JSON.stringify(L[i])));else if(a==='up'&&i>0)[L[i-1],L[i]]=[L[i],L[i-1]];else if(a==='dn'&&i<L.length-1)[L[i+1],L[i]]=[L[i],L[i+1]];renderPe()};
 const toEnd=()=>{const l=$('#psl');l.scrollTop=l.scrollHeight};
 $('#padd').onclick=()=>{pe.slides.push({text:'',img:null,bg:null});renderPe(pe.slides.length-1);toEnd()};
 $('#paddd').onclick=()=>{pe.slides.push(blankSlide());renderPe();toEnd();openSd(pe.slides.length-1)};
@@ -704,7 +722,7 @@ $('#cvout').onclick=async()=>{await cvPost('logout');$('#cvlist').innerHTML='';$
 $('#cvq').onchange=()=>cvList();$('#cvref').onclick=()=>cvList();$('#cvmore').onclick=()=>cvList(true);
 $('#cvlist').onclick=async e=>{const a=e.target.dataset.a,c=e.target.closest('.cvd');if(!a||!c||cvBusy)return;cvBusy=true;cvSt('Exporting “'+c.dataset.t+'” from Canva… this can take a minute.');
   try{const j=a==='anim'?await cvAnim(c.dataset.id,c.dataset.t,+c.dataset.n):await cvPost('import',{id:c.dataset.id,title:c.dataset.t,type:a});if(j.error)throw new Error(j.error);await loadMedia();
-    if(a==='mp4')cvSt('✓ Video added to the Media tab.');else{cvSt('✓ Review the slides, then press Save. It will appear under My presentations.');pdraft=new Set(j.slides.map(s=>s.img));pe={title:j.title,bg:null,slides:j.slides};openEditor()}}
+    if(a==='mp4')cvSt('✓ Video added to the Media tab.');else{cvSt('✓ Review the slides, then press Save. It will appear under My presentations.');pdraft=new Set(j.slides.map(s=>s.img));pe={title:j.title,bg:null,slides:j.slides};openEditor();if(a==='anim'){await findClicks(pe.slides);renderPe()}}}
   catch(err){cvSt(err.message)}cvBusy=false};
 // Animated slides: Canva exports one short video per page, asked for one at a time so that progress shows
 async function cvAnim(id,title,n){if(!n){const r=await cvPost('pages',{id});if(r.error)throw new Error(r.error);n=r.pages}const slides=[];

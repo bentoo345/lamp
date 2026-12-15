@@ -30,7 +30,7 @@ body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,20px)/1.35 system-u
 <script src="chords.js"></script><script src="screens.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-let draft=null,ws=null,fk='',off=null,best=1e9,bt=0,ac=null,sound=false,beatNo=-1;
+let seq=0,draft=null,ws=null,fk='',off=null,best=1e9,bt=0,ac=null,sound=false,beatNo=-1;
 const ph=()=>Screens.phone(draft||(st&&st.phone));
 let P=Object.assign({t:0,cp:0,chords:1,nash:0,full:0,z:1},JSON.parse(localStorage.lamp||localStorage.gideon||'{}')),st=null,shown={};
 $('cp').innerHTML=[...Array(8).keys()].map(i=>`<option value=${i}>${i?'Capo '+i:'No capo'}</option>`).join('');
@@ -60,12 +60,16 @@ function render(){
   $('tv').textContent=(V.t>0?'+':'')+V.t;$('cp').value=V.cp;$('ch').classList.toggle('on',!!V.chords);document.querySelectorAll('#nm button').forEach(b=>b.classList.toggle('on',+b.dataset.n===V.nash));$('nm').classList.toggle('dis',!V.chords);$('vw').textContent=V.full?'Full song':'Slide';
   if(st&&(st.pres||st.media)){const p=st.pres,x=p&&p.slides[st.slide];$('ttl').textContent=p?p.title:st.media.name;$('ky').textContent=p?'Slide '+(st.slide+1)+' of '+p.slides.length:st.media.type;
     const file=id=>p.files&&p.files[id]?'/media/'+p.files[id]:'',im=x&&x.im;
-    const html=x?(x.els?Chords.richBox(Chords.reveal(x),file,.1):im?(im.type==='video'?`<video src="/media/${im.file}" ${x.hold?'preload="auto"':'autoplay'} muted playsinline${x.loop?' loop':''} style="width:100%"></video>`:`<img src="/media/${im.file}" style="width:100%">`):'<div class="ln" style="white-space:pre-wrap;font-size:1.2em">'+Chords.textHtml(x)+'</div>'):'<p class="m">Now showing: '+Chords.esc(st.media?st.media.name:'')+'</p>';
-    const at=p?p.id+':'+st.slide:'',k=at+html,redrawn=k!==shown.k;if(redrawn)$('body').innerHTML=html;
+    const m=st.media,html=x?(x.els?Chords.richBox(Chords.reveal(x),file,.1):im?(im.type==='video'?Chords.vid(im.file,x,0,' style="width:100%"'):`<img src="/media/${Chords.esc(im.file)}" style="width:100%">`):'<div class="ln" style="white-space:pre-wrap;font-size:1.2em">'+Chords.textHtml(x)+'</div>')
+      :!m?'':m.type==='youtube'?`<img src="https://i.ytimg.com/vi/${Chords.esc(m.file)}/hqdefault.jpg" style="width:100%">`:m.type==='video'?`<video data-live src="/media/${Chords.esc(m.file)}" preload="auto" muted playsinline style="width:100%"></video>`:`<img src="/media/${Chords.esc(m.file)}" style="width:100%">`;
+    const at=p?p.id+':'+st.slide:'',k=at+html,redrawn=k!==shown.k;
     // wait for the same clicks as the main screen
-    if(x&&(redrawn||st.step!==shown.step))Chords.build($('body'),x,st.step,at===shown.at?!redrawn&&st.step===shown.step+1:!st.step,0);
-    shown={k,at,step:st.step};return}
-  shown={};
+    const clickOn=run=>{if(x)Chords.build($('body'),x,st.step,run,0);if(st.media)Chords.follow($('body'),st.vid,st.blank);shown.step=st.step};
+    if(redrawn){const same=at===shown.at,n=++seq,box=Chords.stage(html);shown={k,at,busy:true};
+      Chords.whenReady(box,()=>{if(n!==seq)return;$('body').replaceChildren(...box.childNodes);shown.busy=false;clickOn(!same&&!st.step)})}
+    else if(!shown.busy){if(x&&st.step!==shown.step)clickOn(st.step===shown.step+1);else if(st.media)Chords.follow($('body'),st.vid,st.blank)}
+    return}
+  shown={};seq++;
   if(!st||!st.song){$('body').innerHTML='<p class="m">Waiting for the next song…</p>';$('ttl').textContent='LAMP';$('ky').textContent='';return}
   const s=st.song,n=V.t-V.cp,fl=Chords.useFlat(s.key,n),sl=Chords.slides(s.body),k=s.key;
   const num=V.nash&&k;['tm','tp','tv','cp'].forEach(id=>$(id).classList.toggle('dis',!!num));$('ttl').textContent=s.title;$('ky').textContent=num?'Numbers in '+k:V.nash&&V.chords?'Set the song key to use numbers':(k?'Key '+Chords.tr(k,V.t,Chords.useFlat(k,V.t)):'')+(V.cp?' · capo '+V.cp:'');

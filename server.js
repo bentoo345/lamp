@@ -203,7 +203,7 @@ function start(dbFile, base = 8000) {
       }
       if (p.startsWith('/media/')) {   // uploaded files, with Range support so video can seek
         // other devices may fetch only what is live: slides (for phones), and backgrounds / media once an added screen shows them
-        if (!local) { const n = path.basename(decodeURIComponent(p)), l = liveFiles(); if (!l.slides.has(n) && !(l.other.has(n) && screens().some(s => s.media))) { res.writeHead(403); return res.end(); } }
+        if (!local) { const n = path.basename(decodeURIComponent(p)), l = liveFiles(); if (!l.slides.has(n) && !(l.other.has(n) && (screens().some(s => s.media) || (state.media && state.media.file === n)))) { res.writeHead(403); return res.end(); } }
         const f = path.join(MEDIA, path.basename(decodeURIComponent(p)));
         if (!fs.existsSync(f)) { res.writeHead(404); return res.end('Not found'); }
         const size = fs.statSync(f).size, type = MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', r = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
@@ -246,7 +246,9 @@ function start(dbFile, base = 8000) {
       if (m.blank !== undefined) state.blank = m.blank;
       if (m.fade !== undefined) state.fade = Math.max(0, Math.min(10, +m.fade || 0));
       if (m.metro && typeof m.metro === 'object') {
-        const c = m.metro, o = state.metro, now = Date.now();
+        const c = m.metro, now = Date.now();
+        let o = state.metro;
+        if (o.bpm && /^([1-9]|1[0-6])\/(2|4|8|16)$/.test(c.sig) && c.sig !== o.sig) o = state.metro = { ...o, sig: c.sig, beats: Screens.beatsOf(c.sig, o.beats), t0: now };   // a new bar starts
         if (c.on !== undefined) setMetro(!!c.on);
         const bpm = o.bpm && Screens.bpmOf(c.bpm, o.bpm);
         if (bpm !== o.bpm) state.metro = { ...o, bpm, t0: now - (now - o.t0) * o.bpm / bpm };   // carries on from the same point in the bar

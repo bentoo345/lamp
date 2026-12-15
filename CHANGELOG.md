@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.10.4 - 2026-12-15
+
+- Canva clicks, steadier slide changes, video on screens and time signature control
+- Animated Canva slides can be clicked through in stages, starting from the slide before any click
+- "Next slide" shows what the next click will look like, instead of the word "Video"
+- Fixed: white flashes when changing slides on phones and in the Screens column
+- Added screens and phones show the live video, without sound, instead of "Now showing"
+- The metronome's time signature can be changed
+
 ## v0.10.3 - 2026-12-15
 
 - Phone view settings, separate key, labels and borders, and a second layout for slides

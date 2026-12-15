@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.10.3** (2026-12-15). v0.10 theme (Ben): screen editing, adding screens to the Screens column, metronome on them; also bug fixes and leaner packaging. Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.10.4** (2026-12-15). v0.10 theme (Ben): screen editing, adding screens to the Screens column, metronome on them; also bug fixes and leaner packaging. Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## Ben's standing remarks (read first)
 - Keep iterations and replies tight: he is on the free plan and wants more edits for less processing, still with great results.
@@ -180,6 +180,10 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - v0.10.3 phones: settings key `phone` (`Screens.phone`, POST /api/phone, sent as `state.phone`), edited from the Musicians' phones tile with a stage.html?preview=1 iframe. Phones may send only `{type:'time'}` and `{type:'metro',on}` (if `metro` and `metroCtl`). `Screens.click` is shared with screen.html.
 - v0.10.3 fonts (replaces "fonts only on the LAMP computer"): other devices get /fonts.css and /fonts/<n> only for families on the live presentation or a screen; fonts.js also lists installed .ttf/.otf (`sys`), sent only to other devices. .ttc fonts are not sent.
 
+- v0.10.4 clicks: hold slides carry `stops` [seconds] (before any click, then after each click; [] = none found, one click plays all). `findStops` in operator.html finds still periods (0.6 s) at import and on opening the editor; editable there ("Clicks at"). Helpers in chords.js: `stopAt`, `vid`, `upNext`. "Next" boxes show the next click.
+- v0.10.4 no-flash rule: never put new slide HTML straight into a visible box. Build it with `Chords.stage`, then `Chords.whenReady` moves the same nodes in once pictures and video frames can be painted (1.5 s limit). Used by stage.html, screen.html and setMon.
+- v0.10.4: `video[data-live]` + `Chords.follow` mirror the live media video (muted) on screens and phones, shown even when a screen hides backgrounds; phones may fetch the live media file. `go.metro.sig` changes the time signature until another song goes live (not saved to the song).
+
 ## Import patterns (Ben: importing is a key feature; learn from every file)
 Each fixed pattern gets a synthetic case in test/smoke.js (no real lyrics in the repo). Run the real PDF through `pdfToText` then `Chords.fromSongSelect`, and read every line, before saying an import works.
 - Syllable splits: "a - way", "Ho -    ly", "- -", and a chord on either side of the hyphen ("a [C]- lone"). A hyphen with no spaces, or before a capital ("El - Shaddai"), stays.
@@ -191,6 +195,7 @@ Each fixed pattern gets a synthetic case in test/smoke.js (no real lyrics in the
 - v0.10.2 timing: screen.html measures the server clock with `{type:'time'}` pings (best round trip), draws beats on animation frames, subtracts audio output latency; per-device nudge in localStorage `metroNudge`.
 
 ## Known bugs and limits
+- v0.10.4: click finding was tested only on a made-up WebM, not on a real Canva MP4. Continuous animation or very short pauses give wrong or no stops (correct them by hand). Videos on phones and screens are not frame-synced with the projector. Flash fix not seen on a real iPhone.
 - v0.10.3 tested headless in Chromium (real server, SQLite stand-in, phone on a non-local address). Not in Electron, on a real iPhone or with Ben's PowerPoint. A font that exists only as .ttc on the Mac still falls back on phones. Phones have no beat timing nudge buttons. Labels sit above slides; there is no label text size beyond resizing its box.
 - v0.10.2 not tried on a real iPhone or over real Wi-Fi: silent-switch sound and beat timing are unconfirmed. "Words only" screens show all text of a designed slide at once.
 - "VALIDATION_ERROR_DESERIALIZATION_FAILED ... blink.mojom.WidgetInputHandler" (Ben, v0.10.0): Electron/macOS refuses a malformed input event, often after an app switch; input can stick until Cmd+R. Not caused by LAMP code (public reports, e.g. electron#56084). Do not filter it out of the log.

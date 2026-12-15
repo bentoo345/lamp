@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.10.3-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.10.4-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -46,6 +46,11 @@ Under **Screens**, press **+ Add screen** and pick a starting point:
 Other devices can fetch the presentation slide that is live (and the next one), plus the live background or media once a screen shows them; nothing else from your library. Other devices are also sent the fonts used by the live presentation and by your screens. Fonts that exist only as `.ttc` files on the Mac are not sent.
 
 **Confidence screen or Musicians’ phones?** A **confidence screen** is a monitor facing the band: you design it and everyone sees the same thing. **Musicians’ phones** is the built-in page people open with the QR code: each person chooses their own key, capo, chords or numbers and text size, and there is nothing to set up.
+
+## Animated Canva slides
+Import with animations and LAMP looks for the places where each slide's video rests, so that **Next** moves through them one click at a time. For presentations imported earlier, open the editor, wait for **Clicks checked**, then **Save**. If a slide is wrong, edit its **Clicks at** times (in seconds: before the first click, then after each one). Added screens show the next click in **Next slide**.
+
+While a video from the Media tab is live, phones and added screens show it too, without sound. The metronome's time signature can be changed from the **Metronome** tile; it lasts until the next song.
 
 ## Musicians' phones
 Press **Edit** on the **Musicians' phones** tile to choose what every phone shows: title, key, clock, section names, next slide, chords, the key, capo, numbers, view and text size buttons, and the metronome. A preview updates as you tick; press **Save** to apply.
