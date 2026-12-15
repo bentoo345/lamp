@@ -55,4 +55,23 @@ ipcMain.handle('set-desktop', (e, hidden) => {
   if (hidden) out.hide(); else out.showInactive();
   return !!hidden;
 });
+// Added screens open as their own windows; on a spare display (not the main or projector one) they fill it
+const extra = new Map();
+ipcMain.handle('toggle-screen', (e, id) => {
+  id = String(id).replace(/[^\w-]/g, '');
+  if (extra.has(id)) { extra.get(id).close(); extra.delete(id); return false; }
+  const main = screen.getPrimaryDisplay().id, used = [out, ...extra.values()].filter(Boolean).map(w => screen.getDisplayMatching(w.getBounds()).id);
+  const spare = screen.getAllDisplays().find(d => d.id !== main && !used.includes(d.id));
+  const w = new BrowserWindow({ ...(spare ? spare.bounds : { width: 960, height: 540 }), title: 'LAMP screen', backgroundColor: '#000', webPreferences: { autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false } });
+  w.setMenuBarVisibility(false);
+  recover(w);
+  w.loadURL(`http://127.0.0.1:${port}/screen.html?id=${id}`);
+  if (spare && process.platform === 'darwin') w.setSimpleFullScreen(true);
+  w.webContents.on('before-input-event', (ev, i) => { if (i.type === 'keyDown' && i.key === 'Escape' && w.isSimpleFullScreen()) w.setSimpleFullScreen(false); });
+  extra.set(id, w);
+  w.on('closed', () => { if (extra.get(id) === w) extra.delete(id); if (!extra.has(id) && win && !win.isDestroyed()) win.webContents.send('screen-closed', id); });
+  return true;
+});
+ipcMain.handle('close-screen', (e, id) => { const w = extra.get(String(id)); if (w) w.close(); });
+ipcMain.handle('open-screens', () => [...extra.keys()]);
 app.on('window-all-closed', () => app.quit());

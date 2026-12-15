@@ -1,0 +1,125 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>LAMP screen</title>
+<link rel="stylesheet" id="fcss" href="/fonts.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font-family:system-ui,sans-serif}
+#bg,#bg>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#wrap{position:absolute;inset:0}.box{position:absolute;display:flex;flex-direction:column;overflow:hidden;line-height:1.25}
+.box>div{flex:none;max-width:100%}
+#title,#key,#clock{justify-content:center;font-weight:700;white-space:nowrap;line-height:1}#extra{position:absolute;inset:0;pointer-events:none;font-weight:700;line-height:1.1}#extra>div{position:absolute;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+#title>div,#key>div{line-height:1.2;overflow:hidden;text-overflow:ellipsis}#clock{align-items:flex-end;font-variant-numeric:tabular-nums}
+.lab{font-size:.5em;font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.3em}
+.ln{white-space:pre}.ln.c{display:flex;flex-wrap:nowrap}.sg{display:inline-flex;flex-direction:column;white-space:pre}.sg b{font-weight:inherit}
+.ch{font-style:normal;font-weight:700;color:var(--ch);padding-right:.4em;min-height:1.2em;font-size:.85em}.ex{font-size:.68em;position:relative;top:-.4em;margin-left:1px}
+.band{background:#000b;padding:.2em .6em;border-radius:.2em}
+#next{opacity:.45}.wr .ln{white-space:pre-wrap;text-wrap:balance}.wr .ln.c{flex-wrap:wrap}
+.box>.vis,#full{display:flex;align-items:center;justify-content:center}.box>.vis{width:100%;height:100%}#full{position:absolute;inset:0}
+.vis>img,.vis>video,#full>img,#full>video{width:100%;height:100%;object-fit:contain}
+.rs{position:relative;overflow:hidden;container-type:size;flex:none}.re{position:absolute;box-sizing:border-box}
+#metro{flex-direction:row;justify-content:center;align-items:center;gap:1.5%}#metro i{flex:none;border-radius:50%;background:#8884}
+#metro i.on{background:var(--ch)}#metro i.on.a{background:#fff;box-shadow:0 0 2vmin #fff}
+#edge{position:absolute;inset:0;border:2.5vmin solid var(--ch);opacity:0;pointer-events:none}#edge.on{opacity:1}#edge:not(.on){transition:opacity .18s}
+#ctl{position:fixed;right:10px;bottom:10px;display:flex;gap:6px;align-items:center}#ctl button{font:14px system-ui;padding:8px 14px;border-radius:20px;border:1px solid #fff4;background:#000a;color:#fff;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+<div id="bg"></div><div id="full" hidden></div>
+<div id="wrap"><div class="box" id="words"></div><div class="box" id="next"></div><div class="box" id="title"></div><div class="box" id="key"></div><div class="box" id="clock"></div><div class="box" id="metro"></div><div id="extra"></div></div>
+<div id="edge"></div><div id="ctl" hidden><button id="early" title="Beat earlier on this device">−</button><button id="nud" title="Timing of the beat on this device. Press to reset"></button><button id="late" title="Beat later on this device">+</button><button id="snd">🔈 Click sound off</button></div>
+<script src="chords.js"></script><script src="screens.js"></script>
+<script>
+const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),E=Chords.esc,preview=q.has('preview'),editing=q.has('edit');
+let mode='song',cur=null,cfg=null,draft=null,st=null,off=null,synced=false,shown=-1,built={},key='',bgKey='',fv=0,bt=0,ac=null,sound=false;
+const SAMPLE={song:{id:0,title:'Amazing Grace',key:'G',body:'{c: Verse 1}\n[G]Amazing [G7]grace, how [C]sweet the [G]sound\nThat saved a [D]wretch like [D7]me\n{c: Verse 2}\n[G]’Twas grace that [C]taught my [G]heart to fear\nAnd grace my [D]fears re[G]lieved'},slide:0};
+const SAMPLE_P={pres:{id:0,title:'Announcements',files:{},slides:[{text:'Welcome\nService starts at 10'},{text:'Youth night\nFriday 7.30 pm'}]},slide:0};
+// ---- metronome: every screen works out the beat from the LAMP computer's clock (measured below), so they stay together
+let nudge=0;try{nudge=+localStorage.metroNudge||0}catch{}
+const FRAME=20;   // a change is drawn about one frame after it is made, so it is made that much early
+function tick(){cancelAnimationFrame(bt);const m=st&&st.metro,c=cfg,met=$('metro'),edge=$('edge'),dots=c&&c.boxes.metro.on,on=m&&m.on&&c&&(dots||c.flash)&&!(st.blank&&c.black);
+  met.style.visibility=on&&dots?'':'hidden';
+  if(!on){edge.classList.remove('on');shown=-1;return}
+  if(met.children.length!==m.beats){met.innerHTML='<i></i>'.repeat(m.beats);shown=-1}
+  const size=Math.min(met.clientHeight,met.clientWidth/(m.beats*1.4));for(const d of met.children)d.style.width=d.style.height=size+'px';
+  const frame=()=>{const b=Screens.beat(m,Date.now()+off+FRAME-nudge);
+    if(b.n!==shown){shown=b.n;
+      if(dots)[...met.children].forEach((d,i)=>d.className=i===b.i?(b.accent?'on a':'on'):'');
+      if(c.flash){edge.classList.remove('on');void edge.offsetWidth;edge.classList.add('on');setTimeout(()=>edge.classList.remove('on'),70)}
+      if(sound&&ac)Screens.click(ac,m,b,FRAME)}
+    bt=requestAnimationFrame(frame)};
+  frame()}
+$('snd').onclick=()=>{sound=!sound;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}   // iPhone and iPad: sound even with the silent switch on
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();$('snd').textContent=sound?'🔊 Click sound on':'🔈 Click sound off';shown=-1;tick()};
+const setNudge=v=>{nudge=Math.max(-300,Math.min(300,v));try{localStorage.metroNudge=nudge}catch{}$('nud').textContent=(nudge>0?'+':'')+nudge+' ms';shown=-1;tick()};
+$('early').onclick=()=>setNudge(nudge-10);$('late').onclick=()=>setNudge(nudge+10);$('nud').onclick=()=>setNudge(0);
+// ---- drawing
+const unit=()=>Math.min(innerHeight,innerWidth*.5625)/100;
+function fit(box,max){const x=box.firstElementChild;if(!x||x.classList.contains('vis'))return 0;box.classList.toggle('wr',box.clientWidth<box.clientHeight);
+  const over=()=>[...box.children].reduce((a,y)=>a+y.offsetHeight,0)>box.clientHeight+1||[...box.querySelectorAll('.ln')].some(l=>l.offsetWidth>box.clientWidth+1||l.scrollWidth>box.clientWidth+1);
+  let lo=2,hi=max;box.style.fontSize=hi+'px';if(!over())return hi;
+  for(let n=0;n<9;n++){const mid=(lo+hi)/2;box.style.fontSize=mid+'px';over()?hi=mid:lo=mid}box.style.fontSize=lo+'px';return lo}
+// words for the words and next boxes, or a whole slide / picture / video
+function content(){const c=cfg,live=mode==='pres'?st&&(st.pres||st.media):st&&st.song,m=!editing?st||{}:live?st:mode==='pres'?SAMPLE_P:SAMPLE;cur=m;
+  const o={words:'',next:'',full:'',title:'',key:''};
+  const lab=n=>c.section?`<div class="lab" style="color:${Chords.color(n)}">${E(n)}</div>`:'',band=x=>c.band?`<div class="band">${x}</div>`:`<div>${x}</div>`;
+  const lines=t=>t?`<div class="wr">${t.split('\n').map(l=>`<div class="ln">${E(l)||'&nbsp;'}</div>`).join('')}</div>`:'';
+  if(m.song){const s=m.song,sl=Chords.slides(s.body),x=sl[m.slide],y=sl[m.slide+1],nk=c.numbers&&s.key?s.key:'',fl=Chords.useFlat(s.key,0),text=z=>Chords.html(z,0,c.chords,fl,nk);
+    o.title=s.title;o.key=s.key?'Key of '+s.key:'';
+    if(x)o.words=band(lab(x.name)+text(x));
+    o.next=`<div>${y?lab(y.name)+text(y):'<div class="ln">End of song</div>'}</div>`}
+  else if(m.pres){const p=m.pres,s=p.slides[m.slide],y=p.slides[m.slide+1],file=id=>p.files&&p.files[id]?'/media/'+p.files[id]:'';
+    o.title=p.title+' · '+(m.slide+1)+' of '+p.slides.length;
+    const text=z=>z?(z.els?Chords.richText(z):z.text||''):'';
+    const points=z=>!z.els&&z.rv?`<div class="wr">${Chords.textHtml(z)}</div>`:lines(text(z));   // "Points on click" lines appear one by one
+    const pic=(z,box,live)=>{const b=c.boxes[box],ar=box?innerWidth*b.w/(innerHeight*b.h):innerWidth/innerHeight;
+      return z.els?Chords.richBox(live?Chords.reveal(z):z,file,ar):!z.im?'':z.im.type==='video'?(live?`<video src="/media/${E(z.im.file)}" ${z.hold?'preload="auto"':'autoplay'} muted playsinline${z.loop?' loop':''}></video>`:'<div class="ln">Video</div>'):`<img src="/media/${E(z.im.file)}">`};
+    const visual=z=>z&&(z.els||z.im)&&c.slides!=='text';
+    if(visual(s)){if(c.slides==='fill')o.full=c.boxes.words.on?pic(s,'',1):'';else o.words=`<div class="vis">${pic(s,'words',1)}</div>`}
+    else if(text(s))o.words=band(points(s));
+    o.next=visual(y)?`<div class="vis">${pic(y,'next',0)}</div>`:`<div>${y?lines(text(y)):'<div class="ln">End</div>'}</div>`}
+  else if(m.media){const x=m.media;o.title=x.name;
+    const v=x.type==='youtube'?`<img src="https://i.ytimg.com/vi/${E(x.file)}/hqdefault.jpg">`:x.type==='video'?`<video src="/media/${E(x.file)}" autoplay muted playsinline loop></video>`:`<img src="/media/${E(x.file)}">`;
+    if(!c.media)o.words=band(lines('Now showing: '+x.name));else if(c.slides==='fill')o.full=c.boxes.words.on?v:'';else o.words=`<div class="vis">${v}</div>`}
+  return o}
+function render(){
+  const base=draft||(st&&(st.screens||[]).find(s=>s.id===q.get('id')))||null,slideMode=editing?mode==='pres':!!(st&&(st.pres||st.media));
+  cfg=base&&slideMode&&base.pres?{...base,...base.pres}:base;
+  if(!cfg){$('wrap').hidden=!(st&&!editing);$('words').style.cssText='inset:4%';$('words').textContent=st&&!editing?'This screen has been removed.':'';tick();return}
+  const c=cfg,w=$('wrap');w.hidden=false;
+  document.title=c.name+' · LAMP';document.body.style.color=c.color;document.documentElement.style.setProperty('--ch',c.chordColor);
+  const dark=st&&st.blank&&c.black;document.body.style.background=dark?'#000':c.bg;
+  const o=content(),fd=c.fade&&st&&st.fade||0;
+  for(const e of[w,$('full'),$('bg')]){e.style.transition='opacity '+fd+'s linear';e.style.opacity=dark?0:1}
+  const side={left:'flex-start',right:'flex-end',center:'center'}[c.align];
+  for(const k of['words','next','title','key','clock','metro']){const b=c.boxes[k],e=$(k);e.hidden=!b.on||(k==='words'&&!!o.full);
+    Object.assign(e.style,{left:b.x+'%',top:b.y+'%',width:b.w+'%',height:b.h+'%'});
+    if(k==='metro')continue;
+    Object.assign(e.style,{fontFamily:c.font?JSON.stringify(c.font)+', system-ui, sans-serif':'',textShadow:c.shadow?'0 2px 8px #000':'none',textTransform:c.caps?'uppercase':'',fontWeight:c.bold?700:400});
+    if(k!=='clock')Object.assign(e.style,{alignItems:side,textAlign:c.align,justifyContent:k==='title'||k==='key'?'center':{top:'flex-start',middle:'center',bottom:'flex-end'}[c.pos]});
+    if(k==='title'||k==='clock'||k==='key')e.style.fontSize=Math.min(innerHeight*b.h/100*.75,k==='key'?innerWidth*b.w/100*.2:1e4)+'px'}
+  const bg=c.media&&st&&st.bg&&!o.full?st.bg:null,bk=bg?bg.file:'';
+  if(bk!==bgKey){bgKey=bk;$('bg').innerHTML=!bg?'':bg.type==='video'?`<video src="/media/${E(bg.file)}" autoplay loop muted playsinline></video>`:`<img src="/media/${E(bg.file)}">`}
+  const k=JSON.stringify([o,c,innerWidth,innerHeight]),redrawn=k!==key;
+  if(redrawn){const changed=key&&!draft;key=k;$('title').innerHTML=`<div>${E(o.title)}</div>`;$('key').innerHTML=`<div>${E(o.key)}</div>`;
+    Object.assign($('extra').style,{fontFamily:c.font?JSON.stringify(c.font)+', system-ui, sans-serif':'',textShadow:c.shadow?'0 2px 8px #000':'none'});
+    $('extra').innerHTML=c.extras.map(x=>`<div style="left:${x.x}%;top:${x.y}%;width:${x.w}%;height:${x.h}%;color:${x.color};${x.t==='rect'?`border:${x.line*unit()/4}px solid ${x.color}`:`font-size:${Math.min(innerHeight*x.h/100*.7,innerWidth*x.w/100/(Math.max(3,x.text.length)*.62))}px`}">${x.t==='rect'?'':E(x.text)}</div>`).join('');
+    $('words').innerHTML=o.full?'':o.words;$('next').innerHTML=o.next;$('full').innerHTML=o.full;$('full').hidden=!o.full;
+    const max=9*unit()*c.size/100,used=c.boxes.words.on?fit($('words'),max):0;if(c.boxes.next.on)fit($('next'),(used||max)*.7);
+    if(changed&&fd)for(const e of[$('words'),$('next'),$('full')])e.animate([{opacity:0},{opacity:e.id==='next'?.45:1}],{duration:fd*1000})}
+  // slides wait for the same clicks as the main screen; only a change of slide or click touches them, so a playing video is left alone
+  const ps=cur===st&&st&&st.pres&&st.pres.slides[st.slide],at=ps?st.pres.id+':'+st.slide:'';
+  if(ps&&(redrawn||at!==built.at||st.step!==built.step))Chords.build(o.full?$('full'):$('words'),ps,st.step,at===built.at?!redrawn&&st.step===built.step+1:!st.step,0);
+  built={at,step:ps?st.step:0};
+  $('ctl').hidden=preview||!(c.boxes.metro.on||c.flash);$('nud').textContent=(nudge>0?'+':'')+nudge+' ms';tick()}
+(function clock(){$('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});setTimeout(clock,1000-Date.now()%1000+5)})();
+addEventListener('resize',()=>{key='';render()});document.fonts.ready.then(()=>{key='';render()});
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.draft){mode=e.data.mode||'song';draft=Screens.clean(e.data.draft);render()}});
+if(editing)parent.postMessage({screenReady:1},location.origin);
+(function conn(){const w=new WebSocket('ws://'+location.host);let best=1e9,timers=[];
+  // the time is asked for several times and the quickest answer is used, so Wi-Fi delay does not make the beat late
+  const ask=()=>{best=1e9;for(let i=0;i<8;i++)timers.push(setTimeout(()=>w.readyState===1&&w.send(JSON.stringify({type:'time',t:Date.now()})),i*150))};
+  w.onopen=()=>{ask();timers.push(setInterval(ask,20000))};
+  w.onmessage=e=>{const m=JSON.parse(e.data);
+    if(m.type==='time'){const now=Date.now(),rtt=now-m.t;if(rtt<best){best=rtt;off=m.now+rtt/2-now;synced=true}return}
+    if(m.type!=='state')return;if(!synced)off=m.now-Date.now();
+    st=m;Chords.lps=m.lps||0;const fk=m.fontsV+'|'+(m.pres?m.pres.id:'')+'|'+(m.screens||[]).map(s=>s.font+(s.pres?s.pres.font:''));if(m.fontsV&&fk!==fv){fv=fk;$('fcss').href='/fonts.css?v='+encodeURIComponent(fv)}render()};
+  w.onclose=()=>{timers.forEach(clearTimeout);setTimeout(conn,1000)}})();
+</script>

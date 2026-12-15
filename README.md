@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.8.6-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.10.3-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -13,16 +13,49 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 ## Features
 
 - **Songs:** searchable library with sections, chords, transpose, Nashville numbers, several artists per song, and import from SongSelect PDF (experimental), OpenLP song files (.xml), text chord charts and ChordPro, from the "+ Add song" menu or by dropping files or folders on the list. Import removes copyright notes, page labels, bar lines and repeat signs, (N.C.) and directions such as (To Ch. 3), and joins split words like "Ho - ly".
-- **Bible:** import your own Bible from two CSV files (books.csv and verses.csv). The Bible tab opens on the list of all books; click a book to see its chapters. The version picker and Import button sit at the top. Or search by reference or abbreviation (John 3:16, Jn 3:16-18, 1 Cor 13, Ps 23, Rom 8:28,31) or by any words. Click a verse to preview it and double-click to send it live, like everywhere else in LAMP. Shift-click selects a range, and the buttons stay greyed out until something is selected. No Bible text is included with LAMP.
+- **Added screens:** make your own stage screens, TV screens or livestream lower thirds, each with its own formatting. Open one on a connected display, or on any phone, tablet or computer on the same Wi-Fi.
+- **Metronome:** follows each song's tempo and time signature, and beats together on every added screen.
+- **Bible:** import your own Bible from CSV. The Bible tab opens on the list of all books; click a book to see its chapters. The version picker and Import button sit at the top. Or search by reference or abbreviation (John 3:16, Jn 3:16-18, 1 Cor 13, Ps 23, Rom 8:28,31) or by any words. Click a verse to preview it and double-click to send it live, like everywhere else in LAMP. Shift-click selects a range, and the buttons stay greyed out until something is selected. No Bible text is included with LAMP.
 - **Whole service on one page:** the order of worship runs top to bottom in the Live column, with a coloured title bar for each part (songs blue, presentations purple, media green); keep pressing Next, or Prev to go back.
 - **Live control:** separate Preview and Live columns, service order, cross-fades, and Show, Black or Desktop output. A clock and the computer's battery level sit at the top.
 - **Lyrics that stay put:** "Split: 2 lines" puts exactly two lines of the song on the projector (the last slide of a section may have fewer). Each line stays on one line and the whole song uses one text size. Preview and Live cards never squeeze words; a long line simply wraps.
-- **Phones:** musicians on the same Wi-Fi scan a QR code and follow along with chords. No app to install.
+- **Phones:** musicians on the same Wi-Fi scan a QR code and follow along with chords and the metronome. No app to install, and you choose what they see.
 - **Presentations:** import PowerPoint (editable, including embedded fonts), PDF or pictures, bring in Canva designs, and edit slides in the app.
 - **Transitions and animation:** cross-fade, push, wipe, zoom or cut between slides, PowerPoint click animations within a slide (appear, fade, fly, wipe, zoom, blinds, chequerboard, box, circle, diamond, split, wheel, wedge, strips and more), and animated Canva slides.
 - **Media and backgrounds:** pictures, video and looping backgrounds.
 
-Lighting and audio control, and Bible verses, are not built yet. See the [roadmap](docs/ROADMAP.md).
+Lighting and audio control are not built yet. See the [roadmap](docs/ROADMAP.md).
+
+## Added screens
+Under **Screens**, press **+ Add screen** and pick a starting point:
+
+| Start from | For | Starts with |
+| --- | --- | --- |
+| Confidence screen | musicians and singers | chords, next slide, title, key, clock, beat dots |
+| Audience screen | a second room or TV | words and backgrounds; slides fill the screen |
+| Lower third / Upper third | a livestream | words along the bottom or top on green, ready to key out |
+| Blank screen | your own mix | nothing: tick only what you want |
+
+- **Arrange:** in the editor, drag each item (words, next slide, title, key, clock, beat dots) on the preview, and pull its corner to resize it. **Reset positions** puts them back.
+- **Format:** font, size, colours, alignment, bold, capitals, shadow, a box behind the words, chords or numbers, how presentation slides appear, whether it fades between slides and whether it goes black on **Black**. Fade is off for stage screens to start with.
+- **Label:** **+ Text label** and **+ Border** add your own headings and rectangles. Drag a label by its box, or a border by its name tag, and pull the corner to resize.
+- **Songs and slides:** tick **Separate layout for slides and media**, then switch between the **Songs** and **Slides and media** tabs. Each has its own items, labels and formatting.
+- **Organise:** drag a screen by its title to reorder the column, and double-click the title to rename it.
+- **Open** shows the screen in its own window (a spare display is filled; Esc leaves full screen). **Link** gives a QR code and address for another device on the same Wi-Fi.
+
+Other devices can fetch the presentation slide that is live (and the next one), plus the live background or media once a screen shows them; nothing else from your library. Other devices are also sent the fonts used by the live presentation and by your screens. Fonts that exist only as `.ttc` files on the Mac are not sent.
+
+**Confidence screen or Musicians’ phones?** A **confidence screen** is a monitor facing the band: you design it and everyone sees the same thing. **Musicians’ phones** is the built-in page people open with the QR code: each person chooses their own key, capo, chords or numbers and text size, and there is nothing to set up.
+
+## Musicians' phones
+Press **Edit** on the **Musicians' phones** tile to choose what every phone shows: title, key, clock, section names, next slide, chords, the key, capo, numbers, view and text size buttons, and the metronome. A preview updates as you tick; press **Save** to apply.
+
+When the live song has a metronome, phones show the beat with **Start/Stop** and a speaker button for the click sound. **Stop** or **Start** on any phone applies to everyone. Untick **Phones can start and stop the metronome** to keep control on the computer.
+
+## Metronome
+The metronome follows the live song's **tempo and time signature** (the song's **Details** tab; SongSelect PDFs fill both in). A song without both, a presentation or a media item has no metronome. **Stop** turns it off until you press **Start**. **−**, **+** and **Tap** adjust the tempo for the moment without changing the song.
+
+Each screen can show beat dots, flash its edge, or both. In a screen's window or on another device, press **Click sound** to hear it; on iPhone and iPad (iOS 16.4 or newer) it plays with the silent switch on. Each screen measures the delay to the LAMP computer. If one device still looks or sounds early or late, use **−** and **+** beside the sound button; Bluetooth speakers add delay of their own.
 
 ## Search and Bibles
 Song search looks at titles, artists, themes and lyrics, forgives typing mistakes and lists exact wording first. A Bible can be imported from one CSV (Book Name, Book Number, Chapter, Verse, Text) or from separate books.csv and verses.csv files.
@@ -59,16 +92,16 @@ Allow incoming connections when macOS asks, so that phones can connect.
 
 ### Dependencies
 
-`npm install` fetches everything: Electron (the app window), better-sqlite3 (song library), pdfjs-dist (PDF import), qrcode and ws (phone connection), and electron-builder (installers).
+`npm install` fetches everything: Electron (the app window), better-sqlite3 (song library), pdfjs-dist (PDF import), and qrcode and ws (phone connection).
 
 ### Other ways to run
 
 - `npm run web` runs LAMP in a web browser without Electron. It keeps a separate library, and the output window and Desktop mode need the app.
-- `npm run dist` builds an installer into `dist/` (untested).
+- `npm run dist` builds an installer into `dist/` (untested). It downloads electron-builder the first time, so a normal install stays small.
 
 ## Using LAMP
 
-1. **Add songs.** In **Songs**, press **+ New song** or **Import…**.
+1. **Add songs.** In **Songs**, press **+ Add song**.
 2. **Build the service.** Press **+** on a song, or right-click an item and add it to the service.
 3. **Open the screen.** Connect the projector as a second display (not mirrored), then press **Open** under Main screen.
 4. **Present.** Click to preview, double-click to send live.
@@ -99,6 +132,8 @@ Edit a presentation and choose **Transition** at the top for every slide, or und
 
 PowerPoint entrance and exit animations are imported too: appear, fade, fly in, float, wipe and zoom (others become a fade). Each **Next** plays one click. Emphasis effects and motion paths are not played. Re-import decks added before v0.7.1.
 
+Clicking the live slide again in the **Live** column, or clicking the projector window, also plays the next animation click.
+
 **Points one by one:** tick **Points on click** under a slide. Each **Next** then brings in one more line. On a designed slide with several text boxes, the top box is treated as the title and stays.
 
 ### Importing songs
@@ -120,6 +155,10 @@ Open **Presentations → Canva** and follow the one-off set-up shown there. Each
 - **One video:** the whole design, added to Media.
 
 Imported Canva pages are pictures or video; to edit the text in LAMP, download the design from Canva as a PowerPoint and import that.
+
+## Troubleshooting
+
+- **Clicks or keys stop responding after switching apps,** sometimes with `VALIDATION_ERROR_DESERIALIZATION_FAILED` in Terminal: press **Cmd + R**. This is a fault in the underlying Electron and macOS; your service and live slide are kept by the app.
 
 ## Updating
 

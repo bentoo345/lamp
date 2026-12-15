@@ -45,7 +45,7 @@ function paint(m){
   t.innerHTML=h;vs=null;m0=m;presOn=!!m.pres;fit();fill();applyVid(m);
   const v=m.pres&&!m.blank&&!((m.pres.slides[m.slide]||{}).hold)&&t.querySelector('video');if(v)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}   // animated slide: plays once and holds its last frame
 let sock=null,playing=null;   // null = no video on screen
-addEventListener('click',()=>{if(playing!==null&&sock&&sock.readyState===1)sock.send(JSON.stringify({type:'go',vid:{play:!playing}}))});
+addEventListener('click',()=>{const ps=m0&&m0.pres&&m0.pres.slides[m0.slide];if(ps&&!m0.blank&&step<Chords.steps(ps)&&sock.readyState===1)return sock.send(JSON.stringify({type:'go',step:step+1}));if(playing!==null&&sock&&sock.readyState===1)sock.send(JSON.stringify({type:'go',vid:{play:!playing}}))});
 (function conn(){const w=sock=new WebSocket('ws://'+location.host);
 w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type!=='state')return;Chords.lps=m.lps||0;sty=m.style||null;playing=!m.blank&&m.media&&m.media.type!=='image'?!!(m.vid&&m.vid.play):null;
  if(m.fontsV&&m.fontsV!==fv){fv=m.fontsV;document.getElementById('fcss').href='/fonts.css?v='+fv}

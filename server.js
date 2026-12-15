@@ -3,6 +3,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), os = r
 const { WebSocketServer } = require('ws');
 const QR = require('qrcode');
 const openDb = require('./db'), bible = require('./bible');
+const Screens = require('./public/screens');
 const makeFonts = require('./fonts'), makeCanva = require('./canva');
 const { execFile } = require('child_process');
 const PUB = path.join(__dirname, 'public');
@@ -19,7 +20,15 @@ function start(dbFile, base = 8000) {
   const canva = makeCanva(db, () => server.address().port);
   const newFile = ext => Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;
   const addAsset = (name, ext, data, scope) => { const file = newFile(ext); fs.writeFileSync(path.join(MEDIA, file), data); return db.mediaAdd(name, VID.test('.' + ext) ? 'video' : 'image', file, scope); };
-  let state = { song: null, pres: null, media: null, slide: 0, step: 0, blank: false, fade: 0, lps: 2, vid: { play: true, loop: false, mute: false, rs: 0 } };
+  let state = { song: null, pres: null, media: null, slide: 0, step: 0, blank: false, fade: 0, lps: 2, vid: { play: true, loop: false, mute: false, rs: 0 }, metro: { bpm: 0, beats: 0, sig: '', src: '', t0: 0 } };
+  // The metronome belongs to the live song: it needs both a tempo and a time signature. Start/Stop is remembered
+  const songTempo = (s, restart) => { if (!s) return; const src = s.tempo + '|' + s.timesig; if (restart || src !== state.metro.src) { const bpm = Screens.bpmOf(s.tempo, 0), beats = Screens.beatsOf(s.timesig, 0); state.metro = { bpm, beats, sig: beats ? String(s.timesig) : '', src, t0: Date.now() }; } };
+  const metroNow = () => { const m = state.metro, ready = !!(state.song && m.bpm && m.beats), armed = db.setGet('metroOn', true); return { ...m, ready, armed, on: ready && armed }; };
+  const screens = () => db.setGet('screens', []).map(Screens.clean);
+  const phoneCfg = () => Screens.phone(db.setGet('phone', null));
+  const setMetro = on => { if (on && !db.setGet('metroOn', true)) state.metro.t0 = Date.now(); db.setSet('metroOn', on); };   // starting begins on beat one
+  // the only fonts other devices may fetch: those on the live presentation and on added screens
+  const liveFonts = () => new Set([...(state.pres ? state.pres.slides.flatMap(s => (s.els || []).flatMap(e => (e.paras || []).flatMap(p => p.runs.map(r => r.f)))) : []), ...screens().flatMap(s => [s.font, s.pres && s.pres.font])].filter(Boolean));
   // Remove media rows and their files; clears the live item if it was one of them
   const dropMedia = ids => { let hit = false; for (const id of ids) { const r = db.mediaGet(+id); if (!r) continue; fs.unlink(path.join(MEDIA, r.file), () => {}); db.mediaRemove(r.id); if (state.media && state.media.id === r.id) { state.media = null; hit = true; } } if (hit) bcast(); };
   db.mediaOrphans().forEach(r => dropMedia([r.id]));   // pictures of presentation drafts that were never saved
@@ -27,7 +36,7 @@ function start(dbFile, base = 8000) {
   const pdfjsFile = n => { for (const d of [path.join(__dirname, 'node_modules'), ...(require.resolve.paths('pdfjs-dist') || [])]) { const f = path.join(d, 'pdfjs-dist', 'build', n); if (fs.existsSync(f)) return f; } return null; };
   // Background that applies right now: slide > presentation > song override > global default ('none' = no background)
   const bgOf = id => id && id !== 'none' ? db.mediaGet(+id) || null : null;
-  const view = () => ({ ...state, fontsV: fonts.v, bg: effBg(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(s => ({ ...s, im: bgOf(s.img) })) } });
+  const view = () => ({ ...state, metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), fontsV: fonts.v, bg: effBg(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(s => ({ ...s, im: bgOf(s.img) })) } });
   const presFiles = p => { const o = {}; for (const s of p.slides) for (const id of [s.bgi, ...(s.els || []).map(e => e.img || e.fimg)]) { const m = id && bgOf(id); if (m) o[id] = m.file; } return o; };   // media id -> file, for designed slides
   const styleNow = () => {
     const st = db.setGet('styles', {});
@@ -41,8 +50,15 @@ function start(dbFile, base = 8000) {
     if (state.pres) { const sl = state.pres.slides[state.slide]; if (!sl || sl.img) return null; const x = [sl.bg, state.pres.bg].find(v => v != null && v !== ''); return x == null ? null : bgOf(x); }   // presentations: no background unless chosen
     return null;
   };
+  // files on screen now: the slide (and the next one, for "Next slide"), and the background or media item
+  const liveFiles = () => {
+    const v = view(), slides = new Set(), other = new Set();
+    for (const x of [v.bg, v.media]) if (x && x.file) other.add(x.file);
+    if (v.pres) for (const s of [v.pres.slides[v.slide], v.pres.slides[v.slide + 1]]) if (s) { if (s.im) slides.add(s.im.file); for (const id of [s.bgi, ...(s.els || []).map(e => e.img || e.fimg)]) if (v.pres.files[id]) slides.add(v.pres.files[id]); }
+    return { slides, other };
+  };
   const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
-  const body = req => new Promise(r => { let b = ''; req.on('data', c => { b += c; if (b.length > 50e6) req.destroy(); }); req.on('end', () => r(b ? JSON.parse(b) : {})); });
+  const body = req => new Promise(r => { let b = ''; req.on('data', c => { b += c; if (b.length > 50e6) req.destroy(); }); req.on('end', () => { try { r(b ? JSON.parse(b) : {}); } catch { r({}); } }); });   // a bad request must not stop the app
 
   const server = http.createServer(async (req, res) => {
     try {
@@ -128,6 +144,12 @@ function start(dbFile, base = 8000) {
           }
           bcast(); return json(res, 200, { ok: 1 });
         }
+        if (p === '/api/phone' && req.method === 'POST') { db.setSet('phone', Screens.phone(await body(req))); bcast(); return json(res, 200, { ok: 1 }); }
+        if (p === '/api/screens' && req.method === 'POST') {
+          const list = (await body(req)).screens;
+          if (!Array.isArray(list) || list.length > 12) return json(res, 200, { error: 'LAMP can hold up to 12 added screens.' });
+          db.setSet('screens', list.map(Screens.clean).filter(s => s.id)); bcast(); return json(res, 200, { ok: 1 });
+        }
         // ---- presentations
         if (p === '/api/pres' && req.method === 'GET') return json(res, 200, db.presList());
         if (p === '/api/pres' && req.method === 'POST') {
@@ -135,6 +157,7 @@ function start(dbFile, base = 8000) {
           for (const sl of b.slides || []) { for (const x of [sl.img, sl.bgi, ...(sl.els || []).map(e => e.img || e.fimg)]) if (x) ref.add(+x); if (sl.bg && sl.bg !== 'none') ref.add(+sl.bg); }
           for (const x of ref) { const r = db.mediaGet(x); if (r && r.scope === 'pres' && (r.owner == null || r.owner === id)) db.mediaSetOwner(x, id); }   // this presentation now owns its pictures
           dropMedia(db.mediaOwned(id).filter(r => !ref.has(r.id)).map(r => r.id));
+          if (state.pres && state.pres.id === id) { state.pres = db.presGet(id); state.slide = Math.max(0, Math.min(state.slide, state.pres.slides.length - 1)); state.step = 0; bcast(); }   // edits to the live item show at once
           return json(res, 200, { id });
         }
         if (p === '/api/pres/delete' && req.method === 'POST') { for (const id of ((await body(req)).ids || []).map(Number)) removePres(id); return json(res, 200, { ok: 1 }); }
@@ -155,7 +178,11 @@ function start(dbFile, base = 8000) {
         if (p === '/api/facets') return json(res, 200, db.facets());
         if (p === '/api/songs/index' && req.method === 'GET') return json(res, 200, db.songIndex());
         if (p === '/api/songs' && req.method === 'GET') return json(res, 200, db.search(u.searchParams.get('q') || '', { key: u.searchParams.get('key'), theme: u.searchParams.get('theme'), time: u.searchParams.get('time') }));
-        if (p === '/api/songs' && req.method === 'POST') { const b = await body(req); return json(res, 200, { id: Array.isArray(b) ? db.saveMany(b) : db.save(b) }); }
+        if (p === '/api/songs' && req.method === 'POST') {
+          const b = await body(req), id = Array.isArray(b) ? db.saveMany(b) : db.save(b);
+          if (!Array.isArray(b) && state.song && state.song.id === +id) { state.song = db.get(+id); songTempo(state.song); bcast(); }   // edits to the live song show at once
+          return json(res, 200, { id });
+        }
         if (m && req.method === 'GET') return json(res, 200, db.get(+m[1]) || {});
         if (m && req.method === 'DELETE') { db.remove(+m[1]); return json(res, 200, { ok: 1 }); }
         return json(res, 404, {});
@@ -166,16 +193,17 @@ function start(dbFile, base = 8000) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         return res.end('<!doctype html><meta charset="utf-8"><body style="font:18px system-ui;padding:40px">' + msg.replace(/[<>&]/g, ''));
       }
-      if (p === '/fonts.css') { res.writeHead(200, { 'Content-Type': 'text/css', 'Cache-Control': 'no-store' }); return res.end(local ? fonts.css() : ''); }
-      const fm = local && p.match(/^\/fonts\/(\d+)$/);
-      if (fm) { const f = fonts.file(+fm[1]); if (!f) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'font/ttf' }); return fs.createReadStream(f).pipe(res); }
+      if (p === '/fonts.css') { res.writeHead(200, { 'Content-Type': 'text/css', 'Cache-Control': 'no-store' }); return res.end(fonts.css(local ? null : liveFonts())); }
+      const fm = p.match(/^\/fonts\/(\d+)$/);
+      if (fm) { const f = fonts.file(+fm[1]); if (f && !local && !liveFonts().has(fonts.familyOf(+fm[1]))) { res.writeHead(403); return res.end(); } if (!f) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'font/ttf' }); return fs.createReadStream(f).pipe(res); }
       if (p.startsWith('/vendor/pdfjs/')) {   // PDF reader for the browser (used to draw PDF and converted PowerPoint pages)
         const f = /^pdf(\.worker)?\.min\.mjs$/.test(path.basename(p)) && pdfjsFile(path.basename(p));
         if (!f) { res.writeHead(404); return res.end('pdfjs-dist not installed'); }
         res.writeHead(200, { 'Content-Type': MIME['.mjs'] }); return fs.createReadStream(f).pipe(res);
       }
       if (p.startsWith('/media/')) {   // uploaded files, with Range support so video can seek
-        if (!local) { res.writeHead(403); return res.end(); }
+        // other devices may fetch only what is live: slides (for phones), and backgrounds / media once an added screen shows them
+        if (!local) { const n = path.basename(decodeURIComponent(p)), l = liveFiles(); if (!l.slides.has(n) && !(l.other.has(n) && screens().some(s => s.media))) { res.writeHead(403); return res.end(); } }
         const f = path.join(MEDIA, path.basename(decodeURIComponent(p)));
         if (!fs.existsSync(f)) { res.writeHead(404); return res.end('Not found'); }
         const size = fs.statSync(f).size, type = MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', r = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
@@ -202,11 +230,14 @@ function start(dbFile, base = 8000) {
     setTimeout(sendPhones, 50);
     ws.send(JSON.stringify({ type: 'state', ...view() }));
     ws.on('message', raw => {
-      if (!local) return; // only the host computer can control the slides
       let m; try { m = JSON.parse(raw); } catch { return; }
+      if (m && m.type === 'time') return ws.send(JSON.stringify({ type: 'time', t: m.t, now: Date.now() }));   // any screen may ask the time, to keep the beat
+      // Start / Stop of the metronome is the one thing a phone may change, if the operator allows it
+      if (m && m.type === 'metro') { const o = phoneCfg(); if (local || (o.metro && o.metroCtl)) { setMetro(!!m.on); bcast(); } return; }
+      if (!local) return; // only the host computer can control the slides
       if (m.type !== 'go') return;
       const fresh = () => { state.slide = 0; state.step = 0; state.blank = false; state.vid = { ...state.vid, play: true, rs: state.vid.rs + 1 }; };
-      if (m.songId !== undefined) { state.song = m.songId ? db.get(m.songId) : null; state.pres = state.media = null; fresh(); }
+      if (m.songId !== undefined) { const was = state.song && state.song.id; state.song = m.songId ? db.get(m.songId) : null; state.pres = state.media = null; fresh(); if (state.song && state.song.id !== was) songTempo(state.song, true); }
       if (m.presId !== undefined) { state.pres = m.presId ? db.presGet(m.presId) : null; state.song = state.media = null; fresh(); }
       if (m.mediaId !== undefined) { state.media = m.mediaId ? db.mediaGet(m.mediaId) || null : null; state.song = state.pres = null; fresh(); }
       if (m.vid && typeof m.vid === 'object') { const v = m.vid; state.vid = { play: v.play === undefined ? state.vid.play : !!v.play, loop: v.loop === undefined ? state.vid.loop : !!v.loop, mute: v.mute === undefined ? state.vid.mute : !!v.mute, rs: v.restart ? state.vid.rs + 1 : state.vid.rs }; if (v.restart) state.vid.play = true; }
@@ -214,6 +245,12 @@ function start(dbFile, base = 8000) {
       if (m.step !== undefined) state.step = Math.max(0, Math.round(+m.step) || 0);   // clicks made on an animated slide
       if (m.blank !== undefined) state.blank = m.blank;
       if (m.fade !== undefined) state.fade = Math.max(0, Math.min(10, +m.fade || 0));
+      if (m.metro && typeof m.metro === 'object') {
+        const c = m.metro, o = state.metro, now = Date.now();
+        if (c.on !== undefined) setMetro(!!c.on);
+        const bpm = o.bpm && Screens.bpmOf(c.bpm, o.bpm);
+        if (bpm !== o.bpm) state.metro = { ...o, bpm, t0: now - (now - o.t0) * o.bpm / bpm };   // carries on from the same point in the bar
+      }
       if (m.lps !== undefined) state.lps = Math.max(0, Math.min(8, Math.round(+m.lps) || 0));
       bcast();
     });

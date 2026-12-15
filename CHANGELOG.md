@@ -1,5 +1,42 @@
 # Changelog
 
+## v0.10.3 - 2026-12-15
+
+- Phone view settings, separate key, labels and borders, and a second layout for slides
+- Choose what musicians' phones show (Edit on the Musicians' phones tile)
+- Phones show the metronome and can start or stop it for everyone
+- Added screens show the key as its own item that you can move or hide
+- Add text labels and rectangular borders to a screen
+- A screen can have one layout for songs and another for slides and media
+- Fixed: PowerPoint fonts now carry over to phones and other devices
+
+## v0.10.2 - 2026-12-14
+
+- Animation clicks on every screen, and tighter metronome timing
+- Confidence screens and phones now wait for your click like the main screen
+- Beat timing allows for network delay, with a per-device adjustment
+- Click sound plays with the iPhone silent switch on (iOS 16.4 or newer)
+- "Stage & phones" is now "Musicians’ phones"; the stage preset is "Confidence screen"
+
+## v0.10.1 - 2026-12-14
+
+- Drag-and-arrange screens, song-synced metronome, import and slide fixes
+- Drag and resize items on a screen; add upper third and blank screens
+- Reorder and rename screens; choose fade per screen
+- Metronome follows the live song's tempo and time signature, and is off without them
+- Presentation slides now show on stage screens and phones
+- PDF import joins split words where a chord sits on the hyphen
+- Clicking the live slide again plays its next animation
+
+## v0.10.0 - 2026-12-14
+
+- Added screens with their own formatting, and a metronome
+- Add stage, audience or lower-third screens; open them on a display or another device
+- Metronome follows the song's tempo, with beat dots, edge flash and optional click
+- Edits to a live song or presentation now appear straight away
+- Fixed the QR code sizing, Enter pressing a focused button, and a bad request stopping the app
+- Lighter install: electron-builder is only downloaded when building an installer
+
 ## v0.9.7 - 2026-12-14
 
 - Search, Bible import and projector fixes

@@ -1,0 +1,162 @@
+// Screens column: added screens (thumbnails, editor, open / link / delete) and the metronome. Uses operator.html's helpers.
+window.ScreensUI = (() => {
+  let mode = 'song', phoneCfg = null, list = [], metro = null, off = 0, draft = null, open = new Set(), bt = 0, taps = [];
+  const q = s => document.querySelector(s), box = q('#tiles'), dlgS = q('#scd'), frame = q('#sc_frame'), ov = q('#sc_ov');
+  const save = async next => { const r = await api('/api/screens', { method: 'POST', body: JSON.stringify({ screens: next }) }); if (r.error) toast(r.error); };
+  const stored = (k, d) => { try { return JSON.parse(localStorage[k]) || d; } catch { return d; } };
+  let order = stored('gscr', []), names = stored('gnames', {});
+  // ---- tiles: CSS order (not moving the elements) so thumbnails never reload while being rearranged
+  const sizer = new ResizeObserver(es => es.forEach(e => e.target.firstChild.style.transform = `scale(${e.contentRect.width / 1280})`));
+  const ids = () => [...box.children].map(t => t.dataset.id);
+  const sorted = () => ids().sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+  const arrange = () => { const o = sorted(); [...box.children].forEach(t => t.style.order = o.indexOf(t.dataset.id)); };
+  function tiles() {
+    [...box.querySelectorAll('.tile[data-added]')].forEach(t => { if (!list.some(s => s.id === t.dataset.id)) t.remove(); });
+    for (const s of list) {
+      let t = box.querySelector(`[data-id="${s.id}"]`);
+      if (!t) { box.insertAdjacentHTML('beforeend', `<div class="tile" data-added data-id="${s.id}"><h4><span></span><span class="acts"><button data-a="edit">Edit</button><button data-a="link" title="Link and QR code for another device">Link</button><button data-a="open">Open</button></span></h4><div class="scn"><iframe src="screen.html?preview=1&id=${s.id}" tabindex="-1"></iframe></div></div>`); t = box.lastElementChild; sizer.observe(t.querySelector('.scn')); }
+      t.querySelector('h4>span').textContent = s.name;
+      const b = t.querySelector('[data-a=open]'); b.textContent = open.has(s.id) ? 'Close' : 'Open'; b.classList.toggle('on', open.has(s.id));
+    }
+    for (const id of ['main', 'phones']) if (names[id]) box.querySelector(`[data-id=${id}] h4>span`).textContent = names[id];
+    box.querySelectorAll('h4>span:first-child').forEach(x => x.title = 'Drag to rearrange · double-click to rename');
+    arrange();
+  }
+  box.addEventListener('pointerdown', e => {
+    const h = e.target.closest('h4'); if (!h || e.target.closest('button')) return;
+    const id = h.parentNode.dataset.id, y0 = e.clientY; let moved = false;
+    const move = ev => {
+      if (!moved && Math.abs(ev.clientY - y0) < 6) return; moved = true;
+      const o = sorted().filter(x => x !== id), mid = x => { const r = box.querySelector(`[data-id="${x}"]`).getBoundingClientRect(); return r.top + r.height / 2; };
+      o.splice(o.filter(x => mid(x) < ev.clientY).length, 0, id); order = o; arrange();
+    };
+    const up = () => { removeEventListener('pointermove', move); if (moved) localStorage.gscr = JSON.stringify(order); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up, { once: true });
+  });
+  box.addEventListener('dblclick', async e => {
+    const h = e.target.closest('h4>span:first-child'); if (!h) return; const id = h.closest('.tile').dataset.id;
+    const n = await ask('Rename screen', h.textContent); if (!n || !n.trim()) return;
+    if (id === 'main' || id === 'phones') { names[id] = n.trim(); localStorage.gnames = JSON.stringify(names); tiles(); }
+    else save(list.map(s => s.id === id ? { ...s, name: n.trim() } : s));
+  });
+  const linkOf = id => url() ? url() + '/screen.html?id=' + id : '';
+  box.onclick = async e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return; const id = b.closest('.tile').dataset.id, a = b.dataset.a;
+    if (a === 'edit') return edit(id);
+    if (a === 'link') { const u = linkOf(id); q('#qrurl').textContent = u || 'No network found. Connect to Wi-Fi, then restart LAMP.'; q('#qrimg').innerHTML = u ? await fetch('/api/qr?text=' + encodeURIComponent(u)).then(r => r.text()) : ''; return q('#qrd').showModal(); }
+    if (!window.lamp) return window.open('/screen.html?id=' + id);
+    (await lamp.toggleScreen(id)) ? open.add(id) : open.delete(id); tiles();
+  };
+  if (window.lamp && lamp.onScreenClosed) { lamp.onScreenClosed(id => { open.delete(id); tiles(); }); lamp.openScreens().then(a => { open = new Set(a); tiles(); }); }
+  // ---- add
+  const menu = q('#sc_menu');
+  q('#sc_add').onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; if (!menu.hidden) menu.scrollIntoView({ block: 'nearest' }); };
+  addEventListener('click', () => menu.hidden = true);
+  menu.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; const p = Screens.PRESETS[b.dataset.p];
+    let name = p.name, n = 2; while (list.some(s => s.name === name)) name = p.name + ' ' + n++;
+    edit(null, Screens.clean({ ...p, name, id: 's' + Date.now().toString(36) }));
+  };
+  // ---- editor: the preview follows every change; items are dragged and resized on it
+  const fields = () => [...dlgS.querySelectorAll('[data-k]')], LABEL = { words: 'Words / slide', next: 'Next slide', title: 'Title', key: 'Key', clock: 'Clock', metro: 'Beat dots' };
+  // `lay()` is the layout being edited: the screen itself (songs) or its second layout for slides and media
+  const lay = () => mode === 'pres' && draft.pres ? draft.pres : draft;
+  const read = () => {
+    const L = lay(); for (const f of fields()) (f.dataset.k === 'name' ? draft : L)[f.dataset.k] = f.type === 'checkbox' ? f.checked : f.value;
+    dlgS.querySelectorAll('[data-box]').forEach(f => L.boxes[f.dataset.box].on = f.checked); return draft = Screens.clean(draft);
+  };
+  const post = () => frame.contentWindow.postMessage({ draft, mode }, location.origin);
+  const place = (el, b) => Object.assign(el.style, { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%' });
+  // overlay items are keyed by box name, or x0, x1… for labels and borders (drawn last, so they can be grabbed; a border is grabbed by its name tag)
+  const item = k => k[0] === 'x' && k.length < 4 ? lay().extras[+k.slice(1)] : lay().boxes[k];
+  const handles = () => {
+    const L = lay(), all = [...Object.entries(L.boxes).filter(([, b]) => b.on).map(([k]) => [k, LABEL[k]]), ...L.extras.map((e, i) => ['x' + i, e.t === 'rect' ? 'Border' : 'Label', e.t === 'rect'])];
+    ov.innerHTML = all.map(([k, n, r]) => `<div class="sbx${r ? ' xr' : ''}" data-b="${k}"><span>${n}</span><i></i></div>`).join('');
+    for (const el of ov.children) place(el, item(el.dataset.b));
+  };
+  const rows = () => q('#sc_extras').innerHTML = lay().extras.map((e, i) => `<div data-i="${i}">${e.t === 'rect' ? `<span class="grow">Border, thickness</span><input type="number" data-x="line" min="1" max="20" value="${e.line}">` : `<input type="text" data-x="text" maxlength="80" value="${E(e.text)}">`}<input type="color" data-x="color" value="${e.color}"><button data-rm title="Remove">×</button></div>`).join('');
+  const send = () => { read(); q('#sc_sizev').textContent = lay().size + '%'; handles(); post(); };
+  ov.onpointerdown = e => {
+    const el = e.target.closest('.sbx'); if (!el) return; e.preventDefault();
+    const k = el.dataset.b, b0 = { ...item(k) }, size = e.target.tagName === 'I', r = ov.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
+    const snap = (v, len) => { v = Math.round(v); return Math.abs(v + len / 2 - 50) < 1.5 ? 50 - len / 2 : v; };   // catches the centre line
+    el.setPointerCapture(e.pointerId);
+    el.onpointermove = ev => {
+      const dx = (ev.clientX - x0) / r.width * 100, dy = (ev.clientY - y0) / r.height * 100;
+      Object.assign(item(k), size ? { w: Math.min(100 - b0.x, Math.round(b0.w + dx)), h: Math.min(100 - b0.y, Math.round(b0.h + dy)) } : { x: snap(b0.x + dx, b0.w), y: snap(b0.y + dy, b0.h) });
+      draft = Screens.clean(draft); place(el, item(k)); post();
+    };
+    el.onpointerup = () => el.onpointermove = el.onpointerup = null;
+  };
+  const fill = () => {
+    const L = lay(); for (const f of fields()) f[f.type === 'checkbox' ? 'checked' : 'value'] = (f.dataset.k === 'name' ? draft : L)[f.dataset.k];
+    dlgS.querySelectorAll('[data-box]').forEach(f => f.checked = L.boxes[f.dataset.box].on); q('#sc_sizev').textContent = L.size + '%';
+    q('#sc_split').checked = !!draft.pres; q('#sc_tabs').hidden = !draft.pres; q('#sc_tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+    rows(); handles();
+  };
+  q('#sc_split').onchange = e => {
+    if (!e.target.checked && !confirm('Remove the separate layout for slides and media?')) { e.target.checked = true; return; }
+    read(); draft.pres = e.target.checked ? JSON.parse(JSON.stringify(draft)) : null; mode = e.target.checked ? 'pres' : 'song'; draft = Screens.clean(draft); fill(); post();
+  };
+  q('#sc_tabs').onclick = e => { const m = e.target.dataset.m; if (!m) return; read(); mode = m; fill(); post(); };
+  const addExtra = t => { read(); if (lay().extras.length >= 12) return toast('A layout can hold 12 labels and borders.'); lay().extras.push(t === 'rect' ? { t, x: 20, y: 30, w: 60, h: 40 } : { t, x: 35, y: 45, w: 30, h: 8 }); draft = Screens.clean(draft); fill(); post(); };
+  q('#sc_addt').onclick = () => addExtra('text'); q('#sc_addr').onclick = () => addExtra('rect');
+  q('#sc_extras').oninput = e => { const x = e.target.dataset.x; if (!x) return; lay().extras[+e.target.parentNode.dataset.i][x] = e.target.value; draft = Screens.clean(draft); post(); };
+  q('#sc_extras').onclick = e => { if (!e.target.matches('[data-rm]')) return; lay().extras.splice(+e.target.parentNode.dataset.i, 1); fill(); post(); };
+  const scaleBig = new ResizeObserver(es => es.forEach(e => frame.style.transform = `scale(${e.contentRect.width / 1280})`)); scaleBig.observe(q('#sc_view'));
+  async function edit(id, fresh) {
+    draft = Screens.clean(JSON.parse(JSON.stringify(fresh || list.find(s => s.id === id))));
+    const fonts = await api('/api/fonts'), fn = fonts.map(x => x.family || x.name || x);
+    if (draft.font && !fn.includes(draft.font)) fn.push(draft.font);
+    q('[data-k=font]').innerHTML = '<option value="">Standard (system)</option>' + fn.map(n => `<option value="${E(n)}">${E(n)}</option>`).join('');
+    mode = 'song'; fill(); q('#sc_title').textContent = fresh ? 'New screen' : 'Edit screen'; q('#sc_del').hidden = !!fresh;
+    frame.src = 'screen.html?preview=1&edit=1'; dlgS.showModal();
+  }
+  addEventListener('message', e => { if (e.source === frame.contentWindow && e.data && e.data.screenReady) post(); });
+  dlgS.oninput = e => { if (!e.target.closest('#sc_extras') && e.target.id !== 'sc_split') send(); }; dlgS.addEventListener('close', () => frame.src = 'about:blank');
+  q('#sc_reset').onclick = () => { const p = Screens.clean(Screens.PRESETS[draft.type]).boxes, L = lay(); for (const k in p) L.boxes[k] = { ...p[k], on: L.boxes[k].on }; handles(); post(); };
+  q('#sc_cancel').onclick = () => dlgS.close();
+  q('#sc_save').onclick = async () => { const s = read(), i = list.findIndex(x => x.id === s.id); await save(i < 0 ? [...list, s] : list.map(x => x.id === s.id ? s : x)); dlgS.close(); };
+  q('#sc_del').onclick = async () => {
+    if (!confirm('Delete the screen “' + draft.name + '”?')) return;
+    const id = draft.id; await save(list.filter(s => s.id !== id)); if (window.lamp && lamp.closeScreen) lamp.closeScreen(id); open.delete(id); dlgS.close();
+  };
+  // ---- what the musicians' phones show
+  const dlgP = q('#phd'), pf = q('#ph_frame'), phs = () => [...dlgP.querySelectorAll('[data-ph]')];
+  const picked = () => Object.fromEntries(phs().map(f => [f.dataset.ph, f.checked]));
+  const postPh = () => pf.contentWindow.postMessage({ phone: picked() }, location.origin);
+  q('#phe').onclick = () => { const c = Screens.phone(phoneCfg); phs().forEach(f => f.checked = c[f.dataset.ph]); pf.src = 'stage.html?preview=1'; dlgP.showModal(); };
+  addEventListener('message', e => { if (e.source === pf.contentWindow && e.data && e.data.phoneReady) postPh(); });
+  dlgP.oninput = postPh; dlgP.addEventListener('close', () => pf.src = 'about:blank');
+  q('#ph_cancel').onclick = () => dlgP.close();
+  q('#ph_save').onclick = async () => { const r = await api('/api/phone', { method: 'POST', body: JSON.stringify(picked()) }); if (r.error) return toast(r.error); dlgP.close(); };
+  // ---- metronome (state lives on the server so every screen beats together)
+  const bpm = q('#mt_bpm'), dots = q('#mt_dots');
+  function tick() {
+    clearTimeout(bt); if (!metro || !metro.on) { [...dots.children].forEach(d => d.className = ''); return; }
+    const b = Screens.beat(metro, Date.now() + off + 4);
+    [...dots.children].forEach((d, i) => d.className = i === b.i ? (b.accent ? 'on a' : 'on') : '');
+    bt = setTimeout(tick, b.wait + 2);
+  }
+  const set = o => go({ metro: o });
+  q('#mt_on').onclick = () => set({ on: !metro.armed });
+  q('#mt_down').onclick = () => set({ bpm: metro.bpm - 1 });
+  q('#mt_up').onclick = () => set({ bpm: metro.bpm + 1 });
+  bpm.onchange = () => set({ bpm: bpm.value }); bpm.onkeydown = e => { if (e.key === 'Enter') bpm.blur(); };
+  q('#mt_tap').onclick = () => {
+    const now = Date.now(); if (now - taps[taps.length - 1] > 2000) taps = [];
+    taps.push(now); taps = taps.slice(-6);
+    if (taps.length > 1) set({ bpm: Math.round(60000 * (taps.length - 1) / (now - taps[0])), on: true });
+  };
+  function state(m) {
+    phoneCfg = m.phone; off = m.now - Date.now(); list = (m.screens || []).map(Screens.clean); metro = m.metro; tiles();
+    if (!metro) return;
+    if (document.activeElement !== bpm) bpm.value = metro.ready ? metro.bpm : '';
+    q('#mt_sig').textContent = metro.ready ? metro.sig : ''; q('#mt_on').textContent = metro.armed ? 'Stop' : 'Start'; q('#mt_on').classList.toggle('on', metro.armed);
+    for (const x of ['#mt_down', '#mt_up', '#mt_tap', '#mt_bpm']) q(x).disabled = !metro.ready;
+    q('#mt_note').textContent = metro.ready ? '' : m.song ? 'Off: add this song’s tempo and time signature in Edit → Details.' : 'Starts with a song that has a tempo and time signature.';
+    if (dots.children.length !== (metro.ready ? metro.beats : 0)) dots.innerHTML = metro.ready ? '<i></i>'.repeat(metro.beats) : '';
+    tick();
+  }
+  return { state };
+})();

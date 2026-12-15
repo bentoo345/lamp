@@ -59,4 +59,36 @@ t('Bible: CSV and references', () => {
   assert.strictEqual(B.label('John', [{ chapter: 3, verse: 16 }, { chapter: 3, verse: 17 }]), 'John 3:16–17');
   assert.strictEqual(B.parseCsv('a,b\n"x, y","say ""hi"""\n')[1][1], 'say "hi"');
 });
+t('added screens always get safe settings', () => {
+  const S = require('../public/screens.js'), c = S.clean({ id: 'a"<b', size: 9999, color: 'red', align: 'x', chords: 1, name: ' ' });
+  assert.deepStrictEqual([c.id, c.size, c.color, c.align, c.chords, c.name], ['ab', 200, '#ffffff', 'center', true, 'Screen']);
+  assert.deepStrictEqual([S.clean(S.PRESETS.stage).boxes.metro.on, S.clean(S.PRESETS.stage).fade, S.clean({ id: 'old', chords: true, next: false, clock: true, metro: 'flash' }).flash], [true, false, true]);
+  const b = S.clean({ ...S.PRESETS.blank, boxes: { words: { on: 1, x: 90, y: -5, w: 50, h: 200 } } }).boxes.words;
+  assert.deepStrictEqual([b.x, b.y, b.w, b.h], [50, 0, 50, 100]);
+});
+t('metronome counts beats and accents from a shared start time', () => {
+  const S = require('../public/screens.js'), m = { bpm: 120, beats: 6, t0: 1000 };
+  assert.deepStrictEqual([0, 1, 3, 6].map(n => S.beat(m, 1000 + n * 500).i), [0, 1, 3, 0]);
+  assert.deepStrictEqual([0, 1, 3].map(n => S.beat(m, 1000 + n * 500).accent), [2, 0, 1]);
+  assert.strictEqual(S.beat(m, 1200).wait, 300);
+  assert.deepStrictEqual([S.bpmOf('72 bpm', 90), S.bpmOf('', 90), S.beatsOf('3/4', 4), S.beatsOf('', 4)], [72, 90, 3, 4]);
+});
+
+t('import pattern: a split word is joined wherever the chord sits', () => {
+  const cases = { 'all a [C]- lone': 'all a[C]lone', 'all a -[C] lone': 'all a[C]lone', 'all a - [C]lone': 'all a[C]lone', 'for - - ever': 'forever',
+    'for [Gsus]- ever [G]- more': 'for[Gsus]ever[G]more', 'a life-giving word': 'a life-giving word', 'El - Shaddai': 'El - Shaddai', 'the [G]Lord': 'the [G]Lord' };
+  for (const [from, to] of Object.entries(cases)) assert.strictEqual(C.joinHyphens(from), to, from);
+});
+
+// v0.10.3 screen layouts and phone settings
+{
+  const S = require('../public/screens'), a = require('assert');
+  const old = S.clean({ id: 'a', type: 'stage', boxes: { title: { on: true, x: 3, y: 3, w: 72, h: 7 } } });
+  a.strictEqual(old.boxes.key.on, true); a.ok(old.boxes.title.w + old.boxes.title.x <= old.boxes.key.x);
+  const two = S.clean({ ...old, extras: [{ t: 'rect', w: 500 }], pres: { ...old, extras: [{ text: 'Notes' }] } });
+  a.strictEqual(two.extras[0].w, 100); a.strictEqual(two.pres.extras[0].text, 'Notes'); a.strictEqual(S.clean(two).pres.name, undefined);
+  a.strictEqual(S.phone({ key: false }).key, false); a.strictEqual(S.phone(null).metro, true);
+  n++;
+}
+
 console.log(n + ' checks passed' + (process.exitCode ? ' (with failures)' : ''));

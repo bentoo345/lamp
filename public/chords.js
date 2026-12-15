@@ -50,7 +50,12 @@
     return x === l ? l : x.trimEnd();
   }).join('\n');
   // "Ho -    ly" and "re - [5]deemed": a spaced hyphen between the syllables of one word is removed
-  const joinHyphens = s => s.replace(/(?<=[\p{L}'\u2019\]])\s*[-\u2010\u2011\u2013]\s+((?:\[[^\]]+\]\s*)*)(?=\p{L})/gu, '$1');
+  // The hyphen may sit before or after a chord ("a [C]- lone"): close the whole gap and keep the chords. A real hyphen ("life-giving") has no space
+  const joinHyphens = s => s.replace(/(?<=[\p{L}'\u2019\]])(?:[ \t]*(?:\[[^\]\n]*\]|[-\u2010\u2011\u2013]))+[ \t]*(?=\p{L})/gu, (gap, at, all) => {
+    if (!/[-\u2010\u2011\u2013]/.test(gap.replace(/\[[^\]]*\]/g, '')) || !/\s/.test(gap.replace(/\[[^\]]*\]/g, ''))) return gap;
+    const next = all[at + gap.length], prev = all[at - 1];
+    return next !== next.toUpperCase() || prev === prev.toUpperCase() ? (gap.match(/\[[^\]]*\]/g) || []).join('') : gap;   // "El - Shaddai" stays
+  });
   const HD = /^\s*\[?\s*((?:intro|verse|chorus|pre[- ]?chorus|post[- ]?chorus|bridge|tag|outro|ending|interlude|instrumental|refrain|turnaround|coda)(?:\s*\d+[a-z]?)?(?:\s*\([^)]*\))?)\s*\]?\s*:?\s*$/i;
   const fixHeaders = t => t.replace(/\r/g, '').replace(/\t/g, '    ').replace(/\u00a0/g, ' ').split('\n').map(l => { const m = HD.exec(l); return m ? '{c: ' + m[1] + '}' : l; }).join('\n');
 

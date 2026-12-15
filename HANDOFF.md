@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.9.7** (2026-12-13). Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.10.3** (2026-12-15). v0.10 theme (Ben): screen editing, adding screens to the Screens column, metronome on them; also bug fixes and leaner packaging. Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## Ben's standing remarks (read first)
 - Keep iterations and replies tight: he is on the free plan and wants more edits for less processing, still with great results.
@@ -48,6 +48,9 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - web.js: starts the server without Electron
 - fonts.js: finds fonts (Office app bundles, Office cloud fonts, system folders, `<db name>-fonts/` for user-added .ttf/.otf); /fonts.css, /fonts/<n>, /api/fonts
 - canva.js: Canva Connect API (OAuth PKCE, list designs, export png/mp4); routes /api/canva/{status,config,login,logout,designs,import} and /canva/callback in server.js; keys and tokens in settings key `canva`
+- public/screens.js: shared by server, screen.html, stage.html and operator: screen and phone settings (`BASE`, `PRESETS`, `clean`, `phone`) and metronome maths and click (`beat`, `bpmOf`, `beatsOf`, `click`)
+- public/screen.html: renderer for added screens (`?id=`; `preview=1` hides the sound button; `edit=1` takes a draft by postMessage and shows sample words)
+- public/screens-ui.js: operator's Screens column additions (thumbnails, editor dialog #scd, open/link/delete, metronome controls); exposes only `window.ScreensUI`
 - public/editor.js: slide editor (loaded after operator.html's script and shares its globals, so top-level names must not clash)
 - test/smoke.js: `npm test`, no-install checks of the importers, PDF clean-up, merging and Bible parsing. Run it before every release.
 - bible.js: Bible CSV import, reference/abbreviation parsing, search route, passage-to-slides. db.js holds the tables (bible_books, bible_verses, bible_fts).
@@ -163,7 +166,37 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 
 - v0.9.7: song search is search.js (in-memory, typo-tolerant, phrase matches exclude scattered ones; the FTS table is now unused by songs). `bible.readSingle` imports a one-file CSV. Projector: simple full screen on macOS, `fill()` stretches presentation slides if shape differs under ~13%, clicks toggle `vid.play` in server state. Live column shows stills (saves a player); Preview and Screens play. package.json files list already includes everything.
 
+- v0.10.0 added screens: stored in settings key `screens` (max 12), sent in every state message with `now`; POST /api/screens (local only). Thumbnails and editor preview are screen.html in a 1280x720 iframe scaled down, so they are exactly what the screen shows. Main screen and Stage & phones are unchanged and not editable as screens. Electron IPC toggle-screen/close-screen/open-screens.
+- v0.10.0 metronome: `state.metro` {on,bpm,beats,t0}; changed by `go` with `metro`. A new live song sets tempo and beats and restarts the bar. Screens estimate the server clock from `now`. Tempo changes are not saved to the song. In 6/8 etc. the BPM is the click rate, with a lighter accent every third beat.
+- v0.10.0 LAN media: non-local devices may fetch only the live picture/video files, and only if an added screen has "Backgrounds and media".
+- v0.10.0 packaging: electron-builder removed from devDependencies (`npm run dist` uses npx); .npmrc turns audit/fund off; built app excludes tests and scripts, English locales only.
+
+- v0.10.1 (replaces the v0.10.0 screen settings and metronome notes where they differ): each screen has `type` and `boxes` {words,next,title,clock,metro: on,x,y,w,h in %}, `flash`, `fade`, `slides` box|fill|text; `clean()` upgrades v0.10.0 screens. Editor overlay #sc_ov drags and resizes. Tile order and built-in names are in localStorage (`gscr`, `gnames`); tiles use CSS order so iframes never move in the DOM.
+- v0.10.1 metronome (Ben): from the live song only, needs tempo AND time signature, otherwise off. Start/Stop is remembered (setting `metroOn`, default on). Tap and −/+ are temporary and only for songs with both.
+- v0.10.1: clicking the live slide again plays its next click (it no longer restarts the slide).
+- v0.10.1 LAN media: live and next presentation slide files are readable on the network (phones); background/media only if a screen shows them.
+
+- v0.10.3 screens: boxes gained `key` (title no longer includes it; `clean()` splits an old title box via `withKey`). `extras` [{t:'text'|'rect',text,color,line,x,y,w,h}] max 12. `pres` = null or a full second set of settings used when a presentation or media item is live (`cfg` in screen.html; `lay()` in screens-ui.js). The editor posts {draft, mode}.
+- v0.10.3 phones: settings key `phone` (`Screens.phone`, POST /api/phone, sent as `state.phone`), edited from the Musicians' phones tile with a stage.html?preview=1 iframe. Phones may send only `{type:'time'}` and `{type:'metro',on}` (if `metro` and `metroCtl`). `Screens.click` is shared with screen.html.
+- v0.10.3 fonts (replaces "fonts only on the LAMP computer"): other devices get /fonts.css and /fonts/<n> only for families on the live presentation or a screen; fonts.js also lists installed .ttf/.otf (`sys`), sent only to other devices. .ttc fonts are not sent.
+
+## Import patterns (Ben: importing is a key feature; learn from every file)
+Each fixed pattern gets a synthetic case in test/smoke.js (no real lyrics in the repo). Run the real PDF through `pdfToText` then `Chords.fromSongSelect`, and read every line, before saying an import works.
+- Syllable splits: "a - way", "Ho -    ly", "- -", and a chord on either side of the hyphen ("a [C]- lone"). A hyphen with no spaces, or before a capital ("El - Shaddai"), stays.
+- Raised chord parts (G(4), F2(no3), Cmaj7/E), N.C., bar lines, "(To Chorus)" notes, two columns, page labels and footers, ligatures, number charts, sections 1A/1B, wrapped lines: see the older notes above.
+- Songs already saved are not re-processed; delete and import again.
+- Sandbox: real pdfjs-dist is at /opt/npm-tools/node_modules (newer than the app's 4.x); symlink it into node_modules to test, then remove the link.
+
+- v0.10.2: every page that shows a slide (output, screen.html, stage.html, operator monitors) must call `Chords.build` with `state.step`, and only when slide or step changes. Names: built-in tile "Musicians’ phones" (stage.html), added preset "Confidence screen" (Ben was confused by two "Stage"s).
+- v0.10.2 timing: screen.html measures the server clock with `{type:'time'}` pings (best round trip), draws beats on animation frames, subtracts audio output latency; per-device nudge in localStorage `metroNudge`.
+
 ## Known bugs and limits
+- v0.10.3 tested headless in Chromium (real server, SQLite stand-in, phone on a non-local address). Not in Electron, on a real iPhone or with Ben's PowerPoint. A font that exists only as .ttc on the Mac still falls back on phones. Phones have no beat timing nudge buttons. Labels sit above slides; there is no label text size beyond resizing its box.
+- v0.10.2 not tried on a real iPhone or over real Wi-Fi: silent-switch sound and beat timing are unconfirmed. "Words only" screens show all text of a designed slide at once.
+- "VALIDATION_ERROR_DESERIALIZATION_FAILED ... blink.mojom.WidgetInputHandler" (Ben, v0.10.0): Electron/macOS refuses a malformed input event, often after an app switch; input can stick until Cmd+R. Not caused by LAMP code (public reports, e.g. electron#56084). Do not filter it out of the log.
+- v0.10.1 tested headless in Chromium only (dragging, rename, reorder, metronome on/off, slides on stage screen and phone, repeat clicks) and the PDF with pdfjs-dist 6. Not in Electron, on a second display or a real phone.
+- v0.10.0 tested headless in Chromium against the real server (stand-ins for SQLite, ws and qrcode): adding and editing screens, stage/lower-third/phone layouts, metronome controls, live edits, LAN access. NOT run in Electron, on a second display, on a real device, or with click sound heard; install time and size not measured; `npm run dist` untested.
+- Added screens: fade is a fade-in only; no slide transitions; YouTube shows a still; video is not synchronised and is muted; Desktop mode does not affect them.
 - v0.9.7 not run in Electron or on a projector. Video position is not synchronised between players, only play, pause and restart.
 - v0.9.6 captions and title fix not tried with real YouTube.
 - v0.9.5 not run in Electron, on a projector or with real YouTube.
@@ -220,7 +253,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 4b. (Bible tab done in v0.8.2.)
 5. Media follow-ups: video scrubber, per-media volume, countdown slides, duplicate presentation, adding animations in the slide editor. Per-song/section lines per slide; song order/arrangement; hotkeys.
 6. Phone remote-control mode; phones without a router.
-7. Add/edit screens; global settings.
+7. Screens follow-ups: remember which screens were open; reorder phone elements; images or lines on screens. Global settings.
 8. Better PDF import (v1.0); lighting control.
 
 History: see CHANGELOG.md.

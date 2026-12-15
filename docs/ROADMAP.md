@@ -4,7 +4,7 @@ The aim of LAMP (Lights, Audio, Media & Presentation) is one intuitive app that 
 
 ## Next
 - Edit Canva designs: update an imported presentation after editing it in Canva
-- Bible verses
+- Editable phone view and custom screen layouts
 - Testing on a real projector and a usability pass
 
 ## Later
@@ -12,5 +12,5 @@ The aim of LAMP (Lights, Audio, Media & Presentation) is one intuitive app that 
 - Video scrubber, volume and countdown slides
 - Adding click animations in the slide editor
 - Phone remote control, and use without a router
-- Screen set-up and global settings (hotkeys, light and dark themes)
+- Global settings (hotkeys, light and dark themes)
 - Lighting control

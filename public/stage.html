@@ -1,5 +1,10 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LAMP</title>
+<link rel="stylesheet" id="fcss" href="/fonts.css">
 <style>
+[hidden]{display:none!important}
+#mb{display:flex;gap:8px;align-items:center;margin-bottom:6px}#mb button{background:#262a32;color:#e8eaed;border:1px solid #2c313a;border-radius:6px;height:36px;padding:0 12px;font:inherit}#mb .m{margin:0;white-space:nowrap}#md{display:flex;gap:5px;flex:1;min-width:60px}#md i{width:14px;height:14px;border-radius:50%;background:#8884}#md i.on{background:var(--a)}#md i.on.a{background:#fff}
+@media (orientation:landscape){#mb{margin:0}}
+#gk,#gz{display:flex;gap:6px;align-items:center}
 :root{--a:#e0a63a;--m:#8b93a1}*{box-sizing:border-box}
 body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,20px)/1.35 system-ui,sans-serif}
 #bar{position:sticky;top:0;z-index:2;background:#1d2026;border-bottom:1px solid #2c313a;padding:8px 10px;font-size:15px}
@@ -14,36 +19,72 @@ body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,20px)/1.35 system-u
 .chip{font-style:normal;color:#14161a;font-weight:700;padding:1px 9px;border-radius:10px;font-size:.62em;text-transform:none}#clk{font-variant-numeric:tabular-nums}
 .ln{white-space:pre}.ln.c{display:flex;flex-wrap:nowrap}.sg{display:inline-flex;flex-direction:column;white-space:pre}
 .ch{font-style:normal;color:var(--a);font-weight:700;padding-right:.4em;min-height:1.1em}
+.rs{position:relative;overflow:hidden;container-type:size}.re{position:absolute;box-sizing:border-box}
 .ex{font-size:.68em;position:relative;top:-.4em;margin-left:1px}
 </style>
 <div id="bar"><div id="top"><b id="ttl">LAMP</b><span id="ky" class="m"></span><span style="flex:1"></span><b id="clk"></b></div>
-<div id="ctl"><span class="m">Key</span><button id="tm" title="Lower the key">▼</button><span id="tv">0</span><button id="tp" title="Raise the key">▲</button>
-<select id="cp"></select><button id="ch">Chords</button><span class="seg" id="nm"><button data-n="0">ABC</button><button data-n="1">123</button></span><button id="vw">Slide</button><button id="fm">A−</button><button id="fp">A+</button></div></div>
+<div id="mb" hidden><span id="md"></span><span id="bpm" class="m"></span><button id="mon">Stop</button><button id="snd" title="Click sound on this phone">🔈</button></div>
+<div id="ctl"><span id="gk"><span class="m">Key</span><button id="tm" title="Lower the key">▼</button><span id="tv">0</span><button id="tp" title="Raise the key">▲</button>
+<select id="cp"></select></span><button id="ch">Chords</button><span class="seg" id="nm"><button data-n="0">ABC</button><button data-n="1">123</button></span><button id="vw">Slide</button><span id="gz"><button id="fm">A−</button><button id="fp">A+</button></span></div></div>
 <div id="body"><p class="m">Waiting for the next song…</p></div>
-<script src="chords.js"></script>
+<script src="chords.js"></script><script src="screens.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-let P=Object.assign({t:0,cp:0,chords:1,nash:0,full:0,z:1},JSON.parse(localStorage.lamp||localStorage.gideon||'{}')),st=null;
+let draft=null,ws=null,fk='',off=null,best=1e9,bt=0,ac=null,sound=false,beatNo=-1;
+const ph=()=>Screens.phone(draft||(st&&st.phone));
+let P=Object.assign({t:0,cp:0,chords:1,nash:0,full:0,z:1},JSON.parse(localStorage.lamp||localStorage.gideon||'{}')),st=null,shown={};
 $('cp').innerHTML=[...Array(8).keys()].map(i=>`<option value=${i}>${i?'Capo '+i:'No capo'}</option>`).join('');
 const save=()=>{localStorage.lamp=JSON.stringify(P);render()};
 $('tm').onclick=()=>{P.t=Math.max(-11,P.t-1);save()};$('tp').onclick=()=>{P.t=Math.min(11,P.t+1);save()};
 $('cp').onchange=e=>{P.cp=+e.target.value;save()};$('ch').onclick=()=>{P.chords^=1;save()};$('vw').onclick=()=>{P.full^=1;save()};$('nm').onclick=e=>{const n=e.target.dataset.n;if(n!==undefined){P.nash=+n;save()}};
 $('fm').onclick=()=>{P.z=Math.max(.6,+(P.z-.1).toFixed(1));save()};$('fp').onclick=()=>{P.z=Math.min(1.8,+(P.z+.1).toFixed(1));save()};
 function fit(){document.body.style.setProperty('--fs','20px');const w=Math.max(1,...[...document.querySelectorAll('#body .ln')].map(l=>l.scrollWidth));
-  document.body.style.setProperty('--fs',Math.max(11,Math.min(36,20*(innerWidth-28)/w))*P.z+'px')}
+  document.body.style.setProperty('--fs',Math.max(11,Math.min(36,20*(innerWidth-28)/w))*(ph().zoom?P.z:1)+'px')}
+// ---- metronome: beats are worked out from the LAMP computer's clock; Start and Stop apply to everyone
+function metro(){cancelAnimationFrame(bt);const o=ph(),m=st&&st.metro,show=o.metro&&m&&m.ready;$('mb').hidden=!show;if(!show){beatNo=-1;return}
+  $('mon').textContent=m.on?'Stop':'Start';$('mon').hidden=!o.metroCtl;$('bpm').textContent=m.bpm+' BPM · '+m.sig;
+  const d=$('md');if(d.children.length!==m.beats){d.innerHTML='<i></i>'.repeat(m.beats);beatNo=-1}
+  if(!m.on){[...d.children].forEach(x=>x.className='');beatNo=-1;return}
+  const frame=()=>{const b=Screens.beat(m,Date.now()+off+20-(+localStorage.metroNudge||0));
+    if(b.n!==beatNo){beatNo=b.n;[...d.children].forEach((x,i)=>x.className=i===b.i?(b.accent?'on a':'on'):'');if(sound&&ac)Screens.click(ac,m,b,20)}
+    bt=requestAnimationFrame(frame)};frame()}
+$('mon').onclick=()=>ws&&ws.readyState===1&&ws.send(JSON.stringify({type:'metro',on:!st.metro.on}));
+$('snd').onclick=()=>{sound=!sound;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();$('snd').textContent=sound?'🔊':'🔈';beatNo=-1;metro()};
 function render(){
-  $('tv').textContent=(P.t>0?'+':'')+P.t;$('cp').value=P.cp;$('ch').classList.toggle('on',!!P.chords);document.querySelectorAll('#nm button').forEach(b=>b.classList.toggle('on',+b.dataset.n===P.nash));$('nm').classList.toggle('dis',!P.chords);$('vw').textContent=P.full?'Full song':'Slide';
+  const o=ph();metro();
+  // anything the operator has hidden falls back to its plain setting
+  const V={...P,...(o.chords?{}:{chords:0,nash:0,t:0,cp:0}),...(o.transpose?{}:{t:0,cp:0}),...(o.numbers?{}:{nash:0}),...(o.view?{}:{full:0}),z:o.zoom?P.z:1};
+  $('ch').hidden=!o.chords;$('gk').hidden=!(o.chords&&o.transpose);$('nm').hidden=!(o.chords&&o.numbers);$('vw').hidden=!o.view;$('gz').hidden=!o.zoom;
+  $('ttl').hidden=!o.title;$('ky').hidden=!o.key&&!(st&&(st.pres||st.media));$('clk').hidden=!o.clock;$('top').hidden=!(o.title||o.key||o.clock);
+  $('tv').textContent=(V.t>0?'+':'')+V.t;$('cp').value=V.cp;$('ch').classList.toggle('on',!!V.chords);document.querySelectorAll('#nm button').forEach(b=>b.classList.toggle('on',+b.dataset.n===V.nash));$('nm').classList.toggle('dis',!V.chords);$('vw').textContent=V.full?'Full song':'Slide';
   if(st&&(st.pres||st.media)){const p=st.pres,x=p&&p.slides[st.slide];$('ttl').textContent=p?p.title:st.media.name;$('ky').textContent=p?'Slide '+(st.slide+1)+' of '+p.slides.length:st.media.type;
-    $('body').innerHTML=x?(x.im?'<p class="m">Picture slide</p>':'<div class="ln" style="white-space:pre-wrap;font-size:1.2em">'+Chords.esc(x.els?Chords.richText(x):x.text||'')+'</div>'):'<p class="m">Now showing: '+Chords.esc(st.media?st.media.name:'')+'</p>';return}
+    const file=id=>p.files&&p.files[id]?'/media/'+p.files[id]:'',im=x&&x.im;
+    const html=x?(x.els?Chords.richBox(Chords.reveal(x),file,.1):im?(im.type==='video'?`<video src="/media/${im.file}" ${x.hold?'preload="auto"':'autoplay'} muted playsinline${x.loop?' loop':''} style="width:100%"></video>`:`<img src="/media/${im.file}" style="width:100%">`):'<div class="ln" style="white-space:pre-wrap;font-size:1.2em">'+Chords.textHtml(x)+'</div>'):'<p class="m">Now showing: '+Chords.esc(st.media?st.media.name:'')+'</p>';
+    const at=p?p.id+':'+st.slide:'',k=at+html,redrawn=k!==shown.k;if(redrawn)$('body').innerHTML=html;
+    // wait for the same clicks as the main screen
+    if(x&&(redrawn||st.step!==shown.step))Chords.build($('body'),x,st.step,at===shown.at?!redrawn&&st.step===shown.step+1:!st.step,0);
+    shown={k,at,step:st.step};return}
+  shown={};
   if(!st||!st.song){$('body').innerHTML='<p class="m">Waiting for the next song…</p>';$('ttl').textContent='LAMP';$('ky').textContent='';return}
-  const s=st.song,n=P.t-P.cp,fl=Chords.useFlat(s.key,n),sl=Chords.slides(s.body),k=s.key;
-  const num=P.nash&&k;['tm','tp','tv','cp'].forEach(id=>$(id).classList.toggle('dis',!!num));$('ttl').textContent=s.title;$('ky').textContent=num?'Numbers in '+k:P.nash&&P.chords?'Set the song key to use numbers':(k?'Key '+Chords.tr(k,P.t,Chords.useFlat(k,P.t)):'')+(P.cp?' · capo '+P.cp:'');
-  const card=(x,i,on)=>`<div class="sl${on?' on':''}${i>0&&sl[i-1].name===x.name?' cont':''}" id="s${i}" style="--c:${Chords.color(x.name)};--t:${Chords.color(x.name)}26">${i===0||sl[i-1].name!==x.name?`<p class="lab">${Chords.esc(x.name)}</p>`:''}${Chords.html(x,n,P.chords,fl,P.nash&&k?k:'')}</div>`;
-  if(P.full)$('body').innerHTML=sl.map((x,i)=>card(x,i,i===st.slide)).join('');
-  else $('body').innerHTML=(sl[st.slide]?card(sl[st.slide],st.slide,1):'')+(sl[st.slide+1]?'<div class="dim">'+card(sl[st.slide+1],st.slide+1,0)+'</div>':'');
-  fit();if(P.full){const e=$('s'+st.slide);e&&e.scrollIntoView({block:'center',behavior:'smooth'})}
+  const s=st.song,n=V.t-V.cp,fl=Chords.useFlat(s.key,n),sl=Chords.slides(s.body),k=s.key;
+  const num=V.nash&&k;['tm','tp','tv','cp'].forEach(id=>$(id).classList.toggle('dis',!!num));$('ttl').textContent=s.title;$('ky').textContent=num?'Numbers in '+k:V.nash&&V.chords?'Set the song key to use numbers':(k?'Key '+Chords.tr(k,V.t,Chords.useFlat(k,V.t)):'')+(V.cp?' · capo '+V.cp:'');
+  const card=(x,i,on)=>`<div class="sl${on?' on':''}${i>0&&sl[i-1].name===x.name?' cont':''}" id="s${i}" style="--c:${Chords.color(x.name)};--t:${Chords.color(x.name)}26">${o.section&&(i===0||sl[i-1].name!==x.name)?`<p class="lab">${Chords.esc(x.name)}</p>`:''}${Chords.html(x,n,V.chords,fl,V.nash&&k?k:'')}</div>`;
+  if(V.full)$('body').innerHTML=sl.map((x,i)=>card(x,i,i===st.slide)).join('');
+  else $('body').innerHTML=(sl[st.slide]?card(sl[st.slide],st.slide,1):'')+(o.next&&sl[st.slide+1]?'<div class="dim">'+card(sl[st.slide+1],st.slide+1,0)+'</div>':'');
+  fit();if(V.full){const e=$('s'+st.slide);e&&e.scrollIntoView({block:'center',behavior:'smooth'})}
 }
-(function conn(){const w=new WebSocket('ws://'+location.host);w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state'){st=m;Chords.lps=m.lps||0;render()}};w.onclose=()=>setTimeout(conn,1000)})();
+(function conn(){const w=ws=new WebSocket('ws://'+location.host);let timers=[];
+  const ask=()=>{best=1e9;for(let i=0;i<8;i++)timers.push(setTimeout(()=>w.readyState===1&&w.send(JSON.stringify({type:'time',t:Date.now()})),i*150))};
+  w.onopen=()=>{ask();timers.push(setInterval(ask,20000))};
+  w.onmessage=e=>{const m=JSON.parse(e.data);
+    if(m.type==='time'){const now=Date.now(),rtt=now-m.t;if(rtt<best){best=rtt;off=m.now+rtt/2-now}return}
+    if(m.type!=='state')return;if(off===null)off=m.now-Date.now();st=m;Chords.lps=m.lps||0;
+    // fetch the presentation's fonts from the LAMP computer
+    const k=m.fontsV+'-'+(m.pres?m.pres.id:'');if(k!==fk){fk=k;$('fcss').href='/fonts.css?v='+k}render()};
+  w.onclose=()=>{timers.forEach(clearTimeout);setTimeout(conn,1000)}})();
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.phone){draft=e.data.phone;render()}});
+if(parent!==window)parent.postMessage({phoneReady:1},location.origin);
 (function tick(){$('clk').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});setTimeout(tick,1000-Date.now()%1000+5)})();
 addEventListener('resize',()=>st&&render());render();
 </script>

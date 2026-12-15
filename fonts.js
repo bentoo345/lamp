@@ -45,7 +45,7 @@ module.exports = own => {
       const m = path.basename(file).match(/^pptx~(.+)~(\w+)\.\w+$/);   // taken from a PowerPoint: known by the name the slides use
       for (const n of m ? [{ family: decodeURIComponent(m[1]), style: m[2], pptx: true }] : namesOf(file)) { served.push({ file, ...n }); families.add(n.family); }
     }
-    for (const dir of INSTALLED) for (const file of walk(dir)) for (const n of namesOf(file)) if (!n.family.startsWith('.')) families.add(n.family);
+    for (const dir of INSTALLED) for (const file of walk(dir)) for (const n of namesOf(file)) if (!n.family.startsWith('.')) { families.add(n.family); if (!/\.ttc$/i.test(file)) served.push({ file, ...n, sys: true }); }   // sys: only other devices need these sent
     return (cache = { served, families: [...families].sort((a, b) => a.localeCompare(b)) });
   };
   const q = s => s.replace(/['\\\n]/g, '');
@@ -53,12 +53,13 @@ module.exports = own => {
     get v() { return v; },
     list: () => scan().families,
     missing: used => { const have = new Set(scan().families.map(f => f.toLowerCase())); return used.filter(f => !have.has(String(f).toLowerCase())); },
-    css: () => { const all = scan().served, bold = f => /bold/i.test(f.style), ital = f => /italic|oblique/i.test(f.style);
+    css: only => { const all = scan().served, bold = f => /bold/i.test(f.style), ital = f => /italic|oblique/i.test(f.style);
       return all.map((f, i) => {
+        if (only ? !only.has(f.family) : f.sys) return '';
         // an embedded face with no bold partner covers every weight, so "Imbue Bold" marked bold is not thickened twice
         const alone = f.pptx && !bold(f) && !all.some(o => o.pptx && o.family === f.family && bold(o) && ital(o) === ital(f));
         return `@font-face{font-family:'${q(f.family)}';src:url('/fonts/${i}?v=${v}');font-weight:${alone ? '1 1000' : bold(f) ? 700 : 400};font-style:${ital(f) ? 'italic' : 'normal'}}`;
-      }).join('\n'); },
+      }).filter(Boolean).join('\n'); },
     // keeps a font found inside a PowerPoint; installed fonts are never replaced, and of two copies the fuller (larger) one stays
     addEmbedded(family, style, data) {
       const file = path.join(own, `pptx~${encodeURIComponent(family)}~${style}.${data.toString('latin1', 0, 4) === 'OTTO' ? 'otf' : 'ttf'}`);
@@ -66,6 +67,7 @@ module.exports = own => {
       else if (scan().served.some(f => f.family === family && !f.pptx) || (scan().families.includes(family) && !scan().served.some(f => f.family === family))) return false;
       fs.mkdirSync(own, { recursive: true }); fs.writeFileSync(file, data); cache = null; v++; return true;
     },
+    familyOf: i => { const f = scan().served[i]; return f && f.family; },
     file: i => { const f = scan().served[i]; return f && f.file; },
     add: (name, data) => { fs.mkdirSync(own, { recursive: true }); fs.writeFileSync(path.join(own, path.basename(name)), data); cache = null; v++; }
   };

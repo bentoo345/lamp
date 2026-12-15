@@ -1,14 +1,14 @@
 {
   "name": "lamp",
   "productName": "LAMP",
-  "version": "0.9.7",
+  "version": "0.10.3",
   "description": "LAMP (Lights, Audio, Media & Presentation): worship presentation for macOS with live chords on phones",
   "main": "main.js",
   "scripts": {
     "test": "node test/smoke.js",
     "start": "node start.js",
     "web": "node web.js",
-    "dist": "electron-builder"
+    "dist": "npx --yes electron-builder@25.1.8"
   },
   "dependencies": {
     "better-sqlite3": "^13.0.0",
@@ -17,8 +17,7 @@
     "ws": "^8.18.0"
   },
   "devDependencies": {
-    "electron": "latest",
-    "electron-builder": "^25.1.8"
+    "electron": "latest"
   },
   "build": {
     "appId": "com.lamp.app",
@@ -27,7 +26,13 @@
       "**/*",
       "!docs/**",
       "!*.md",
-      "!*.command"
+      "!*.command",
+      "!test/**",
+      "!start.js",
+      "!fix-electron.sh"
+    ],
+    "electronLanguages": [
+      "en"
     ],
     "win": {
       "target": "nsis"
