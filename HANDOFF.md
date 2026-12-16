@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.11.3** (2026-12-16). v0.11 theme (Ben): Settings tab and hotkeys; then UI/UX clean-up and bug fixes in later 0.11.x. v0.10 was screen editing. Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.11.4** (2026-12-16). v0.11 theme (Ben): Settings tab and hotkeys; then UI/UX clean-up and bug fixes in later 0.11.x. v0.10 was screen editing. Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## Ben's standing remarks (read first)
 - Keep iterations and replies tight: he is on the free plan and wants more edits for less processing, still with great results.
@@ -206,6 +206,8 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - v0.11.3 two clicks on Canva: an animated (`hold`) slide with no detected stops counted 1 click (`Math.max(1,...)`), even when the video never changes. `findStops` now returns `[0]` for a video that is a single still (first frame equals the held frame); `Chords.steps` gives 0 clicks for `stops.length===1` and `stopAt` returns that stop. Existing slides with `stops:[]` are re-checked once when the presentation is opened in the editor (`s.chk=1` marks it), then Save keeps the result. Cause is inferred from the code (Ben's slides were not available); the "Play on click" box is the manual override.
 - v0.11.3 phone metronome: phone config gains `metroFlash` (default off; `Screens.phone`), a checkbox in the phones dialog, and `#edge` in stage.html flashes the screen border on the beat (brighter on beat 1). Dots (`metro`) and flash are independent; Start/Stop lives in the dots bar.
 - v0.11.3 Settings key capture was listening on the dialog and lost focus when the buttons were redrawn; it now listens on the document while capturing (found by the browser test).
+- v0.11.4 Screens-column main monitor dipped between slides (white to white fell to ~191/255, reproduced by driving operator.html with a mocked server): `Chords.animate` only uses the true cross-fade (`mix-blend-mode:plus-lighter`) inside a `data-iso` wrapper, which the projector's `#fg` has but the `.mon` monitors did not. `setMon` now sets `data-iso` on the monitor when there is no background behind it (`el.toggleAttribute('data-iso',!bg)`, CSS `.mon[data-iso]{isolation:isolate}`); with a background the old behaviour stays (blending over a background would brighten it). Now stays 254-255.
+- v0.11.4 Confidence lyrics were ~80 ms late because `Chords.handover` held the old copy for two frames even for words only. Words-only content (no `.vis`, img, video, iframe, svg or url() background) now skips the hold (~16 ms, one frame) and, with a fade time, cross-fades at once. Pictures, slides and videos keep the 0.11.3 behaviour exactly (Ben: slides on the confidence screen and phones are perfect, keep them).
 
 ## Import patterns (Ben: importing is a key feature; learn from every file)
 Each fixed pattern gets a synthetic case in test/smoke.js (no real lyrics in the repo). Run the real PDF through `pdfToText` then `Chords.fromSongSelect`, and read every line, before saying an import works.

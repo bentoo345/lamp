@@ -34,7 +34,7 @@ h3,h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05e
 .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.top .t{flex:2 1 220px;font-size:16px}.top input{flex:1 1 140px}.keyg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .form2{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}.form2 label{display:grid;gap:4px;color:var(--m)}.form2 input,.form2 select{width:100%}
 .tile{background:var(--p);border:1px solid var(--b);border-radius:8px;padding:8px;margin-bottom:12px}
-.mon{position:relative;aspect-ratio:16/9;background:#000;container-type:inline-size;overflow:hidden;border-radius:6px;display:flex;align-items:center;justify-content:center;text-align:center;padding:3cqw}.mon .in{font-size:5cqw;font-weight:700;line-height:1.25}
+.mon[data-iso]{isolation:isolate}.mon{position:relative;aspect-ratio:16/9;background:#000;container-type:inline-size;overflow:hidden;border-radius:6px;display:flex;align-items:center;justify-content:center;text-align:center;padding:3cqw}.mon .in{font-size:5cqw;font-weight:700;line-height:1.25}
 .mon .in{position:relative;white-space:pre-wrap;text-shadow:0 1px 4px #000}.mbl{position:absolute;inset:0;overflow:hidden;transition:opacity .4s}.mon .in.full{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-shadow:none}.mb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.mb.ct{object-fit:contain}
 .mon iframe.mb{border:0;pointer-events:none}.mon .in.tx{position:absolute;inset:4% 4%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-wrap:balance}.mon.st .in{text-shadow:none}.mon.st{background:#14161a;align-items:flex-start;justify-content:flex-start;text-align:left}.mon.st .in{font-size:3.4cqw;font-weight:400}
 #clk{font:600 20px ui-monospace,monospace;letter-spacing:.04em;white-space:nowrap}
@@ -349,7 +349,7 @@ function setMon(el,bg,content,blank,full,fd,ly,tr,trd,b,clr){if(!el._b){el.inner
   el._c.style.transition='opacity '+fd+'s linear';el._c.style.opacity=blank||clr?0:1;
   if(el._ch===key){if(!el._busy){if(b&&b.step!==el._step)Chords.build(el._c,b.s,b.step,b.step===el._step+1);el._step=b?b.step:0}else el._b2=b;return}
   const first=el._ch==null,box=Chords.stage(ts&&!ly&&c?`<div>${c}</div>`:c),n=el._n=(el._n||0)+1;el._ch=key;el._busy=true;el._b2=b;
-  Chords.whenReady(box,()=>{if(n!==el._n)return;el._busy=false;const b=el._b2;
+  Chords.whenReady(box,()=>{if(n!==el._n)return;el._busy=false;const b=el._b2;el.toggleAttribute('data-iso',!bg);   // no background behind: cross-fade like the projector (no dip towards black)
   const type=tr&&!blank&&!was?tr:fd>0?'fade':'none',sec=first||type==='none'?0:tr&&type===tr?trd:fd,old=sec?(el._c.querySelectorAll('iframe').forEach(x=>x.remove()),Chords.ghost(el._c)):null;
   if(!sec){[...el.children].forEach(x=>x.classList.contains('ghost')&&x.remove());el._c.getAnimations().forEach(a=>a.cancel())}
   el._c.className='in'+(full?' full':'')+(ly?' ly':ts?' tx':'');el._c.style.fontSize='';el._c.replaceChildren(...box.childNodes);Chords.textStyle(el._c,ts);el._step=b?b.step:0;

@@ -488,6 +488,9 @@
     el.replaceChildren(...nodes);
     if (!nodes.length || !old.some(n => n.nodeType === 1) || !el.isConnected || el.hidden || el.querySelector('iframe')) return;
     if (old.some(n => n.nodeType === 1 && (n.matches('iframe,video[data-live]') || n.querySelector('iframe,video[data-live]')))) return;
+    // words only (songs, plain text): nothing has to be decoded or painted, so there is nothing to wait for
+    const plain = !el.querySelector('.vis,img,video,iframe,svg,[style*="url("]');
+    if (plain && !(sec > 0)) return;
     const g = el.cloneNode(false); g.setAttribute('data-hand', '');
     // a see-through box (the Next box is 45%) must not have two layers stacked, or it flashes brighter for a moment:
     // keep the new layer all but invisible until the old one goes
@@ -500,7 +503,7 @@
     const vids = [...el.querySelectorAll('video')].filter(v => v.requestVideoFrameCallback);
     const painted = Promise.race([Promise.all(vids.map(v => new Promise(ok => v.requestVideoFrameCallback(() => ok())))), new Promise(ok => setTimeout(ok, 600))]);
     const frames = new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 40))));
-    Promise.all([painted, frames]).then(() => {
+    (plain ? Promise.resolve() : Promise.all([painted, frames])).then(() => {
       if (dim) el.style.opacity = '';
       if (sec > 0) { const t = { duration: sec * 1000, easing: 'linear' }; g.animate([{ opacity: dim ? o : 1 }, { opacity: 0 }], { ...t, fill: 'forwards' }).onfinish = rm; if (dim) el.animate([{ opacity: 0.01 }, { opacity: o }], t); }
       else rm();

@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.11.4 - 2026-12-16
+
+- Fixed: the main screen preview in the Screens column dipped slightly (fade out, fade in) between slides; it now cross-fades like the projector
+- Fixed: lyrics on the Confidence screen appeared a split second late; words-only changes are instant again (slides are unchanged)
+
 ## v0.11.3 - 2026-12-16
 
 - New Clear: the 0 key (or the Clear button next to Black) hides the words or slide on the main screen and other audience screens, while the background carries on. Confidence and phone screens keep showing. A new slide ends Clear
