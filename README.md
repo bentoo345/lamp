@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.10.6-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.11.1-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -17,6 +17,7 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 - **Metronome:** follows each song's tempo and time signature, and beats together on every added screen.
 - **Bible:** import your own Bible from CSV. The Bible tab opens on the list of all books; click a book to see its chapters. The version picker and Import button sit at the top. Or search by reference or abbreviation (John 3:16, Jn 3:16-18, 1 Cor 13, Ps 23, Rom 8:28,31) or by any words. Click a verse to preview it and double-click to send it live, like everywhere else in LAMP. Shift-click selects a range, and the buttons stay greyed out until something is selected. No Bible text is included with LAMP.
 - **Whole service on one page:** the order of worship runs top to bottom in the Live column, with a coloured title bar for each part (songs blue, presentations purple, media green); keep pressing Next, or Prev to go back.
+- **Hotkeys and settings:** press a key to jump the live song to its chorus, bridge, verse and so on. Orange tags in the Live column remind you of each key, and small tags on the live slide show which screens display it. **Settings** (bottom of the left column) opens a pop-up where you can turn hotkeys on or off, remap every key and choose which tags to show.
 - **Live control:** separate Preview and Live columns, service order, cross-fades, and Show, Black or Desktop output. A clock and the computer's battery level sit at the top.
 - **Lyrics that stay put:** "Split: 2 lines" puts exactly two lines of the song on the projector (the last slide of a section may have fewer). Each line stays on one line and the whole song uses one text size. Preview and Live cards never squeeze words; a long line simply wraps.
 - **Phones:** musicians on the same Wi-Fi scan a QR code and follow along with chords and the metronome. No app to install, and you choose what they see.
@@ -120,9 +121,16 @@ Allow incoming connections when macOS asks, so that phones can connect.
 | → , Page Down or Space | Next slide |
 | ← or Page Up | Previous slide |
 | Enter | Send the preview live |
-| B | Black screen on or off |
+| . (full stop) | Black screen on or off (B too, if section hotkeys are off) |
+| 1 to 9 | Verse 1 to 9 |
+| V | Verse; press again for the next verse |
+| C | Chorus; press again for the next chorus |
+| P, B, T, H | Pre-Chorus, Bridge, Tag, Post-Chorus |
+| I, L, O | Intro, Interlude, Outro |
 | Cmd + R | Reload the window |
 | Esc | Leave full screen |
+
+Section hotkeys act on the live song and are ignored while you type or a window is open. Turn them (or the navigation keys) off, or change any key, under **Settings**.
 
 **Presentations** imports PowerPoint, PDF or picture files. **Backgrounds** holds backgrounds, mainly for songs. **Media** holds videos and photos. MP4 (H.264) is the safest video format.
 

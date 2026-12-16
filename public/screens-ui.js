@@ -166,5 +166,13 @@ window.ScreensUI = (() => {
     if (dots.children.length !== (metro.ready ? metro.beats : 0)) dots.innerHTML = metro.ready ? '<i></i>'.repeat(metro.beats) : '';
     tick();
   }
-  return { state };
+  // which screens would show the live slide (`now`) or the one after it (`next`); `black` ones go dark on Black
+  const shows = () => {
+    const mb = (mainCfg && mainCfg.boxes) || {}, nm = id => names[id] || (id === 'main' ? 'Main screen' : 'Phones');
+    const all = { main: { id: 'main', name: nm('main'), now: !mb.words || mb.words.on !== false, next: !!(mb.next && mb.next.on), black: true },
+      phones: { id: 'phones', name: nm('phones'), now: true, next: !!(phoneCfg && phoneCfg.next), black: false } };
+    for (const s of list) { const b = s.boxes || {}; all[s.id] = { id: s.id, name: s.name, now: s.type !== 'blank' && !!(b.words && b.words.on), next: s.type !== 'blank' && !!(b.next && b.next.on), black: s.black !== false }; }
+    return sorted().map(id => all[id]).filter(Boolean);
+  };
+  return { state, shows };
 })();

@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.11.1 - 2026-12-16
+
+- Settings is now a pop-up with tabs (Hotkeys, Display); hotkeys can be remapped
+- Hotkey mapping: click a section's key, press the new one; Backspace clears it; "Reset" restores the standard keys
+- Orange hotkey tags on the first slide of each section in the Live column (can be switched off)
+- New "shown on" tags on the live slide, and the next one, naming the screens that display it (can be switched off)
+- The A hotkey is gone (1 does the same)
+- Fixed: Canva slides could flash white in the Next box on the Confidence screen; new videos now wait until they have painted
+- Fixed: YouTube captions showed in the Screens column previews
+
+## v0.11.0 - 2026-12-16
+
+- Settings tab, section hotkeys, calmer slide changes on screens and phones, simpler screen editor
+- New Settings tab at the bottom of the left column, with switches for the hotkeys
+- Hotkeys jump the live song to a section: A or 1 for Verse 1, 1 to 9 for any verse, V next verse, C Chorus, B Bridge, P Pre-Chorus, T Tag, H Post-Chorus, I Intro, L Interlude, O Outro
+- Black is now the full stop (.) key, since B means Bridge (B is Black again if section hotkeys are off)
+- Fixed: Canva slides blinked on the Confidence screen and on musicians' phones when changing slide
+- Screen editor tidied: show/hide items, text style, then a collapsed "More options" for the rest
+
 ## v0.10.6 - 2026-12-15
 
 - Videos stay in step on phones, edit the main screen, match fonts on slides and a new sound icon

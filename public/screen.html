@@ -11,7 +11,7 @@
 .ln{white-space:pre}.ln.c{display:flex;flex-wrap:nowrap}.sg{display:inline-flex;flex-direction:column;white-space:pre}.sg b{font-weight:inherit}
 .ch{font-style:normal;font-weight:700;color:var(--ch);padding-right:.4em;min-height:1.2em;font-size:.85em}.ex{font-size:.68em;position:relative;top:-.4em;margin-left:1px}
 .band{background:#000b;padding:.2em .6em;border-radius:.2em}
-#next{opacity:.45}.wr .ln{white-space:pre-wrap;text-wrap:balance}.wr .ln.c{flex-wrap:wrap}
+#next{opacity:.45}#next video,#words video,#full video{background-color:#000}.wr .ln{white-space:pre-wrap;text-wrap:balance}.wr .ln.c{flex-wrap:wrap}
 .box>.vis,#full{display:flex;align-items:center;justify-content:center}.box>.vis{width:100%;height:100%}#full{position:absolute;inset:0}
 .vis>img,.vis>video,#full>img,#full>video{width:100%;height:100%;object-fit:contain}.vis,#full{container-type:size}
 .rs{position:relative;overflow:hidden;container-type:size;flex:none}.re{position:absolute;box-sizing:border-box}
@@ -111,21 +111,20 @@ function render(){
   // slides wait for the same clicks as the main screen
   const live=()=>cur===st&&st&&st.pres&&st.pres.slides[st.slide],clickOn=el=>{const ps=live(),at=ps?st.pres.id+':'+st.slide:'';
     if(ps)Chords.build(el,ps,st.step,at===built.at?st.step===built.step+1:!st.step,0);built={at,step:ps?st.step:0}};
-  const fade=(el,to)=>{if(fd&&!draft&&shownOnce)el.animate([{opacity:0},{opacity:to}],{duration:fd*1000})};
-  // each part is swapped only once its pictures are ready, so nothing flashes
-  const swap=(name,htmls,k,after)=>{if(keys[name]===k)return false;keys[name]=k;const n=seq[name]=(seq[name]||0)+1,box=Chords.stage(htmls.map(h=>`<div>${h}</div>`).join(''));busy[name]=true;
-    Chords.whenReady(box,()=>{if(n!==seq[name])return;busy[name]=false;after([...box.children].map(d=>[...d.childNodes]))});return true};
+    // each part is swapped only once its pictures are ready, so nothing flashes
+  const swap=(name,htmls,k,after,wait)=>{if(keys[name]===k)return false;keys[name]=k;const n=seq[name]=(seq[name]||0)+1,box=Chords.stage(htmls.map(h=>`<div>${h}</div>`).join(''));busy[name]=true;
+    Chords.whenReady(box,()=>{if(n!==seq[name])return;busy[name]=false;after([...box.children].map(d=>[...d.childNodes]))},wait);return true};
   // "Use this screen's font / size for slides too": overrides what a designed slide set for itself
   const unify=el=>{if(!c.forceFont&&!c.forceSize)return;el.querySelectorAll('.rs *').forEach(x=>{if(c.forceFont&&x.style.fontFamily)x.style.fontFamily=(c.font?JSON.stringify(c.font)+', ':'')+'system-ui, sans-serif';if(c.forceSize&&x.style.fontSize)x.style.fontSize=(6*c.size/100)+'cqh'})};
   const fitNext=()=>{if(c.boxes.next.on)fit($('next'),(used||max)*.7)};
   const ps=live(),at=ps?st.pres.id+':'+st.slide:'';
   const redrawn=swap('now',[o.full?'':o.words,o.full],JSON.stringify([o.words,o.full,at,size]),([w,f])=>{
-    $('words').replaceChildren(...w);$('full').replaceChildren(...f);$('full').hidden=!o.full;$('words').hidden=!c.boxes.words.on||!!o.full;
-    used=c.boxes.words.on?fit($('words'),max):0;unify($('words'));unify($('full'));clickOn(o.full?$('full'):$('words'));fitNext();fade($(o.full?'full':'words'),1);
+    $('full').hidden=!o.full;$('words').hidden=!c.boxes.words.on||!!o.full;const x=fd&&!draft&&shownOnce?fd:0;Chords.handover($('words'),w,x);Chords.handover($('full'),f,x);
+    used=c.boxes.words.on?fit($('words'),max):0;unify($('words'));unify($('full'));clickOn(o.full?$('full'):$('words'));fitNext();
     if(cur===st&&st&&st.media)Chords.follow(document.body,st.vid,st.blank,now);shownOnce=true});
   if(!redrawn&&!busy.now){if(ps&&(at!==built.at||st.step!==built.step))clickOn(o.full?$('full'):$('words'));if(cur===st&&st&&st.media)Chords.follow(document.body,st.vid,st.blank,now)}
   const nx=o.after;
-  swap('next',[o.next],JSON.stringify([o.next,nx&&nx.at,size]),([x])=>{$('next').replaceChildren(...x);unify($('next'));if(nx)Chords.build($('next'),nx.s,nx.step,false,0);fitNext();fade($('next'),.45)});
+  swap('next',[o.next],JSON.stringify([o.next,nx&&nx.at,size]),([x])=>{Chords.handover($('next'),x,fd&&!draft&&shownOnce?fd:0);unify($('next'));if(nx)Chords.build($('next'),nx.s,nx.step,false,0);fitNext()},4000);
   $('ctl').hidden=preview||!(c.boxes.metro.on||c.flash);$('nud').textContent=(nudge>0?'+':'')+nudge+' ms';tick()}
 (function clock(){$('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});setTimeout(clock,1000-Date.now()%1000+5)})();
 addEventListener('resize',()=>{key='';render()});document.fonts.ready.then(()=>{key='';render()});

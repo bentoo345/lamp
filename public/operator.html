@@ -88,12 +88,14 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 #sc_ov{position:absolute;inset:0;touch-action:none}.sbx{position:absolute;border:1px dashed #6aa0ff;cursor:move;box-sizing:border-box}.sbx span{position:absolute;right:0;top:0;font-size:10px;background:#2f6fe0;color:#fff;padding:0 4px;white-space:nowrap}.sbx i{position:absolute;right:0;bottom:0;width:13px;height:13px;background:#6aa0ff;cursor:nwse-resize}
 #sc_extras>div{display:flex;gap:6px;align-items:center;margin-top:6px}#sc_extras input[type=text],#sc_extras .grow{flex:1;min-width:0}#sc_extras input[type=number]{width:60px}.sbx.xr{pointer-events:none}.sbx.xr span,.sbx.xr i{pointer-events:auto}
 #phd{width:min(760px,96vw)}.phg{display:grid;grid-template-columns:1fr 270px;gap:16px}.phg label{display:block;margin:5px 0}#ph_view{width:270px;height:540px;overflow:hidden;border:1px solid var(--b);border-radius:12px}#ph_frame{width:375px;height:750px;border:0;transform:scale(.72);transform-origin:0 0}
-#scd.main .nm{display:none!important}
+#rail .bot{margin-top:auto}.stc{background:var(--p);border:1px solid var(--b);border-radius:10px;padding:12px 14px}.stc h4{margin:0 0 8px}.tgl{display:flex;gap:10px;align-items:flex-start;margin:8px 0;cursor:pointer}.tgl input{margin-top:3px}.tgl b{display:block}.tgl em{display:block;font-style:normal;color:var(--m);font-size:12px;margin-top:2px}.hkt{border-collapse:collapse;margin:10px 0 4px;font-size:13px}.hkt td{padding:3px 12px 3px 0}kbd{background:#262a32;border:1px solid var(--b);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font:12px ui-monospace,monospace}.hkn{font-size:12px;margin:6px 0 0}
+.hkm{display:grid;grid-template-columns:1fr auto;gap:4px 14px;max-width:340px}.hkm button{min-width:64px;font:13px ui-monospace,monospace}.hkm button.cap{border-color:var(--a);color:var(--a)}.hkt2{display:inline-block;background:#e8892b;color:#1a1208;font:700 10px ui-monospace,monospace;padding:1px 6px;border-radius:5px;margin:0 0 5px 5px;vertical-align:top}.stg{position:absolute;right:6px;top:5px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:72%;pointer-events:none}.stg i{font:600 10px system-ui;font-style:normal;padding:1px 7px;border-radius:9px;background:#2f9e63;color:#06180e}.stg i.nx{background:none;border:1px solid #6b7587;color:#aab2c0}.card{position:relative}
+#scd.main .nm{display:none!important}.scm{margin-top:12px;border-top:1px solid var(--b);padding-top:8px}.scm summary{cursor:pointer;color:var(--m);font-size:13px}.scm[open] summary{color:var(--t)}.scn2{font-size:12px;margin:6px 0 0}.lk{border:0;background:none;color:var(--a);padding:0;text-decoration:underline;font-size:12px}
 #sc_menu{left:0;right:0;position:static}#sc_view{position:sticky;top:0}
 </style>
 <header><h1>LAMP</h1><span class="m">Click = preview · Double-click = send live · Right-click a song for more · Cmd/Ctrl+R = reload</span><span id="bat" hidden><i><b></b></i><span></span></span><b id="clk"></b></header>
 <main>
-<nav id="rail"><button class="on" data-v="songs"><i>♪</i>Songs</button><button data-v="serv"><i>☰</i>Service</button><button data-v="bible"><i>✝</i>Bible</button><button data-v="pres"><i>▭</i>Presentations</button><button data-v="bg"><i>▨</i>Backgrounds</button><button data-v="media"><i>▶</i>Media</button></nav>
+<nav id="rail"><button class="on" data-v="songs"><i>♪</i>Songs</button><button data-v="serv"><i>☰</i>Service</button><button data-v="bible"><i>✝</i>Bible</button><button data-v="pres"><i>▭</i>Presentations</button><button data-v="bg"><i>▨</i>Backgrounds</button><button data-v="media"><i>▶</i>Media</button><button data-v="settings" class="bot"><i>⚙</i>Settings</button></nav>
 <section id="lib" data-col="lib">
 <div id="v_songs"><div style="position:relative;margin-bottom:6px"><button id="new" class="on" style="width:100%">+ Add song ▾</button><div id="addmenu" class="amenu" hidden><button data-a="imp"><b>Import from files</b><span>SongSelect PDF, OpenLP .xml, .txt, ChordPro: pick as many as you like</span></button><button data-a="dir"><b>Import a folder</b><span>Every song file inside, such as an OpenLP export</span></button><button data-a="paste"><b>Paste a song</b><span>Words and chords copied from anywhere</span></button><button data-a="blank"><b>Write a new song</b><span>Start from an empty page</span></button></div></div>
 <input id="imp" type="file" multiple hidden accept=".pdf,.xml,.txt,.pro,.cho,.crd,.chordpro,.chopro,.onsong"><input id="impdir" type="file" webkitdirectory multiple hidden>
@@ -165,16 +167,25 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <dialog id="phd"><h3>Musicians’ phones</h3><div class="phg"><div><label><input type="checkbox" data-ph="title"> Song title</label><label><input type="checkbox" data-ph="key"> Key</label><label><input type="checkbox" data-ph="clock"> Clock</label><label><input type="checkbox" data-ph="section"> Section names</label><label><input type="checkbox" data-ph="next"> Next slide</label><label><input type="checkbox" data-ph="chords"> Chords</label><label><input type="checkbox" data-ph="transpose"> Key and capo buttons</label><label><input type="checkbox" data-ph="numbers"> ABC / 123 switch</label><label><input type="checkbox" data-ph="view"> Slide / Full song switch</label><label><input type="checkbox" data-ph="zoom"> Text size buttons</label><label><input type="checkbox" data-ph="metro"> Metronome</label><label><input type="checkbox" data-ph="metroCtl"> Phones can start and stop the metronome</label><p class="m" style="font-size:12px">Applies to every phone. Each person still picks their own key, capo and text size where those buttons are shown.</p></div><div id="ph_view"><iframe id="ph_frame"></iframe></div></div>
 <div class="foot"><span class="grow"></span><button id="ph_save" class="on">Save</button><button id="ph_cancel">Cancel</button></div></dialog>
 <dialog id="scd"><h3 id="sc_title">Edit screen</h3><div class="scg"><div class="scf"><div class="scr nm"><span>Name</span><input data-k="name" maxlength="60"></div>
+<div id="sc_tabs" style="display:flex;gap:6px;margin-top:8px" hidden><button data-m="song">Songs</button><button data-m="pres">Slides and media</button></div>
+<h4>Show on this screen</h4><div class="scc"><label class="nm"><input type="checkbox" data-box="words"> Words / slide</label><label class="nm"><input type="checkbox" data-box="next"> Next slide</label><label><input type="checkbox" data-box="title"> Title</label><label><input type="checkbox" data-box="key"> Key</label><label><input type="checkbox" data-box="clock"> Clock</label><label class="nm"><input type="checkbox" data-box="metro"> Beat dots</label></div><p class="m scn2">Drag and resize them on the preview. <button id="sc_reset" class="lk">Reset positions</button></p>
+<div class="nm"><h4>Text</h4><div class="scr"><span>Font</span><select data-k="font"></select><span>Size <b id="sc_sizev"></b></span><input data-k="size" type="range" min="30" max="200" step="5"><span>Colour</span><input data-k="color" type="color"><span>Align</span><select data-k="align"><option value="center">Centre</option><option value="left">Left</option><option value="right">Right</option></select><span>Position</span><select data-k="pos"><option value="top">Top</option><option value="middle">Middle</option><option value="bottom">Bottom</option></select></div></div>
+<details class="scm"><summary>More options</summary>
 <div class="scc" style="margin-top:8px"><label><input type="checkbox" id="sc_split"> Separate layout for slides and media</label></div>
-<div id="sc_tabs" style="display:flex;gap:6px;margin-top:6px" hidden><button data-m="song">Songs</button><button data-m="pres">Slides and media</button></div>
-<h4>Items (drag them on the preview)</h4><div class="scc"><label class="nm"><input type="checkbox" data-box="words"> Words / slide</label><label class="nm"><input type="checkbox" data-box="next"> Next slide</label><label><input type="checkbox" data-box="title"> Title</label><label><input type="checkbox" data-box="key"> Key</label><label><input type="checkbox" data-box="clock"> Clock</label><label class="nm"><input type="checkbox" data-box="metro"> Beat dots</label><label class="nm"><input type="checkbox" data-k="flash"> Edge flash on beat</label></div><button id="sc_reset" style="margin-top:6px">Reset positions</button>
-<h4>Labels and borders</h4><div style="display:flex;gap:6px"><button id="sc_addt">+ Text label</button><button id="sc_addr">+ Border</button></div><div id="sc_extras"></div>
-<div class="nm"><h4>Options</h4><div class="scc"><label><input type="checkbox" data-k="chords"> Chords</label><label><input type="checkbox" data-k="numbers"> Numbers (123)</label><label><input type="checkbox" data-k="section"> Section name</label><label><input type="checkbox" data-k="media"> Backgrounds and media</label><label><input type="checkbox" data-k="videos"> Live videos and pictures</label><label><input type="checkbox" data-k="black"> Goes black on Black</label><label><input type="checkbox" data-k="fade"> Fade between slides</label><label><input type="checkbox" data-k="forceFont"> Use this font on slides too</label><label><input type="checkbox" data-k="forceSize"> Use this text size on slides too</label></div>
-<div class="scr" style="margin-top:8px"><span>Slides</span><select data-k="slides"><option value="box">Inside the words box</option><option value="fill">Fill the screen</option><option value="text">Words only</option></select></div>
-<h4>Formatting</h4><div class="scr"><span>Font</span><select data-k="font"></select><span>Size <b id="sc_sizev"></b></span><input data-k="size" type="range" min="30" max="200" step="5"><span>Text</span><input data-k="color" type="color"><span>Chords / beat</span><input data-k="chordColor" type="color"><span>Background</span><input data-k="bg" type="color"><span>Align</span><select data-k="align"><option value="center">Centre</option><option value="left">Left</option><option value="right">Right</option></select><span>Position</span><select data-k="pos"><option value="top">Top</option><option value="middle">Middle</option><option value="bottom">Bottom</option></select></div>
-<div class="scc" style="margin-top:8px"><label><input type="checkbox" data-k="bold"> Bold</label><label><input type="checkbox" data-k="caps"> All caps</label><label><input type="checkbox" data-k="shadow"> Shadow</label><label><input type="checkbox" data-k="band"> Box behind words</label></div></div></div>
-<div><div id="sc_view" class="scn"><iframe id="sc_frame"></iframe><div id="sc_ov"></div></div><p class="m" style="font-size:12px">Shows what is live now, or a sample verse when nothing is. Words that do not fit are shrunk. For the main screen, font, size and colour stay in Aa Text.</p></div></div>
+<div class="nm"><div class="scc" style="margin-top:8px"><label><input type="checkbox" data-k="chords"> Chords</label><label><input type="checkbox" data-k="numbers"> Numbers (123)</label><label><input type="checkbox" data-k="section"> Section name</label><label><input type="checkbox" data-k="media"> Backgrounds and media</label><label><input type="checkbox" data-k="videos"> Live videos and pictures</label><label><input type="checkbox" data-k="black"> Goes black on Black</label><label><input type="checkbox" data-k="fade"> Fade between slides</label><label><input type="checkbox" data-k="flash"> Edge flash on beat</label><label><input type="checkbox" data-k="forceFont"> Font on slides too</label><label><input type="checkbox" data-k="forceSize"> Size on slides too</label><label><input type="checkbox" data-k="bold"> Bold</label><label><input type="checkbox" data-k="caps"> All caps</label><label><input type="checkbox" data-k="shadow"> Shadow</label><label><input type="checkbox" data-k="band"> Box behind words</label></div>
+<div class="scr" style="margin-top:8px"><span>Slides</span><select data-k="slides"><option value="box">Inside the words box</option><option value="fill">Fill the screen</option><option value="text">Words only</option></select><span>Chords / beat</span><input data-k="chordColor" type="color"><span>Background</span><input data-k="bg" type="color"></div></div>
+<h4>Labels and borders</h4><div style="display:flex;gap:6px"><button id="sc_addt">+ Text label</button><button id="sc_addr">+ Border</button></div><div id="sc_extras"></div></details></div>
+<div><div id="sc_view" class="scn"><iframe id="sc_frame"></iframe><div id="sc_ov"></div></div><p class="m" style="font-size:12px">Shows what is live now, or a sample verse when nothing is. For the main screen, font, size and colour stay in Aa Text.</p></div></div>
 <div class="foot"><button id="sc_del">Delete screen</button><span class="grow"></span><button id="sc_save" class="on">Save</button><button id="sc_cancel">Cancel</button></div></dialog>
+<dialog id="std" style="width:min(640px,96vw)"><h3 style="margin:0 0 10px">Settings</h3>
+<div class="tabs" id="st_tabs"><button data-t="hk" class="on">Hotkeys</button><button data-t="dp">Display</button></div>
+<div id="st_hk"><label class="tgl"><input type="checkbox" id="hk_sec"><span><b>Section hotkeys</b><em>Press a key to jump the live song to that section. 1 to 9 always jump to that verse.</em></span></label>
+<label class="tgl"><input type="checkbox" id="hk_nav"><span><b>Navigation keys</b><em>Arrows, Page Up/Down and Space move between slides; Enter sends the previewed slide live; the Black key blanks the screen.</em></span></label>
+<h4 style="margin:12px 0 4px">Key for each section <span class="m" style="font-weight:400">(click a key, then press the new one; Backspace clears it)</span></h4><div id="hk_map"></div>
+<p class="m hkn"><button id="hk_reset" class="lk">Reset to the standard keys</button> · Keys are used while you are not typing and no window is open. With section hotkeys off, <kbd>B</kbd> is also Black.</p></div>
+<div id="st_dp" hidden><label class="tgl"><input type="checkbox" id="dp_tags"><span><b>Hotkey tags</b><em>A small orange tag at the start of each section in the Live column shows its key.</em></span></label>
+<label class="tgl"><input type="checkbox" id="dp_scr"><span><b>Show which screens display a slide</b><em>Small tags on the live slide (and the next one) name the screens that show it.</em></span></label></div>
+<div class="foot"><span class="grow"></span><button class="on" onclick="std.close()">Done</button></div></dialog>
 <div id="toast"></div>
 <dialog id="tsd" style="width:460px"><h3>Global text style</h3><select id="ts_scope" style="width:100%"></select>
 <div id="ts_form"></div>
@@ -211,9 +222,9 @@ const kind=x=>!x?'':x.slides?'pres':x.file?'media':'song',same=(a,b)=>!!a&&!!b&&
 const SL=x=>!x?[]:kind(x)==='song'?Chords.slides(x.body):kind(x)==='pres'?x.slides:[x],ttl=x=>x?(x.title||x.name||''):'';
 const mById=id=>allm.find(m=>m.id===+id)||null;
 const ytImg=m=>`https://i.ytimg.com/vi/${m.file}/mqdefault.jpg`;
-const ytFrame=m=>`<iframe class="mb" src="https://www.youtube.com/embed/${m.file}?enablejsapi=1&autoplay=1&mute=1&controls=0&rel=0&playsinline=1&loop=1&playlist=${m.file}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+const ytFrame=m=>`<iframe class="mb" src="https://www.youtube.com/embed/${m.file}?enablejsapi=1&autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&loop=1&playlist=${m.file}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
 // preview players: captions off once they start
-addEventListener('load',e=>{const f=e.target;if(f.tagName!=='IFRAME')return;[800,3000,6000].forEach(ms=>setTimeout(()=>{for(const m of['captions','cc'])f.contentWindow&&f.contentWindow.postMessage(JSON.stringify({event:'command',func:'unloadModule',args:[m]}),'*')},ms))},true);
+addEventListener('load',e=>{const f=e.target;if(f.tagName!=='IFRAME')return;const say=o=>f.contentWindow&&f.contentWindow.postMessage(JSON.stringify(o),'*');[300,800,1500,3000,6000,10000].forEach(ms=>setTimeout(()=>{say({event:'listening',id:1,channel:'widget'});for(const m of['captions','cc'])say({event:'command',func:'unloadModule',args:[m]})},ms))},true);
 const monBg=(b,c,play)=>b?(b.type==='youtube'?(play?ytFrame(b):`<img class="mb ${c||''}" src="${ytImg(b)}">`):b.type==='image'?`<img class="mb ${c||''}" src="/media/${b.file}" loading="lazy">`:play?`<video class="mb ${c||''}" src="/media/${b.file}" autoplay loop muted playsinline></video>`:`<video class="mb ${c||''}" src="/media/${b.file}#t=0.1" preload="metadata" muted></video>`):'';
 const effBgOf=(s,p)=>{if(s.img)return null;for(const x of[s.bg,p&&p.bg])if(x!=null&&x!=='')return x==='none'?null:mById(x);return null};   // presentations: no background unless chosen
 const slideMon=(s,p)=>{if(s.els)return `<div class="mon">${Chords.richBox(s,idFile(p),16/9)}</div>`;const im=s.img?(mById(s.img)||s.im||null):null;return `<div class="mon">${im?(im.type==='video'?`<video class="mb ct" src="/media/${im.file}${s.hold&&s.stops&&s.stops.length>1?'#t='+s.stops[0]+'" preload="auto" muted':'" preload="auto" muted data-end'}></video>`:monBg(im,'ct')):monBg(effBgOf(s,p))}${s.img?'':`<div class="in">${E(s.text||'')}</div>`}</div>`};
@@ -240,7 +251,13 @@ function thumbOf(t,id){const x=itemData(t,id);let h='';
   if(x){if(t==='pres')h=x.slides[0]?slideMon(x.slides[0],x):'';else if(t==='media')h=`<div class="mon">${monBg(x,'ct')}</div>`;
     else{const s=Chords.slides(x.body)[0];h=`<div class="mon"><div class="in">${s?Chords.html(s,0,false):''}</div></div>`}}
   return `<div class="tm">${h||'<div class="mon"></div>'}</div>`}
-const card=(s,i,cls,show,lab=true)=>`<div class="card${cls}${lab?'':' cont'}" data-i="${i}" style="--c:${Chords.color(s.name)}">${lab?`<i class="chip">${E(s.name)}</i>`:''}<div class="ly">${Chords.html(s,0,show)}</div></div>`;
+const ACT=[['verse','Verse (again: next verse)','verse','v'],['chorus','Chorus (again: next chorus)','chorus','c'],['pre','Pre-Chorus','pre-chorus','p'],['bridge','Bridge','bridge','b'],['tag','Tag','tag','t'],['post','Post-Chorus','post-chorus','h'],['intro','Intro','intro','i'],['inter','Interlude','interlude','l'],['outro','Outro','outro','o'],['black','Black screen','','.']];
+const DEFK=Object.fromEntries(ACT.map(a=>[a[0],a[3]]));
+const HK=()=>{let o={};try{o=JSON.parse(localStorage.ghk||'{}')}catch(e){}return{sec:1,nav:1,tags:1,scr:1,...o,keys:{...DEFK,...(o.keys||{})}}};
+const putHK=h=>{localStorage.ghk=JSON.stringify(h)};
+const secMap=h=>{const m={};ACT.forEach(([id,,nm])=>{if(nm&&h.keys[id])m[h.keys[id]]=nm});return m};
+const keyName=k=>!k?'—':k==='.'?'.':k.toUpperCase();
+const card=(s,i,cls,show,lab=true,hk=false)=>`<div class="card${cls}${lab?'':' cont'}" data-i="${i}" style="--c:${Chords.color(s.name)}">${lab?`<i class="chip">${E(s.name)}</i>${hk&&tagOf(s.name,hk)?`<b class="hkt2" title="Hotkey">${E(tagOf(s.name,hk))}</b>`:''}`:''}<div class="ly">${Chords.html(s,0,show)}</div></div>`;
 api('/api/info').then(i=>{info=i;renderOut()});
 const url=()=>info.ips&&info.ips[0]?`http://${info.ips[0]}:${info.port}`:'';
 // Clock: redraw just after each new second starts (a plain 1 s timer can lag by most of a second)
@@ -252,7 +269,7 @@ if(navigator.getBattery)navigator.getBattery().then(b=>{const show=()=>{const p=
 const TRASH='<svg width="14" height="15" viewBox="0 0 14 15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 3.5h12M5 3.5V1.500h4v2M2.5 3.5l.7 10h7.6l.7-10M5.5 6v5M8.500 6v5"/></svg>';
 document.addEventListener('loadedmetadata',e=>{const v=e.target;if(v.dataset&&'end' in v.dataset)v.currentTime=Math.max(0,v.duration-.05)},true);
 // ---- left rail
-$('#rail').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#rail button').forEach(x=>x.classList.toggle('on',x===b));for(const k of['songs','serv','bible','pres','bg','media'])$('#v_'+k).hidden=k!==b.dataset.v;if(b.dataset.v==='pres'&&!$('#v_canva').hidden)cvOpen();if(b.dataset.v==='bible')bOpen()};
+$('#rail').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v==='settings')return openSettings();$$('#rail button').forEach(x=>x.classList.toggle('on',x===b));for(const k of['songs','serv','bible','pres','bg','media'])$('#v_'+k).hidden=k!==b.dataset.v;if(b.dataset.v==='pres'&&!$('#v_canva').hidden)cvOpen();if(b.dataset.v==='bible')bOpen()};
 function presSub(k){$$('#psub button').forEach(b=>b.classList.toggle('on',b.dataset.s===k));$('#v_mine').hidden=k!=='mine';$('#v_canva').hidden=k!=='canva';if(k==='canva')cvOpen()}
 $('#psub').onclick=e=>{const b=e.target.closest('button');if(b)presSub(b.dataset.s)};
 // ---- songs
@@ -267,7 +284,7 @@ $('#q').oninput=load;$('#filters').onchange=load;
 $('#list').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const id=+r.dataset.id,a=e.target.dataset.a,s=songs.find(x=>x.id===id);
   if(a==='add')svcAdd({t:'song',id,title:s.title,key:s.key});else if(a==='edit')edit(id);else if(dbl('s'+id))liveSong(id,true);else preview(id,true)};
 // ---- service
-function toast(msg){const t=$('#toast');t.textContent='✓ '+msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400)}
+function toast(msg,plain){const t=$('#toast');t.textContent=(plain?'':'✓ ')+msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400)}
 function svcAdd(it,quiet){svc.push(it);renderLive();if(!quiet)toast('Added “'+it.title+'” to the service')}
 function renderSvc(){localStorage.gset=JSON.stringify(svc);localStorage.gsat=svcAt;
   setHtml($('#svc'),svc.map((s,i)=>`<div class="row rt${cur&&(matches(svc[svcAt],cur)?i===svcAt:matches(s,cur))?' on':''}" data-i="${i}">${thumbOf(svcT(s),s.id)}<div><b>${E(s.title)}</b><small>${E(svcSub(s))}</small></div><span><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="rm" title="Remove from the service">×</button></span></div>`).join('')||'<p class="m">Empty. Add songs, presentations or media with + in their tabs.</p>')}
@@ -294,16 +311,22 @@ async function livePres(id){const r=await api('/api/pres/'+id);if(!r.id)return;p
 function liveMedia(id){const m=mById(id);if(!m)return;pv=m;pvs=0;renderPv();go({mediaId:id})}
 // ---- live
 const go=o=>ws.send(JSON.stringify({type:'go',...o}));
-const cardsOf=x=>{const k=kind(x),sl=SL(x);return k==='song'?sl.map((s,i)=>card(s,i,'',false,first(sl,i))).join(''):k==='pres'?sl.map((s,i)=>pcard(s,i,'',x)).join(''):k==='media'?mcard(x,''):''};
+const cardsOf=(x,hk)=>{const k=kind(x),sl=SL(x),h=hk&&HK();return k==='song'?sl.map((s,i)=>card(s,i,'',false,first(sl,i),h&&h.sec&&h.tags?h:false)).join(''):k==='pres'?sl.map((s,i)=>pcard(s,i,'',x)).join(''):k==='media'?mcard(x,''):''};
+// small tags on the live slide (and the next one) naming the screens that display it
+function screenTags(){$$('#lvgrid .stg').forEach(x=>x.remove());const a=$('#lvgrid .card.on');if(!a||!cur||!HK().scr||!window.ScreensUI)return;
+  const sc=ScreensUI.shows(),sl=SL(cur),n=kind(cur)==='pres'?Chords.steps(sl[idx]):0,ni=kind(cur)==='pres'&&lvStep<n?idx:idx+1;
+  const put=(card,list,cls)=>{if(!card||!list.length)return;card.insertAdjacentHTML('beforeend',`<span class="stg">${list.map(x=>`<i class="${cls}">${E(x.name)}</i>`).join('')}</span>`)};
+  put(a,sc.filter(x=>x.now&&!(blank&&x.black)),'');
+  if(ni!==idx)put([...a.parentNode.querySelectorAll('.card')].find(c=>+c.dataset.i===ni),sc.filter(x=>x.next&&!(blank&&x.black)),'nx')}
 let lvAt='';
 function renderLive(){const inSvc=matches(svc[svcAt],cur),flow=flowOn&&svc.length>0&&(!cur||inSvc),g=$('#lvgrid');$('#lvt').textContent=ttl(cur);$('#flow').classList.toggle('on',flowOn);
-  const h=flow?svc.map((s,n)=>{const x=inSvc&&n===svcAt?cur:itemData(svcT(s),s.id);return `<div class="fi t-${svcT(s)}" data-s="${n}"><div class="fh">${n+1}. ${E(s.title)}<small>${E(svcSub(s))}</small></div>${x?cardsOf(x):''}</div>`}).join(''):cardsOf(cur)||'<p class="m">Nothing live yet.</p>';
+  const h=flow?svc.map((s,n)=>{const x=inSvc&&n===svcAt?cur:itemData(svcT(s),s.id);return `<div class="fi t-${svcT(s)}" data-s="${n}"><div class="fh">${n+1}. ${E(s.title)}<small>${E(svcSub(s))}</small></div>${x?cardsOf(x,inSvc&&n===svcAt):''}</div>`}).join(''):cardsOf(cur,true)||'<p class="m">Nothing live yet.</p>';
   setHtml(g,h);   // same slides: no rebuild, so thumbnails do not reload
   $$('#lvgrid .fi').forEach(f=>f.classList.toggle('cur',inSvc&&+f.dataset.s===svcAt));
   $$('#lvgrid .card').forEach(c=>{const f=c.closest('.fi'),i=+c.dataset.i,on=!!cur&&i===idx&&(!f||+f.dataset.s===svcAt);c.classList.toggle('on',on);
     const p=f?(inSvc&&+f.dataset.s===svcAt?cur:itemData(svcT(svc[+f.dataset.s]),svc[+f.dataset.s].id)):cur;
     if(kind(p)==='pres'){const n=Chords.steps(p.slides[i]),chip=c.querySelector('.chip');if(chip)chip.textContent='Slide '+(i+1)+(n?(on?` · click ${Math.min(lvStep,n)} of ${n}`:` · ${n} click${n>1?'s':''}`):'')}});
-  fitCards('#lvgrid');
+  fitCards('#lvgrid');screenTags();
   const at=(flow?svcAt:'')+':'+(cur?kind(cur)+cur.id:'')+':'+idx,a=$('#lvgrid .card.on');if(a&&at!==lvAt)a.scrollIntoView({block:'nearest'});lvAt=at;
   renderOut();syncLive();renderSvc();renderVbar();renderPres();renderMedia()}
 $('#flow').onclick=()=>{flowOn=!flowOn;localStorage.gflow=flowOn?'1':'0';lvAt='';renderLive()};
@@ -372,9 +395,34 @@ $('#lvgrid').onclick=e=>{const c=e.target.closest('.card');if(!c)return;const f=
   if(f&&(!cur||+f.dataset.s!==svcAt))return goItem(+f.dataset.s,i);
   if(cur&&i===idx&&!blank&&clicks(cur,i)){if(lvStep<clicks(cur,i))go({step:++lvStep});return}   // the live slide clicked again: next animation click, no restart
   go({slide:i,blank:false});idx=i;lvStep=0;blank=false;renderLive()};
-addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||$$('dialog').some(d=>d.open))return;
-  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()}
-  else if(e.key==='b'||e.key==='B')setMode(blank&&!desk?'show':'black');else if(e.key==='Enter'){e.preventDefault();sendPv()}});   // a focused button must not be pressed again too
+// ---- hotkeys (Settings > Keyboard shortcuts; saved in localStorage `ghk`)
+// the tag shown over a section: its digit for numbered verses, otherwise its mapped key
+function tagOf(name,h){const n=(name||'').trim().toLowerCase(),m=/^(.*?)\s*(\d+)?$/.exec(n),base=m[1];if(base==='verse'&&m[2]&&+m[2]<10)return m[2];const a=ACT.find(x=>x[2]===base);return a&&h.keys[a[0]]?keyName(a[0]&&h.keys[a[0]]):''}
+function secKey(k,h){if(!cur||kind(cur)!=='song')return;let want,num=0;if(/^[1-9]$/.test(k)){want='verse';num=+k}else want=secMap(h)[k];if(!want)return;
+  const sl=SL(cur),starts=[];sl.forEach((s,i)=>{if(i===0||s.name!==sl[i-1].name)starts.push({i,n:(s.name||'').trim().toLowerCase()})});
+  const base=n=>n.replace(/\s*\d+$/,''),ofKind=starts.filter(x=>base(x.n)===want);let hit=null;
+  if(num)hit=ofKind.find(x=>x.n===want+' '+num)||ofKind[num-1]||null;
+  else if(ofKind.length){const at=ofKind.findIndex(x=>x.i<=idx&&idx<(starts[starts.indexOf(x)+1]||{i:1e9}).i);hit=ofKind[at>=0?(at+1)%ofKind.length:0]}   // already inside one: the next of that kind
+  if(!hit)return toast('No '+want.replace(/^./,c=>c.toUpperCase())+(num?' '+num:'')+' in this song',1);
+  go({slide:hit.i,step:0,blank:false});idx=hit.i;lvStep=0;blank=false;renderLive()}
+addEventListener('keydown',e=>{if(capKey)return;if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||$$('dialog').some(d=>d.open)||e.metaKey||e.ctrlKey||e.altKey)return;
+  const h=HK(),k=e.key.length===1?e.key.toLowerCase():e.key;
+  if(h.nav){if(['ArrowRight','PageDown',' '].includes(k)){e.preventDefault();return next()}if(['ArrowLeft','PageUp'].includes(k)){e.preventDefault();return prev()}
+    if(k===h.keys.black||(k==='b'&&!h.sec))return setMode(blank&&!desk?'show':'black');if(k==='Enter'){e.preventDefault();return sendPv()}}
+  if(h.sec&&!e.repeat&&(secMap(h)[k]||/^[1-9]$/.test(k))){e.preventDefault();secKey(k,h)}});
+// ---- settings pop-up
+let capKey=null;
+function drawMap(){const h=HK();$('#hk_map').className='hkm';$('#hk_map').innerHTML=ACT.map(([id,l])=>`<span>${E(l)}</span><button data-id="${id}" class="${capKey===id?'cap':''}">${capKey===id?'press a key…':E(keyName(h.keys[id]))}</button>`).join('')+'<span>Verse 1 to 9</span><button disabled>1–9</button>'}
+function openSettings(){const h=HK();$('#hk_sec').checked=!!h.sec;$('#hk_nav').checked=!!h.nav;$('#dp_tags').checked=!!h.tags;$('#dp_scr').checked=!!h.scr;capKey=null;drawMap();std.showModal()}
+std.addEventListener('close',()=>{capKey=null});
+$('#st_tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#st_tabs button').forEach(x=>x.classList.toggle('on',x===b));$('#st_hk').hidden=b.dataset.t!=='hk';$('#st_dp').hidden=b.dataset.t!=='dp'};
+std.onchange=e=>{const h=HK();if(e.target.id==='hk_sec')h.sec=+e.target.checked;else if(e.target.id==='hk_nav')h.nav=+e.target.checked;else if(e.target.id==='dp_tags')h.tags=+e.target.checked;else if(e.target.id==='dp_scr')h.scr=+e.target.checked;else return;putHK(h);renderLive()};
+$('#hk_map').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;capKey=capKey===b.dataset.id?null:b.dataset.id;drawMap()};
+$('#hk_reset').onclick=()=>{const h=HK();h.keys={...DEFK};putHK(h);capKey=null;drawMap();renderLive()};
+std.addEventListener('keydown',e=>{if(!capKey)return;e.preventDefault();e.stopPropagation();if(e.key==='Escape'){capKey=null;return drawMap()}
+  const h=HK();let k=e.key;if(k==='Backspace'||k==='Delete')k='';else if(k.length!==1||/[1-9\s]/.test(k))return toast('Use a letter, 0 or a symbol (1–9 pick verses, Space and arrows move slides)',1);else k=k.toLowerCase();
+  if(k)for(const id in h.keys)if(id!==capKey&&h.keys[id]===k){h.keys[id]='';toast(keyName(k)+' moved here from '+ACT.find(a=>a[0]===id)[1].replace(/ \(.*/,''),1)}
+  h.keys[capKey]=k;putHK(h);capKey=null;drawMap();renderLive()},true);
 // ---- screens
 if(window.lamp&&lamp.onOutputClosed)lamp.onOutputClosed(()=>{desk=false;$('#out').textContent='Open';$('#out').classList.remove('on');renderMode();renderOut()});
 $('#out').onclick=async()=>{if(!window.lamp)return alert('The output window opens in the LAMP app. In a browser, open /output.html in a second window.');

@@ -464,7 +464,7 @@
   const upNext = (p, i, step) => step < steps(p.slides[i]) ? { s: p.slides[i], i, step: step + 1 } : p.slides[i + 1] ? { s: p.slides[i + 1], i: i + 1, step: 0 } : null;
   const stage = html => { const d = document.createElement('div'); d.innerHTML = html; return d; };
   // null when there is nothing to load, otherwise a promise for when every picture and video frame can be painted
-  function ready(box) {
+  function ready(box, ms) {
     const jobs = [], pic = src => { const i = new Image(); i.src = src; jobs.push(i.decode().catch(() => {})); };
     box.querySelectorAll('img').forEach(i => jobs.push(i.decode().catch(() => {})));
     box.querySelectorAll('[style*="url("]').forEach(e => { for (const m of e.getAttribute('style').matchAll(/url\(["']?([^"')]+)/g)) pic(m[1]); });
@@ -477,9 +477,28 @@
       const go = () => { const t = v.dataset.t; if (t === undefined) return v.hasAttribute('data-live') ? done() : ok(); const to = t < 0 ? Math.max(0, v.duration - .05) : +t; if (Math.abs(v.currentTime - to) < .05 && v.readyState >= 2) return done(); v.addEventListener('seeked', done, { once: true }); v.currentTime = to; };
       v.addEventListener('loadeddata', go, { once: true }); v.addEventListener('error', ok, { once: true });
     })));
-    return jobs.length ? Promise.race([Promise.all(jobs), new Promise(ok => setTimeout(ok, 1500))]) : null;
+    return jobs.length ? Promise.race([Promise.all(jobs), new Promise(ok => setTimeout(ok, ms || 1500))]) : null;
   }
-  const whenReady = (box, fn) => { const w = ready(box); if (w) w.then(fn); else fn(); };
+  const whenReady = (box, fn, ms) => { const w = ready(box, ms); if (w) w.then(fn); else fn(); };
+  // Put new content into `el` without a gap: the new content goes in at once, but a frozen copy of the old stays on top until the
+  // new one has been painted (two frames), then it is removed, or faded out over `sec` seconds. A picture that was ready but not yet
+  // painted used to show the background for a moment (the blink on screens and phones). Players (YouTube, live video) are never moved.
+  function handover(el, nodes, sec) {
+    const old = [...el.childNodes];
+    el.replaceChildren(...nodes);
+    if (!nodes.length || !old.some(n => n.nodeType === 1) || !el.isConnected || el.hidden || el.querySelector('iframe')) return;
+    if (old.some(n => n.nodeType === 1 && (n.matches('iframe,video[data-live]') || n.querySelector('iframe,video[data-live]')))) return;
+    const g = el.cloneNode(false); g.setAttribute('data-hand', '');
+    if (getComputedStyle(el).position !== 'absolute') Object.assign(g.style, { position: 'absolute', left: el.offsetLeft + 'px', top: el.offsetTop + 'px', width: el.offsetWidth + 'px', height: el.offsetHeight + 'px', margin: '0' });
+    Object.assign(g.style, { pointerEvents: 'none', zIndex: '5' });
+    g.append(...old); el.after(g);
+    const rm = () => g.remove();
+    // a new video has painted once it has presented a frame (a Canva slide is a video held on one picture)
+    const vids = [...el.querySelectorAll('video')].filter(v => v.requestVideoFrameCallback);
+    const painted = Promise.race([Promise.all(vids.map(v => new Promise(ok => v.requestVideoFrameCallback(() => ok())))), new Promise(ok => setTimeout(ok, 600))]);
+    const frames = new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 40))));
+    Promise.all([painted, frames]).then(() => { if (sec > 0) g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: sec * 1000, easing: 'linear', fill: 'forwards' }).onfinish = rm; else rm(); });
+  }
   // YouTube: the iframe is taller than the picture and clipped, so its title and buttons sit outside what is shown
   const ytTag = (id, cq, loop) => `<div style="position:relative;overflow:hidden;flex:none;${cq ? 'width:min(100cqw,177.78cqh);height:min(56.25cqw,100cqh)' : 'width:100%;aspect-ratio:16/9'}"><iframe data-live src="https://www.youtube.com/embed/${esc(id)}?enablejsapi=1&autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0${loop ? '&loop=1&playlist=' + esc(id) : ''}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;left:0;top:50%;width:100%;height:calc(100% + 220px);transform:translateY(-50%);border:0;pointer-events:none"></iframe></div>`;
   const ytSend = (f, func, args = []) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
@@ -510,5 +529,5 @@
     });
   }
   const richText = s => (s.els || []).filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
-  r.Chords = { ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);
