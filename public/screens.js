@@ -35,7 +35,7 @@
   });
   // what the musicians' phones show
   const PHONE = ['title', 'key', 'clock', 'next', 'section', 'chords', 'transpose', 'numbers', 'view', 'zoom', 'metro', 'metroCtl'];
-  const phone = s => Object.fromEntries(PHONE.map(k => [k, s && s[k] !== undefined ? !!s[k] : true]));
+  const phone = s => ({ ...Object.fromEntries(PHONE.map(k => [k, s && s[k] !== undefined ? !!s[k] : true])), metroFlash: !!(s && s.metroFlash) });   // metroFlash (edge flashes on the beat) is off until chosen
   // the click-sound button: a speaker, with a red cross over it while the sound is off
   const speaker = on => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>${on ? '' : '<path d="M5 5l14 14M19 5 5 19" stroke="#e5484d" stroke-width="3"/>'}</svg>`;
   // books one click for the beat after `b`, allowing for the speaker's delay

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.11.3 - 2026-12-16
+
+- New Clear: the 0 key (or the Clear button next to Black) hides the words or slide on the main screen and other audience screens, while the background carries on. Confidence and phone screens keep showing. A new slide ends Clear
+- Musicians' phones: the metronome can now flash the screen edge on the beat (Phones, Edit), instead of or as well as the dots
+- Fixed: the screen glitch on the Confidence screen when it had white borders or labels (the old slide covered them for a moment)
+- Fixed: Canva slides that never change no longer need a second click (open the presentation once and press Save so the check is kept)
+- Fixed: choosing a new hotkey could ignore the key you pressed
+- Settings: "Reset to default" is now a proper button; removed the confusing B note (B is Bridge only)
+
 ## v0.11.2 - 2026-12-16
 
 - Fixed: the Next box flashed bright on the Confidence screen when slides changed (worst on PowerPoint slides); two see-through layers were stacking during the change

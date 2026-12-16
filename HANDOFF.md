@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.11.2** (2026-12-16). v0.11 theme (Ben): Settings tab and hotkeys; then UI/UX clean-up and bug fixes in later 0.11.x. v0.10 was screen editing. Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v0.11.3** (2026-12-16). v0.11 theme (Ben): Settings tab and hotkeys; then UI/UX clean-up and bug fixes in later 0.11.x. v0.10 was screen editing. Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## Ben's standing remarks (read first)
 - Keep iterations and replies tight: he is on the free plan and wants more edits for less processing, still with great results.
@@ -201,6 +201,11 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - v0.11.1 captions: Screens-column YouTube previews (`ytFrame`) lacked `cc_load_policy=0` and the YouTube "listening" handshake, so the unload-captions commands were ignored; both added (also the same params on output.html).
 - v0.11.2 Next-box flash, isolated in headless Chromium: `Chords.handover` stacked the old copy over the new one, and the Next box is 45% opaque, so the two layers added up (grey 115 -> 178 for ~70 ms; a white PPT slide shows it as a flash). Fix: while the old copy is held, the new layer is set to opacity .01 and restored afterwards; with a fade time both layers cross-fade (verified 115 / 116 / 115). Hold-video (Canva) swaps through `stage`, `whenReady`, `handover`, `build` were also run with a real WebM, cold and with a 1.2 s slow load, and showed no flash, so Ben's original Canva-only flash on Next is still NOT reproduced (open: ask whether the Canva slide is an animated video or a still).
 - v0.11.2 hotkey tag `.hkt2` is absolute, top right of the card. V removed from `ACT` (verse = digits only); `HK()` now only keeps keys for ids in `ACT`, so old saved settings are safe. "Shown on" tags are controlled by `ghk.scrTags` (default 0; the old `scr` field is ignored). Presentations rows: thumbnail column is `clamp(56px,30%,84px)`, `.tm` is clipped (`contain:paint`) and the text sits above it; could not reproduce the overlap in a plain row test at 100 to 360 px, so this is defensive.
+- v0.11.3 Confidence-screen glitch with borders/labels, isolated by driving the real screen.html in headless Chromium (Playwright, mocked WebSocket and files): `Chords.handover` gave the old copy `z-index:5`, so for ~70 ms it covered `#extra` (borders/labels) and the `#edge` flash. The copy now has no z-index, so it sits at the box's own place in the stack; verified the border stays above it. Test harness recipe: route `http://localhost:8000/**` to `public/` and `ws://localhost:8000/**` with `page.route_web_socket`, send `{type:'state',...}` built from `Screens.clean({...Screens.PRESETS.stage,extras:[...]})`; `*{pointer-events:auto!important}` plus `elementsFromPoint` shows paint order.
+- v0.11.3 Clear: server `state.clear` (set by `go {clear}`, reset by any `slide` change or new item). Hides `#words`/`#full` on screen.html for non-`stage` screens (opacity, with the screen's fade), the projector foreground in output.html (`gone=blank||(clear&&!media)`), and the main-screen monitor (`setMon(...,clr)`). Confidence (`stage`) screens and phones ignore it, so musicians keep their words. Songs and presentations only (media ignores it). UI: Clear button in the Show/Black segment and hotkey `0` (action `clear` in `ACT`, remappable; press again to restore). The legacy "B is Black when section hotkeys are off" was removed.
+- v0.11.3 two clicks on Canva: an animated (`hold`) slide with no detected stops counted 1 click (`Math.max(1,...)`), even when the video never changes. `findStops` now returns `[0]` for a video that is a single still (first frame equals the held frame); `Chords.steps` gives 0 clicks for `stops.length===1` and `stopAt` returns that stop. Existing slides with `stops:[]` are re-checked once when the presentation is opened in the editor (`s.chk=1` marks it), then Save keeps the result. Cause is inferred from the code (Ben's slides were not available); the "Play on click" box is the manual override.
+- v0.11.3 phone metronome: phone config gains `metroFlash` (default off; `Screens.phone`), a checkbox in the phones dialog, and `#edge` in stage.html flashes the screen border on the beat (brighter on beat 1). Dots (`metro`) and flash are independent; Start/Stop lives in the dots bar.
+- v0.11.3 Settings key capture was listening on the dialog and lost focus when the buttons were redrawn; it now listens on the document while capturing (found by the browser test).
 
 ## Import patterns (Ben: importing is a key feature; learn from every file)
 Each fixed pattern gets a synthetic case in test/smoke.js (no real lyrics in the repo). Run the real PDF through `pdfToText` then `Chords.fromSongSelect`, and read every line, before saying an import works.
@@ -213,7 +218,7 @@ Each fixed pattern gets a synthetic case in test/smoke.js (no real lyrics in the
 - v0.10.2 timing: screen.html measures the server clock with `{type:'time'}` pings (best round trip), draws beats on animation frames, subtracts audio output latency; per-device nudge in localStorage `metroNudge`.
 
 ## Known bugs and limits
-- v0.11.1 (and 0.11.0) checked only for script syntax, `npm test` and a node simulation of the hotkey jumps; not run in a browser, Electron, on a phone or with real Canva. Ben's remaining items: PowerPoint editing tool (planned for 2.1, much later); more UI/UX polish; hotkeys cannot be remapped.
+- v0.11.3: Settings, Clear, hotkeys and the screen.html swap were exercised in headless Chromium with a mocked server (not in Electron, on a phone, or with real PowerPoint/Canva files). v0.11.1 (and 0.11.0) were checked only for script syntax, `npm test` and a node simulation of the hotkey jumps; not run in a browser, Electron, on a phone or with real Canva. Ben's remaining items: PowerPoint editing tool (planned for 2.1, much later); more UI/UX polish; hotkeys cannot be remapped.
 - v0.10.6 tested headless in Chromium (uploaded video, three-way sync, pause and restart, main screen layout, forced font and size). Not tested: real YouTube (no internet in the sandbox, so crop height and seek-sync are untried), iOS pausing, a real Canva MP4 for the flash fix, Electron. The main screen's overlay and words box are in % of the screen and do not shrink text beyond what Aa Text fits. The main screen has no beat dots or next-slide box.
 - v0.10.5: tested headless in Chromium only (uploaded video, not real YouTube: needs internet on the phone). Projector window (output.html) was not changed for the Canva flash, as it was not reported there.
 - v0.10.4: click finding was tested only on a made-up WebM, not on a real Canva MP4. Continuous animation or very short pauses give wrong or no stops (correct them by hand). Flash fix not seen on a real iPhone.
@@ -270,7 +275,8 @@ Each fixed pattern gets a synthetic case in test/smoke.js (no real lyrics in the
 - No song order/arrangement; duplicate a section to repeat a chorus.
 - Fade crossfade can glitch if slides change faster than the fade time.
 
-## Backlog (priority order)
+## Backlog
+- Chorus 1 and Chorus 2 share one hotkey (press again for the next). Ben asked for options: C then a digit within a second; tags showing C1, C2; Shift+letter for the last one. (priority order)
 0. Built in v0.9.4 (youtube.js): search YouTube from the Media tab (proposed: YouTube Data API key or paste a link, play through the embedded player; no downloading).
 1. Bible follow-ups (Ben's opinions): styling of slides, verse navigation while live, favourites.
 2. Service headings/breaks (a title item between parts of the service), line-break editor for imported songs.

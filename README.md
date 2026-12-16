@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.11.2-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.11.3-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -59,7 +59,7 @@ Press **Edit** on the **Main screen** tile to move the words and add a title, ke
 ## Musicians' phones
 Press **Edit** on the **Musicians' phones** tile to choose what every phone shows: title, key, clock, section names, next slide, chords, the key, capo, numbers, view and text size buttons, and the metronome. A preview updates as you tick; press **Save** to apply.
 
-When the live song has a metronome, phones show the beat with **Start/Stop** and a speaker button for the click sound. **Stop** or **Start** on any phone applies to everyone. Untick **Phones can start and stop the metronome** to keep control on the computer.
+Phones can also flash the edge of the screen on the beat (tick **Flash the screen edge on the beat** in the same window), which makes a phone work like another confidence monitor. When the live song has a metronome, phones show the beat with **Start/Stop** and a speaker button for the click sound. **Stop** or **Start** on any phone applies to everyone. Untick **Phones can start and stop the metronome** to keep control on the computer.
 
 ## Metronome
 The metronome follows the live song's **tempo and time signature** (the song's **Details** tab; SongSelect PDFs fill both in). A song without both, a presentation or a media item has no metronome. **Stop** turns it off until you press **Start**. **−**, **+** and **Tap** adjust the tempo for the moment without changing the song.
@@ -121,7 +121,8 @@ Allow incoming connections when macOS asks, so that phones can connect.
 | → , Page Down or Space | Next slide |
 | ← or Page Up | Previous slide |
 | Enter | Send the preview live |
-| . (full stop) | Black screen on or off (B too, if section hotkeys are off) |
+| . (full stop) | Black screen on or off |
+| 0 | Clear: hide the words or slide on audience screens, keep the background; press again to bring it back |
 | 1 to 9 | Verse 1 to 9 |
 | C | Chorus; press again for the next chorus |
 | P, B, T, H | Pre-Chorus, Bridge, Tag, Post-Chorus |

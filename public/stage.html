@@ -3,7 +3,7 @@
 <style>
 [hidden]{display:none!important}
 #mb{display:flex;gap:8px;align-items:center;margin-bottom:6px}#mb button{background:#262a32;color:#e8eaed;border:1px solid #2c313a;border-radius:6px;height:36px;padding:0 12px;font:inherit}#mb .m{margin:0;white-space:nowrap}#md{display:flex;gap:5px;flex:1;min-width:60px}#md i{width:14px;height:14px;border-radius:50%;background:#8884}#md i.on{background:var(--a)}#md i.on.a{background:#fff}
-@media (orientation:landscape){#mb{margin:0}}
+@media (orientation:landscape){#mb{margin:0}}#edge{position:fixed;inset:0;border:2.2vmin solid #e0a63a;opacity:0;pointer-events:none;z-index:50}#edge.on{opacity:1}#edge.a{border-color:#fff}#edge:not(.on){transition:opacity .18s}
 #gk,#gz{display:flex;gap:6px;align-items:center}
 :root{--a:#e0a63a;--m:#8b93a1}*{box-sizing:border-box}
 body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,20px)/1.35 system-ui,sans-serif}
@@ -23,7 +23,7 @@ body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,20px)/1.35 system-u
 .ex{font-size:.68em;position:relative;top:-.4em;margin-left:1px}
 </style>
 <div id="bar"><div id="top"><b id="ttl">LAMP</b><span id="ky" class="m"></span><span style="flex:1"></span><b id="clk"></b></div>
-<div id="mb" hidden><span id="md"></span><span id="bpm" class="m"></span><button id="mon">Stop</button><button id="snd" title="Click sound on this phone">🔈</button></div>
+<div id="edge"></div><div id="mb" hidden><span id="md"></span><span id="bpm" class="m"></span><button id="mon">Stop</button><button id="snd" title="Click sound on this phone">🔈</button></div>
 <div id="ctl"><span id="gk"><span class="m">Key</span><button id="tm" title="Lower the key">▼</button><span id="tv">0</span><button id="tp" title="Raise the key">▲</button>
 <select id="cp"></select></span><button id="ch">Chords</button><span class="seg" id="nm"><button data-n="0">ABC</button><button data-n="1">123</button></span><button id="vw">Slide</button><span id="gz"><button id="fm">A−</button><button id="fp">A+</button></span></div></div>
 <div id="body"><p class="m">Waiting for the next song…</p></div>
@@ -41,12 +41,14 @@ $('fm').onclick=()=>{P.z=Math.max(.6,+(P.z-.1).toFixed(1));save()};$('fp').oncli
 function fit(){document.body.style.setProperty('--fs','20px');const w=Math.max(1,...[...document.querySelectorAll('#body .ln')].map(l=>l.scrollWidth));
   document.body.style.setProperty('--fs',Math.max(11,Math.min(36,20*(innerWidth-28)/w))*(ph().zoom?P.z:1)+'px')}
 // ---- metronome: beats are worked out from the LAMP computer's clock; Start and Stop apply to everyone
-function metro(){cancelAnimationFrame(bt);const o=ph(),m=st&&st.metro,show=o.metro&&m&&m.ready;$('mb').hidden=!show;if(!show){beatNo=-1;return}
-  $('mon').textContent=m.on?'Stop':'Start';$('mon').hidden=!o.metroCtl;$('bpm').textContent=m.bpm+' BPM · '+m.sig;
-  const d=$('md');if(d.children.length!==m.beats){d.innerHTML='<i></i>'.repeat(m.beats);beatNo=-1}
-  if(!m.on){[...d.children].forEach(x=>x.className='');beatNo=-1;return}
+function metro(){cancelAnimationFrame(bt);const o=ph(),m=st&&st.metro,ready=m&&m.ready,show=o.metro&&ready,fl=o.metroFlash&&ready,eg=$('edge');$('mb').hidden=!show;
+  if(!show&&!fl){beatNo=-1;eg.classList.remove('on');return}
+  const d=$('md');if(show){$('mon').textContent=m.on?'Stop':'Start';$('mon').hidden=!o.metroCtl;$('bpm').textContent=m.bpm+' BPM · '+m.sig;if(d.children.length!==m.beats){d.innerHTML='<i></i>'.repeat(m.beats);beatNo=-1}}
+  if(!m.on){[...d.children].forEach(x=>x.className='');eg.classList.remove('on');beatNo=-1;return}
   const frame=()=>{const b=Screens.beat(m,Date.now()+off+20-(+localStorage.metroNudge||0));
-    if(b.n!==beatNo){beatNo=b.n;[...d.children].forEach((x,i)=>x.className=i===b.i?(b.accent?'on a':'on'):'');if(sound&&ac)Screens.click(ac,m,b,20)}
+    if(b.n!==beatNo){beatNo=b.n;if(show)[...d.children].forEach((x,i)=>x.className=i===b.i?(b.accent?'on a':'on'):'');
+      if(fl){eg.classList.remove('on');eg.classList.toggle('a',!!b.accent);void eg.offsetWidth;eg.classList.add('on');setTimeout(()=>eg.classList.remove('on'),70)}   // the edge of the screen flashes on the beat, brighter on beat 1
+      if(sound&&ac)Screens.click(ac,m,b,20)}
     bt=requestAnimationFrame(frame)};frame()}
 $('snd').innerHTML=Screens.speaker(false);
 const now=()=>Date.now()+(off||0);

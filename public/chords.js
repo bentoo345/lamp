@@ -390,7 +390,7 @@
   const textHtml = s => { if (!s.rv) return esc(s.text || ''); let k = 0; return String(s.text || '').split('\n').map(l => l.trim() ? `<div data-l="${++k}">${esc(l)}</div>` : '<div>&nbsp;</div>').join(''); };
   const steps = s => {
     if (!s) return 0;
-    if (s.img) return s.hold ? Math.max(1, (s.stops || []).length - 1) : 0;   // animated slide: one click per still picture after the first
+    if (s.img) return s.hold ? (s.stops && s.stops.length === 1 ? 0 : Math.max(1, (s.stops || []).length - 1)) : 0;   // one stop only = nothing changes, so no click   // animated slide: one click per still picture after the first
     if (!s.els) return s.rv ? String(s.text || '').split('\n').filter(l => l.trim()).length : 0;
     return reveal(s).els.reduce((m, e) => (e.an || []).reduce((n, a) => Math.max(n, a.k), m), 0);
   };
@@ -455,7 +455,7 @@
     });
   }
   // ---- video frames, what comes next, and swapping slides without a flash
-  const stopAt = (s, step) => s.stops && s.stops.length > 1 ? s.stops[Math.min(step, s.stops.length - 1)] : step ? -1 : 0;   // -1 = last frame
+  const stopAt = (s, step) => s.stops && s.stops.length > 1 ? s.stops[Math.min(step, s.stops.length - 1)] : s.stops && s.stops.length === 1 ? s.stops[0] : step ? -1 : 0;   // -1 = last frame
   function vid(file, s, step, attrs) {
     const t = s.hold ? stopAt(s, step) : null;
     return `<video src="/media/${esc(file)}${t !== null && t >= 0 ? '#t=' + (t || .001) : ''}"${t === null ? ' autoplay' : ` data-t="${t}"`} preload="auto" muted playsinline${s.loop ? ' loop' : ''}${attrs || ''}></video>`;
@@ -493,7 +493,7 @@
     // keep the new layer all but invisible until the old one goes
     const o = +getComputedStyle(el).opacity, dim = o < 1; if (dim) el.style.opacity = '0.01';
     if (getComputedStyle(el).position !== 'absolute') Object.assign(g.style, { position: 'absolute', left: el.offsetLeft + 'px', top: el.offsetTop + 'px', width: el.offsetWidth + 'px', height: el.offsetHeight + 'px', margin: '0' });
-    Object.assign(g.style, { pointerEvents: 'none', zIndex: '5' });
+    Object.assign(g.style, { pointerEvents: 'none' });   // no z-index: the copy sits exactly where the box is in the stack, so borders, labels and the flash edge stay above it
     g.append(...old); el.after(g);
     const rm = () => g.remove();
     // a new video has painted once it has presented a frame (a Canva slide is a video held on one picture)

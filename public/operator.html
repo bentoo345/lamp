@@ -88,8 +88,8 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 #sc_ov{position:absolute;inset:0;touch-action:none}.sbx{position:absolute;border:1px dashed #6aa0ff;cursor:move;box-sizing:border-box}.sbx span{position:absolute;right:0;top:0;font-size:10px;background:#2f6fe0;color:#fff;padding:0 4px;white-space:nowrap}.sbx i{position:absolute;right:0;bottom:0;width:13px;height:13px;background:#6aa0ff;cursor:nwse-resize}
 #sc_extras>div{display:flex;gap:6px;align-items:center;margin-top:6px}#sc_extras input[type=text],#sc_extras .grow{flex:1;min-width:0}#sc_extras input[type=number]{width:60px}.sbx.xr{pointer-events:none}.sbx.xr span,.sbx.xr i{pointer-events:auto}
 #phd{width:min(760px,96vw)}.phg{display:grid;grid-template-columns:1fr 270px;gap:16px}.phg label{display:block;margin:5px 0}#ph_view{width:270px;height:540px;overflow:hidden;border:1px solid var(--b);border-radius:12px}#ph_frame{width:375px;height:750px;border:0;transform:scale(.72);transform-origin:0 0}
-#rail .bot{margin-top:auto}.stc{background:var(--p);border:1px solid var(--b);border-radius:10px;padding:12px 14px}.stc h4{margin:0 0 8px}.tgl{display:flex;gap:10px;align-items:flex-start;margin:8px 0;cursor:pointer}.tgl input{margin-top:3px}.tgl b{display:block}.tgl em{display:block;font-style:normal;color:var(--m);font-size:12px;margin-top:2px}.hkt{border-collapse:collapse;margin:10px 0 4px;font-size:13px}.hkt td{padding:3px 12px 3px 0}kbd{background:#262a32;border:1px solid var(--b);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font:12px ui-monospace,monospace}.hkn{font-size:12px;margin:6px 0 0}
-.hkm{display:grid;grid-template-columns:1fr auto;gap:4px 14px;max-width:340px}.hkm button{min-width:64px;font:13px ui-monospace,monospace}.hkm button.cap{border-color:var(--a);color:var(--a)}.hkt2{position:absolute;right:7px;top:6px;background:#e8892b;color:#1a1208;font:700 10px ui-monospace,monospace;padding:1px 6px;border-radius:5px;z-index:2}.stg{position:absolute;right:6px;top:5px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:72%;pointer-events:none}.stg i{font:600 10px system-ui;font-style:normal;padding:1px 7px;border-radius:9px;background:#2f9e63;color:#06180e}.stg i.nx{background:none;border:1px solid #6b7587;color:#aab2c0}.card{position:relative}
+#rail .bot{margin-top:auto}.stc{background:var(--p);border:1px solid var(--b);border-radius:10px;padding:12px 14px}.stc h4{margin:0 0 8px}.tgl{display:flex;gap:10px;align-items:flex-start;margin:8px 0;cursor:pointer}.tgl input{margin-top:3px}.tgl b{display:block}.tgl em{display:block;font-style:normal;color:var(--m);font-size:12px;margin-top:2px}.hkt{border-collapse:collapse;margin:10px 0 4px;font-size:13px}.hkt td{padding:3px 12px 3px 0}kbd{background:#262a32;border:1px solid var(--b);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font:12px ui-monospace,monospace}.hkn{font-size:12px;margin:8px 0 0;line-height:1.4}.hkf{margin-top:12px}
+.hkm{display:grid;grid-template-columns:1fr auto;gap:6px 14px;max-width:380px;align-items:center}.hkm button{min-width:64px;font:13px ui-monospace,monospace}.hkm button.cap{border-color:var(--a);color:var(--a)}.hkt2{position:absolute;right:7px;top:6px;background:#e8892b;color:#1a1208;font:700 10px ui-monospace,monospace;padding:1px 6px;border-radius:5px;z-index:2}.stg{position:absolute;right:6px;top:5px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:72%;pointer-events:none}.stg i{font:600 10px system-ui;font-style:normal;padding:1px 7px;border-radius:9px;background:#2f9e63;color:#06180e}.stg i.nx{background:none;border:1px solid #6b7587;color:#aab2c0}.card{position:relative}
 #scd.main .nm{display:none!important}.scm{margin-top:12px;border-top:1px solid var(--b);padding-top:8px}.scm summary{cursor:pointer;color:var(--m);font-size:13px}.scm[open] summary{color:var(--t)}.scn2{font-size:12px;margin:6px 0 0}.lk{border:0;background:none;color:var(--a);padding:0;text-decoration:underline;font-size:12px}
 #sc_menu{left:0;right:0;position:static}#sc_view{position:sticky;top:0}
 </style>
@@ -138,7 +138,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 </section><i class="grip" data-g="lib"></i>
 <section data-col="pv"><h3>Preview <span id="pvt"></span><button id="tsb" title="Global font, size and colour for all songs and Bible passages">Aa Text</button><select id="lps" title="How many lines per slide"><option value="0">Split: off</option><option value="1">Split: 1 line</option><option value="2">Split: 2 lines</option><option value="3">Split: 3 lines</option><option value="4">Split: 4 lines</option></select><button id="pvc">Chords</button></h3><div id="pvgrid" class="col"></div></section><i class="grip" data-g="pv"></i>
 <section data-col="live"><div class="bar"><div class="big"><button id="prev">◀ Prev</button><button id="next">Next ▶</button></div>
-<div id="ctl2"><div class="seg" id="mode"><button data-m="show" class="on">Show</button><button data-m="black">Black</button><button data-m="desktop">Desktop</button></div>
+<div id="ctl2"><div class="seg" id="mode"><button data-m="show" class="on">Show</button><button data-m="clear" title="Hide the words or slide; the background carries on">Clear</button><button data-m="black">Black</button><button data-m="desktop">Desktop</button></div>
 <label class="fade">Fade<input id="fade" type="text" inputmode="decimal" autocomplete="off" value="0" title="Seconds to fade to the next slide, item or Black (0 to 10). Type a number and press Return."><i>s</i></label></div>
 <div id="vbar" hidden><button data-v="play">⏸&#xFE0E; Pause</button><button data-v="rs">⟲ Restart</button><button data-v="loop">Loop</button><button data-v="mute">Mute</button></div></div>
 <h3 style="margin-top:6px">Live <span id="lvt"></span><button id="flow" title="Show the whole order of service, top to bottom">Whole service</button></h3><div id="lvgrid" class="col"></div></section><i class="grip" data-g="live"></i>
@@ -164,7 +164,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <label style="display:block;margin-bottom:10px"><input type="checkbox" id="se_on"> Use this song's own text style instead of the global one</label>
 <fieldset id="se_box" style="border:0;padding:0;margin:0;max-width:460px"><div id="se_form"></div></fieldset></div>
 <div class="foot"><button id="del">Delete</button><span class="grow"></span><button id="back" hidden>← Back</button><button id="nextp">Next: Details →</button><button id="save" class="on">Save</button><button onclick="dlg.close()">Cancel</button></div></dialog>
-<dialog id="phd"><h3>Musicians’ phones</h3><div class="phg"><div><label><input type="checkbox" data-ph="title"> Song title</label><label><input type="checkbox" data-ph="key"> Key</label><label><input type="checkbox" data-ph="clock"> Clock</label><label><input type="checkbox" data-ph="section"> Section names</label><label><input type="checkbox" data-ph="next"> Next slide</label><label><input type="checkbox" data-ph="chords"> Chords</label><label><input type="checkbox" data-ph="transpose"> Key and capo buttons</label><label><input type="checkbox" data-ph="numbers"> ABC / 123 switch</label><label><input type="checkbox" data-ph="view"> Slide / Full song switch</label><label><input type="checkbox" data-ph="zoom"> Text size buttons</label><label><input type="checkbox" data-ph="metro"> Metronome</label><label><input type="checkbox" data-ph="metroCtl"> Phones can start and stop the metronome</label><p class="m" style="font-size:12px">Applies to every phone. Each person still picks their own key, capo and text size where those buttons are shown.</p></div><div id="ph_view"><iframe id="ph_frame"></iframe></div></div>
+<dialog id="phd"><h3>Musicians’ phones</h3><div class="phg"><div><label><input type="checkbox" data-ph="title"> Song title</label><label><input type="checkbox" data-ph="key"> Key</label><label><input type="checkbox" data-ph="clock"> Clock</label><label><input type="checkbox" data-ph="section"> Section names</label><label><input type="checkbox" data-ph="next"> Next slide</label><label><input type="checkbox" data-ph="chords"> Chords</label><label><input type="checkbox" data-ph="transpose"> Key and capo buttons</label><label><input type="checkbox" data-ph="numbers"> ABC / 123 switch</label><label><input type="checkbox" data-ph="view"> Slide / Full song switch</label><label><input type="checkbox" data-ph="zoom"> Text size buttons</label><label><input type="checkbox" data-ph="metro"> Metronome dots</label><label><input type="checkbox" data-ph="metroCtl"> Phones can start and stop the metronome</label><label><input type="checkbox" data-ph="metroFlash"> Flash the screen edge on the beat</label><p class="m" style="font-size:12px">Applies to every phone. Each person still picks their own key, capo and text size where those buttons are shown.</p></div><div id="ph_view"><iframe id="ph_frame"></iframe></div></div>
 <div class="foot"><span class="grow"></span><button id="ph_save" class="on">Save</button><button id="ph_cancel">Cancel</button></div></dialog>
 <dialog id="scd"><h3 id="sc_title">Edit screen</h3><div class="scg"><div class="scf"><div class="scr nm"><span>Name</span><input data-k="name" maxlength="60"></div>
 <div id="sc_tabs" style="display:flex;gap:6px;margin-top:8px" hidden><button data-m="song">Songs</button><button data-m="pres">Slides and media</button></div>
@@ -180,9 +180,9 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <dialog id="std" style="width:min(640px,96vw)"><h3 style="margin:0 0 10px">Settings</h3>
 <div class="tabs" id="st_tabs"><button data-t="hk" class="on">Hotkeys</button><button data-t="dp">Display</button></div>
 <div id="st_hk"><label class="tgl"><input type="checkbox" id="hk_sec"><span><b>Section hotkeys</b><em>Press a key to jump the live song to that section. Keys 1 to 9 always jump to that verse.</em></span></label>
-<label class="tgl"><input type="checkbox" id="hk_nav"><span><b>Navigation keys</b><em>Arrows, Page Up/Down and Space move between slides; Enter sends the previewed slide live; the Black key blanks the screen.</em></span></label>
-<h4 style="margin:12px 0 4px">Key for each section <span class="m" style="font-weight:400">(click a key, then press the new one; Backspace clears it)</span></h4><div id="hk_map"></div>
-<p class="m hkn"><button id="hk_reset" class="lk">Reset to the standard keys</button> · Keys are used while you are not typing and no window is open. With section hotkeys off, <kbd>B</kbd> is also Black.</p></div>
+<label class="tgl"><input type="checkbox" id="hk_nav"><span><b>Navigation keys</b><em>Arrows, Page Up/Down and Space move between slides; Enter sends the previewed slide live; the Clear and Black keys hide the words or the whole screen (press again to bring them back).</em></span></label>
+<h4 style="margin:14px 0 2px;text-transform:none;font-size:14px">Key for each section</h4><p class="m hkn" style="margin:0 0 8px">Click a key, then press the new one. Backspace clears it.</p><div id="hk_map"></div>
+<div class="hkf"><button id="hk_reset">Reset to default</button></div><p class="m hkn">Keys work while you are not typing and no window is open.</p></div>
 <div id="st_dp" hidden><label class="tgl"><input type="checkbox" id="dp_tags"><span><b>Hotkey tags</b><em>A small orange tag at the start of each section in the Live column shows its key.</em></span></label>
 <label class="tgl"><input type="checkbox" id="dp_scr"><span><b>Show which screens display a slide (experimental)</b><em>Small green tags on the live slide, and outlined ones on the next, name the screens that show it. Off until the design is improved.</em></span></label></div>
 <div class="foot"><span class="grow"></span><button class="on" onclick="std.close()">Done</button></div></dialog>
@@ -213,7 +213,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <script src="screens.js"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],api=(u,o)=>fetch(u,o).then(r=>r.json()).then(j=>{if(o&&o.method&&/^\/api\/(songs|pres)/.test(u)){cache.clear();setTimeout(redraw)}return j}),E=Chords.esc;
-let songs=[],svc=JSON.parse(localStorage.gset||'[]'),pv=null,pvs=0,pvChords=localStorage.gpvc!=='0',cur=null,idx=0,blank=false,desk=false,phones=0,ws,editing=null,lastChord='',info={},secs=[],act=-1,tgt=null,media=[],allm=[],bgs=[],pres=[],gset={bg:null,songBg:{},styles:{}},vid={play:true,loop:false,mute:false},bgNow=null,pe=null,fadeS=0;
+let songs=[],svc=JSON.parse(localStorage.gset||'[]'),pv=null,pvs=0,pvChords=localStorage.gpvc!=='0',cur=null,idx=0,blank=false,clr=false,desk=false,phones=0,ws,editing=null,lastChord='',info={},secs=[],act=-1,tgt=null,media=[],allm=[],bgs=[],pres=[],gset={bg:null,songBg:{},styles:{}},vid={play:true,loop:false,mute:false},bgNow=null,pe=null,fadeS=0;
 const LPS=()=>localStorage.glps===undefined?2:+localStorage.glps;Chords.lps=LPS();
 let lc={k:'',t:0};const dbl=k=>{const n=Date.now(),r=lc.k===k&&n-lc.t<400;lc={k,t:r?0:n};return r};
 const keyOf=k=>k?'Key of '+k:'',sub=s=>[s.author,keyOf(s.key)].filter(Boolean).join(' · ');
@@ -251,7 +251,7 @@ function thumbOf(t,id){const x=itemData(t,id);let h='';
   if(x){if(t==='pres')h=x.slides[0]?slideMon(x.slides[0],x):'';else if(t==='media')h=`<div class="mon">${monBg(x,'ct')}</div>`;
     else{const s=Chords.slides(x.body)[0];h=`<div class="mon"><div class="in">${s?Chords.html(s,0,false):''}</div></div>`}}
   return `<div class="tm">${h||'<div class="mon"></div>'}</div>`}
-const ACT=[['chorus','Chorus (again: next chorus)','chorus','c'],['pre','Pre-Chorus','pre-chorus','p'],['bridge','Bridge','bridge','b'],['tag','Tag','tag','t'],['post','Post-Chorus','post-chorus','h'],['intro','Intro','intro','i'],['inter','Interlude','interlude','l'],['outro','Outro','outro','o'],['black','Black screen','','.']];
+const ACT=[['chorus','Chorus (again: next chorus)','chorus','c'],['pre','Pre-Chorus','pre-chorus','p'],['bridge','Bridge','bridge','b'],['tag','Tag','tag','t'],['post','Post-Chorus','post-chorus','h'],['intro','Intro','intro','i'],['inter','Interlude','interlude','l'],['outro','Outro','outro','o'],['clear','Clear (no words, background stays)','','0'],['black','Black screen','','.']];
 const DEFK=Object.fromEntries(ACT.map(a=>[a[0],a[3]]));
 const HK=()=>{let o={};try{o=JSON.parse(localStorage.ghk||'{}')}catch(e){}return{sec:1,nav:1,tags:1,scrTags:0,...o,keys:Object.fromEntries(ACT.map(a=>[a[0],o.keys&&a[0] in o.keys?o.keys[a[0]]:a[3]]))}};
 const putHK=h=>{localStorage.ghk=JSON.stringify(h)};
@@ -340,13 +340,13 @@ function syncLive(){if(kind(cur)!=='media')return;const on=vid.play&&!blank&&!de
     const run=()=>send(on?'playVideo':'pauseVideo');f.onload=()=>[800,3000,6000].forEach(ms=>setTimeout(()=>{run();send('unloadModule',['captions']);send('unloadModule',['cc'])},ms));run();if(again)send('seekTo',[0,true])});
   $$('#lvgrid .card.on video').forEach(v=>{if(again)v.currentTime=0;on?v.play().catch(()=>{}):v.pause()})}
 function monVid(k){for(const id of k==='media'?['#mon_out','#mon_stage']:['#mon_out']){const v=$(id+' .in:not(.ghost) video')||$(id+' video');if(!v||v.ended&&k!=='media'||k==='pres'&&((cur.slides[idx]||{}).hold))continue;v.muted=true;if(k==='media'){v.loop=!!vid.loop;if(v._rs!==vid.rs){v._rs=vid.rs;v.currentTime=0}vid.play&&!blank&&!desk?v.play().catch(()=>{}):v.pause()}else v.play().catch(()=>{})}}
-function renderMode(){const m=desk?'desktop':blank?'black':'show';$$('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
+function renderMode(){const m=desk?'desktop':blank?'black':clr?'clear':'show';$$('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
 // The Screens preview keeps its background layer between slides, so a background video keeps playing and does not flash or restart
-function setMon(el,bg,content,blank,full,fd,ly,tr,trd,b){if(!el._b){el.innerHTML='<div class="mbl"></div><div class="in"></div>';el._b=el.firstChild;el._c=el.lastChild;el._bh=el._ch=null}
+function setMon(el,bg,content,blank,full,fd,ly,tr,trd,b,clr){if(!el._b){el.innerHTML='<div class="mbl"></div><div class="in"></div>';el._b=el.firstChild;el._c=el.lastChild;el._bh=el._ch=null}
   if(el._bh!==bg){el._bh=bg;const nb=Chords.stage(bg);Chords.whenReady(nb,()=>{if(el._bh===bg)el._b.replaceChildren(...nb.childNodes)})}
   el._b.style.transition='opacity '+fd+'s linear';el._b.style.opacity=blank?0:1;   // background fades on Black, as on the projector
   const c=content,ts=full||el.classList.contains('st')?null:el._st,key=JSON.stringify(ts||0)+(full?'F':ly?'L':'')+(b?b.id:'')+c,was=el._blank;el._blank=blank;
-  el._c.style.transition='opacity '+fd+'s linear';el._c.style.opacity=blank?0:1;
+  el._c.style.transition='opacity '+fd+'s linear';el._c.style.opacity=blank||clr?0:1;
   if(el._ch===key){if(!el._busy){if(b&&b.step!==el._step)Chords.build(el._c,b.s,b.step,b.step===el._step+1);el._step=b?b.step:0}else el._b2=b;return}
   const first=el._ch==null,box=Chords.stage(ts&&!ly&&c?`<div>${c}</div>`:c),n=el._n=(el._n||0)+1;el._ch=key;el._busy=true;el._b2=b;
   Chords.whenReady(box,()=>{if(n!==el._n)return;el._busy=false;const b=el._b2;
@@ -367,10 +367,10 @@ function renderOut1(){const k=kind(cur),s=SL(cur)[idx];let bg='',o='',st='',full
   if(k==='song'&&s)st=Chords.html(s,0,true);else if(k==='pres'&&s&&!s.img)st=E(s.els?Chords.richText(s):s.text||'');
   const ps=k==='pres'&&s,tr=ps?Chords.trans(s,cur):'';
   $('#mon_out')._st=styleFor(cur);$('#mon_out')._sl=k==='song'?{sl:SL(cur),key:cur.id+':'+(cur.body||'').length+':'+Chords.lps}:null;
-  setMon($('#mon_out'),bg,o,blank||desk,full,fadeS,k==='song',tr,ps?Chords.transTime(s,cur,fadeS):0,ps?{s,step:lvStep,id:cur.id+':'+idx}:null);const vis=k==='media'&&!!cur||k==='pres'&&s&&!!(s.els||s.img);if(ps&&!vis&&s.rv)st=Chords.textHtml(s);setMon($('#mon_stage'),'',vis?o:st,false,vis,0,k==='song','',0,ps?{s,step:lvStep,id:cur.id+':'+idx}:null);monVid(k);
+  setMon($('#mon_out'),bg,o,blank||desk,full,fadeS,k==='song',tr,ps?Chords.transTime(s,cur,fadeS):0,ps?{s,step:lvStep,id:cur.id+':'+idx}:null,clr&&k!=='media');const vis=k==='media'&&!!cur||k==='pres'&&s&&!!(s.els||s.img);if(ps&&!vis&&s.rv)st=Chords.textHtml(s);setMon($('#mon_stage'),'',vis?o:st,false,vis,0,k==='song','',0,ps?{s,step:lvStep,id:cur.id+':'+idx}:null);monVid(k);
   $('#ph').textContent=(phones?phones+' phone(s) connected':'No phones connected')+(url()?' · '+url():'');renderMode()}
 async function setMode(m){if(m==='desktop'){if(!window.lamp)return alert('Desktop mode works in the LAMP app: it hides the output window so your wallpaper shows on the projector display.');desk=await lamp.setDesktop(true);return renderMode()}
-  if(window.lamp&&desk)desk=await lamp.setDesktop(false);go({blank:m==='black'});blank=m==='black';renderMode();renderOut()}
+  if(window.lamp&&desk)desk=await lamp.setDesktop(false);go({blank:m==='black',clear:m==='clear'});blank=m==='black';clr=m==='clear';renderMode();renderOut()}
 $('#mode').onclick=e=>{const m=e.target.dataset.m;if(m)setMode(m)};
 // Go to slide i of service item n
 function goItem(n,i,st){const s=svc[n];if(!s)return;svcAt=n;const t=svcT(s);go({[t==='song'?'songId':t==='pres'?'presId':'mediaId']:s.id,slide:i,step:st||0,blank:false})}
@@ -386,7 +386,7 @@ async function prev(){if(!cur||backing)return;
   const n=svcAt-1,s=svc[n];if(!matches(svc[svcAt],cur)||!s)return;backing=true;   // back into the previous item, at its end
   try{const x=svcT(s)==='media'?mById(s.id):await api(`/api/${svcT(s)==='song'?'songs':'pres'}/${s.id}`),last=Math.max(0,SL(x).length-1);goItem(n,last,clicks(x,last))}finally{backing=false}}
 (function conn(){ws=new WebSocket('ws://'+location.host);ws.onopen=()=>go({fade:+(localStorage.gfade||0),lps:LPS()});
-  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state'){if(window.ScreensUI)ScreensUI.state(m);const ch=Chords.lps!==(m.lps||0);Chords.lps=m.lps||0;$('#lps').value=String(Chords.lps);if(ch){pvs=0;renderPv()}fadeS=+m.fade||0;cur=m.song||m.pres||m.media||null;bgNow=m.bg||null;vid=m.vid||vid;idx=m.slide;lvStep=m.step||0;if(cur&&!matches(svc[svcAt],cur))svcAt=svcIdx();blank=m.blank;if(document.activeElement!==$('#fade'))$('#fade').value=m.fade||0;renderLive()}else if(m.type==='phones'){phones=m.n;renderOut()}};
+  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state'){if(window.ScreensUI)ScreensUI.state(m);const ch=Chords.lps!==(m.lps||0);Chords.lps=m.lps||0;$('#lps').value=String(Chords.lps);if(ch){pvs=0;renderPv()}fadeS=+m.fade||0;cur=m.song||m.pres||m.media||null;bgNow=m.bg||null;vid=m.vid||vid;idx=m.slide;lvStep=m.step||0;if(cur&&!matches(svc[svcAt],cur))svcAt=svcIdx();blank=m.blank;clr=!!m.clear;if(document.activeElement!==$('#fade'))$('#fade').value=m.fade||0;renderLive()}else if(m.type==='phones'){phones=m.n;renderOut()}};
   ws.onclose=()=>setTimeout(conn,1000)})();
 $('#next').onclick=next;$('#prev').onclick=prev;
 $('#fade').onfocus=e=>e.target.select();$('#fade').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
@@ -408,7 +408,7 @@ function secKey(k,h){if(!cur||kind(cur)!=='song')return;let want,num=0;if(/^[1-9
 addEventListener('keydown',e=>{if(capKey)return;if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||$$('dialog').some(d=>d.open)||e.metaKey||e.ctrlKey||e.altKey)return;
   const h=HK(),k=e.key.length===1?e.key.toLowerCase():e.key;
   if(h.nav){if(['ArrowRight','PageDown',' '].includes(k)){e.preventDefault();return next()}if(['ArrowLeft','PageUp'].includes(k)){e.preventDefault();return prev()}
-    if(k===h.keys.black||(k==='b'&&!h.sec))return setMode(blank&&!desk?'show':'black');if(k==='Enter'){e.preventDefault();return sendPv()}}
+    if(h.keys.black&&k===h.keys.black)return setMode(blank&&!desk?'show':'black');if(h.keys.clear&&k===h.keys.clear)return setMode(clr&&!blank?'show':'clear');if(k==='Enter'){e.preventDefault();return sendPv()}}
   if(h.sec&&!e.repeat&&(secMap(h)[k]||/^[1-9]$/.test(k))){e.preventDefault();secKey(k,h)}});
 // ---- settings pop-up
 let capKey=null;
@@ -419,7 +419,7 @@ $('#st_tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#s
 std.onchange=e=>{const h=HK();if(e.target.id==='hk_sec')h.sec=+e.target.checked;else if(e.target.id==='hk_nav')h.nav=+e.target.checked;else if(e.target.id==='dp_tags')h.tags=+e.target.checked;else if(e.target.id==='dp_scr')h.scrTags=+e.target.checked;else return;putHK(h);renderLive()};
 $('#hk_map').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;capKey=capKey===b.dataset.id?null:b.dataset.id;drawMap()};
 $('#hk_reset').onclick=()=>{const h=HK();h.keys={...DEFK};putHK(h);capKey=null;drawMap();renderLive()};
-std.addEventListener('keydown',e=>{if(!capKey)return;e.preventDefault();e.stopPropagation();if(e.key==='Escape'){capKey=null;return drawMap()}
+document.addEventListener('keydown',e=>{if(!capKey||!std.open)return;e.preventDefault();e.stopPropagation();if(e.key==='Escape'){capKey=null;return drawMap()}
   const h=HK();let k=e.key;if(k==='Backspace'||k==='Delete')k='';else if(k.length!==1||/[1-9\s]/.test(k))return toast('Use a letter, 0 or a symbol (1–9 pick verses, Space and arrows move slides)',1);else k=k.toLowerCase();
   if(k)for(const id in h.keys)if(id!==capKey&&h.keys[id]===k){h.keys[id]='';toast(keyName(k)+' moved here from '+ACT.find(a=>a[0]===id)[1].replace(/ \(.*/,''),1)}
   h.keys[capKey]=k;putHK(h);capKey=null;drawMap();renderLive()},true);
@@ -710,13 +710,13 @@ async function findStops(file){const v=document.createElement('video');v.muted=t
   const g=Object.assign(document.createElement('canvas'),{width:96,height:54}).getContext('2d',{willReadFrequently:true}),end=v.duration-.05,stops=[];
   const grab=async t=>{const p=wait('seeked');v.currentTime=t;await p;g.drawImage(v,0,0,96,54);return g.getImageData(0,0,96,54).data};
   const same=(a,b)=>{let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>30)n++;return n<=5};
-  let prev=null,held=null,run=0;
-  for(let t=0;t<=end&&t<120;t+=.2){const f=await grab(t);run=prev&&same(f,prev)?run+1:0;prev=f;if(run===3&&(!held||!same(f,held))){stops.push(+(t-.4).toFixed(2));held=f}}
+  let prev=null,held=null,run=0,first=null;
+  for(let t=0;t<=end&&t<120;t+=.2){const f=await grab(t);if(!first)first=f;run=prev&&same(f,prev)?run+1:0;prev=f;if(run===3&&(!held||!same(f,held))){stops.push(+(t-.4).toFixed(2));held=f}}
   if(held&&!same(await grab(end),held))stops.push(+end.toFixed(2));
-  return stops.length>1?stops.slice(0,20):[]}
+  return stops.length>1?stops.slice(0,20):stops.length===1&&held&&same(first,held)?[0]:[]}   // [0] = a still slide: it never changes, so it needs no click
 // fills in click points for animated slides that have none yet (all of them when `again` is a slide)
-async function findClicks(slides,again){const todo=again?[again]:slides.filter(s=>s.hold&&s.img&&s.stops===undefined&&(mById(s.img)||{}).type==='video');let n=0;
-  for(const s of todo){toast('Looking for clicks: slide '+(++n)+' of '+todo.length+'…');try{s.stops=await findStops(mById(s.img).file)}catch(e){console.warn('Clicks:',e)}}
+async function findClicks(slides,again){const todo=again?[again]:slides.filter(s=>s.hold&&s.img&&(s.stops===undefined||(s.stops.length===0&&!s.chk))&&(mById(s.img)||{}).type==='video');let n=0;
+  for(const s of todo){toast('Looking for clicks: slide '+(++n)+' of '+todo.length+'…');try{s.stops=await findStops(mById(s.img).file);s.chk=1}catch(e){console.warn('Clicks:',e)}}
   if(todo.length)toast('Clicks checked. Press Save to keep them.')}
 const ppv=()=>$('#ppv').innerHTML=pe.slides.map(s=>slideMon(s,pe)).join('');
 function renderPe(focus){

@@ -95,6 +95,8 @@ function render(){
   const dark=st&&st.blank&&c.black;document.body.style.background=dark?'#000':c.bg;
   const o=content(),fd=c.fade&&st&&st.fade||0;
   for(const e of[w,$('full'),$('bg')]){e.style.transition='opacity '+fd+'s linear';e.style.opacity=dark?0:1}
+  const clr=!editing&&st&&st.clear&&!st.media&&c.type!=='stage';   // Clear hides the words or slide on audience screens; the background and the other boxes stay
+  for(const e of[$('words'),$('full')]){e.style.transition='opacity '+fd+'s linear';e.style.opacity=clr?0:1}
   const side={left:'flex-start',right:'flex-end',center:'center'}[c.align];
   for(const k of['words','next','title','key','clock','metro']){const b=c.boxes[k],e=$(k);if(k!=='words')e.hidden=!b.on;
     Object.assign(e.style,{left:b.x+'%',top:b.y+'%',width:b.w+'%',height:b.h+'%'});
