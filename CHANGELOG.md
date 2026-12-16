@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.11.2 - 2026-12-16
+
+- Fixed: the Next box flashed bright on the Confidence screen when slides changed (worst on PowerPoint slides); two see-through layers were stacking during the change
+- The orange hotkey tag now sits at the top right of each section's first slide
+- The V hotkey is gone (1 to 9 pick verses)
+- "Shown on" screen tags are off by default (Settings, Display) until they are redesigned
+- Presentations list: the thumbnail can no longer cover the title when the window is narrow
+
 ## v0.11.1 - 2026-12-16
 
 - Settings is now a pop-up with tabs (Hotkeys, Display); hotkeys can be remapped

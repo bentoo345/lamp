@@ -52,7 +52,7 @@ section[data-col=live]{display:flex;flex-direction:column;overflow:hidden}sectio
 .bh{display:flex;gap:6px;align-items:center;margin:10px 0 4px}.bh b{flex:1;font-size:15px}.bch{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin-top:8px}
 .vr,.vh{padding:6px 8px;border-radius:6px;cursor:pointer;line-height:1.45;user-select:none}.vr:hover,.vh:hover{background:#21252c}.vr.sel{background:#2d3a52;box-shadow:inset 3px 0 0 #4f8cff}.vr sup{color:var(--a);font-weight:700;margin-right:5px;font-size:11px}.vh b{color:var(--a);margin-right:6px}.vh mark{background:#e0a63a55;color:inherit;border-radius:2px}.vc{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--m);margin:10px 8px 2px}
 .chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;border:1px solid var(--b);border-radius:6px;padding:4px 6px;background:var(--bg);min-height:34px}.chips input{flex:1;min-width:130px;border:0;background:none;outline:0;color:inherit;padding:4px}.arc{display:inline-flex;gap:2px;align-items:center;background:var(--p);border:1px solid var(--b);border-radius:14px;padding:2px 3px 2px 10px}.arc button{border:0;background:none;padding:0 6px;cursor:pointer;color:var(--m);font-size:15px;line-height:1}
-.row.rt{display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:8px;row-gap:4px}.row.rt>.tm{grid-row:1/3;align-self:center;pointer-events:none}.row.rt>span{grid-column:2}.tm .mon{padding:2cqw}.tm .mon .in{font-size:8cqw}.tm .mon .in.full{font-size:5cqw}
+.row.rt{display:grid;grid-template-columns:clamp(56px,30%,84px) minmax(0,1fr);column-gap:8px;row-gap:4px}.row.rt>.tm{grid-row:1/3;align-self:center;pointer-events:none;min-width:0;overflow:hidden;contain:paint;position:relative;z-index:0}.row.rt>div:not(.tm){position:relative;z-index:1}.row.rt>span{flex-wrap:wrap}.row.rt>span{grid-column:2}.tm .mon{padding:2cqw}.tm .mon .in{font-size:8cqw}.tm .mon .in.full{font-size:5cqw}
 .mon .in.ly{position:absolute;inset:4% 4%;display:flex;flex-direction:column;justify-content:center;align-items:center}.mon.st .in.ly{justify-content:flex-start;align-items:flex-start;overflow:hidden}.mon .ly .ln{white-space:pre;width:max-content}.mon .ly .ln.c{flex-wrap:nowrap}
 .mon .in.ghost:not(.full):not(.ly):not(.tx){position:absolute;inset:0;display:flex;align-items:center;justify-content:center}.sh .bt{display:flex;gap:6px;margin-left:auto}.sh.trl{margin:6px 0 0}
 dialog{background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:10px;width:min(1100px,96vw)}dialog::backdrop{background:#0008}
@@ -89,7 +89,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 #sc_extras>div{display:flex;gap:6px;align-items:center;margin-top:6px}#sc_extras input[type=text],#sc_extras .grow{flex:1;min-width:0}#sc_extras input[type=number]{width:60px}.sbx.xr{pointer-events:none}.sbx.xr span,.sbx.xr i{pointer-events:auto}
 #phd{width:min(760px,96vw)}.phg{display:grid;grid-template-columns:1fr 270px;gap:16px}.phg label{display:block;margin:5px 0}#ph_view{width:270px;height:540px;overflow:hidden;border:1px solid var(--b);border-radius:12px}#ph_frame{width:375px;height:750px;border:0;transform:scale(.72);transform-origin:0 0}
 #rail .bot{margin-top:auto}.stc{background:var(--p);border:1px solid var(--b);border-radius:10px;padding:12px 14px}.stc h4{margin:0 0 8px}.tgl{display:flex;gap:10px;align-items:flex-start;margin:8px 0;cursor:pointer}.tgl input{margin-top:3px}.tgl b{display:block}.tgl em{display:block;font-style:normal;color:var(--m);font-size:12px;margin-top:2px}.hkt{border-collapse:collapse;margin:10px 0 4px;font-size:13px}.hkt td{padding:3px 12px 3px 0}kbd{background:#262a32;border:1px solid var(--b);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font:12px ui-monospace,monospace}.hkn{font-size:12px;margin:6px 0 0}
-.hkm{display:grid;grid-template-columns:1fr auto;gap:4px 14px;max-width:340px}.hkm button{min-width:64px;font:13px ui-monospace,monospace}.hkm button.cap{border-color:var(--a);color:var(--a)}.hkt2{display:inline-block;background:#e8892b;color:#1a1208;font:700 10px ui-monospace,monospace;padding:1px 6px;border-radius:5px;margin:0 0 5px 5px;vertical-align:top}.stg{position:absolute;right:6px;top:5px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:72%;pointer-events:none}.stg i{font:600 10px system-ui;font-style:normal;padding:1px 7px;border-radius:9px;background:#2f9e63;color:#06180e}.stg i.nx{background:none;border:1px solid #6b7587;color:#aab2c0}.card{position:relative}
+.hkm{display:grid;grid-template-columns:1fr auto;gap:4px 14px;max-width:340px}.hkm button{min-width:64px;font:13px ui-monospace,monospace}.hkm button.cap{border-color:var(--a);color:var(--a)}.hkt2{position:absolute;right:7px;top:6px;background:#e8892b;color:#1a1208;font:700 10px ui-monospace,monospace;padding:1px 6px;border-radius:5px;z-index:2}.stg{position:absolute;right:6px;top:5px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:72%;pointer-events:none}.stg i{font:600 10px system-ui;font-style:normal;padding:1px 7px;border-radius:9px;background:#2f9e63;color:#06180e}.stg i.nx{background:none;border:1px solid #6b7587;color:#aab2c0}.card{position:relative}
 #scd.main .nm{display:none!important}.scm{margin-top:12px;border-top:1px solid var(--b);padding-top:8px}.scm summary{cursor:pointer;color:var(--m);font-size:13px}.scm[open] summary{color:var(--t)}.scn2{font-size:12px;margin:6px 0 0}.lk{border:0;background:none;color:var(--a);padding:0;text-decoration:underline;font-size:12px}
 #sc_menu{left:0;right:0;position:static}#sc_view{position:sticky;top:0}
 </style>
@@ -179,12 +179,12 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div class="foot"><button id="sc_del">Delete screen</button><span class="grow"></span><button id="sc_save" class="on">Save</button><button id="sc_cancel">Cancel</button></div></dialog>
 <dialog id="std" style="width:min(640px,96vw)"><h3 style="margin:0 0 10px">Settings</h3>
 <div class="tabs" id="st_tabs"><button data-t="hk" class="on">Hotkeys</button><button data-t="dp">Display</button></div>
-<div id="st_hk"><label class="tgl"><input type="checkbox" id="hk_sec"><span><b>Section hotkeys</b><em>Press a key to jump the live song to that section. 1 to 9 always jump to that verse.</em></span></label>
+<div id="st_hk"><label class="tgl"><input type="checkbox" id="hk_sec"><span><b>Section hotkeys</b><em>Press a key to jump the live song to that section. Keys 1 to 9 always jump to that verse.</em></span></label>
 <label class="tgl"><input type="checkbox" id="hk_nav"><span><b>Navigation keys</b><em>Arrows, Page Up/Down and Space move between slides; Enter sends the previewed slide live; the Black key blanks the screen.</em></span></label>
 <h4 style="margin:12px 0 4px">Key for each section <span class="m" style="font-weight:400">(click a key, then press the new one; Backspace clears it)</span></h4><div id="hk_map"></div>
 <p class="m hkn"><button id="hk_reset" class="lk">Reset to the standard keys</button> · Keys are used while you are not typing and no window is open. With section hotkeys off, <kbd>B</kbd> is also Black.</p></div>
 <div id="st_dp" hidden><label class="tgl"><input type="checkbox" id="dp_tags"><span><b>Hotkey tags</b><em>A small orange tag at the start of each section in the Live column shows its key.</em></span></label>
-<label class="tgl"><input type="checkbox" id="dp_scr"><span><b>Show which screens display a slide</b><em>Small tags on the live slide (and the next one) name the screens that show it.</em></span></label></div>
+<label class="tgl"><input type="checkbox" id="dp_scr"><span><b>Show which screens display a slide (experimental)</b><em>Small green tags on the live slide, and outlined ones on the next, name the screens that show it. Off until the design is improved.</em></span></label></div>
 <div class="foot"><span class="grow"></span><button class="on" onclick="std.close()">Done</button></div></dialog>
 <div id="toast"></div>
 <dialog id="tsd" style="width:460px"><h3>Global text style</h3><select id="ts_scope" style="width:100%"></select>
@@ -251,9 +251,9 @@ function thumbOf(t,id){const x=itemData(t,id);let h='';
   if(x){if(t==='pres')h=x.slides[0]?slideMon(x.slides[0],x):'';else if(t==='media')h=`<div class="mon">${monBg(x,'ct')}</div>`;
     else{const s=Chords.slides(x.body)[0];h=`<div class="mon"><div class="in">${s?Chords.html(s,0,false):''}</div></div>`}}
   return `<div class="tm">${h||'<div class="mon"></div>'}</div>`}
-const ACT=[['verse','Verse (again: next verse)','verse','v'],['chorus','Chorus (again: next chorus)','chorus','c'],['pre','Pre-Chorus','pre-chorus','p'],['bridge','Bridge','bridge','b'],['tag','Tag','tag','t'],['post','Post-Chorus','post-chorus','h'],['intro','Intro','intro','i'],['inter','Interlude','interlude','l'],['outro','Outro','outro','o'],['black','Black screen','','.']];
+const ACT=[['chorus','Chorus (again: next chorus)','chorus','c'],['pre','Pre-Chorus','pre-chorus','p'],['bridge','Bridge','bridge','b'],['tag','Tag','tag','t'],['post','Post-Chorus','post-chorus','h'],['intro','Intro','intro','i'],['inter','Interlude','interlude','l'],['outro','Outro','outro','o'],['black','Black screen','','.']];
 const DEFK=Object.fromEntries(ACT.map(a=>[a[0],a[3]]));
-const HK=()=>{let o={};try{o=JSON.parse(localStorage.ghk||'{}')}catch(e){}return{sec:1,nav:1,tags:1,scr:1,...o,keys:{...DEFK,...(o.keys||{})}}};
+const HK=()=>{let o={};try{o=JSON.parse(localStorage.ghk||'{}')}catch(e){}return{sec:1,nav:1,tags:1,scrTags:0,...o,keys:Object.fromEntries(ACT.map(a=>[a[0],o.keys&&a[0] in o.keys?o.keys[a[0]]:a[3]]))}};
 const putHK=h=>{localStorage.ghk=JSON.stringify(h)};
 const secMap=h=>{const m={};ACT.forEach(([id,,nm])=>{if(nm&&h.keys[id])m[h.keys[id]]=nm});return m};
 const keyName=k=>!k?'—':k==='.'?'.':k.toUpperCase();
@@ -313,7 +313,7 @@ function liveMedia(id){const m=mById(id);if(!m)return;pv=m;pvs=0;renderPv();go({
 const go=o=>ws.send(JSON.stringify({type:'go',...o}));
 const cardsOf=(x,hk)=>{const k=kind(x),sl=SL(x),h=hk&&HK();return k==='song'?sl.map((s,i)=>card(s,i,'',false,first(sl,i),h&&h.sec&&h.tags?h:false)).join(''):k==='pres'?sl.map((s,i)=>pcard(s,i,'',x)).join(''):k==='media'?mcard(x,''):''};
 // small tags on the live slide (and the next one) naming the screens that display it
-function screenTags(){$$('#lvgrid .stg').forEach(x=>x.remove());const a=$('#lvgrid .card.on');if(!a||!cur||!HK().scr||!window.ScreensUI)return;
+function screenTags(){$$('#lvgrid .stg').forEach(x=>x.remove());const a=$('#lvgrid .card.on');if(!a||!cur||!HK().scrTags||!window.ScreensUI)return;
   const sc=ScreensUI.shows(),sl=SL(cur),n=kind(cur)==='pres'?Chords.steps(sl[idx]):0,ni=kind(cur)==='pres'&&lvStep<n?idx:idx+1;
   const put=(card,list,cls)=>{if(!card||!list.length)return;card.insertAdjacentHTML('beforeend',`<span class="stg">${list.map(x=>`<i class="${cls}">${E(x.name)}</i>`).join('')}</span>`)};
   put(a,sc.filter(x=>x.now&&!(blank&&x.black)),'');
@@ -413,10 +413,10 @@ addEventListener('keydown',e=>{if(capKey)return;if(/INPUT|TEXTAREA|SELECT/.test(
 // ---- settings pop-up
 let capKey=null;
 function drawMap(){const h=HK();$('#hk_map').className='hkm';$('#hk_map').innerHTML=ACT.map(([id,l])=>`<span>${E(l)}</span><button data-id="${id}" class="${capKey===id?'cap':''}">${capKey===id?'press a key…':E(keyName(h.keys[id]))}</button>`).join('')+'<span>Verse 1 to 9</span><button disabled>1–9</button>'}
-function openSettings(){const h=HK();$('#hk_sec').checked=!!h.sec;$('#hk_nav').checked=!!h.nav;$('#dp_tags').checked=!!h.tags;$('#dp_scr').checked=!!h.scr;capKey=null;drawMap();std.showModal()}
+function openSettings(){const h=HK();$('#hk_sec').checked=!!h.sec;$('#hk_nav').checked=!!h.nav;$('#dp_tags').checked=!!h.tags;$('#dp_scr').checked=!!h.scrTags;capKey=null;drawMap();std.showModal()}
 std.addEventListener('close',()=>{capKey=null});
 $('#st_tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#st_tabs button').forEach(x=>x.classList.toggle('on',x===b));$('#st_hk').hidden=b.dataset.t!=='hk';$('#st_dp').hidden=b.dataset.t!=='dp'};
-std.onchange=e=>{const h=HK();if(e.target.id==='hk_sec')h.sec=+e.target.checked;else if(e.target.id==='hk_nav')h.nav=+e.target.checked;else if(e.target.id==='dp_tags')h.tags=+e.target.checked;else if(e.target.id==='dp_scr')h.scr=+e.target.checked;else return;putHK(h);renderLive()};
+std.onchange=e=>{const h=HK();if(e.target.id==='hk_sec')h.sec=+e.target.checked;else if(e.target.id==='hk_nav')h.nav=+e.target.checked;else if(e.target.id==='dp_tags')h.tags=+e.target.checked;else if(e.target.id==='dp_scr')h.scrTags=+e.target.checked;else return;putHK(h);renderLive()};
 $('#hk_map').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;capKey=capKey===b.dataset.id?null:b.dataset.id;drawMap()};
 $('#hk_reset').onclick=()=>{const h=HK();h.keys={...DEFK};putHK(h);capKey=null;drawMap();renderLive()};
 std.addEventListener('keydown',e=>{if(!capKey)return;e.preventDefault();e.stopPropagation();if(e.key==='Escape'){capKey=null;return drawMap()}

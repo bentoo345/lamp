@@ -489,6 +489,9 @@
     if (!nodes.length || !old.some(n => n.nodeType === 1) || !el.isConnected || el.hidden || el.querySelector('iframe')) return;
     if (old.some(n => n.nodeType === 1 && (n.matches('iframe,video[data-live]') || n.querySelector('iframe,video[data-live]')))) return;
     const g = el.cloneNode(false); g.setAttribute('data-hand', '');
+    // a see-through box (the Next box is 45%) must not have two layers stacked, or it flashes brighter for a moment:
+    // keep the new layer all but invisible until the old one goes
+    const o = +getComputedStyle(el).opacity, dim = o < 1; if (dim) el.style.opacity = '0.01';
     if (getComputedStyle(el).position !== 'absolute') Object.assign(g.style, { position: 'absolute', left: el.offsetLeft + 'px', top: el.offsetTop + 'px', width: el.offsetWidth + 'px', height: el.offsetHeight + 'px', margin: '0' });
     Object.assign(g.style, { pointerEvents: 'none', zIndex: '5' });
     g.append(...old); el.after(g);
@@ -497,7 +500,11 @@
     const vids = [...el.querySelectorAll('video')].filter(v => v.requestVideoFrameCallback);
     const painted = Promise.race([Promise.all(vids.map(v => new Promise(ok => v.requestVideoFrameCallback(() => ok())))), new Promise(ok => setTimeout(ok, 600))]);
     const frames = new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 40))));
-    Promise.all([painted, frames]).then(() => { if (sec > 0) g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: sec * 1000, easing: 'linear', fill: 'forwards' }).onfinish = rm; else rm(); });
+    Promise.all([painted, frames]).then(() => {
+      if (dim) el.style.opacity = '';
+      if (sec > 0) { const t = { duration: sec * 1000, easing: 'linear' }; g.animate([{ opacity: dim ? o : 1 }, { opacity: 0 }], { ...t, fill: 'forwards' }).onfinish = rm; if (dim) el.animate([{ opacity: 0.01 }, { opacity: o }], t); }
+      else rm();
+    });
   }
   // YouTube: the iframe is taller than the picture and clipped, so its title and buttons sit outside what is shown
   const ytTag = (id, cq, loop) => `<div style="position:relative;overflow:hidden;flex:none;${cq ? 'width:min(100cqw,177.78cqh);height:min(56.25cqw,100cqh)' : 'width:100%;aspect-ratio:16/9'}"><iframe data-live src="https://www.youtube.com/embed/${esc(id)}?enablejsapi=1&autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0${loop ? '&loop=1&playlist=' + esc(id) : ''}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;left:0;top:50%;width:100%;height:calc(100% + 220px);transform:translateY(-50%);border:0;pointer-events:none"></iframe></div>`;

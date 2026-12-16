@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.11.1-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.11.2-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -17,7 +17,7 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 - **Metronome:** follows each song's tempo and time signature, and beats together on every added screen.
 - **Bible:** import your own Bible from CSV. The Bible tab opens on the list of all books; click a book to see its chapters. The version picker and Import button sit at the top. Or search by reference or abbreviation (John 3:16, Jn 3:16-18, 1 Cor 13, Ps 23, Rom 8:28,31) or by any words. Click a verse to preview it and double-click to send it live, like everywhere else in LAMP. Shift-click selects a range, and the buttons stay greyed out until something is selected. No Bible text is included with LAMP.
 - **Whole service on one page:** the order of worship runs top to bottom in the Live column, with a coloured title bar for each part (songs blue, presentations purple, media green); keep pressing Next, or Prev to go back.
-- **Hotkeys and settings:** press a key to jump the live song to its chorus, bridge, verse and so on. Orange tags in the Live column remind you of each key, and small tags on the live slide show which screens display it. **Settings** (bottom of the left column) opens a pop-up where you can turn hotkeys on or off, remap every key and choose which tags to show.
+- **Hotkeys and settings:** press a key to jump the live song to its chorus, bridge, verse and so on. Orange tags at the top right of each section in the Live column remind you of its key. An experimental option (off by default) also tags the screens that show a slide. **Settings** (bottom of the left column) opens a pop-up where you can turn hotkeys on or off, remap every key and choose which tags to show.
 - **Live control:** separate Preview and Live columns, service order, cross-fades, and Show, Black or Desktop output. A clock and the computer's battery level sit at the top.
 - **Lyrics that stay put:** "Split: 2 lines" puts exactly two lines of the song on the projector (the last slide of a section may have fewer). Each line stays on one line and the whole song uses one text size. Preview and Live cards never squeeze words; a long line simply wraps.
 - **Phones:** musicians on the same Wi-Fi scan a QR code and follow along with chords and the metronome. No app to install, and you choose what they see.
@@ -123,7 +123,6 @@ Allow incoming connections when macOS asks, so that phones can connect.
 | Enter | Send the preview live |
 | . (full stop) | Black screen on or off (B too, if section hotkeys are off) |
 | 1 to 9 | Verse 1 to 9 |
-| V | Verse; press again for the next verse |
 | C | Chorus; press again for the next chorus |
 | P, B, T, H | Pre-Chorus, Bridge, Tag, Post-Chorus |
 | I, L, O | Intro, Interlude, Outro |
