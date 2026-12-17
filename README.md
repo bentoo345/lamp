@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.12.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.13.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -22,7 +22,8 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 - **Lyrics that stay put:** "Split: 2 lines" puts exactly two lines of the song on the projector (the last slide of a section may have fewer). Each line stays on one line and the whole song uses one text size. Preview and Live cards never squeeze words; a long line simply wraps.
 - **Phones:** musicians on the same Wi-Fi scan a QR code and follow along with chords and the metronome. No app to install, and you choose what they see.
 - **The Mac as the host (experimental):** **Settings › Network** lists the addresses phones can use, tests the Mac's internet and shows which phones are connected, so you can run a band without a router (see below).
-- **Saves itself to GitHub:** in a Git copy of the project, each start commits and pushes your changes in the background.
+- **AI assistants (MCP):** let Claude or Gemini run LAMP for you: search songs, put one live, jump to the chorus, look up a Bible passage, black out the screen, or write a new slideshow (see below).
+- **Saves and releases itself:** in a Git copy of the project, each start commits, pushes and publishes the GitHub Release for the new version.
 - **Presentations:** import PowerPoint (editable, including embedded fonts), PDF or pictures, bring in Canva designs, and edit slides in the app.
 - **Transitions and animation:** cross-fade, push, wipe, zoom or cut between slides, PowerPoint click animations within a slide (appear, fade, fly, wipe, zoom, blinds, chequerboard, box, circle, diamond, split, wheel, wedge, strips and more), and animated Canva slides.
 - **Media and backgrounds:** pictures, video and looping backgrounds.
@@ -37,6 +38,15 @@ LAMP can be the only thing the band needs, as long as the Mac can still reach th
 3. **No internet at all.** Internet Sharing can still run on many Macs with nothing to share from (try *Thunderbolt Bridge* as the source). Phones reach LAMP, but YouTube and Canva do not work.
 
 LAMP only reads the network; it never changes the Mac's settings. Phones on the Mac's own network usually use an address starting `192.168.2.`. This is new and untested on real hardware, so tell us what worked.
+
+## AI assistants (MCP)
+LAMP includes an [MCP](https://modelcontextprotocol.io) server, so assistants such as **Claude Desktop**, **Claude Code** and **Gemini CLI** can work the app while you talk to them: "find our songs about grace and put the best one live", "go to the chorus", "black out the screen", "show John 3:16-18" or "make a welcome slideshow from these announcements".
+
+1. Open LAMP and go to **Settings › AI**. Assistants are allowed to control the screens by default (untick to block them). Tick **Let assistants add and edit songs and presentations** only if you want them to; they can never delete anything.
+2. Open the section for your assistant. It shows the exact lines to paste, with this computer's paths filled in, and a **Copy** button.
+3. Restart the assistant (Claude Desktop) or run the command (Claude Code). Keep LAMP open while you use it.
+
+Assistants can search the library, read a song, list presentations and media, look up the Bible you imported, put an item live, move to the next or previous slide, a numbered slide or a named section, black or clear the screen, set the fade and lines per slide, control a live video, and add songs or text slideshows. They cannot change the service list yet. Everything runs on your Mac; LAMP sends nothing anywhere, though what you ask the assistant and what it reads from LAMP go to that assistant's own service. Do not use it with songs you do not want an AI service to see. The Gemini phone and web apps cannot use local MCP servers, but Gemini CLI can.
 
 ## Added screens
 Under **Screens**, press **+ Add screen** and pick a starting point:
@@ -185,6 +195,8 @@ Imported Canva pages are pictures or video; to edit the text in LAMP, download t
 
 ## Troubleshooting
 
+- **No GitHub Release appeared:** open **Settings › GitHub**. The usual reasons are that `gh` is not installed or not signed in (`brew install gh`, then `gh auth login`), or that GitHub has newer changes (click Pull origin in GitHub Desktop).
+- **An assistant says LAMP is not running:** open the LAMP app first, and check that **Settings › AI** is ticked.
 - **Clicks or keys stop responding after switching apps,** sometimes with `VALIDATION_ERROR_DESERIALIZATION_FAILED` in Terminal: press **Cmd + R**. This is a fault in the underlying Electron and macOS; your service and live slide are kept by the app.
 
 ## Updating
@@ -197,8 +209,10 @@ Songs, media, fonts and Canva keys stay on your computer, in `~/Library/Applicat
 
 ## For developers
 
-**Auto-publish:** each time LAMP starts from a Git copy (`npm start` or `start.command`), `autopublish.sh` runs in the background: it commits any changes as "vX.Y.Z: auto-save on launch" and pushes the branch. It never tags or makes a release, never pushes over newer work on GitHub, and refuses to commit personal files (databases, PDFs, PowerPoints, videos, keys). The result is in `autopublish.log`. Switch it off with `touch ~/.lamp-no-autopublish` (delete that file to switch it back on).
+**Auto-publish:** each time LAMP starts from a Git copy (`npm start` or `start.command`), `autopublish.sh` runs in the background. It commits any changes, pushes the branch and, if this version has no GitHub Release yet, tags it and creates the Release from the top `CHANGELOG.md` entry (it needs the [GitHub CLI](https://cli.github.com) signed in once: `brew install gh`, then `gh auth login`). It never pushes over newer work on GitHub and refuses to commit personal files (databases, PDFs, PowerPoints, videos, keys). **Settings › GitHub** shows what the last run did and can run it again. Switch it off with `touch ~/.lamp-no-autopublish`, or just the releases with `touch ~/.lamp-no-autorelease` (delete the file to switch back on).
+
+**MCP:** `mcp.js` is the assistant bridge (plain Node, no dependencies; see *AI assistants* above). `HANDOFF.md` lists its tools.
 
 [HANDOFF.md](HANDOFF.md) describes the architecture, decisions and known issues. `npm test` runs quick checks of the importers (no extra installs).
 
-To release a tested version, double-click `publish.command`. It commits (if anything is left), tags, pushes and creates the GitHub Release. It needs the [GitHub CLI](https://cli.github.com), signed in once with `gh auth login`, and write access to the repository.
+To release by hand (for example if auto-publish could not), double-click `publish.command`. It commits (if anything is left), tags, pushes and creates the GitHub Release, and does nothing if the version is already released. It needs the GitHub CLI signed in with `gh auth login` and write access to the repository.

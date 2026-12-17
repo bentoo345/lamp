@@ -122,4 +122,10 @@ t('import pattern: a split word is joined wherever the chord sits', () => {
   n++;
 }
 
+t('MCP server: tool list is well formed (v0.13)', () => {
+  const { TOOLS } = require('../mcp.js'), names = TOOLS.map(x => x.name);
+  assert.strictEqual(new Set(names).size, names.length);
+  assert.ok(names.every(x => /^lamp_[a-z_]+$/.test(x)) && TOOLS.every(x => x.description && typeof x.run === 'function'));
+  assert.ok(TOOLS.every(x => (x.req || []).every(k => k in x.schema)));
+});
 console.log(n + ' checks passed' + (process.exitCode ? ' (with failures)' : ''));

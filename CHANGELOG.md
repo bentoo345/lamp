@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.13.0 - 2026-12-18
+
+- New Settings › AI: Claude, Gemini and other MCP apps can search songs, put things live, move between slides and sections, and black out the screen
+- Switch assistants off, or let them add and edit songs and presentations (off by default; they can never delete); the tab gives the lines to paste into Claude Desktop, Claude Code and Gemini CLI
+- Fixed: GitHub Releases were never created automatically. LAMP now makes the Release for the new version when it starts, and signs in to GitHub with the `gh` tool
+- New Settings › GitHub shows what the last auto-publish did, with a Run it now button
+
 ## v0.12.0 - 2026-12-17
 
 - New Settings › Network for using the Mac as the host without a router

@@ -3,6 +3,7 @@
 The aim of LAMP (Lights, Audio, Media & Presentation) is one intuitive app that brings together the strengths of ProPresenter, OpenLP, FreeShow, WorshipTools Presenter and Proclaim, and later controls lighting.
 
 ## Next
+- AI assistants: edit the service list, play animation clicks and change styles through MCP (first version in v0.13)
 - Edit Canva designs: update an imported presentation after editing it in Canva
 - Editable phone view and custom screen layouts
 - Testing on a real projector and a usability pass

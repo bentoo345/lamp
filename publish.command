@@ -1,5 +1,6 @@
 #!/bin/bash
-# Double-click once a version is tested: commits, tags, pushes and publishes the GitHub Release.
+# Double-click to publish by hand: commits, tags, pushes and publishes the GitHub Release.
+# LAMP already does this when it starts (autopublish.sh); use this if that did not happen.
 # Safe to run again if a step fails (for example, no internet): it carries on where it stopped.
 cd "$(dirname "$0")" || exit 1
 export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
@@ -19,7 +20,7 @@ git fetch -q origin || fail "Could not reach GitHub. Check your internet connect
 if git rev-parse -q --verify "refs/remotes/origin/$BRANCH" >/dev/null; then
   git merge-base --is-ancestor "origin/$BRANCH" HEAD || fail "GitHub has changes that this Mac does not. Click 'Pull origin' in GitHub Desktop, then run this again."
 fi
-gh release view "$V" >/dev/null 2>&1 && fail "$V is already released. Nothing to do."
+gh release view "$V" >/dev/null 2>&1 && fail "$V is already released on GitHub (LAMP does this itself when it starts). Nothing to do."
 
 NOTES=$(awk '/^---/{exit} /^## /{n++; next} n==1 && NF' CHANGELOG.md)
 SUMMARY=$(printf '%s\n' "$NOTES" | head -1 | sed 's/^- //')
@@ -38,7 +39,7 @@ else
 fi
 
 # 2. Push the commit and the tag together
-git push -q --atomic origin "$BRANCH" "refs/tags/$V" || fail "Push failed (see above). Fix the problem and run this again."
+{ git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push -q --atomic origin "$BRANCH" "refs/tags/$V" || git push -q --atomic origin "$BRANCH" "refs/tags/$V"; } || fail "Push failed (see above). Fix the problem and run this again."
 echo "Pushed to GitHub."
 
 # 3. Publish the release (GitHub attaches the source code itself)

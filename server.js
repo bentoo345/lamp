@@ -59,6 +59,18 @@ function start(dbFile, base = 8000) {
     if (v.pres) for (const s of [v.pres.slides[v.slide], v.pres.slides[v.slide + 1]]) if (s) { if (s.im) slides.add(s.im.file); for (const id of [s.bgi, ...(s.els || []).map(e => e.img || e.fimg)]) if (v.pres.files[id]) slides.add(v.pres.files[id]); }
     return { slides, other };
   };
+  // v0.13 AI assistants (mcp.js): on/off and permission to edit the library. mcp.js sends X-LAMP-Client: mcp. This is a courtesy switch, not security: any program on this Mac can already use the local API.
+  const ai = () => ({ on: true, edit: false, ...db.setGet('ai', {}) });
+  const aiBlock = (req, p) => {
+    if (req.headers['x-lamp-client'] !== 'mcp') return null;
+    const a = ai();
+    if (!a.on) return 'AI control is switched off in LAMP, Settings, AI.';
+    if (req.method !== 'GET' && p === '/api/ai') return 'Assistants cannot change these settings.';
+    if (req.method !== 'GET' && /^\/api\/(songs|pres)(\/|$)/.test(p) && !a.edit) return 'Editing by assistants is switched off in LAMP, Settings, AI. Ask the operator to tick \"Let assistants add and edit songs and presentations\".';
+    return null;
+  };
+  const aiConnect = () => ({ command: process.execPath, args: [path.join(__dirname, 'mcp.js')], env: process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {} });   // the app's own Electron can run mcp.js as plain Node
+  const liveNow = () => { const s = state, it = s.song ? { type: 'song', id: s.song.id, title: s.song.title } : s.pres ? { type: 'presentation', id: s.pres.id, title: s.pres.title } : s.media ? { type: 'media', id: s.media.id, title: s.media.name } : null; return { item: it, slide: s.slide, step: s.step, blank: s.blank, clear: s.clear, fade: s.fade, lps: s.lps, vid: { play: s.vid.play, loop: s.vid.loop, mute: s.vid.mute }, metro: (m => ({ on: m.on, bpm: m.bpm, sig: m.sig }))(metroNow()) }; };
   const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
   const body = req => new Promise(r => { let b = ''; req.on('data', c => { b += c; if (b.length > 50e6) req.destroy(); }); req.on('end', () => { try { r(b ? JSON.parse(b) : {}); } catch { r({}); } }); });   // a bad request must not stop the app
 
@@ -68,6 +80,17 @@ function start(dbFile, base = 8000) {
       if (p.startsWith('/api/')) {
         if (p === '/api/info') return json(res, 200, { port: server.address().port, ips: lanIps() });
         if (!local) return json(res, 403, { error: 'local only' });
+        const blocked = aiBlock(req, p); if (blocked) return json(res, 403, { error: blocked });
+        if (p === '/api/ai' && req.method === 'GET') return json(res, 200, { ...ai(), connect: aiConnect() });
+        if (p === '/api/ai' && req.method === 'POST') { const b = await body(req), a = ai(); if ('on' in b) a.on = !!b.on; if ('edit' in b) a.edit = !!b.edit; db.setSet('ai', a); return json(res, 200, { ...ai(), connect: aiConnect() }); }
+        if (p === '/api/publish') {   // Settings, GitHub: the last auto-publish result, and a button to run it now
+          const sh = path.join(__dirname, 'autopublish.sh'), logf = path.join(__dirname, 'autopublish.log'), git = fs.existsSync(path.join(__dirname, '.git')) && fs.existsSync(sh);
+          const read = () => { try { return fs.readFileSync(logf, 'utf8').slice(-4000); } catch { return ''; } };
+          if (req.method === 'POST' && git) return execFile('bash', [sh], { cwd: __dirname, timeout: 120000 }, (e, out, err) => { try { fs.writeFileSync(logf, out + err); } catch {} json(res, 200, { git, log: read() }); });
+          return json(res, 200, { git, log: read() });
+        }
+        if (p === '/api/live' && req.method === 'GET') return json(res, 200, liveNow());
+        if (p === '/api/go' && req.method === 'POST') { go(await body(req)); return json(res, 200, liveNow()); }
         if (p === '/api/net') return json(res, 200, await net.report(server.address().port, [...wss.clients].filter(c => !c.local).map(c => c._socket.remoteAddress), u.searchParams.get('quick') === '1'));   // addresses, internet test and the phones connected
         if (p.startsWith('/api/youtube/')) {
           const b = req.method === 'POST' ? await body(req) : {}, key = db.setGet('ytKey', '');
@@ -227,6 +250,31 @@ function start(dbFile, base = 8000) {
   wss.on('error', () => {});
   const bcast = () => { const m = JSON.stringify({ type: 'state', ...view() }); wss.clients.forEach(c => c.readyState === 1 && c.send(m)); };
   const sendPhones = () => { const n = [...wss.clients].filter(c => !c.local).length, m = JSON.stringify({ type: 'phones', n }); wss.clients.forEach(c => c.readyState === 1 && c.send(m)); };
+  // Everything that changes what is live: the operator (WebSocket) and, since v0.13, assistants (POST /api/go)
+  const go = m => {
+    const t0 = Date.now(), pos0 = state.vid.pos + (state.vid.play && !state.blank ? (t0 - state.vid.since) / 1000 : 0); let reset = false;   // where the video is now
+    const fresh = () => { reset = true; state.slide = 0; state.step = 0; state.blank = false; state.clear = false; state.vid = { ...state.vid, play: true, rs: state.vid.rs + 1 }; };
+    if (m.songId !== undefined) { const was = state.song && state.song.id; state.song = m.songId ? db.get(m.songId) : null; state.pres = state.media = null; fresh(); if (state.song && state.song.id !== was) songTempo(state.song, true); }
+    if (m.presId !== undefined) { state.pres = m.presId ? db.presGet(m.presId) : null; state.song = state.media = null; fresh(); }
+    if (m.mediaId !== undefined) { state.media = m.mediaId ? db.mediaGet(m.mediaId) || null : null; state.song = state.pres = null; fresh(); }
+    if (m.vid && typeof m.vid === 'object') { const v = m.vid; state.vid = { play: v.play === undefined ? state.vid.play : !!v.play, loop: v.loop === undefined ? state.vid.loop : !!v.loop, mute: v.mute === undefined ? state.vid.mute : !!v.mute, rs: v.restart ? state.vid.rs + 1 : state.vid.rs }; if (v.restart) { state.vid.play = true; reset = true; } }
+    if (m.slide !== undefined) { state.slide = m.slide; state.step = 0; state.clear = false; }   // a new slide ends Clear
+    if (m.step !== undefined) state.step = Math.max(0, Math.round(+m.step) || 0);   // clicks made on an animated slide
+    if (m.blank !== undefined) state.blank = m.blank;
+    if (m.clear !== undefined) state.clear = !!m.clear;   // Clear: no words or slide on the audience screens, background carries on
+    state.vid.pos = reset ? 0 : pos0; state.vid.since = t0;
+    if (m.fade !== undefined) state.fade = Math.max(0, Math.min(10, +m.fade || 0));
+    if (m.metro && typeof m.metro === 'object') {
+      const c = m.metro, now = Date.now();
+      let o = state.metro;
+      if (o.bpm && /^([1-9]|1[0-6])\/(2|4|8|16)$/.test(c.sig) && c.sig !== o.sig) o = state.metro = { ...o, sig: c.sig, beats: Screens.beatsOf(c.sig, o.beats), t0: now };   // a new bar starts
+      if (c.on !== undefined) setMetro(!!c.on);
+      const bpm = o.bpm && Screens.bpmOf(c.bpm, o.bpm);
+      if (bpm !== o.bpm) state.metro = { ...o, bpm, t0: now - (now - o.t0) * o.bpm / bpm };   // carries on from the same point in the bar
+    }
+    if (m.lps !== undefined) state.lps = Math.max(0, Math.min(8, Math.round(+m.lps) || 0));
+    bcast();
+  };
   wss.on('connection', (ws, req) => {
     const local = isLocal(req.socket.remoteAddress);
     ws.local = local;
@@ -242,28 +290,7 @@ function start(dbFile, base = 8000) {
       // the projector reports where its video is, so phones and screens can stay with it
       if (m.type === 'vpos') { if (typeof m.t === 'number' && m.t >= 0 && state.media) { state.vid.pos = m.t; state.vid.since = Date.now(); bcast(); } return; }
       if (m.type !== 'go') return;
-      const t0 = Date.now(), pos0 = state.vid.pos + (state.vid.play && !state.blank ? (t0 - state.vid.since) / 1000 : 0); let reset = false;   // where the video is now
-      const fresh = () => { reset = true; state.slide = 0; state.step = 0; state.blank = false; state.clear = false; state.vid = { ...state.vid, play: true, rs: state.vid.rs + 1 }; };
-      if (m.songId !== undefined) { const was = state.song && state.song.id; state.song = m.songId ? db.get(m.songId) : null; state.pres = state.media = null; fresh(); if (state.song && state.song.id !== was) songTempo(state.song, true); }
-      if (m.presId !== undefined) { state.pres = m.presId ? db.presGet(m.presId) : null; state.song = state.media = null; fresh(); }
-      if (m.mediaId !== undefined) { state.media = m.mediaId ? db.mediaGet(m.mediaId) || null : null; state.song = state.pres = null; fresh(); }
-      if (m.vid && typeof m.vid === 'object') { const v = m.vid; state.vid = { play: v.play === undefined ? state.vid.play : !!v.play, loop: v.loop === undefined ? state.vid.loop : !!v.loop, mute: v.mute === undefined ? state.vid.mute : !!v.mute, rs: v.restart ? state.vid.rs + 1 : state.vid.rs }; if (v.restart) { state.vid.play = true; reset = true; } }
-      if (m.slide !== undefined) { state.slide = m.slide; state.step = 0; state.clear = false; }   // a new slide ends Clear
-      if (m.step !== undefined) state.step = Math.max(0, Math.round(+m.step) || 0);   // clicks made on an animated slide
-      if (m.blank !== undefined) state.blank = m.blank;
-      if (m.clear !== undefined) state.clear = !!m.clear;   // Clear: no words or slide on the audience screens, background carries on
-      state.vid.pos = reset ? 0 : pos0; state.vid.since = t0;
-      if (m.fade !== undefined) state.fade = Math.max(0, Math.min(10, +m.fade || 0));
-      if (m.metro && typeof m.metro === 'object') {
-        const c = m.metro, now = Date.now();
-        let o = state.metro;
-        if (o.bpm && /^([1-9]|1[0-6])\/(2|4|8|16)$/.test(c.sig) && c.sig !== o.sig) o = state.metro = { ...o, sig: c.sig, beats: Screens.beatsOf(c.sig, o.beats), t0: now };   // a new bar starts
-        if (c.on !== undefined) setMetro(!!c.on);
-        const bpm = o.bpm && Screens.bpmOf(c.bpm, o.bpm);
-        if (bpm !== o.bpm) state.metro = { ...o, bpm, t0: now - (now - o.t0) * o.bpm / bpm };   // carries on from the same point in the bar
-      }
-      if (m.lps !== undefined) state.lps = Math.max(0, Math.min(8, Math.round(+m.lps) || 0));
-      bcast();
+      go(m);
     });
   });
 
