@@ -1,4 +1,4 @@
-const { app, BrowserWindow, screen, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
 const { start } = require('./server');
 let win, out, port;
@@ -74,4 +74,6 @@ ipcMain.handle('toggle-screen', (e, id) => {
 });
 ipcMain.handle('close-screen', (e, id) => { const w = extra.get(String(id)); if (w) w.close(); });
 ipcMain.handle('open-screens', () => [...extra.keys()]);
+// Settings > Network: open macOS Sharing settings (Internet Sharing lives there); LAMP never changes the Mac's network itself
+ipcMain.handle('open-sharing', async () => { try { await shell.openExternal('x-apple.systempreferences:com.apple.Sharing-Settings.extension'); } catch { try { await shell.openExternal('x-apple.systempreferences:com.apple.preferences.sharing'); } catch {} } });
 app.on('window-all-closed', () => app.quit());

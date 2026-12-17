@@ -11,6 +11,6 @@ The aim of LAMP (Lights, Audio, Media & Presentation) is one intuitive app that 
 - Song order and arrangement, and per-song slide splitting
 - Video scrubber, volume and countdown slides
 - Adding click animations in the slide editor
-- Phone remote control, and use without a router
+- Phone remote control (use without a router: first version in v0.12, being tested)
 - More settings tabs (light and dark themes, defaults for new songs)
 - Lighting control

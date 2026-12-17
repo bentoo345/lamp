@@ -178,13 +178,22 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div><div id="sc_view" class="scn"><iframe id="sc_frame"></iframe><div id="sc_ov"></div></div><p class="m" style="font-size:12px">Shows what is live now, or a sample verse when nothing is. For the main screen, font, size and colour stay in Aa Text.</p></div></div>
 <div class="foot"><button id="sc_del">Delete screen</button><span class="grow"></span><button id="sc_save" class="on">Save</button><button id="sc_cancel">Cancel</button></div></dialog>
 <dialog id="std" style="width:min(640px,96vw)"><h3 style="margin:0 0 10px">Settings</h3>
-<div class="tabs" id="st_tabs"><button data-t="hk" class="on">Hotkeys</button><button data-t="dp">Display</button></div>
+<div class="tabs" id="st_tabs"><button data-t="hk" class="on">Hotkeys</button><button data-t="dp">Display</button><button data-t="nw">Network</button></div>
 <div id="st_hk"><label class="tgl"><input type="checkbox" id="hk_sec"><span><b>Section hotkeys</b><em>Press a key to jump the live song to that section. Keys 1 to 9 always jump to that verse.</em></span></label>
 <label class="tgl"><input type="checkbox" id="hk_nav"><span><b>Navigation keys</b><em>Arrows, Page Up/Down and Space move between slides; Enter sends the previewed slide live; the Clear and Black keys hide the words or the whole screen (press again to bring them back).</em></span></label>
 <h4 style="margin:14px 0 2px;text-transform:none;font-size:14px">Key for each section</h4><p class="m hkn" style="margin:0 0 8px">Click a key, then press the new one. Backspace clears it.</p><div id="hk_map"></div>
 <div class="hkf"><button id="hk_reset">Reset to default</button></div><p class="m hkn">Keys work while you are not typing and no window is open.</p></div>
 <div id="st_dp" hidden><label class="tgl"><input type="checkbox" id="dp_tags"><span><b>Hotkey tags</b><em>A small orange tag at the start of each section in the Live column shows its key.</em></span></label>
 <label class="tgl"><input type="checkbox" id="dp_scr"><span><b>Show which screens display a slide (experimental)</b><em>Small green tags on the live slide, and outlined ones on the next, name the screens that show it. Off until the design is improved.</em></span></label></div>
+<div id="st_nw" hidden>
+<div class="stc"><h4>Internet on this Mac</h4><div id="nw_int" class="m">Checking…</div><p class="m" style="font-size:12px;margin:6px 0 8px">YouTube, Canva and Bible downloads need the Mac online. Songs, slides and the phones’ chords do not.</p><button id="nw_test">Test again</button></div>
+<div class="stc" style="margin-top:10px"><h4>Phones join here</h4><div id="nw_list" class="m">Looking…</div><div id="nw_qr" style="display:none;margin:10px 0 0"></div><div id="nw_ph" class="m" style="margin-top:10px;font-size:12px"></div></div>
+<details style="margin-top:10px"><summary><b>No router or venue Wi-Fi? Set-ups to try</b></summary>
+<p class="m"><b>1. The Mac makes its own Wi-Fi (best).</b> Give the Mac internet through a second connection: an iPhone on a USB cable (turn on Personal Hotspot and tap Trust) or Ethernet through an adapter. Then open System Settings › General › Sharing › Internet Sharing: share from “iPhone USB” (or Ethernet) to computers using Wi-Fi, set a name and password, switch it on. Phones join that Wi-Fi and scan the code above; they get internet through the Mac, so YouTube works on them too. A Mac cannot share the same Wi-Fi it is using itself, which is why the cable is needed.</p>
+<p class="m"><b>2. Everyone on one iPhone hotspot.</b> Join the Mac and every phone to the iPhone’s Personal Hotspot. Watch the phone count above: if a phone connects to the hotspot but never appears, that hotspot is not letting devices talk to each other.</p>
+<p class="m"><b>3. No internet at all.</b> Internet Sharing still works with nothing to share from on many Macs (try “Thunderbolt Bridge” as the source). Phones reach LAMP; YouTube and Canva will not work.</p>
+<p class="m">The first time, macOS asks whether LAMP may accept incoming connections: choose Allow. Phones on the Mac’s own network use an address starting 192.168.2.</p></details>
+<div class="hkf"><button id="nw_open">Open Sharing settings</button></div></div>
 <div class="foot"><span class="grow"></span><button class="on" onclick="std.close()">Done</button></div></dialog>
 <div id="toast"></div>
 <dialog id="tsd" style="width:460px"><h3>Global text style</h3><select id="ts_scope" style="width:100%"></select>
@@ -208,7 +217,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div class="foot"><button id="pdel">Delete</button><span class="grow"></span><button id="psave" class="on">Save</button><button onclick="pd.close()">Cancel</button></div></dialog>
 <dialog id="pf" style="width:600px"><p class="m">Paste a full chart (chords above lyrics, ChordPro, or plain lyrics). Lines like “Verse 1” or “Chorus” become separate sections.</p>
 <textarea id="pft" style="height:300px"></textarea><p><button id="pfok" class="on">Split into sections</button> <button onclick="pf.close()">Cancel</button></p></dialog>
-<dialog id="qrd" style="width:340px;text-align:center"><div id="qrimg"></div><p id="qrurl" class="m"></p><button onclick="qrd.close()">Close</button></dialog>
+<dialog id="qrd" style="width:340px;text-align:center"><select id="qrsel" style="width:100%;margin-bottom:8px"></select><div id="qrimg"></div><p id="qrurl" class="m"></p><button onclick="qrd.close()">Close</button></dialog>
 <script src="chords.js"></script>
 <script src="screens.js"></script>
 <script>
@@ -415,7 +424,7 @@ let capKey=null;
 function drawMap(){const h=HK();$('#hk_map').className='hkm';$('#hk_map').innerHTML=ACT.map(([id,l])=>`<span>${E(l)}</span><button data-id="${id}" class="${capKey===id?'cap':''}">${capKey===id?'press a key…':E(keyName(h.keys[id]))}</button>`).join('')+'<span>Verse 1 to 9</span><button disabled>1–9</button>'}
 function openSettings(){const h=HK();$('#hk_sec').checked=!!h.sec;$('#hk_nav').checked=!!h.nav;$('#dp_tags').checked=!!h.tags;$('#dp_scr').checked=!!h.scrTags;capKey=null;drawMap();std.showModal()}
 std.addEventListener('close',()=>{capKey=null});
-$('#st_tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#st_tabs button').forEach(x=>x.classList.toggle('on',x===b));$('#st_hk').hidden=b.dataset.t!=='hk';$('#st_dp').hidden=b.dataset.t!=='dp'};
+$('#st_tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#st_tabs button').forEach(x=>x.classList.toggle('on',x===b));$('#st_hk').hidden=b.dataset.t!=='hk';$('#st_dp').hidden=b.dataset.t!=='dp';$('#st_nw').hidden=b.dataset.t!=='nw';if(b.dataset.t==='nw')nwOpen()};
 std.onchange=e=>{const h=HK();if(e.target.id==='hk_sec')h.sec=+e.target.checked;else if(e.target.id==='hk_nav')h.nav=+e.target.checked;else if(e.target.id==='dp_tags')h.tags=+e.target.checked;else if(e.target.id==='dp_scr')h.scrTags=+e.target.checked;else return;putHK(h);renderLive()};
 $('#hk_map').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;capKey=capKey===b.dataset.id?null:b.dataset.id;drawMap()};
 $('#hk_reset').onclick=()=>{const h=HK();h.keys={...DEFK};putHK(h);capKey=null;drawMap();renderLive()};
@@ -427,8 +436,25 @@ document.addEventListener('keydown',e=>{if(!capKey||!std.open)return;e.preventDe
 if(window.lamp&&lamp.onOutputClosed)lamp.onOutputClosed(()=>{desk=false;$('#out').textContent='Open';$('#out').classList.remove('on');renderMode();renderOut()});
 $('#out').onclick=async()=>{if(!window.lamp)return alert('The output window opens in the LAMP app. In a browser, open /output.html in a second window.');
   const o=await lamp.toggleOutput();desk=false;$('#out').textContent=o?'Close':'Open';$('#out').classList.toggle('on',o);renderMode()};
-$('#qrb').onclick=async()=>{const u=url();$('#qrurl').textContent=u||'No network found. Connect to Wi-Fi, then restart LAMP.';
-  $('#qrimg').innerHTML=u?await fetch('/api/qr?text='+encodeURIComponent(u)).then(r=>r.text()):'';$('#qrd').showModal()};
+// ---- network (Settings > Network and the QR code): the Mac as the host
+let nwSel=0,nwData=null,nwTimer=0;
+const nwUrls=d=>[...d.nets.map(n=>({u:n.url,t:n.label+' · '+n.ip})),...(d.hostUrl?[{u:d.hostUrl,t:'By name · '+d.host}]:[])];
+async function nwQr(el,u){el.innerHTML=u?await fetch('/api/qr?text='+encodeURIComponent(u)).then(r=>r.text()):''}
+function nwDraw(){const d=nwData;if(!d)return;const L=nwUrls(d);if(nwSel>=L.length)nwSel=0;
+  $('#nw_list').innerHTML=L.length?L.map((x,i)=>`<label class="tgl" style="margin:4px 0"><input type="radio" name="nwu" value="${i}"${i===nwSel?' checked':''}><span><b>${E(x.t)}</b><em style="user-select:text">${E(x.u)}</em></span></label>`).join(''):'No network found. Connect the Mac to Wi-Fi or Ethernet, or switch on Internet Sharing, then press Test again.';
+  const q=$('#nw_qr');q.style.display=L.length?'':'none';if(L.length)nwQr(q,L[nwSel].u).then(()=>{q.querySelector('svg')&&(q.querySelector('svg').style.cssText='width:200px;height:200px;background:#fff;border-radius:8px')});
+  const c=d.clients;$('#nw_ph').innerHTML=c.length?c.length+' phone'+(c.length>1?'s':'')+' connected: '+c.map(x=>E(x.ip)+(x.via?' ('+E(x.via)+')':'')).join(', '):'No phones connected yet. Scan the code on a phone to test.'}
+function nwNet(){const i=nwData&&nwData.internet;$('#nw_int').innerHTML=!i?'Checking…':i.online?'<b style="color:#5fd08a">Online</b> ('+i.ms+' ms)':'<b style="color:#ff8a6a">Offline</b>'+(i.why?' ('+E(i.why)+')':'')+'. YouTube and Canva will not work until the Mac is online.'}
+async function nwLoad(quick){try{const d=await api('/api/net'+(quick?'?quick=1':''));if(quick&&nwData&&nwData.internet)d.internet=nwData.internet;nwData=d;nwNet();nwDraw()}catch(e){$('#nw_list').textContent='Could not read the network: '+e.message}}
+function nwOpen(){nwData=null;$('#nw_int').textContent='Checking…';nwLoad(false);clearInterval(nwTimer);nwTimer=setInterval(()=>{if(!std.open||$('#st_nw').hidden)return clearInterval(nwTimer);nwLoad(true)},3000)}   // phones appear within seconds
+$('#nw_test').onclick=()=>{$('#nw_int').textContent='Checking…';nwLoad(false)};
+$('#nw_list').onchange=e=>{if(e.target.name==='nwu'){nwSel=+e.target.value;nwDraw()}};
+$('#nw_open').onclick=()=>window.lamp&&lamp.openSharing?lamp.openSharing():alert('Open System Settings › General › Sharing › Internet Sharing on the Mac.');
+std.addEventListener('close',()=>clearInterval(nwTimer));
+$('#qrb').onclick=async()=>{let d;try{d=await api('/api/net?quick=1')}catch{d=null}
+  const L=d?nwUrls(d):[],sel=$('#qrsel');sel.innerHTML=L.map((x,i)=>`<option value="${i}">${E(x.t)}</option>`).join('');sel.style.display=L.length>1?'':'none';
+  const show=async()=>{const u=(L[+sel.value]||{}).u||'';$('#qrurl').textContent=u||'No network found. Connect the Mac to Wi-Fi or Ethernet (or switch on Internet Sharing), then press the QR button again.';await nwQr($('#qrimg'),u)};
+  sel.onchange=show;await show();$('#qrd').showModal()};
 // ---- song editor
 const dlg=$('#dlg'),F=k=>$('#f_'+k),ta=i=>$$('#secs textarea')[i],ROOTS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'],ALT={Db:'C#','D#':'Eb','G#':'Ab','A#':'Bb'};
 const CHORDONLY=['Intro','Outro','Interlude','Instrumental'],toEd=a=>a.map(s=>({...Chords.splitLabel(s.label),text:s.text}));

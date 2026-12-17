@@ -35,11 +35,16 @@ function parseCsv(text) {
   return rows;
 }
 const table = text => { const r = parseCsv(text), h = (r.shift() || []).map(x => x.trim().toLowerCase()); return r.map(a => { const o = {}; h.forEach((k, i) => { o[k] = a[i]; }); return o; }); };
+// Some CSV files carry the Psalm heading "A Psalm of David" inside the verse text; Ben does not want it on the slides.
+// Applied on import and again when a passage is read, so a Bible imported earlier is cleaned too.
+const HEAD = /\bA Psalm of David\b[.,;:]?\s*/gi;
+const clean = t => { const s = String(t == null ? '' : t); if (!/psalm of david/i.test(s)) return s; return s.replace(HEAD, '').replace(/^[\s.,;:]+/, '').replace(/\s+/g, ' ').trim() || s; };
+const cleanVs = a => a.map(v => ({ ...v, text: clean(v.text) }));
 function readBooks(text) {
   return table(text).map(r => ({ id: +r.book_id, testament: +r.testament_id || 0, name: (r.book_name || '').trim(), abbr: (r.book_abbreviation || '').trim() })).filter(b => b.id && b.name);
 }
 function readVerses(text) {
-  return table(text).map(r => ({ book: +r.book_id, chapter: +r.chapter, verse: +r.verse, text: (r.text || '').replace(/\s+/g, ' ').trim() })).filter(v => v.book && v.chapter && v.verse && v.text);
+  return table(text).map(r => ({ book: +r.book_id, chapter: +r.chapter, verse: +r.verse, text: clean((r.text || '').replace(/\s+/g, ' ').trim()) })).filter(v => v.book && v.chapter && v.verse && v.text);
 }
 
 // one file with everything: "Book Name", "Book Number", Chapter, Verse, Text (any notes above the heading row are skipped)
@@ -52,7 +57,7 @@ function readSingle(text) {
   for (const r of rows.slice(h + 1)) {
     const bn = (r[name] || '').trim(); if (!bn) continue;
     const id = num >= 0 ? +r[num] : ([...books.values()].find(b => b.name === bn) || { id: books.size + 1 }).id;
-    const x = { book: id, chapter: +r[c], verse: +r[v], text: (r[t] || '').replace(/[¶\[\]‹›]/g, '').replace(/\s+/g, ' ').trim() };
+    const x = { book: id, chapter: +r[c], verse: +r[v], text: clean((r[t] || '').replace(/[¶\[\]‹›]/g, '').replace(/\s+/g, ' ').trim()) };
     if (!x.book || !x.chapter || !x.verse || !x.text) continue;
     if (!books.has(id)) books.set(id, { id, name: bn, abbr: '', testament: id <= 39 ? 1 : 2 });
     verses.push(x);
@@ -163,24 +168,24 @@ async function route(db, req, p, u, body, send, local) {
       const bad = r.ranges.find(x => x.c1 > max || x.c2 > max || x.c1 < 1);
       if (bad) return send(200, { kind: 'none', ver, msg: `${r.book.name} has ${max} chapter${max === 1 ? '' : 's'}` });
       const vs = []; const seen = new Set();
-      for (const x of r.ranges) for (const v of db.bibleRange(ver, r.book.id, x)) { const k = v.chapter + ':' + v.verse; if (!seen.has(k)) { seen.add(k); vs.push(v); } }
+      for (const x of r.ranges) for (const v of cleanVs(db.bibleRange(ver, r.book.id, x))) { const k = v.chapter + ':' + v.verse; if (!seen.has(k)) { seen.add(k); vs.push(v); } }
       if (!vs.length) return send(200, { kind: 'none', ver, msg: 'No such verse in ' + r.book.name });
       const whole = r.ranges.length === 1 && r.ranges[0].v1 == null;
       return send(200, { kind: 'passage', ver, book: r.book.name, bookId: r.book.id, chapters: max, chapter: vs[0].chapter, chapterEnd: vs[vs.length - 1].chapter, ref: label(r.book.name, vs), whole, verses: vs });
     }
     const cands = r && r.cands ? r.cands.map(b => ({ id: b.id, name: b.name, q: (b.name + ' ' + (r.tail || '')).trim() })) : [];
-    return send(200, { kind: 'text', ver, books: cands, results: db.bibleSearch(ver, q, 100) });
+    return send(200, { kind: 'text', ver, books: cands, results: cleanVs(db.bibleSearch(ver, q, 100)) });
   }
   if (p === '/api/bible/passage' && req.method === 'POST') {   // the chosen verses become a presentation (hidden from the Presentations list), reused when the same passage is sent again
     if (!local) return send(403, {});
     const b = await body(), ver = String(b.ver || ''), bk = db.bibleBooks().find(x => x.id === +b.bookId);
     if (!bk) return send(400, { error: 'Unknown book' });
     const vs = [];
-    for (const [c, v] of (b.verses || []).slice(0, 400)) { const r = db.bibleRange(ver, bk.id, { c1: +c, v1: +v, c2: +c, v2: +v })[0]; if (r) vs.push(r); }
+    for (const [c, v] of (b.verses || []).slice(0, 400)) { const r = cleanVs(db.bibleRange(ver, bk.id, { c1: +c, v1: +v, c2: +c, v2: +v }))[0]; if (r) vs.push(r); }
     if (!vs.length) return send(400, { error: 'Nothing selected' });
     const title = label(bk.name, vs) + ' (' + ver + ')', sl = slides(bk.name, ver, vs, b.per === 'auto' ? 'auto' : +b.per || 'auto', b.nums !== false);
     return send(200, { id: db.presSave({ id: db.presBibleId(title), title, slides: sl, bible: 1 }), title, n: sl.length });
   }
   return send(404, {});
 }
-module.exports = { readSingle, parseCsv, readBooks, readVerses, makeIndex, parseRef, resolveBook, label, slides, route, norm };
+module.exports = { clean, readSingle, parseCsv, readBooks, readVerses, makeIndex, parseRef, resolveBook, label, slides, route, norm };

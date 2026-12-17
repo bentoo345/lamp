@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.11.4-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.12.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -21,11 +21,22 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 - **Live control:** separate Preview and Live columns, service order, cross-fades, and Show, Black or Desktop output. A clock and the computer's battery level sit at the top.
 - **Lyrics that stay put:** "Split: 2 lines" puts exactly two lines of the song on the projector (the last slide of a section may have fewer). Each line stays on one line and the whole song uses one text size. Preview and Live cards never squeeze words; a long line simply wraps.
 - **Phones:** musicians on the same Wi-Fi scan a QR code and follow along with chords and the metronome. No app to install, and you choose what they see.
+- **The Mac as the host (experimental):** **Settings › Network** lists the addresses phones can use, tests the Mac's internet and shows which phones are connected, so you can run a band without a router (see below).
+- **Saves itself to GitHub:** in a Git copy of the project, each start commits and pushes your changes in the background.
 - **Presentations:** import PowerPoint (editable, including embedded fonts), PDF or pictures, bring in Canva designs, and edit slides in the app.
 - **Transitions and animation:** cross-fade, push, wipe, zoom or cut between slides, PowerPoint click animations within a slide (appear, fade, fly, wipe, zoom, blinds, chequerboard, box, circle, diamond, split, wheel, wedge, strips and more), and animated Canva slides.
 - **Media and backgrounds:** pictures, video and looping backgrounds.
 
 Lighting and audio control are not built yet. See the [roadmap](docs/ROADMAP.md).
+
+## Without a router: the Mac as the host
+LAMP can be the only thing the band needs, as long as the Mac can still reach the internet (YouTube, Canva and Bible downloads use it). Open **Settings › Network** to see the Mac's addresses, an internet test and the phones connected. The **QR code** button lets you pick which address the code points to.
+
+1. **The Mac makes its own Wi-Fi (best).** Give the Mac internet through a *second* connection: an iPhone on a USB cable (Personal Hotspot on, tap Trust) or Ethernet through an adapter. In **System Settings › General › Sharing › Internet Sharing**, share from *iPhone USB* (or Ethernet) to computers using *Wi-Fi*, set a name and password, and switch it on. Phones join that network and scan the code; they have internet through the Mac, so YouTube works on them. A Mac cannot share the same Wi-Fi it is using itself, which is why the cable is needed. **Open Sharing settings** in the Network tab jumps there.
+2. **Everyone on one iPhone hotspot.** Join the Mac and all phones to the iPhone's Personal Hotspot. If a phone joins but never appears in the phone count, the hotspot is not letting devices talk to each other.
+3. **No internet at all.** Internet Sharing can still run on many Macs with nothing to share from (try *Thunderbolt Bridge* as the source). Phones reach LAMP, but YouTube and Canva do not work.
+
+LAMP only reads the network; it never changes the Mac's settings. Phones on the Mac's own network usually use an address starting `192.168.2.`. This is new and untested on real hardware, so tell us what worked.
 
 ## Added screens
 Under **Screens**, press **+ Add screen** and pick a starting point:
@@ -186,6 +197,8 @@ Songs, media, fonts and Canva keys stay on your computer, in `~/Library/Applicat
 
 ## For developers
 
+**Auto-publish:** each time LAMP starts from a Git copy (`npm start` or `start.command`), `autopublish.sh` runs in the background: it commits any changes as "vX.Y.Z: auto-save on launch" and pushes the branch. It never tags or makes a release, never pushes over newer work on GitHub, and refuses to commit personal files (databases, PDFs, PowerPoints, videos, keys). The result is in `autopublish.log`. Switch it off with `touch ~/.lamp-no-autopublish` (delete that file to switch it back on).
+
 [HANDOFF.md](HANDOFF.md) describes the architecture, decisions and known issues. `npm test` runs quick checks of the importers (no extra installs).
 
-To release a tested version, double-click `publish.command`. It commits, tags, pushes and creates the GitHub Release. It needs the [GitHub CLI](https://cli.github.com), signed in once with `gh auth login`, and write access to the repository.
+To release a tested version, double-click `publish.command`. It commits (if anything is left), tags, pushes and creates the GitHub Release. It needs the [GitHub CLI](https://cli.github.com), signed in once with `gh auth login`, and write access to the repository.

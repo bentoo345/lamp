@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.12.0 - 2026-12-17
+
+- New Settings › Network for using the Mac as the host without a router
+- It shows the addresses phones can use (the Mac's own Wi-Fi first), whether the Mac is online, and which phones are connected
+- The QR code now lets you choose which network it points to, including a name address (Your-Mac.local) that survives IP changes
+- LAMP saves its source to GitHub by itself each time it starts (no tag or release; switch off with `touch ~/.lamp-no-autopublish`)
+- The Psalm heading "A Psalm of David" no longer appears on Bible slides, search results or new imports (older imports are cleaned too)
+
 ## v0.11.4 - 2026-12-16
 
 - Fixed: the main screen preview in the Screens column dipped slightly (fade out, fade in) between slides; it now cross-fades like the projector

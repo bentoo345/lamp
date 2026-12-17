@@ -10,7 +10,8 @@ const PUB = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mjs': 'text/javascript; charset=utf-8' };
 const IMG = /^\.(png|jpe?g|gif|webp|svg)$/i, VID = /^\.(mp4|m4v|mov|webm)$/i;
 const isLocal = a => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(a);
-const lanIps = () => Object.values(os.networkInterfaces()).flat().filter(i => i.family === 'IPv4' && !i.internal).map(i => i.address);
+const net = require('./net');
+const lanIps = net.addresses;   // the Mac's own Wi-Fi (Internet Sharing) first, then the others
 
 function start(dbFile, base = 8000) {
   const db = openDb(dbFile);
@@ -67,6 +68,7 @@ function start(dbFile, base = 8000) {
       if (p.startsWith('/api/')) {
         if (p === '/api/info') return json(res, 200, { port: server.address().port, ips: lanIps() });
         if (!local) return json(res, 403, { error: 'local only' });
+        if (p === '/api/net') return json(res, 200, await net.report(server.address().port, [...wss.clients].filter(c => !c.local).map(c => c._socket.remoteAddress), u.searchParams.get('quick') === '1'));   // addresses, internet test and the phones connected
         if (p.startsWith('/api/youtube/')) {
           const b = req.method === 'POST' ? await body(req) : {}, key = db.setGet('ytKey', '');
           try {

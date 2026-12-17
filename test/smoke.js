@@ -59,6 +59,24 @@ t('Bible: CSV and references', () => {
   assert.strictEqual(B.label('John', [{ chapter: 3, verse: 16 }, { chapter: 3, verse: 17 }]), 'John 3:16–17');
   assert.strictEqual(B.parseCsv('a,b\n"x, y","say ""hi"""\n')[1][1], 'say "hi"');
 });
+t('Bible: the Psalm heading "A Psalm of David" is removed, other text is untouched', () => {
+  assert.strictEqual(B.clean('A Psalm of David. The LORD is my shepherd; I shall not want.'), 'The LORD is my shepherd; I shall not want.');
+  assert.strictEqual(B.clean('A Psalm of David The LORD is my shepherd'), 'The LORD is my shepherd');
+  assert.strictEqual(B.clean('For God so loved the world'), 'For God so loved the world');
+  assert.strictEqual(B.clean('A Psalm of David.'), 'A Psalm of David.');   // never leaves a verse empty
+  const v = B.readVerses('book_id,chapter,verse,text\n19,23,1,"A Psalm of David. The LORD is my shepherd"\n19,23,2,He makes me lie down\n');
+  assert.deepStrictEqual(v.map(x => x.text), ['The LORD is my shepherd', 'He makes me lie down']);
+  const one = B.readSingle('Book Name,Book Number,Chapter,Verse,Text\nPsalms,19,23,1,A Psalm of David. The LORD is my shepherd\n');
+  assert.strictEqual(one.verses[0].text, 'The LORD is my shepherd');
+});
+t('network: addresses are found and phones are matched to their network', () => {
+  const N = require('../net.js');
+  assert.strictEqual(N.kindOf('bridge100', '192.168.2.1'), 'share'); assert.strictEqual(N.kindOf('en0', '169.254.4.4'), 'linklocal');
+  assert.strictEqual(N.kindOf('en0', '172.20.10.2'), 'hotspot'); assert.strictEqual(N.kindOf('en5', '10.0.0.5', 'iPhone USB'), 'usb');
+  const nets = [{ name: 'bridge100', ip: '192.168.2.1', mask: '255.255.255.0', label: 'Internet Sharing' }, { name: 'en0', ip: '10.0.0.7', mask: '255.255.0.0', label: 'Wi-Fi' }];
+  assert.strictEqual(N.via(nets, '::ffff:192.168.2.5').name, 'bridge100'); assert.strictEqual(N.via(nets, '10.0.3.9').name, 'en0'); assert.strictEqual(N.via(nets, '8.8.8.8'), null);
+  assert.ok(Array.isArray(N.addresses()));
+});
 t('added screens always get safe settings', () => {
   const S = require('../public/screens.js'), c = S.clean({ id: 'a"<b', size: 9999, color: 'red', align: 'x', chords: 1, name: ' ' });
   assert.deepStrictEqual([c.id, c.size, c.color, c.align, c.chords, c.name], ['ab', 200, '#ffffff', 'center', true, 'Screen']);
