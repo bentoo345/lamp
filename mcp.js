@@ -3,12 +3,15 @@
 // It speaks MCP over stdin/stdout (one JSON message per line) and talks to the running LAMP app on this computer.
 // No dependencies. Settings, Connect to AI in LAMP gives the exact lines to paste into each assistant.
 // Never write anything but JSON to stdout: it is the channel to the assistant.
-global.window = global.window || {};
-require('./public/chords.js');
-const C = window.Chords, VERSION = require('./package.json').version;
+// chords.js is a browser file; load it in its own sandbox so nothing leaks into the app that also uses this file
+const sandbox = { window: {} };
+require('vm').runInNewContext(require('fs').readFileSync(require('path').join(__dirname, 'public', 'chords.js'), 'utf8'), sandbox);
+const C = sandbox.window.Chords, VERSION = require('./package.json').version;
 
 let base = process.env.LAMP_URL || '';
 const HEAD = { 'Content-Type': 'application/json', 'X-LAMP-Client': 'mcp' };
+// the in-app helper (gemini.js) runs these same tools inside LAMP: it points them at its own server and says it is not an outside assistant
+const use = (url, client) => { base = url; HEAD['X-LAMP-Client'] = client; };
 async function find() {   // LAMP picks the first free port from 8000
   if (base) return base;
   for (let p = 8000; p <= 8020; p++) {
@@ -159,4 +162,4 @@ if (require.main === module) {
   rl.on('close', () => process.exit(0));
   process.on('unhandledRejection', e => process.stderr.write('LAMP MCP: ' + (e && e.message || e) + '\n'));
 }
-module.exports = { TOOLS, handle };
+module.exports = { TOOLS, handle, use };

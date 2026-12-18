@@ -128,4 +128,12 @@ t('MCP server: tool list is well formed (v0.13)', () => {
   assert.ok(names.every(x => /^lamp_[a-z_]+$/.test(x)) && TOOLS.every(x => x.description && typeof x.run === 'function'));
   assert.ok(TOOLS.every(x => (x.req || []).every(k => k in x.schema)));
 });
+t('Gemini helper: tools offered follow the live switch, and every schema is usable (v0.14)', () => {
+  const g = require('../gemini.js'), off = g.declarations(false), on = g.declarations(true), names = x => x.map(d => d.name);
+  assert.ok(!names(off).includes('lamp_go_live') && names(on).includes('lamp_go_live'));
+  assert.ok(['service_add', 'service_move', 'service_remove', 'make_background', 'lamp_save_song'].every(n => names(off).includes(n)));
+  assert.ok(!('show' in off.find(d => d.name === 'lamp_bible').parameters.properties) && 'show' in on.find(d => d.name === 'lamp_bible').parameters.properties);
+  assert.ok(on.every(d => !d.parameters || Object.keys(d.parameters.properties).length));   // Gemini rejects an empty properties object
+  assert.strictEqual(new Set(names(on)).size, on.length);
+});
 console.log(n + ' checks passed' + (process.exitCode ? ' (with failures)' : ''));

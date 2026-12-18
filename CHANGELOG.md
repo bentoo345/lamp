@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.14.0 - 2026-12-18
+
+- New Ask button (left rail): a built-in assistant powered by Google's Gemini that answers questions about using LAMP and, when you ask, adds songs, rearranges the service order, writes slideshows and designs backgrounds
+- Set up in Settings › AI with a free Gemini key; it cannot change what is on the screens unless you switch that on
+- Settings › Network now checks the Mac's firewall and explains why busy venue Wi-Fi blocks phones, with three ways to make your own network (travel router, the Mac's own Wi-Fi, iPhone hotspot)
+- The Claude and Gemini CLI connection from v0.13 is kept, under Settings › AI
+
 ## v0.13.0 - 2026-12-18
 
 - New Settings › AI: Claude, Gemini and other MCP apps can search songs, put things live, move between slides and sections, and black out the screen

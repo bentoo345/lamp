@@ -11,6 +11,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const IMG = /^\.(png|jpe?g|gif|webp|svg)$/i, VID = /^\.(mp4|m4v|mov|webm)$/i;
 const isLocal = a => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(a);
 const net = require('./net');
+const gemini = require('./gemini');   // v0.14 in-app assistant
 const lanIps = net.addresses;   // the Mac's own Wi-Fi (Internet Sharing) first, then the others
 
 function start(dbFile, base = 8000) {
@@ -89,6 +90,11 @@ function start(dbFile, base = 8000) {
           if (req.method === 'POST' && git) return execFile('bash', [sh], { cwd: __dirname, timeout: 120000 }, (e, out, err) => { try { fs.writeFileSync(logf, out + err); } catch {} json(res, 200, { git, log: read() }); });
           return json(res, 200, { git, log: read() });
         }
+        if (p === '/api/gemini' && req.method === 'GET') return json(res, 200, gemini.publicCfg(db));
+        if (p === '/api/gemini' && req.method === 'POST') return json(res, 200, gemini.save(db, await body(req)));
+        if (p === '/api/gemini/models' && req.method === 'GET') return json(res, 200, await gemini.models(db));
+        if (p === '/api/gemini/chat' && req.method === 'POST') return json(res, 200, await gemini.chat(db, await body(req)));
+        if (p === '/api/gemini/tool' && req.method === 'POST') { const b = await body(req); return json(res, 200, await gemini.runTool(db, 'http://127.0.0.1:' + req.socket.localPort, String(b.name || ''), b.args, !!gemini.cfg(db).live)); }
         if (p === '/api/live' && req.method === 'GET') return json(res, 200, liveNow());
         if (p === '/api/go' && req.method === 'POST') { go(await body(req)); return json(res, 200, liveNow()); }
         if (p === '/api/net') return json(res, 200, await net.report(server.address().port, [...wss.clients].filter(c => !c.local).map(c => c._socket.remoteAddress), u.searchParams.get('quick') === '1'));   // addresses, internet test and the phones connected

@@ -19,6 +19,15 @@ async function localName() {
   const n = process.platform === 'darwin' ? (await run('scutil', ['--get', 'LocalHostName'])).trim() : '';
   return n ? n + '.local' : '';
 }
+// macOS firewall, read-only. "Block all incoming connections" stops phones however LAMP is set up. Cached: the tab polls every 3 s.
+let fwAt = 0, fwVal = null;
+async function firewall() {
+  if (process.platform !== 'darwin') return null;
+  if (Date.now() - fwAt < 30000) return fwVal;
+  const f = '/usr/libexec/ApplicationFirewall/socketfilterfw', [g, b] = [await run(f, ['--getglobalstate']), await run(f, ['--getblockall'])];
+  const st = /State = (\d)/.exec(g); fwAt = Date.now();
+  return (fwVal = st ? { on: +st[1] > 0, blockAll: +st[1] === 2 || /block all enabled/i.test(b) } : null);
+}
 const skip = n => /^(lo|utun|awdl|llw|gif|stf|anpi|ap|vmenet|vnic|docker|veth)/i.test(n);
 
 function kindOf(name, ip, port) {
@@ -68,8 +77,8 @@ function via(nets, ip) {
 }
 
 async function report(port, clientIps, skipNet) {
-  const nets = await networks(port), name = await localName(), net = skipNet ? null : await internet();
+  const nets = await networks(port), name = await localName(), net = skipNet ? null : await internet(), fw = await firewall();
   const clients = [...new Set(clientIps.map(a => String(a).replace(/^::ffff:/, '')))].map(ip => { const n = via(nets, ip); return { ip, via: n ? n.label : '', iface: n ? n.name : '' }; });
-  return { port, host: name, hostUrl: name ? `http://${name}:${port}` : '', nets: nets.map(({ mask, ...n }) => n), sharing: nets.some(n => n.kind === 'share'), internet: net, clients };
+  return { port, host: name, hostUrl: name ? `http://${name}:${port}` : '', nets: nets.map(({ mask, ...n }) => n), sharing: nets.some(n => n.kind === 'share'), internet: net, fw, clients };
 }
 module.exports = { addresses, report, internet, kindOf, via };
