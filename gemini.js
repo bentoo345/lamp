@@ -2,28 +2,42 @@
 // The browser page (public/assistant.js) runs the conversation; this file builds each request, keeps the key out of the page, and runs the tools that live on the server.
 const https = require('https'), fs = require('fs'), path = require('path'), mcp = require('./mcp.js');
 
-const HOST = 'generativelanguage.googleapis.com', DEFAULT_MODEL = 'gemini-flash-latest';   // an alias Google keeps pointing at the current Flash model; the model list in Settings lets Ben pick another
-// IPv4 only: Node's default fetch failed on some networks before (v0.8.4)
+const HOST = 'generativelanguage.googleapis.com', DEFAULT_MODEL = 'gemini-flash-latest', LITE = 'gemini-flash-lite-latest';   // aliases Google keeps pointing at the current models; Settings lets Ben pick another
+let electronNet; try { electronNet = require('electron').net; } catch (e) {}   // honours the Mac's proxy, VPN and certificates, which plain Node does not (same lesson as canva.js)
 const TEST = process.env.LAMP_GEMINI_URL ? new URL(process.env.LAMP_GEMINI_URL) : null;   // only the tests set this (a stand-in Google on this machine)
-function call(method, p, key, body) {
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const why = e => (e && ((e.cause && (e.cause.code || e.cause.message)) || e.code || e.message)) || 'unknown';
+
+// last resort: plain https over IPv4 (Node's default fetch failed on some networks in v0.8.4)
+function viaHttps(method, p, key, data, ms) {
   return new Promise((ok, no) => {
-    const data = body ? JSON.stringify(body) : null;
-    const r = (TEST ? require('http') : https).request({ host: TEST ? TEST.hostname : HOST, ...(TEST ? { port: TEST.port } : { family: 4 }), path: p, method, timeout: 60000, headers: { 'x-goog-api-key': key, ...(data ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}) } }, res => {
+    const r = (TEST ? require('http') : https).request({ host: TEST ? TEST.hostname : HOST, ...(TEST ? { port: TEST.port } : { family: 4 }), path: p, method, timeout: ms, headers: { 'x-goog-api-key': key, ...(data ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}) } }, res => {
       let b = ''; res.on('data', d => b += d); res.on('end', () => { let j = {}; try { j = JSON.parse(b); } catch {} ok({ status: res.statusCode, json: j }); });
     });
     r.on('timeout', () => r.destroy(Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' })));
     r.on('error', no); if (data) r.write(data); r.end();
   });
 }
+// one request, three ways in turn: the app's own network stack, Node's fetch, then IPv4 https. An answer from Google (any status) ends the search.
+async function call(method, p, key, body) {
+  const url = (TEST ? TEST.origin : 'https://' + HOST) + p, data = body ? JSON.stringify(body) : undefined, headers = { 'x-goog-api-key': key, ...(data ? { 'Content-Type': 'application/json' } : {}) };
+  const viaFetch = (f, ms) => async () => { const r = await f(url, { method, headers, body: data, signal: AbortSignal.timeout(ms) }); const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch {} return { status: r.status, json: j }; };
+  const tries = [];
+  if (!TEST && electronNet && electronNet.fetch) tries.push(viaFetch((u, o) => electronNet.fetch(u, o), 40000));
+  tries.push(viaFetch(fetch, 40000), () => viaHttps(method, p, key, data, 45000));
+  let last;
+  for (const t of tries) { try { return await t(); } catch (e) { last = e; } }
+  throw last;
+}
 // a sentence a worship leader can act on
 function friendly(status, j, e) {
-  if (e) return /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|ECONNRESET|ENETUNREACH|EHOSTUNREACH/.test(e.code || '') ? 'Could not reach Google. The assistant needs this Mac to be online (an offline hotspot for phones is fine, but the assistant will not work on it).' : 'Could not reach Google: ' + (e.code || e.message);
+  if (e) return /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|ECONNRESET|ENETUNREACH|EHOSTUNREACH|UND_ERR|timeout|abort|fetch failed|net::/i.test(why(e) + ' ' + (e.name || '')) ? 'Could not reach Google (' + why(e) + '). The Mac must be online, and a VPN, proxy or firewall that blocks generativelanguage.googleapis.com will stop it. An offline hotspot for phones is fine, but the assistant will not work on it.' : 'Could not reach Google: ' + why(e);
   const m = (j && j.error && j.error.message) || '';
   if (status === 400 && /API key/i.test(m)) return 'Google did not accept the key. Paste it again in Settings, AI.';
   if (status === 401 || status === 403) return 'Google refused the request (' + (m || status) + '). Check the key in Settings, AI, and that it is allowed in your country.';
   if (status === 404) return 'That model is not available to this key. Press Test in Settings, AI and pick one from the list.';
-  if (status === 429) return 'The free limit is used up for the moment. Wait a minute and try again, or pick another model in Settings, AI.';
-  if (status >= 500) return 'Google is busy right now. Try again in a moment.';
+  if (status === 429) return 'The free limit is used up for the moment, even on the lighter model. Wait a minute and try again.';
+  if (status >= 500) return 'Google is overloaded right now (' + status + ') and did not recover after a few tries. This is common on the free tier; try again in a minute.';
   return m || 'Google answered with an error (' + status + ').';
 }
 
@@ -39,12 +53,12 @@ function save(db, b) {
 async function models(db) {   // also proves the key works
   const c = cfg(db); if (!c.key) return { error: 'Paste your Gemini key first.' };
   try {
-    const { status, json } = await call('GET', '/v1beta/models?pageSize=200', c.key);
+    const t0 = Date.now(), { status, json } = await call('GET', '/v1beta/models?pageSize=200', c.key);
     if (status !== 200) return { error: friendly(status, json) };
     const ids = (json.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name).replace(/^models\//, ''))
       .filter(n => /^gemini/.test(n) && !/image|tts|live|audio|embed|robot|computer|imagen|veo|thinking-exp/i.test(n));
     ids.sort((a, b) => (/flash/.test(b) - /flash/.test(a)) || (/lite/.test(b) - /lite/.test(a)) || a.localeCompare(b));
-    return { models: ids, model: c.model };
+    return { models: ids, model: c.model, ms: Date.now() - t0 };
   } catch (e) { return { error: friendly(0, null, e) }; }
 }
 
@@ -78,7 +92,8 @@ async function runTool(db, base, name, args, live) {
 
 // ---- what the model is told
 function guide() {
-  try { const r = fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8'); const i = r.indexOf('## For developers'); return r.slice(r.indexOf('## Features'), i > 0 ? i : undefined).replace(/!\[[^\]]*\]\([^)]*\)/g, ''); }
+  try { const r = fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8'), i = r.indexOf('## For developers');
+    return r.slice(r.indexOf('## Features'), i > 0 ? i : undefined).split(/\n(?=## )/).filter(s => !/^## (Requirements|Install and run|Updating|Your data|AI assistants)/.test(s)).join('\n').replace(/!\[[^\]]*\]\([^)]*\)/g, ''); }
   catch { return 'LAMP shows songs (with chords on musicians\' phones), Bible passages, presentations, backgrounds and videos on the projector. Left rail: Songs, Service, Bible, Presentations, Backgrounds, Media, Settings. Click a song to preview it, double-click to send it live. The Service tab is the order of the service.'; }
 }
 const RULES = `You are the helper built into LAMP, worship presentation software on the operator's Mac. You help people learn the app and, when asked, do jobs in it for them.
@@ -94,22 +109,45 @@ USER GUIDE (the app's README):
 `;
 const system = (ctx) => RULES + guide() + (ctx ? '\nRight now: ' + ctx : '');
 
+// Gemini 3 models think before answering, which is slow for a helper like this: ask for low thinking. Older models use a budget instead, and some reject both; remember what each model accepts.
+const think = {};
+async function attempt(model, key, body) {
+  for (let m = think[model] || 0; m < 3; m++) {
+    const gc = { ...body.generationConfig, ...(m === 0 ? { thinkingConfig: { thinkingLevel: 'low' } } : m === 1 ? { thinkingConfig: { thinkingBudget: 0 } } : {}) };
+    let r; try { r = await call('POST', `/v1beta/models/${encodeURIComponent(model)}:generateContent`, key, { ...body, generationConfig: gc }); } catch (e) { return { err: e }; }
+    if (r.status === 400 && m < 2 && /think/i.test((r.json.error || {}).message || '')) { think[model] = m + 1; continue; }
+    if (r.status === 200) think[model] = m;
+    return r;
+  }
+}
+// "busy" (5xx), a dropped connection or the free limit (429) are usually brief: try again, then the lighter Flash-Lite model
+async function generate(c, body) {
+  const seq = c.model === LITE ? [c.model, c.model, c.model] : [c.model, c.model, LITE]; let last;
+  for (let i = 0; i < seq.length; i++) {
+    const r = await attempt(seq[i], c.key, body); last = r;
+    if (r.status === 200) return { ...r, note: seq[i] !== c.model ? 'Google was busy, so this answer came from ' + seq[i] + '.' : '' };
+    if (!(r.err || r.status >= 500 || r.status === 429)) return r;   // a real problem (key, model, request): retrying will not help
+    if (r.status === 429) while (i + 1 < seq.length && seq[i + 1] === seq[i]) i++;   // the limit is per model: go straight to the next one
+    if (r.status !== 429 && i < seq.length - 1) await sleep(1200 * (i + 1));
+  }
+  return last;
+}
+
 async function chat(db, b) {
   const c = cfg(db); if (!c.key) return { error: 'Add your Gemini key first: Settings, AI.' };
   let contents = Array.isArray(b.contents) ? b.contents.slice(-60) : [];
   while (contents.length && !(contents[0].role === 'user' && (contents[0].parts || []).some(p => p.text))) contents.shift();   // history must start at a person's words
   if (!contents.length) return { error: 'Nothing to send.' };
   const body = { systemInstruction: { parts: [{ text: system(String(b.ctx || '').slice(0, 600)) }] }, contents, tools: [{ functionDeclarations: declarations(c.live) }], generationConfig: { temperature: 0.4 } };
-  try {
-    const { status, json } = await call('POST', `/v1beta/models/${encodeURIComponent(c.model)}:generateContent`, c.key, body);
-    if (status !== 200) return { error: friendly(status, json) };
-    const cand = (json.candidates || [])[0];
-    if (!cand || !cand.content || !(cand.content.parts || []).length) {
-      const why = (json.promptFeedback && json.promptFeedback.blockReason) || (cand && cand.finishReason) || 'no answer';
-      return { content: { role: 'model', parts: [{ text: /SAFETY|BLOCK/i.test(why) ? 'Google’s safety filter stopped that answer. Try rewording it.' : 'I could not produce an answer (' + why + '). Try asking again.' }] } };
-    }
-    return { content: { ...cand.content, role: 'model' } };   // sent back untouched on the next turn: Gemini 3 needs its thought signatures returned exactly
-  } catch (e) { return { error: friendly(0, null, e) }; }
+  const t0 = Date.now(), r = await generate(c, body);
+  if (r.err) return { error: friendly(0, null, r.err) };
+  if (r.status !== 200) return { error: friendly(r.status, r.json) };
+  const cand = (r.json.candidates || [])[0];
+  if (!cand || !cand.content || !(cand.content.parts || []).length) {
+    const why = (r.json.promptFeedback && r.json.promptFeedback.blockReason) || (cand && cand.finishReason) || 'no answer';
+    return { content: { role: 'model', parts: [{ text: /SAFETY|BLOCK/i.test(why) ? 'Google’s safety filter stopped that answer. Try rewording it.' : 'I could not produce an answer (' + why + '). Try asking again.' }] }, note: r.note };
+  }
+  return { content: { ...cand.content, role: 'model' }, note: r.note, ms: Date.now() - t0 };   // content is sent back untouched on the next turn: Gemini 3 needs its thought signatures returned exactly
 }
 
-module.exports = { cfg, publicCfg, save, models, chat, runTool, declarations, DEFAULT_MODEL };
+module.exports = { friendly, cfg, publicCfg, save, models, chat, runTool, declarations, DEFAULT_MODEL };

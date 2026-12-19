@@ -105,11 +105,12 @@
     text = String(text || '').trim(); if (!text || busy) return;
     const s = log.querySelector('.asug'); if (s) s.remove();
     say('am u', md(text)); hist.push({ role: 'user', parts: [{ text }] }); busy = true; $('#as_go').disabled = true;
-    const wait = say('ac', '…');
+    const wait = say('ac', '… thinking'); let sec = 0; const tick = setInterval(() => { wait.textContent = '… thinking ' + (++sec) + ' s' + (sec > 20 ? ' (Google is slow right now)' : ''); }, 1000);
     try {
       for (let step = 0; step < 8; step++) {
         const r = await post('/api/gemini/chat', { contents: hist, ctx: ctx() });
         if (r.error) { say('am e', A(r.error)); if (step === 0) hist.pop(); else hist.push({ role: 'model', parts: [{ text: '(I could not finish that.)' }] }); return; }
+        if (r.note) say('ac', A(r.note));
         hist.push(r.content);   // kept exactly as Google sent it (thought signatures)
         const parts = r.content.parts || [], txt = parts.filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
         if (txt) say('am', md(txt));
@@ -120,7 +121,7 @@
       }
       say('am e', 'That took too many steps. Try again with a smaller request.'); hist.push({ role: 'model', parts: [{ text: '(Stopped: too many steps.)' }] });
     } catch (e) { say('am e', 'Something went wrong: ' + A(e.message || e)); hist.pop(); }
-    finally { wait.remove(); busy = false; $('#as_go').disabled = false; $('#as_in').focus(); log.scrollTop = log.scrollHeight; if (hist.length > 80) hist = hist.slice(-60); }
+    finally { clearInterval(tick); wait.remove(); busy = false; $('#as_go').disabled = false; $('#as_in').focus(); log.scrollTop = log.scrollHeight; if (hist.length > 80) hist = hist.slice(-60); }
   }
   const send = () => { const t = $('#as_in').value; $('#as_in').value = ''; ask(t); };
   $('#as_go').onclick = send;
@@ -143,7 +144,7 @@
     if (r.error) { $('#gm_msg').innerHTML = '<span style="color:#ff8a6a">' + A(r.error) + '</span>'; return; }
     let m = r.model; if (!r.models.includes(m) && !/-latest$/.test(m)) { m = r.models[0]; await post('/api/gemini', { model: m }); }
     $('#gm_model').innerHTML = [...new Set([m, ...r.models])].map(x => `<option>${A(x)}</option>`).join(''); $('#gm_model').value = m;
-    $('#gm_msg').innerHTML = '<span style="color:#5fd08a">The key works.</span> ' + r.models.length + ' models available. Flash models are the quick, free ones.';
+    $('#gm_msg').innerHTML = '<span style="color:#5fd08a">The key works.</span> ' + r.models.length + ' models available; Google answered in ' + (r.ms / 1000).toFixed(1) + ' s. Flash models are the quick, free ones.';
   };
   $('#gm_model').onchange = e => post('/api/gemini', { model: e.target.value });
   $('#gm_live').onchange = e => post('/api/gemini', { live: e.target.checked });

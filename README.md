@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.14.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.14.1-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -209,7 +209,7 @@ Imported Canva pages are pictures or video; to edit the text in LAMP, download t
 ## Troubleshooting
 
 - **No GitHub Release appeared:** open **Settings › GitHub**. The usual reasons are that `gh` is not installed or not signed in (`brew install gh`, then `gh auth login`), or that GitHub has newer changes (click Pull origin in GitHub Desktop).
-- **Ask says it could not reach Google, or the key was not accepted:** the Mac must be online (not on an offline phone network). Paste the key again in **Settings › AI** and press **Test and list models**; it names the problem.
+- **Ask says it could not reach Google, or the key was not accepted:** the Mac must be online (not on an offline phone network), and a VPN, proxy or firewall must not block `generativelanguage.googleapis.com`. Press **Test and list models** in **Settings › AI**: it names the problem and shows how fast Google answers. "Google is overloaded" is common on the free tier; Ask retries and switches to a lighter model by itself, so just try again in a minute.
 - **Phones cannot open the page:** see *your own network for the band* above, and check **Settings › Network** for a firewall warning.
 - **An assistant says LAMP is not running:** open the LAMP app first, and check that **Settings › AI** is ticked.
 - **Clicks or keys stop responding after switching apps,** sometimes with `VALIDATION_ERROR_DESERIALIZATION_FAILED` in Terminal: press **Cmd + R**. This is a fault in the underlying Electron and macOS; your service and live slide are kept by the app.

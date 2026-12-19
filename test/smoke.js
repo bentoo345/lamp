@@ -136,4 +136,10 @@ t('Gemini helper: tools offered follow the live switch, and every schema is usab
   assert.ok(on.every(d => !d.parameters || Object.keys(d.parameters.properties).length));   // Gemini rejects an empty properties object
   assert.strictEqual(new Set(names(on)).size, on.length);
 });
+t('Gemini helper: errors say what happened (v0.14.1)', () => {
+  const { friendly } = require('../gemini.js');
+  assert.ok(/ETIMEDOUT/.test(friendly(0, null, Object.assign(new Error('x'), { code: 'ETIMEDOUT' }))));
+  assert.ok(/ENOTFOUND/.test(friendly(0, null, Object.assign(new Error('fetch failed'), { cause: { code: 'ENOTFOUND' } }))));
+  assert.ok(/overloaded/.test(friendly(503, {})) && /free limit/.test(friendly(429, {})) && /key/i.test(friendly(400, { error: { message: 'API key not valid' } })));
+});
 console.log(n + ' checks passed' + (process.exitCode ? ' (with failures)' : ''));

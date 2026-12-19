@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.14.1 - 2026-12-19
+
+- Fixed: Ask LAMP often failed with "Could not reach Google" or "Google is busy". It now connects the same way the rest of the app does (so it follows the Mac's proxy or VPN), retries, and switches to Google's lighter Flash-Lite model when the main one is overloaded or rate-limited
+- Faster answers: the assistant now asks Gemini to think less before replying, and sends a shorter guide
+- The chat shows a "thinking" timer, and errors now name the real cause; Test in Settings › AI shows how fast Google answered
+
 ## v0.14.0 - 2026-12-18
 
 - New Ask button (left rail): a built-in assistant powered by Google's Gemini that answers questions about using LAMP and, when you ask, adds songs, rearranges the service order, writes slideshows and designs backgrounds
