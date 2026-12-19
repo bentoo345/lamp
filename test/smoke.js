@@ -154,4 +154,16 @@ t('Web import: finds a chord chart or lyrics in a page, ignores junk, refuses pr
   for (const u of ['http://127.0.0.1:8000/', 'http://192.168.1.1/', 'http://10.0.0.5/x', 'http://[::1]/', 'http://localhost/', 'file:///etc/passwd', 'ftp://x.com/', 'http://user:pw@example.com/', 'http://169.254.169.254/latest/meta-data/']) await assert.rejects(() => w.checkUrl(u), u);
   assert.ok(w.isPrivate('172.16.4.4') && !w.isPrivate('8.8.8.8') && !w.isPrivate('172.32.0.1'));
 });
+t('Keys: the key is read from the chords and charts are moved to the key asked for (v0.15.1)', () => {
+  const { keys, C } = require('../mcp.js'), D = '{c: Verse 1}\n[D]What a beautiful [A]Name it [Bm]is\n[G]The Name of Jesus [D]Christ my [A]King\n\n{c: Chorus}\n[G]Worthy [D]is the [A]Lamb [Bm]\n[G/B]Love [D/F#]ever [A]after [D]';
+  assert.strictEqual(keys.chartKey(D, 'E').label, 'D');   // a wrong label is overruled by the chords
+  assert.strictEqual(keys.chartKey(D, 'Bm').label, 'Bm'); // a label that agrees (relative minor) is kept
+  const e = keys.shiftKey(D, 'D', 'E'); assert.strictEqual(e.semitones, 2); assert.ok(e.checked);
+  assert.ok(e.body.includes('[E]What a beautiful [B]Name it [C#m]is') && e.body.includes('[A]The Name of Jesus') && e.body.includes('[A/C#]Love [E/G#]ever'));
+  const f = keys.shiftKey(D, 'D', 'Eb'); assert.ok(f.body.includes('[Eb]What a beautiful [Bb]Name it [Cm]is') && f.checked);   // flat keys spell with flats
+  const g = keys.shiftKey(D, 'D', 'C'); assert.strictEqual(g.semitones, -2); assert.ok(g.body.includes('[C]What'));   // the short way down
+  assert.strictEqual(keys.shiftKey(D, 'D', 'D').semitones, 0);
+  assert.ok(keys.shiftKey(D, 'D', 'F#m').note && keys.shiftKey(D, 'D', 'nonsense').note);   // major to minor: refuses
+  assert.deepStrictEqual([keys.parseKey('f#').label, keys.parseKey('Bbm').label, keys.parseKey('C minor').label, keys.parseKey('H')], ['F#', 'Bbm', 'Cm', null]);
+});
 Promise.all(pending).then(() => console.log(n + ' checks passed' + (process.exitCode ? ' (with failures)' : '')));

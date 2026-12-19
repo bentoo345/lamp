@@ -59,6 +59,26 @@ async function move(n) {   // n = 0-based slide in the live item
   if (n < 0 || n >= total) throw new Error(`There is no slide ${n + 1}; this item has ${total}.`);
   await go({ slide: n }); return status();
 }
+
+// ---- keys. A song's key label can be wrong (a chart copied from a website is often in a different key from the one asked for), so the key is read from the chords themselves.
+const ROOT = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+function parseKey(k) {   // "E", "f#", "Bbm", "C minor" -> {root, minor, n, label} or null
+  const m = /^\s*([A-Ga-g])([#b\u266f\u266d]?)\s*(m|min|minor)?\s*$/.exec(String(k || '')); if (!m) return null;
+  const root = m[1].toUpperCase() + (m[2] === '\u266f' ? '#' : m[2] === '\u266d' ? 'b' : m[2]); if (ROOT[root] === undefined) return null;
+  return { root, minor: !!m[3], n: ROOT[root], label: root + (m[3] ? 'm' : '') };
+}
+function chartKey(body, stated) {   // the key the chords are written in; the stated key is used only if the chords agree with it
+  const g = parseKey(C.guessKey(body)); if (!g) return null;
+  const s = parseKey(stated); return s && (s.minor ? (s.n + 3) % 12 === g.n : s.n === g.n) ? s : g;
+}
+function shiftKey(body, from, to) {   // move every chord from one key to another by the shortest way; checks the result
+  const f = parseKey(from), t = parseKey(to); if (!f || !t) return { body, note: 'That is not a key LAMP understands.' };
+  if (f.minor !== t.minor) return { body, note: 'The chart is in ' + f.label + ', a ' + (f.minor ? 'minor' : 'major') + ' key, so it was not moved to ' + t.label + '.' };
+  let n = (t.n - f.n + 12) % 12; if (n > 6) n -= 12; if (!n) return { body, semitones: 0 };
+  const out = C.transposeText(body, n, C.useFlat(f.label, n)), now = parseKey(C.guessKey(out));
+  return { body: out, semitones: n, checked: !!now && (t.minor ? (t.n + 3) % 12 === now.n : t.n === now.n) };
+}
+const keys = { parseKey, chartKey, shiftKey };
 const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
 const KEYS = { key: 'key', author: 'author', tempo: 'tempo', tags: 'tags', ccli: 'ccli', timesig: 'timesig' };
 
@@ -130,6 +150,17 @@ const TOOLS = [
       for (const k of ['title', 'body', ...Object.keys(KEYS)]) if (a[k] !== undefined) s[k] = String(a[k]);
       const r = await api('/api/songs', 'POST', s); return { saved: true, id: r.id, title: s.title, created: !old.id };
     } },
+  { name: 'lamp_transpose_song', description: 'Change the key of a song already in the library: every chord is moved and the key label updated. It reads the key the chords are really written in, so it also repairs a song whose key label does not match its chords (asking for the key it is labelled as then fixes nothing, so ask for the key it should be in). Needs "Let assistants add and edit songs" ticked in LAMP, Settings, AI, for outside assistants.',
+    schema: { id: num('Song id'), to_key: str('The key to put it in, e.g. E, Bb or F#m') }, req: ['id', 'to_key'],
+    run: async a => {
+      const s = await api('/api/songs/' + (+a.id || 0)); if (!s.id) throw new Error('No song with id ' + a.id);
+      const want = parseKey(a.to_key); if (!want) throw new Error('"' + a.to_key + '" is not a key. Use a letter such as E, Bb or F#m.');
+      const from = chartKey(s.body, s.key); if (!from) throw new Error('This song has no chords, so there is nothing to transpose.');
+      const r = shiftKey(s.body, from.label, want.label); if (r.note) throw new Error(r.note);
+      if (!r.semitones && s.key === want.label) return { title: s.title, now: want.label, note: 'Already in ' + want.label + ': the chords and the key label both match, so nothing was changed.' };
+      await api('/api/songs', 'POST', { id: s.id, title: s.title, body: r.body, key: want.label, author: s.author, tempo: s.tempo, timesig: s.timesig, tags: s.tags, ccli: s.ccli });
+      return { title: s.title, chords_were_in: from.label, label_was: s.key || '(none)', now: want.label, semitones: r.semitones, checked: r.semitones ? r.checked : true, note: r.semitones ? undefined : 'The chords were already in ' + want.label + '; only the key label was corrected.' };
+    } },
   { name: 'lamp_create_presentation', description: 'Make a new presentation of text slides (announcements, sermon points, a welcome). It always adds a new one; it never overwrites. Needs "Let assistants add and edit" ticked in LAMP, Settings, AI.',
     schema: { title: str('Presentation title'), slides: { type: 'array', items: { type: 'string' }, description: 'The text of each slide, in order' } }, req: ['title', 'slides'],
     run: async a => { if (!Array.isArray(a.slides) || !a.slides.length) throw new Error('Give at least one slide.'); const r = await api('/api/pres', 'POST', { title: String(a.title), slides: a.slides.slice(0, 200).map(t => ({ text: String(t), img: null, bg: null })) }); return { saved: true, id: r.id, title: a.title, slides: a.slides.length }; } },
@@ -162,4 +193,4 @@ if (require.main === module) {
   rl.on('close', () => process.exit(0));
   process.on('unhandledRejection', e => process.stderr.write('LAMP MCP: ' + (e && e.message || e) + '\n'));
 }
-module.exports = { TOOLS, handle, use, C };
+module.exports = { TOOLS, handle, use, C, keys };

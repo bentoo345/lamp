@@ -3,6 +3,7 @@
 // Only plain web pages on the public internet are fetched (no local or private addresses), one page at a time.
 const dns = require('dns').promises, net = require('net'), https = require('https'), http = require('http'), mcp = require('./mcp.js');
 let electronNet; try { electronNet = require('electron').net; } catch (e) {}
+const parseKeyLabel = k => { const p = mcp.keys.parseKey(k); return p ? p.label : ''; };
 const C = mcp.C, ALLOW_LOCAL = !!process.env.LAMP_ALLOW_LOCAL;   // only the tests set this
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
 
@@ -91,13 +92,21 @@ async function importSong(base, a) {
     if (dup) return { result: { added: false, id: dup.id, title: dup.title, note: 'A song with this title is already in the library, so nothing was added.' } };
     const { url, html } = await getPage(String(a.url)), found = extract(html);
     if (!found) return { error: 'No chord chart or lyrics could be found on that page. Try another result.' };
-    const s = C.parseImport(found.text, title + '.txt'), body = String(s.body || '').trim();
+    const s = C.parseImport(found.text, title + '.txt'); let body = String(s.body || '').trim();
     if (nonEmpty(body).length < 6) return { error: 'That page did not look like a complete song. Try another result.' };
-    const key = String(a.key || s.key || keyOf(html) || '').slice(0, 4);
+    // the label must match the chords: read the key the chart is written in, and move it to the key asked for (if any)
+    const asked = a.key ? mcp.keys.parseKey(a.key) : null, stated = s.key || keyOf(html), hasChords = /\[[^\]]+\]/.test(body);
+    let key = '', was = '', moved = '', note = '';
+    if (hasChords) {
+      const k = mcp.keys.chartKey(body, stated); was = k ? k.label : '';
+      if (asked && k) { const r = mcp.keys.shiftKey(body, k.label, asked.label); if (r.note) { key = k.label; note = r.note; } else { body = r.body; key = asked.label; if (r.semitones) moved = (r.semitones > 0 ? '+' : '') + r.semitones + (r.checked ? '' : ' (could not double-check)'); } }
+      else key = (asked ? asked.label : was) || '';
+      if (a.key && !asked) note = '"' + a.key + '" is not a key LAMP understands, so the chart was kept in ' + (was || 'its own key') + '.';
+    } else key = asked ? asked.label : (parseKeyLabel(stated) || '');
     const r = await call('/api/songs', { method: 'POST', body: JSON.stringify({ title, author: String(a.artist || s.author || '').slice(0, 120), key, body, tags: '', tempo: '', timesig: '', ccli: '' }) });
     if (!r.id) return { error: r.error || 'LAMP could not save the song.' };
     const first = nonEmpty(body.replace(/\[[^\]]*\]/g, '').replace(/\{[^}]*\}/g, '')).slice(0, 4).map(l => l.trim());
-    return { result: { added: true, id: r.id, title, key: key || 'not found', has_chords: /\[[^\]]+\]/.test(body), lines: nonEmpty(body).length, from: new URL(url).hostname.replace(/^www\./, ''), first_lines: first, note: 'Saved as a new song. The operator should open it and check the words and chords.' } };
+    return { result: { added: true, id: r.id, title, key: key || 'not found', ...(was && was !== key ? { chart_was_in: was, moved_semitones: moved } : {}), ...(note ? { key_note: note } : {}), has_chords: hasChords, lines: nonEmpty(body).length, from: new URL(url).hostname.replace(/^www\./, ''), first_lines: first, note: 'Saved as a new song. The operator should open it and check the words and chords.' } };
   } catch (e) { return { error: String(e.message || e) }; }
 }
 module.exports = { importSong, extract, checkUrl, isPrivate, keyOf };

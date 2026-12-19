@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.15.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.15.1-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -48,7 +48,7 @@ Press **Ask** in the left rail to open a chat. Ask how something works ("how do 
 2. In LAMP open **Settings › AI**, paste the key and press **Save key**, then **Test and list models** (this checks the key and lets you choose a model; Flash models are the quick, free ones).
 3. Press **Ask** and type.
 
-**Songs from the web.** If a song is not in your library, ask for it by name ("add Amazing Grace by John Newton to the service"). Ask finds pages with Google Search (through your Gemini key), opens the best one, reads the chord chart or lyrics from it with LAMP's own importer, and saves a **new** song. It never types the lyrics itself and never overwrites a song you already have. It tells you which website it used and the song's first line; always open the song and check the words and chords, because web charts are often wrong or in an odd key. Pages that load their chords with JavaScript or refuse automated visitors cannot be read; Ask tries the next result, or you can paste a link. Only public web pages are opened, one at a time, and never addresses on your own network. **Licensing:** most lyrics and chord charts are copyrighted. Use this for public-domain hymns and for songs your church licence (for example CCLI) covers; LAMP shows a reminder the first time. For licensed charts, **Add song › SongSelect PDFs** remains the proper route.
+**Songs from the web.** If a song is not in your library, ask for it by name ("add Amazing Grace by John Newton to the service"). Ask finds pages with Google Search (through your Gemini key), opens the best one, reads the chord chart or lyrics from it with LAMP's own importer, and saves a **new** song. It never types the lyrics itself and never overwrites a song you already have. It tells you which website it used and the song's first line; always open the song and check the words and chords, because web charts are often wrong. If you name a key ("in the key of E"), LAMP reads the key the chart is really written in from its chords and moves the chords to yours, and Ask tells you it did. To change the key of a song you already have, say "transpose Amazing Grace to G"; this also repairs a song whose key label does not match its chords. Pages that load their chords with JavaScript or refuse automated visitors cannot be read; Ask tries the next result, or you can paste a link. Only public web pages are opened, one at a time, and never addresses on your own network. **Licensing:** most lyrics and chord charts are copyrighted. Use this for public-domain hymns and for songs your church licence (for example CCLI) covers; LAMP shows a reminder the first time. For licensed charts, **Add song › SongSelect PDFs** remains the proper route.
 
 **Changing what is on the screens** (send live, next slide, black out) is **off** by default. Tick *Let it change what is on the screens* in Settings › AI if you want it.
 

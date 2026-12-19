@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.15.1 - 2026-12-19
+
+- Fixed: a song added from the web in a different key from the one you asked for was labelled with your key but its chords were left in the original (asking for E gave D chords labelled E). LAMP now reads the key from the chords and moves them to the key you asked for
+- New: ask Ask LAMP to change a song's key ("transpose What A Beautiful Name to E"). It also repairs a song whose key label doesn't match its chords
+
 ## v0.15.0 - 2026-12-19
 
 - Ask LAMP can now add a song from the web: say "Add Amazing Grace by John Newton" and it searches, reads the chord chart (or lyrics) from a page, converts it with LAMP's own importer and saves it as a new song, ready to check
