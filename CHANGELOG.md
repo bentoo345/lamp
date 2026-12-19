@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.16.0 - 2026-12-19
+
+- New Settings › AI › Usage and limits: requests and tokens used today for each model, the limits Google has revealed, which models are paused and for how long, and when the daily limits reset
+- When a model's free allowance runs out, Ask now moves to the next model by itself (Flash-Lite first) instead of stopping, and remembers which are paused. The default model is now Flash-Lite, and Test suggests the most generous one
+- Fewer requests: Ask sends only the help topics that match your question, only sends its tools when you ask for a job, and adding a song from the web is now a single step
+- Finding songs on the web now uses a model where Google Search is still free (the 2.5 Flash models)
+
 ## v0.15.1 - 2026-12-19
 
 - Fixed: a song added from the web in a different key from the one you asked for was labelled with your key but its chords were left in the original (asking for E gave D chords labelled E). LAMP now reads the key from the chords and moves them to the key you asked for

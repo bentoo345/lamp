@@ -92,6 +92,8 @@ function start(dbFile, base = 8000) {
         }
         if (p === '/api/gemini' && req.method === 'GET') return json(res, 200, gemini.publicCfg(db));
         if (p === '/api/gemini' && req.method === 'POST') return json(res, 200, gemini.save(db, await body(req)));
+        if (p === '/api/gemini/usage' && req.method === 'GET') return json(res, 200, gemini.usage(db));
+        if (p === '/api/gemini/usage' && req.method === 'POST') { const b = await body(req); if (b.reset) gemini.resetUsage(db); return json(res, 200, gemini.usage(db)); }
         if (p === '/api/gemini/models' && req.method === 'GET') return json(res, 200, await gemini.models(db));
         if (p === '/api/gemini/chat' && req.method === 'POST') return json(res, 200, await gemini.chat(db, await body(req)));
         if (p === '/api/gemini/tool' && req.method === 'POST') { const b = await body(req); return json(res, 200, await gemini.runTool(db, 'http://127.0.0.1:' + req.socket.localPort, String(b.name || ''), b.args, !!gemini.cfg(db).live)); }

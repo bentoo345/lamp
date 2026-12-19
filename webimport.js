@@ -81,6 +81,11 @@ function extract(html) {
 }
 const keyOf = html => { const m = /\b(?:original\s+)?key\s*(?:of|:|-)?\s*([A-G][#b]?m?)\b(?![a-z])/i.exec(dec(html.replace(/<[^>]+>/g, ' ')).slice(0, 20000)); return m ? m[1][0].toUpperCase() + m[1].slice(1) : ''; };
 
+async function findDup(base, title) {   // is a song with this title already in the library?
+  const have = await fetch(base + '/api/songs?q=' + encodeURIComponent(title), { headers: { 'X-LAMP-Client': 'chat' } }).then(r => r.json()).catch(() => []);
+  const d = (Array.isArray(have) ? have : []).find(s => String(s.title).trim().toLowerCase() === String(title).trim().toLowerCase());
+  return d ? { added: false, id: d.id, title: d.title, note: 'A song with this title is already in the library, so nothing was added.' } : null;
+}
 // ---- the tool: fetch, convert, save as a new song (never overwrites)
 async function importSong(base, a) {
   const title = String(a.title || '').trim().slice(0, 120); if (!title) return { error: 'Give the song title.' };
@@ -109,4 +114,4 @@ async function importSong(base, a) {
     return { result: { added: true, id: r.id, title, key: key || 'not found', ...(was && was !== key ? { chart_was_in: was, moved_semitones: moved } : {}), ...(note ? { key_note: note } : {}), has_chords: hasChords, lines: nonEmpty(body).length, from: new URL(url).hostname.replace(/^www\./, ''), first_lines: first, note: 'Saved as a new song. The operator should open it and check the words and chords.' } };
   } catch (e) { return { error: String(e.message || e) }; }
 }
-module.exports = { importSong, extract, checkUrl, isPrivate, keyOf };
+module.exports = { findDup, importSong, extract, checkUrl, isPrivate, keyOf };

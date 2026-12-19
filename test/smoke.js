@@ -166,4 +166,31 @@ t('Keys: the key is read from the chords and charts are moved to the key asked f
   assert.ok(keys.shiftKey(D, 'D', 'F#m').note && keys.shiftKey(D, 'D', 'nonsense').note);   // major to minor: refuses
   assert.deepStrictEqual([keys.parseKey('f#').label, keys.parseKey('Bbm').label, keys.parseKey('C minor').label, keys.parseKey('H')], ['F#', 'Bbm', 'Cm', null]);
 });
+t('Gemini limits: 429 details are read, paused models are skipped, the reset time is right (v0.16)', () => {
+  const q = require('../geminiquota.js'), mem = {}, db = { setGet: (k, d) => mem[k] || d, setSet: (k, v) => { mem[k] = JSON.parse(JSON.stringify(v)); } };
+  const day = { error: { code: 429, message: 'x', details: [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaMetric: 'm', quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', quotaDimensions: { model: 'gemini-3.5-flash' }, quotaValue: '20' }] }, { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '70236s' }] } };
+  const min = { error: { message: 'Please retry in 36.4s.', details: [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier', quotaValue: '5' }] }, { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '36s' }] } };
+  const zero = { error: { details: [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', quotaValue: '0' }] }] } };
+  assert.deepStrictEqual([q.limitInfo(day).kind, q.limitInfo(day).value, q.limitInfo(min).kind, q.limitInfo(min).retry, q.limitInfo(zero).zero], ['day', 20, 'minute', 36, true]);
+  const now = Date.now(), r = q.nextReset(now); assert.ok(r > now && r - now <= 25 * 3600e3 && q.pacificDay(r) !== q.pacificDay(r - 60000) && q.pacificDay(r) === q.pacificDay(r + 1000));   // the minute the Pacific date changes
+  q.record(db, 'gemini-3.5-flash', { status: 429, json: day }); q.record(db, 'gemini-3.1-pro', { status: 429, json: zero });
+  q.record(db, 'gemini-3.5-flash-lite', { status: 200, json: { usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 50, thoughtsTokenCount: 10 } } });
+  assert.ok(q.isPaused(db, 'gemini-3.5-flash') && q.isPaused(db, 'gemini-3.1-pro') && !q.isPaused(db, 'gemini-3.5-flash-lite'));
+  const sn = q.snapshot(db); assert.strictEqual(sn.total, 3); assert.strictEqual(sn.models['gemini-3.5-flash'].limit.day, 20); assert.strictEqual(sn.models['gemini-3.5-flash-lite'].tin, 1000); assert.strictEqual(sn.models['gemini-3.5-flash-lite'].tout, 60); assert.strictEqual(sn.models['gemini-3.1-pro'].paused.kind, 'none');
+  const known = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.1-pro', 'gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-3.5-flash-image'];
+  assert.deepStrictEqual(q.candidates('gemini-3.5-flash', known), ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash']);   // lite first, newest first, no aliases, previews or image models
+  assert.strictEqual(q.suggest(known), 'gemini-3.5-flash-lite'); assert.ok(q.candidates('gemini-3.5-flash', []).includes('gemini-flash-lite-latest'));
+  assert.ok(/ready in/.test(q.exhausted(db, ['gemini-3.5-flash', 'gemini-3.1-pro'])));
+  q.reset(db); assert.strictEqual(q.snapshot(db).total, 0); assert.ok(!q.isPaused(db, 'gemini-3.5-flash'));
+});
+t('Gemini requests stay small: only the relevant guide sections, tools only for jobs (v0.16)', () => {
+  const g = require('../gemini.js'), all = require('fs').readFileSync(require('path').join(__dirname, '..', 'README.md'), 'utf8').length;
+  const phones = g.guideFor('How do the musicians phones show chords?'), metro = g.guideFor('What does the metronome do?');
+  assert.ok(/musicians.? phones/i.test(phones) && /metronome/i.test(metro));
+  assert.ok(!/## Metronome/.test(phones) && !/## Animated Canva/.test(metro) && !/## YouTube/.test(phones));   // unrelated topics are left out
+  assert.ok(phones.length < all * 0.6 && metro.length < all * 0.6, 'guide is trimmed (' + phones.length + ' of ' + all + ')');
+  assert.ok(/Features|Add song|projector/i.test(phones));   // the overview is always there
+  assert.ok(!g.wantsTools('Where is the metronome setting located?') && !g.wantsTools('What does the metronome tempo mean for musicians?'));
+  assert.ok(g.wantsTools('Add Amazing Grace to the service') && g.wantsTools('yes') && g.wantsTools('transpose it to E') && g.wantsTools('https://example.com/song'));
+});
 Promise.all(pending).then(() => console.log(n + ' checks passed' + (process.exitCode ? ' (with failures)' : '')));

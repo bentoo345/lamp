@@ -33,10 +33,11 @@
   async function open() {
     $('#asst').hidden = false; $('#ask_btn').classList.add('on'); $('#as_in').focus();
     try { cfg = await fetch('/api/gemini').then(r => r.json()); } catch { cfg = null; }
-    $('#as_note').textContent = 'Answers can be wrong: check before a service.' + (cfg && cfg.model ? ' · ' + cfg.model : '');
+    noteUpdate();
     if (!log.children.length) intro();
     if (cfg && !cfg.hasKey && !log.querySelector('.nokey')) { const d = say('am e nokey', 'The assistant needs a free Gemini key first. <button id="as_set">Open Settings › AI</button>'); d.querySelector('button').onclick = () => { openSettings(); $('#st_tabs button[data-t="ai"]').click(); }; }
   }
+  async function noteUpdate() { let u = null; try { u = await fetch('/api/gemini/usage').then(r => r.json()); } catch {} $('#as_note').textContent = 'Answers can be wrong: check before a service.' + (u ? ' · ' + u.model + ' · ' + u.total + ' request' + (u.total === 1 ? '' : 's') + ' today' : ''); }
   const close = () => { $('#asst').hidden = true; $('#ask_btn').classList.remove('on'); };
   window.askToggle = () => $('#asst').hidden ? open() : close();
   $('#ask_btn').onclick = window.askToggle; $('#as_x').onclick = close;
@@ -86,16 +87,16 @@
       const id = await putAsset(png, nm + '.png', 'bg'); await loadMedia(); toast('Added background “' + nm + '”'); return ok({ added: nm, id });
     } catch (e) { return bad('The picture could not be drawn: ' + (e.message || e)); } finally { URL.revokeObjectURL(url); }
   }
-  const LABEL = { lamp_search_songs: 'Searching songs', lamp_get_song: 'Reading a song', lamp_list: 'Looking in the library', lamp_bible: 'Looking up the Bible', lamp_go_live: 'Sending it live', lamp_slide: 'Moving slides', lamp_display: 'Changing the screens', lamp_video: 'Controlling the video', lamp_save_song: 'Saving a song', lamp_transpose_song: 'Changing the key', lamp_create_presentation: 'Making a presentation', lamp_status: 'Checking what is live', web_find_song: 'Searching the web for the song', web_import_song: 'Reading the page and saving the song', service_get: 'Reading the service', service_add: 'Adding to the service', service_move: 'Rearranging the service', service_remove: 'Removing from the service', service_clear: 'Clearing the service', make_background: 'Drawing a background' };
+  const LABEL = { lamp_search_songs: 'Searching songs', lamp_get_song: 'Reading a song', lamp_list: 'Looking in the library', lamp_bible: 'Looking up the Bible', lamp_go_live: 'Sending it live', lamp_slide: 'Moving slides', lamp_display: 'Changing the screens', lamp_video: 'Controlling the video', lamp_save_song: 'Saving a song', lamp_transpose_song: 'Changing the key', lamp_create_presentation: 'Making a presentation', lamp_status: 'Checking what is live', web_add_song: 'Finding the song on the web and saving it', web_import_song: 'Reading the page and saving the song', service_get: 'Reading the service', service_add: 'Adding to the service', service_move: 'Rearranging the service', service_remove: 'Removing from the service', service_clear: 'Clearing the service', make_background: 'Drawing a background' };
   async function runTool(fc) {
     const chip = say('ac', '… ' + A(LABEL[fc.name] || fc.name)); let res;
     try {
       const a = fc.args || {};
       if (fc.name.startsWith('service_')) res = await svcTool(fc.name, a);
       else if (fc.name === 'make_background') res = await mkBg(a);
-      else if (fc.name === 'web_import_song' && !webOk && !(webOk = confirm('Add songs from the web?\n\nLyrics and chords are usually copyrighted. Use this for songs your church licence (for example CCLI) covers, and for public-domain hymns. You can check each song in the library afterwards.\n\nContinue?'))) res = bad('The operator chose not to add songs from the web.');
+      else if (/^web_(add|import)_song$/.test(fc.name) && !webOk && !(webOk = confirm('Add songs from the web?\n\nLyrics and chords are usually copyrighted. Use this for songs your church licence (for example CCLI) covers, and for public-domain hymns. You can check each song in the library afterwards.\n\nContinue?'))) res = bad('The operator chose not to add songs from the web.');
       else if (/^lamp_(save|transpose)_song$/.test(fc.name) && a.id && !confirm('Let the assistant change “' + ((songs.find(s => s.id === +a.id) || {}).title || 'song ' + a.id) + '”?')) res = bad('The operator said no.');
-      else { res = await post('/api/gemini/tool', { name: fc.name, args: a }); if (res.result && /save_song|transpose_song|create_presentation|web_import_song/.test(fc.name)) { load(); loadPres(); } }
+      else { res = await post('/api/gemini/tool', { name: fc.name, args: a }); if (res.result && /save_song|transpose_song|create_presentation|web_(add|import)_song/.test(fc.name)) { load(); loadPres(); } }
     } catch (e) { res = bad(String(e.message || e)); }
     chip.textContent = (res.error ? '✗ ' : '✓ ') + (LABEL[fc.name] || fc.name) + (res.error ? ': ' + res.error : ''); chip.classList.toggle('bad', !!res.error);
     return res;
@@ -122,12 +123,31 @@
       }
       say('am e', 'That took too many steps. Try again with a smaller request.'); hist.push({ role: 'model', parts: [{ text: '(Stopped: too many steps.)' }] });
     } catch (e) { say('am e', 'Something went wrong: ' + A(e.message || e)); hist.pop(); }
-    finally { clearInterval(tick); wait.remove(); busy = false; $('#as_go').disabled = false; $('#as_in').focus(); log.scrollTop = log.scrollHeight; if (hist.length > 80) hist = hist.slice(-60); }
+    finally { noteUpdate(); clearInterval(tick); wait.remove(); busy = false; $('#as_go').disabled = false; $('#as_in').focus(); log.scrollTop = log.scrollHeight; if (hist.length > 80) hist = hist.slice(-60); }
   }
   const send = () => { const t = $('#as_in').value; $('#as_in').value = ''; ask(t); };
   $('#as_go').onclick = send;
   $('#as_in').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
   window.askSend = ask;
+
+
+  // ---- usage panel
+  const N = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n), clock = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const left = t => { const s = Math.ceil((t - Date.now()) / 1000); return s < 90 ? s + ' s' : s < 5400 ? Math.ceil(s / 60) + ' min' : 'until ' + clock(t); };
+  const limTxt = l => l ? [l.min != null ? l.min + '/min' : '', l.day != null ? l.day + '/day' : ''].filter(Boolean).join(' · ') : '–';
+  async function gmUsage() {
+    const el = $('#gm_use'); let u; try { u = await fetch('/api/gemini/usage').then(r => r.json()); } catch { el.textContent = 'Could not reach LAMP.'; return null; }
+    const rows = Object.entries(u.models).sort((a, b) => b[1].req - a[1].req);
+    const status = m => m.paused ? (m.paused.kind === 'none' ? '⛔ no free allowance' : '⏳ back ' + (m.paused.kind === 'day' ? left(m.paused.until) : 'in ' + left(m.paused.until))) : '✓ available';
+    el.innerHTML = `<div><b>${u.total}</b> request${u.total === 1 ? '' : 's'} today, <b>${u.lastMinute}</b> in the last minute. Daily limits reset at <b>${clock(u.resetsAt)}</b> your time.</div>` +
+      (rows.length ? `<table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:12px"><tr style="color:var(--m);text-align:left"><th>Model</th><th>Today</th><th>Tokens in / out</th><th>Known limit</th><th>Now</th></tr>` +
+        rows.map(([k, m]) => `<tr style="border-top:1px solid var(--b)"><td style="padding:4px 6px 4px 0">${A(k)}${k === u.model ? ' <span style="color:var(--a)">●</span>' : ''}</td><td>${m.req}${m.limited ? ' <span style="color:#ff8a6a">(' + m.limited + ' refused)</span>' : ''}</td><td>${N(m.tin)} / ${N(m.tout)}</td><td>${limTxt(m.limit)}</td><td>${status(m)}</td></tr>`).join('') + '</table>' : '<div style="margin-top:4px">Nothing sent yet today.</div>') +
+      (u.last ? `<div style="margin-top:6px;font-size:12px;color:var(--m)">Last refusal: ${A(u.last.model)}, ${u.last.zero ? 'no free allowance for this model' : u.last.kind === 'day' ? 'daily limit' : 'per-minute limit'}, ${clock(u.last.at)}.</div>` : '');
+    return u;
+  }
+  window.gmUsage = gmUsage;
+  $('#gm_ur').onclick = gmUsage;
+  $('#gm_u0').onclick = async () => { if (!confirm('Reset LAMP’s usage counters? This does not change Google’s own counts.')) return; await post('/api/gemini/usage', { reset: true }); gmUsage(); };
 
   // ---- Settings, AI: key, model, permission
   async function gmShow() {
@@ -138,14 +158,15 @@
     $('#gm_live').checked = !!cfg.live;
     const sel = $('#gm_model'); if (![...sel.options].some(o => o.value === cfg.model)) sel.innerHTML = `<option>${A(cfg.model)}</option>`; sel.value = cfg.model;
   }
-  window.gmOpen = () => { $('#gm_msg').textContent = ''; gmShow(); };
+  window.gmOpen = () => { $('#gm_msg').textContent = ''; gmShow(); gmUsage(); };
   $('#gm_save').onclick = async () => { const k = $('#gm_key').value.trim(); if (!k) return; cfg = await post('/api/gemini', { key: k }); $('#gm_key').value = ''; $('#gm_msg').textContent = 'Saved. Press Test to check it works.'; gmShow(); };
   $('#gm_test').onclick = async () => {
     $('#gm_msg').textContent = 'Testing…'; const r = await fetch('/api/gemini/models').then(r => r.json()).catch(() => ({ error: 'Could not reach LAMP.' }));
     if (r.error) { $('#gm_msg').innerHTML = '<span style="color:#ff8a6a">' + A(r.error) + '</span>'; return; }
     let m = r.model; if (!r.models.includes(m) && !/-latest$/.test(m)) { m = r.models[0]; await post('/api/gemini', { model: m }); }
     $('#gm_model').innerHTML = [...new Set([m, ...r.models])].map(x => `<option>${A(x)}</option>`).join(''); $('#gm_model').value = m;
-    $('#gm_msg').innerHTML = '<span style="color:#5fd08a">The key works.</span> ' + r.models.length + ' models available; Google answered in ' + (r.ms / 1000).toFixed(1) + ' s. Flash models are the quick, free ones.';
+    $('#gm_msg').innerHTML = '<span style="color:#5fd08a">The key works.</span> ' + r.models.length + ' models available; Google answered in ' + (r.ms / 1000).toFixed(1) + ' s.' + (r.suggested && r.suggested !== m ? ' The most generous free model is <b>' + A(r.suggested) + '</b>: <button id="gm_sug">Switch to it</button>' : '');
+    if ($('#gm_sug')) $('#gm_sug').onclick = async () => { await post('/api/gemini', { model: r.suggested }); $('#gm_model').innerHTML = [...new Set([r.suggested, ...r.models])].map(x => `<option>${A(x)}</option>`).join(''); $('#gm_model').value = r.suggested; $('#gm_msg').textContent = 'Switched to ' + r.suggested + '.'; };
   };
   $('#gm_model').onchange = e => post('/api/gemini', { model: e.target.value });
   $('#gm_live').onchange = e => post('/api/gemini', { live: e.target.checked });
