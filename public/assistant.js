@@ -6,7 +6,7 @@
   const A = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const md = s => A(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>');
   const post = (u, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json());
-  let hist = [], busy = false, cfg = null;
+  let hist = [], busy = false, cfg = null, webOk = false;   // webOk: the licence reminder is shown once per session
 
   document.head.insertAdjacentHTML('beforeend', `<style>
 #asst{position:fixed;right:0;top:0;bottom:0;width:min(410px,100vw);z-index:60;background:var(--p);border-left:1px solid var(--b);display:flex;flex-direction:column;box-shadow:-10px 0 30px #0008}#asst[hidden]{display:none}
@@ -86,15 +86,16 @@
       const id = await putAsset(png, nm + '.png', 'bg'); await loadMedia(); toast('Added background “' + nm + '”'); return ok({ added: nm, id });
     } catch (e) { return bad('The picture could not be drawn: ' + (e.message || e)); } finally { URL.revokeObjectURL(url); }
   }
-  const LABEL = { lamp_search_songs: 'Searching songs', lamp_get_song: 'Reading a song', lamp_list: 'Looking in the library', lamp_bible: 'Looking up the Bible', lamp_go_live: 'Sending it live', lamp_slide: 'Moving slides', lamp_display: 'Changing the screens', lamp_video: 'Controlling the video', lamp_save_song: 'Saving a song', lamp_create_presentation: 'Making a presentation', lamp_status: 'Checking what is live', service_get: 'Reading the service', service_add: 'Adding to the service', service_move: 'Rearranging the service', service_remove: 'Removing from the service', service_clear: 'Clearing the service', make_background: 'Drawing a background' };
+  const LABEL = { lamp_search_songs: 'Searching songs', lamp_get_song: 'Reading a song', lamp_list: 'Looking in the library', lamp_bible: 'Looking up the Bible', lamp_go_live: 'Sending it live', lamp_slide: 'Moving slides', lamp_display: 'Changing the screens', lamp_video: 'Controlling the video', lamp_save_song: 'Saving a song', lamp_create_presentation: 'Making a presentation', lamp_status: 'Checking what is live', web_find_song: 'Searching the web for the song', web_import_song: 'Reading the page and saving the song', service_get: 'Reading the service', service_add: 'Adding to the service', service_move: 'Rearranging the service', service_remove: 'Removing from the service', service_clear: 'Clearing the service', make_background: 'Drawing a background' };
   async function runTool(fc) {
     const chip = say('ac', '… ' + A(LABEL[fc.name] || fc.name)); let res;
     try {
       const a = fc.args || {};
       if (fc.name.startsWith('service_')) res = await svcTool(fc.name, a);
       else if (fc.name === 'make_background') res = await mkBg(a);
+      else if (fc.name === 'web_import_song' && !webOk && !(webOk = confirm('Add songs from the web?\n\nLyrics and chords are usually copyrighted. Use this for songs your church licence (for example CCLI) covers, and for public-domain hymns. You can check each song in the library afterwards.\n\nContinue?'))) res = bad('The operator chose not to add songs from the web.');
       else if (fc.name === 'lamp_save_song' && a.id && !confirm('Let the assistant change “' + ((songs.find(s => s.id === +a.id) || {}).title || 'song ' + a.id) + '”?')) res = bad('The operator said no.');
-      else { res = await post('/api/gemini/tool', { name: fc.name, args: a }); if (res.result && /save_song|create_presentation/.test(fc.name)) { load(); loadPres(); } }
+      else { res = await post('/api/gemini/tool', { name: fc.name, args: a }); if (res.result && /save_song|create_presentation|web_import_song/.test(fc.name)) { load(); loadPres(); } }
     } catch (e) { res = bad(String(e.message || e)); }
     chip.textContent = (res.error ? '✗ ' : '✓ ') + (LABEL[fc.name] || fc.name) + (res.error ? ': ' + res.error : ''); chip.classList.toggle('bad', !!res.error);
     return res;

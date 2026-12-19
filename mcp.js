@@ -162,4 +162,4 @@ if (require.main === module) {
   rl.on('close', () => process.exit(0));
   process.on('unhandledRejection', e => process.stderr.write('LAMP MCP: ' + (e && e.message || e) + '\n'));
 }
-module.exports = { TOOLS, handle, use };
+module.exports = { TOOLS, handle, use, C };

@@ -4,7 +4,8 @@ global.window = {};
 require('../public/chords.js');
 const C = window.Chords, P = require('../pdf.js'), B = require('../bible.js');
 let n = 0;
-const t = (name, fn) => { try { fn(); n++; console.log('  ok  ' + name); } catch (e) { console.error('FAIL  ' + name + '\n      ' + e.message); process.exitCode = 1; } };
+const pending = [], fail = (name, e) => { console.error('FAIL  ' + name + '\n      ' + e.message); process.exitCode = 1; };
+const t = (name, fn) => { try { const r = fn(); if (r && r.then) pending.push(r.then(() => { n++; console.log('  ok  ' + name); }, e => fail(name, e))); else { n++; console.log('  ok  ' + name); } } catch (e) { fail(name, e); } };   // async tests are awaited before the summary
 
 t('pasted chord chart becomes ChordPro', () => {
   const r = C.parseImport('CHORUS\nA        E\nBless the Lord O my soul\n', 'x.txt');
@@ -142,4 +143,15 @@ t('Gemini helper: errors say what happened (v0.14.1)', () => {
   assert.ok(/ENOTFOUND/.test(friendly(0, null, Object.assign(new Error('fetch failed'), { cause: { code: 'ENOTFOUND' } }))));
   assert.ok(/overloaded/.test(friendly(503, {})) && /free limit/.test(friendly(429, {})) && /key/i.test(friendly(400, { error: { message: 'API key not valid' } })));
 });
-console.log(n + ' checks passed' + (process.exitCode ? ' (with failures)' : ''));
+t('Web import: finds a chord chart or lyrics in a page, ignores junk, refuses private addresses (v0.15)', async () => {
+  const w = require('../webimport.js');
+  const chart = '<html><nav>Menu Search Login</nav><h1>Amazing Grace</h1><p>Original key: G</p><pre>[Verse 1]\n<span class="c">G</span>           <span class="c">C</span>        G\nAmazing grace how sweet the sound\nG                    D\nThat saved a wretch like me\nG            C         G\nI once was lost but now am found\nG        D       G\nWas blind but now I see\n\n[Chorus]\nC     G\nMy chains are gone\nD     G\nI have been set free</pre><footer>(c) site</footer></html>';
+  const a = w.extract(chart); assert.strictEqual(a.kind, 'chords'); assert.ok(/^G\s+C\s+G/m.test(a.text) && !/<span/.test(a.text));
+  assert.strictEqual(w.keyOf(chart), 'G');
+  const lyr = '<body><div>Home | Login | Privacy</div><p>' + ['Amazing grace how sweet the sound','That saved a wretch like me','I once was lost but now am found','Was blind but now I see','','Twas grace that taught my heart to fear','And grace my fears relieved','How precious did that grace appear','The hour I first believed'].join('<br>') + '</p><footer>Copyright 2026 all rights reserved</footer></body>';
+  const b = w.extract(lyr); assert.strictEqual(b.kind, 'lyrics'); assert.ok(/Amazing grace/.test(b.text) && !/Login|Copyright/.test(b.text));
+  assert.strictEqual(w.extract('<html><body><p>Page not found. Try the search box.</p></body></html>'), null);
+  for (const u of ['http://127.0.0.1:8000/', 'http://192.168.1.1/', 'http://10.0.0.5/x', 'http://[::1]/', 'http://localhost/', 'file:///etc/passwd', 'ftp://x.com/', 'http://user:pw@example.com/', 'http://169.254.169.254/latest/meta-data/']) await assert.rejects(() => w.checkUrl(u), u);
+  assert.ok(w.isPrivate('172.16.4.4') && !w.isPrivate('8.8.8.8') && !w.isPrivate('172.32.0.1'));
+});
+Promise.all(pending).then(() => console.log(n + ' checks passed' + (process.exitCode ? ' (with failures)' : '')));

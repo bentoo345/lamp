@@ -1,0 +1,103 @@
+// Add a song from a web page (v0.15): fetches one page the operator or the assistant points at, finds the chord chart or lyrics in it,
+// runs it through LAMP's own chart importer (Chords.parseImport) and saves it as a NEW song. The AI never retypes the lyrics.
+// Only plain web pages on the public internet are fetched (no local or private addresses), one page at a time.
+const dns = require('dns').promises, net = require('net'), https = require('https'), http = require('http'), mcp = require('./mcp.js');
+let electronNet; try { electronNet = require('electron').net; } catch (e) {}
+const C = mcp.C, ALLOW_LOCAL = !!process.env.LAMP_ALLOW_LOCAL;   // only the tests set this
+const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
+
+// ---- never reach into the church's own network (router pages, printers, the Mac itself)
+function isPrivate(ip) {
+  if (net.isIPv4(ip)) { const [a, b] = ip.split('.').map(Number); return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || a >= 224; }
+  const x = ip.toLowerCase(); return x === '::' || x === '::1' || /^f[cd]/.test(x) || x.startsWith('fe80') || (x.startsWith('::ffff:') && net.isIPv4(x.slice(7)) && isPrivate(x.slice(7)));
+}
+async function checkUrl(u) {
+  let url; try { url = new URL(u); } catch { throw new Error('That is not a web address.'); }
+  if (!/^https?:$/.test(url.protocol)) throw new Error('Only web links (http or https) can be used.');
+  if (url.username || url.password) throw new Error('Links with a login in them are not allowed.');
+  if (url.port && !['80', '443', '8080', '8443'].includes(url.port) && !ALLOW_LOCAL) throw new Error('That port is not allowed.');
+  if (ALLOW_LOCAL) return url;
+  const h = url.hostname.replace(/^\[|\]$/g, '');
+  if (net.isIP(h)) { if (isPrivate(h)) throw new Error('That address is on a private network.'); return url; }
+  if (/^localhost$|\.(local|internal|lan|home|corp)$/i.test(h)) throw new Error('That address is on a private network.');
+  let a; try { a = await dns.lookup(h, { all: true }); } catch { throw new Error('Could not find that website (' + h + ').'); }
+  if (!a.length || a.some(x => isPrivate(x.address))) throw new Error('That address is on a private network.');
+  return url;
+}
+
+// ---- fetch: the app's network stack first (follows the Mac's proxy/VPN), then Node; redirects followed by hand so each hop is checked
+async function getOnce(u) {
+  const opts = { method: 'GET', redirect: 'manual', headers: { 'User-Agent': UA, Accept: 'text/html,text/plain;q=0.9,*/*;q=0.5', 'Accept-Language': 'en' } };
+  const via = f => async () => { const r = await f(u, { ...opts, signal: AbortSignal.timeout(20000) }); if (r.type === 'opaqueredirect' || r.status === 0) throw new Error('redirect not readable'); const len = +r.headers.get('content-length') || 0; if (len > 4e6) throw new Error('too large'); return { status: r.status, location: r.headers.get('location'), type: r.headers.get('content-type') || '', body: r.status >= 200 && r.status < 300 ? (await r.text()) : '' }; };
+  const viaHttps = () => new Promise((ok, no) => {
+    const url = new URL(u), q = (url.protocol === 'https:' ? https : http).request(url, { method: 'GET', headers: opts.headers, timeout: 20000, family: 4 }, res => {
+      if (res.statusCode >= 300 && res.statusCode < 400) { res.resume(); return ok({ status: res.statusCode, location: res.headers.location, type: '', body: '' }); }
+      let b = '', n = 0; res.setEncoding('utf8'); res.on('data', d => { n += d.length; if (n > 4e6) return q.destroy(new Error('too large')); b += d; }); res.on('end', () => ok({ status: res.statusCode, location: null, type: res.headers['content-type'] || '', body: res.statusCode < 300 ? b : '' }));
+    });
+    q.on('timeout', () => q.destroy(new Error('timeout'))); q.on('error', no); q.end();
+  });
+  const tries = []; if (electronNet && electronNet.fetch && !ALLOW_LOCAL) tries.push(via((a, o) => electronNet.fetch(a, o))); tries.push(via(fetch), viaHttps);
+  let last; for (const t of tries) { try { return await t(); } catch (e) { last = e; } }
+  throw new Error('Could not open that page (' + ((last && ((last.cause && last.cause.code) || last.message)) || 'unknown') + ').');
+}
+async function getPage(u) {
+  for (let hop = 0; hop < 6; hop++) {
+    const url = await checkUrl(u), r = await getOnce(url.href);
+    if (r.status >= 300 && r.status < 400 && r.location) { u = new URL(r.location, url).href; continue; }
+    if (r.status === 403 || r.status === 401 || r.status === 429) throw new Error('That website would not let LAMP read the page (' + r.status + '). Try another source.');
+    if (r.status < 200 || r.status >= 300) throw new Error('That page did not load (' + r.status + ').');
+    if (!/html|text/i.test(r.type) && r.type) throw new Error('That link is not a web page.');
+    return { url: url.href, html: r.body };
+  }
+  throw new Error('Too many redirects.');
+}
+
+// ---- find the song in the page
+const dec = s => s.replace(/&nbsp;|&#160;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0*39;|&apos;|&rsquo;|&lsquo;/g, "'").replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');
+const nonEmpty = t => t.split('\n').filter(l => l.trim());
+function fromPre(html) {   // chord sites keep chords over the words in <pre>
+  let best = null;
+  for (const m of html.matchAll(/<pre[^>]*>([\s\S]*?)<\/pre>/gi)) {
+    const t = dec(m[1].replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/\r/g, ''), ls = nonEmpty(t), chords = ls.filter(l => C.isChordLine(l)).length;
+    if (chords >= 3 && ls.length >= 8 && (!best || chords > best.chords)) best = { text: t, chords };
+  }
+  return best && best.text;
+}
+const NOISE = /©|copyright|cookie|privacy|terms|subscribe|sign in|log in|login|newsletter|advert|download|share this|follow us|all rights|menu|search|http|www\.|@/i;
+function fromText(html) {   // lyrics pages: the longest run of short lines
+  const t = dec(html.replace(/<(script|style|noscript|nav|header|footer|aside|form|svg|iframe)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<\s*(br|\/p|\/div|\/li|\/h\d|\/tr)\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, ''));
+  const ls = t.split('\n').map(l => l.replace(/\s+/g, ' ').trim()), ok = l => l.length >= 2 && l.length <= 80 && l.split(' ').length >= 2 && !NOISE.test(l);
+  let best = [], cur = [], blanks = 0;
+  const flush = () => { if (cur.filter(Boolean).length > best.filter(Boolean).length) best = cur; cur = []; blanks = 0; };
+  for (const l of ls) { if (!l) { if (cur.length && ++blanks <= 2) cur.push(''); continue; } if (ok(l)) { cur.push(l); blanks = 0; } else flush(); }
+  flush();
+  return best.filter(Boolean).length >= 8 ? best.join('\n').trim() : null;
+}
+function extract(html) {
+  const pre = fromPre(html); if (pre) return { kind: 'chords', text: pre };
+  const tx = fromText(html); if (tx) return { kind: 'lyrics', text: tx };
+  return null;
+}
+const keyOf = html => { const m = /\b(?:original\s+)?key\s*(?:of|:|-)?\s*([A-G][#b]?m?)\b(?![a-z])/i.exec(dec(html.replace(/<[^>]+>/g, ' ')).slice(0, 20000)); return m ? m[1][0].toUpperCase() + m[1].slice(1) : ''; };
+
+// ---- the tool: fetch, convert, save as a new song (never overwrites)
+async function importSong(base, a) {
+  const title = String(a.title || '').trim().slice(0, 120); if (!title) return { error: 'Give the song title.' };
+  if (!a.url) return { error: 'Give the page address (url).' };
+  const call = (p, o = {}) => fetch(base + p, { ...o, headers: { 'Content-Type': 'application/json', 'X-LAMP-Client': 'chat' } }).then(r => r.json());
+  try {
+    const have = await call('/api/songs?q=' + encodeURIComponent(title));
+    const dup = (Array.isArray(have) ? have : []).find(s => String(s.title).trim().toLowerCase() === title.toLowerCase());
+    if (dup) return { result: { added: false, id: dup.id, title: dup.title, note: 'A song with this title is already in the library, so nothing was added.' } };
+    const { url, html } = await getPage(String(a.url)), found = extract(html);
+    if (!found) return { error: 'No chord chart or lyrics could be found on that page. Try another result.' };
+    const s = C.parseImport(found.text, title + '.txt'), body = String(s.body || '').trim();
+    if (nonEmpty(body).length < 6) return { error: 'That page did not look like a complete song. Try another result.' };
+    const key = String(a.key || s.key || keyOf(html) || '').slice(0, 4);
+    const r = await call('/api/songs', { method: 'POST', body: JSON.stringify({ title, author: String(a.artist || s.author || '').slice(0, 120), key, body, tags: '', tempo: '', timesig: '', ccli: '' }) });
+    if (!r.id) return { error: r.error || 'LAMP could not save the song.' };
+    const first = nonEmpty(body.replace(/\[[^\]]*\]/g, '').replace(/\{[^}]*\}/g, '')).slice(0, 4).map(l => l.trim());
+    return { result: { added: true, id: r.id, title, key: key || 'not found', has_chords: /\[[^\]]+\]/.test(body), lines: nonEmpty(body).length, from: new URL(url).hostname.replace(/^www\./, ''), first_lines: first, note: 'Saved as a new song. The operator should open it and check the words and chords.' } };
+  } catch (e) { return { error: String(e.message || e) }; }
+}
+module.exports = { importSong, extract, checkUrl, isPrivate, keyOf };

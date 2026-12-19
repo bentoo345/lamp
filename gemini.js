@@ -1,6 +1,6 @@
 // The in-app assistant (v0.14): talks to Google's Gemini API from this computer. The key lives in LAMP's own database, never in the repository.
 // The browser page (public/assistant.js) runs the conversation; this file builds each request, keeps the key out of the page, and runs the tools that live on the server.
-const https = require('https'), fs = require('fs'), path = require('path'), mcp = require('./mcp.js');
+const https = require('https'), fs = require('fs'), path = require('path'), mcp = require('./mcp.js'), web = require('./webimport.js');
 
 const HOST = 'generativelanguage.googleapis.com', DEFAULT_MODEL = 'gemini-flash-latest', LITE = 'gemini-flash-lite-latest';   // aliases Google keeps pointing at the current models; Settings lets Ben pick another
 let electronNet; try { electronNet = require('electron').net; } catch (e) {}   // honours the Mac's proxy, VPN and certificates, which plain Node does not (same lesson as canva.js)
@@ -72,6 +72,10 @@ const CLIENT_TOOLS = [
   { name: 'service_clear', description: 'Empty the whole service order. The operator is asked to confirm.' },
   { name: 'make_background', description: 'Design a new background picture and add it to the Backgrounds tab. You write it as SVG: viewBox="0 0 1920 1080", gradients, soft shapes, light rays, subtle patterns. No text. Use shapes, gradients and attributes only: no <style>, <use>, <a>, <image>, scripts, links or fonts. Keep it dark or mid-tone enough that white words stay readable.', parameters: { type: 'object', properties: { name: { type: 'string', description: 'Short name' }, svg: { type: 'string', description: 'The complete <svg>...</svg> markup' } }, required: ['name', 'svg'] } },
 ];
+const WEB_TOOLS = [
+  { name: 'web_find_song', description: 'Search the web for pages that show the chords and lyrics of a song. Returns a short list of pages (site and url). Use this when a song the operator wants is not in the library.', parameters: { type: 'object', properties: { title: { type: 'string', description: 'Song title' }, artist: { type: 'string', description: 'Artist or band, if known' } }, required: ['title'] } },
+  { name: 'web_import_song', description: 'Read one web page from web_find_song (or a link the operator gave) and save the chord chart or lyrics on it as a NEW song in the library. LAMP reads and converts the page itself; you never type the lyrics. Reports the first lines so you can check it is the right song. Does not overwrite an existing song.', parameters: { type: 'object', properties: { url: { type: 'string', description: 'Page address from web_find_song' }, title: { type: 'string', description: 'Song title as the operator asked for it' }, artist: { type: 'string', description: 'Artist, if known' }, key: { type: 'string', description: 'Key, only if known' } }, required: ['url', 'title'] } },
+];
 function declarations(live) {
   const t = mcp.TOOLS.filter(x => live || !LIVE_TOOLS.has(x.name)).map(x => {
     let props = x.schema;
@@ -79,9 +83,21 @@ function declarations(live) {
     const keys = Object.keys(props);
     return { name: x.name, description: x.description, ...(keys.length ? { parameters: { type: 'object', properties: props, ...(x.req ? { required: x.req } : {}) } } : {}) };
   });
-  return [...t, ...CLIENT_TOOLS];
+  return [...t, ...WEB_TOOLS, ...CLIENT_TOOLS];
+}
+async function findSong(db, a) {   // Google Search through the same Gemini key. A separate request: Gemini does not allow search together with function calling. Only the page links are used.
+  const c = cfg(db), title = String(a.title || '').trim().slice(0, 120); if (!c.key) return { error: 'No Gemini key.' }; if (!title) return { error: 'Give the song title.' };
+  const body = { contents: [{ role: 'user', parts: [{ text: `Find web pages that show the chords and lyrics (or at least the lyrics) of the song "${title}"${a.artist ? ' by ' + String(a.artist).slice(0, 80) : ''}. Prefer pages where the chords are written above the words.` }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 1 } };
+  const r = await generate(c, body);
+  if (r.err) return { error: friendly(0, null, r.err) };
+  if (r.status !== 200) return { error: [400, 403, 429].includes(r.status) ? 'Web search is not available on this key right now (' + (((r.json || {}).error || {}).message || r.status) + '). The operator can paste a link to the song instead.' : friendly(r.status, r.json) };
+  const gm = (((r.json.candidates || [])[0]) || {}).groundingMetadata || {}, seen = new Set(), pages = [];
+  for (const ch of gm.groundingChunks || []) { const w = ch.web; if (!w || !w.uri || seen.has(w.uri) || /youtube|youtu\.be|spotify|apple\.com|amazon|facebook|instagram|tiktok|pinterest|wikipedia/i.test((w.title || '') + w.uri)) continue; seen.add(w.uri); pages.push({ n: pages.length + 1, site: w.title || 'web page', url: w.uri }); if (pages.length >= 6) break; }
+  return pages.length ? { result: { pages } } : { error: 'The web search found no usable pages. Try the exact title and artist, or ask the operator to paste a link.' };
 }
 async function runTool(db, base, name, args, live) {
+  if (name === 'web_find_song') return findSong(db, args || {});
+  if (name === 'web_import_song') return web.importSong(base, args || {});
   const t = mcp.TOOLS.find(x => x.name === name);
   if (!t) return { error: 'Unknown tool ' + name };
   if (!live && LIVE_TOOLS.has(name)) return { error: 'Changing what is on the screens is switched off for the assistant (Settings, AI).' };
@@ -101,7 +117,7 @@ How to behave:
 - Answer questions about using LAMP from the USER GUIDE below. If the guide does not say, say you are not sure; never invent buttons or features. Point to where things are (the left rail, Settings, right-click menus).
 - Be brief and plain: short paragraphs or a few numbered steps. British spelling. No headings.
 - Use tools only when the operator asks you to do something. Looking things up (search, read a song, read the service) is fine; changing things only on request. After acting, say what you did in one short sentence.
-- Songs: find them with lamp_search_songs before adding to the service. Only save lyrics the operator gives you; do not write out copyrighted lyrics from memory. Chords go in [brackets] before the syllable, section headings as {c: Verse 1}, a blank line starts a new slide.
+- Songs: find them with lamp_search_songs before adding to the service. Never type out song lyrics from memory. When a song the operator wants is not in the library, use web_find_song, then web_import_song on the best page (prefer pages with chords, try at most three pages), then add it to the service if they asked. Say which website it came from, say its first line so they can check it is the right song, and ask them to open it and check the words and chords. Mention once per chat that most songs are copyrighted and should be covered by the church's licence (for example CCLI); public-domain hymns are fine. One song per request: do not bulk-copy a catalogue. Only save lyrics yourself when the operator typed or pasted them. Chords go in [brackets] before the syllable, section headings as {c: Verse 1}, a blank line starts a new slide.
 - Slide and service positions start at 1.
 - Backgrounds: you cannot make photographs. You can design abstract backgrounds (gradients, soft light, shapes, textures) as SVG with make_background; offer that when asked for a background, and keep text out of them.
 - If a tool is refused or fails, say why in plain words and suggest the next step.
@@ -150,4 +166,4 @@ async function chat(db, b) {
   return { content: { ...cand.content, role: 'model' }, note: r.note, ms: Date.now() - t0 };   // content is sent back untouched on the next turn: Gemini 3 needs its thought signatures returned exactly
 }
 
-module.exports = { friendly, cfg, publicCfg, save, models, chat, runTool, declarations, DEFAULT_MODEL };
+module.exports = { findSong, friendly, cfg, publicCfg, save, models, chat, runTool, declarations, DEFAULT_MODEL };

@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.14.1-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-0.15.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -41,12 +41,14 @@ Phones need to reach the Mac over Wi-Fi. On busy networks (churches, schools, ho
 The first time, macOS asks whether LAMP may accept incoming connections: choose **Allow**. LAMP only reads the network; it never changes the Mac's settings. Not tried by the developer: Internet Sharing with nothing to share from, and whether an iPhone hotspot isolates devices.
 
 ## Ask LAMP (the built-in assistant)
-Press **Ask** in the left rail to open a chat. Ask how something works ("how do I send a song to the projector?") and it answers from this guide. Ask for a job and it does it: "add Amazing Grace and How Great Thou Art to the service", "move the offering to the end", "make a welcome slideshow from these announcements", "design a calm dark blue background". It can search and read your songs, look up the Bible you imported, add or rearrange items in the service order, add songs you give it, make text slideshows and draw abstract backgrounds. It cannot make photographs and it never deletes anything; it asks before changing an existing song or emptying the service.
+Press **Ask** in the left rail to open a chat. Ask how something works ("how do I send a song to the projector?") and it answers from this guide. Ask for a job and it does it: "add Amazing Grace and How Great Thou Art to the service", "move the offering to the end", "make a welcome slideshow from these announcements", "design a calm dark blue background". It can search and read your songs, add a song from the web (see below), look up the Bible you imported, add or rearrange items in the service order, add songs you give it, make text slideshows and draw abstract backgrounds. It cannot make photographs and it never deletes anything; it asks before changing an existing song or emptying the service.
 
 **Set up (free):**
 1. Go to `aistudio.google.com/apikey`, sign in with a Google account and press **Create API key**.
 2. In LAMP open **Settings › AI**, paste the key and press **Save key**, then **Test and list models** (this checks the key and lets you choose a model; Flash models are the quick, free ones).
 3. Press **Ask** and type.
+
+**Songs from the web.** If a song is not in your library, ask for it by name ("add Amazing Grace by John Newton to the service"). Ask finds pages with Google Search (through your Gemini key), opens the best one, reads the chord chart or lyrics from it with LAMP's own importer, and saves a **new** song. It never types the lyrics itself and never overwrites a song you already have. It tells you which website it used and the song's first line; always open the song and check the words and chords, because web charts are often wrong or in an odd key. Pages that load their chords with JavaScript or refuse automated visitors cannot be read; Ask tries the next result, or you can paste a link. Only public web pages are opened, one at a time, and never addresses on your own network. **Licensing:** most lyrics and chord charts are copyrighted. Use this for public-domain hymns and for songs your church licence (for example CCLI) covers; LAMP shows a reminder the first time. For licensed charts, **Add song › SongSelect PDFs** remains the proper route.
 
 **Changing what is on the screens** (send live, next slide, black out) is **off** by default. Tick *Let it change what is on the screens* in Settings › AI if you want it.
 
@@ -209,6 +211,7 @@ Imported Canva pages are pictures or video; to edit the text in LAMP, download t
 ## Troubleshooting
 
 - **No GitHub Release appeared:** open **Settings › GitHub**. The usual reasons are that `gh` is not installed or not signed in (`brew install gh`, then `gh auth login`), or that GitHub has newer changes (click Pull origin in GitHub Desktop).
+- **Ask cannot find or read a song:** web search needs the Mac online and Google Search available on your key; some sites block automated readers. Paste a link to a chord page into the chat ("add this: https://…"), or add the song by hand or from a SongSelect PDF.
 - **Ask says it could not reach Google, or the key was not accepted:** the Mac must be online (not on an offline phone network), and a VPN, proxy or firewall must not block `generativelanguage.googleapis.com`. Press **Test and list models** in **Settings › AI**: it names the problem and shows how fast Google answers. "Google is overloaded" is common on the free tier; Ask retries and switches to a lighter model by itself, so just try again in a minute.
 - **Phones cannot open the page:** see *your own network for the band* above, and check **Settings › Network** for a firewall warning.
 - **An assistant says LAMP is not running:** open the LAMP app first, and check that **Settings › AI** is ticked.

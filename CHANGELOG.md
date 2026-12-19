@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.15.0 - 2026-12-19
+
+- Ask LAMP can now add a song from the web: say "Add Amazing Grace by John Newton" and it searches, reads the chord chart (or lyrics) from a page, converts it with LAMP's own importer and saves it as a new song, ready to check
+- It shows a licence reminder the first time (most songs are copyrighted), never overwrites a song you already have, and only opens public web pages
+- Fixed: the "Default background" button in Backgrounds had its label spilling out of the button
+
 ## v0.14.1 - 2026-12-19
 
 - Fixed: Ask LAMP often failed with "Could not reach Google" or "Google is busy". It now connects the same way the rest of the app does (so it follows the Mac's proxy or VPN), retries, and switches to Google's lighter Flash-Lite model when the main one is overloaded or rate-limited
