@@ -193,4 +193,22 @@ t('Gemini requests stay small: only the relevant guide sections, tools only for 
   assert.ok(!g.wantsTools('Where is the metronome setting located?') && !g.wantsTools('What does the metronome tempo mean for musicians?'));
   assert.ok(g.wantsTools('Add Amazing Grace to the service') && g.wantsTools('yes') && g.wantsTools('transpose it to E') && g.wantsTools('https://example.com/song'));
 });
+t('Local model: conversations convert both ways, stray JSON becomes a tool call (v0.17)', () => {
+  const l = require('../localllm.js'), names = new Set(['lamp_status', 'service_add']);
+  const hist = [{ role: 'user', parts: [{ text: 'Add it' }] }, { role: 'model', parts: [{ text: 'Looking.' }, { functionCall: { name: 'lamp_status', args: {} }, thoughtSignature: 'SIG' }] }, { role: 'user', parts: [{ functionResponse: { name: 'lamp_status', response: { result: { live: null } } } }] }];
+  const m = l.toMessages('SYS', hist);
+  assert.deepStrictEqual(m.map(x => x.role), ['system', 'user', 'assistant', 'tool']);
+  assert.deepStrictEqual(m[2].tool_calls[0].function, { name: 'lamp_status', arguments: {} }); assert.strictEqual(m[3].tool_name, 'lamp_status'); assert.ok(!JSON.stringify(m).includes('SIG'));   // Gemini's signatures are not sent to Ollama
+  const a = l.toContent({ content: '<think>plan</think>', tool_calls: [{ function: { name: 'service_add', arguments: { type: 'song', id: 3 } } }] }, names);
+  assert.deepStrictEqual(a.parts, [{ functionCall: { name: 'service_add', args: { type: 'song', id: 3 } } }]);
+  const b = l.toContent({ content: 'Sure.\n```json\n{"name":"lamp_status","arguments":{}}\n```' }, names); assert.deepStrictEqual(b.parts, [{ functionCall: { name: 'lamp_status', args: {} } }]);
+  const c = l.toContent({ content: 'Use {"name":"nothing_real","arguments":{}} maybe' }, names); assert.ok(c.parts[0].text && !c.parts[0].functionCall);   // an unknown tool name is just text
+  const d = l.toContent({ content: '{"name":"service_add","arguments":"{\\"id\\": 5}"}' }, names); assert.deepStrictEqual(d.parts[0].functionCall.args, { id: 5 });
+  assert.ok(l.toContent({}, names).parts[0].text);
+  assert.ok(/^qwen3:(4b|8b)$/.test(l.hardware().recommended));
+});
+t('Song search: results are read from the search page, video and social pages skipped (v0.17)', () => {
+  const w = require('../webimport.js'), html = '<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.chordsite.com%2Famazing-grace&amp;rut=abc">Amazing Grace <b>Chords</b> &amp; Lyrics</a><a class="result__a" href="https://www.youtube.com/watch?v=1">video</a><a class="result__a" href="https://max.com/song">max</a><a class="result__a" href="https://www.chordsite.com/amazing-grace">dup</a>';
+  assert.deepStrictEqual(w.parseResults(html).map(r => r.site + ' ' + r.title), ['chordsite.com Amazing Grace Chords & Lyrics', 'max.com max']);
+});
 Promise.all(pending).then(() => console.log(n + ' checks passed' + (process.exitCode ? ' (with failures)' : '')));

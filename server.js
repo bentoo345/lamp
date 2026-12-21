@@ -12,6 +12,7 @@ const IMG = /^\.(png|jpe?g|gif|webp|svg)$/i, VID = /^\.(mp4|m4v|mov|webm)$/i;
 const isLocal = a => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(a);
 const net = require('./net');
 const gemini = require('./gemini');   // v0.14 in-app assistant
+const llm = require('./localllm');   // v0.17 local model (Ollama)
 const lanIps = net.addresses;   // the Mac's own Wi-Fi (Internet Sharing) first, then the others
 
 function start(dbFile, base = 8000) {
@@ -92,6 +93,11 @@ function start(dbFile, base = 8000) {
         }
         if (p === '/api/gemini' && req.method === 'GET') return json(res, 200, gemini.publicCfg(db));
         if (p === '/api/gemini' && req.method === 'POST') return json(res, 200, gemini.save(db, await body(req)));
+        if (p === '/api/llm' && req.method === 'GET') return json(res, 200, { ...llm.cfg(db), status: await llm.status(db) });
+        if (p === '/api/llm' && req.method === 'POST') { llm.save(db, await body(req)); return json(res, 200, { ...llm.cfg(db), status: await llm.status(db) }); }
+        if (p === '/api/llm/start' && req.method === 'POST') return json(res, 200, await llm.start());
+        if (p === '/api/llm/pull' && req.method === 'POST') { const b = await body(req); return json(res, 200, llm.pull(db, String(b.model || ''))); }
+        if (p === '/api/llm/pull' && req.method === 'GET') return json(res, 200, llm.pullStatus());
         if (p === '/api/gemini/usage' && req.method === 'GET') return json(res, 200, gemini.usage(db));
         if (p === '/api/gemini/usage' && req.method === 'POST') { const b = await body(req); if (b.reset) gemini.resetUsage(db); return json(res, 200, gemini.usage(db)); }
         if (p === '/api/gemini/models' && req.method === 'GET') return json(res, 200, await gemini.models(db));

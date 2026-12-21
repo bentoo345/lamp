@@ -35,9 +35,14 @@
     try { cfg = await fetch('/api/gemini').then(r => r.json()); } catch { cfg = null; }
     noteUpdate();
     if (!log.children.length) intro();
-    if (cfg && !cfg.hasKey && !log.querySelector('.nokey')) { const d = say('am e nokey', 'The assistant needs a free Gemini key first. <button id="as_set">Open Settings › AI</button>'); d.querySelector('button').onclick = () => { openSettings(); $('#st_tabs button[data-t="ai"]').click(); }; }
+    let lm = null; try { lm = await fetch('/api/llm').then(r => r.json()); } catch {}
+    if (cfg && !cfg.hasKey && !(lm && lm.model) && !log.querySelector('.nokey')) { const d = say('am e nokey', 'The assistant needs a free Gemini key or a local model first. <button id="as_set">Open Settings › AI</button>'); d.querySelector('button').onclick = () => { openSettings(); $('#st_tabs button[data-t="ai"]').click(); }; }
   }
-  async function noteUpdate() { let u = null; try { u = await fetch('/api/gemini/usage').then(r => r.json()); } catch {} $('#as_note').textContent = 'Answers can be wrong: check before a service.' + (u ? ' · ' + u.model + ' · ' + u.total + ' request' + (u.total === 1 ? '' : 's') + ' today' : ''); }
+  async function noteUpdate() {
+    let u = null, l = null; try { u = await fetch('/api/gemini/usage').then(r => r.json()); l = await fetch('/api/llm').then(r => r.json()); } catch {}
+    const local = l && l.prefer === 'local' && l.model, gem = u && cfg && cfg.hasKey;
+    $('#as_note').textContent = 'Answers can be wrong: check before a service.' + (local ? ' · local ' + l.model : u ? ' · ' + u.model + ' · ' + u.total + ' request' + (u.total === 1 ? '' : 's') + ' today' : '');
+  }
   const close = () => { $('#asst').hidden = true; $('#ask_btn').classList.remove('on'); };
   window.askToggle = () => $('#asst').hidden ? open() : close();
   $('#ask_btn').onclick = window.askToggle; $('#as_x').onclick = close;
@@ -107,12 +112,15 @@
     text = String(text || '').trim(); if (!text || busy) return;
     const s = log.querySelector('.asug'); if (s) s.remove();
     say('am u', md(text)); hist.push({ role: 'user', parts: [{ text }] }); busy = true; $('#as_go').disabled = true;
+    let prov = null;   // the engine that started this job finishes it
     const wait = say('ac', '… thinking'); let sec = 0; const tick = setInterval(() => { wait.textContent = '… thinking ' + (++sec) + ' s' + (sec > 20 ? ' (Google is slow right now)' : ''); }, 1000);
     try {
       for (let step = 0; step < 8; step++) {
-        const r = await post('/api/gemini/chat', { contents: hist, ctx: ctx() });
+        const r = await post('/api/gemini/chat', { contents: hist, ctx: ctx(), provider: prov });
         if (r.error) { say('am e', A(r.error)); if (step === 0) hist.pop(); else hist.push({ role: 'model', parts: [{ text: '(I could not finish that.)' }] }); return; }
+        if (r.provider) prov = r.provider;
         if (r.note) say('ac', A(r.note));
+        if (r.provider === 'local' && step === 0) say('ac', 'Local model ' + A(r.model || '') + (r.ms ? ', ' + (r.ms / 1000).toFixed(0) + ' s' : ''));
         hist.push(r.content);   // kept exactly as Google sent it (thought signatures)
         const parts = r.content.parts || [], txt = parts.filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
         if (txt) say('am', md(txt));
@@ -149,6 +157,35 @@
   $('#gm_ur').onclick = gmUsage;
   $('#gm_u0').onclick = async () => { if (!confirm('Reset LAMP’s usage counters? This does not change Google’s own counts.')) return; await post('/api/gemini/usage', { reset: true }); gmUsage(); };
 
+  // ---- Settings, AI: local model (Ollama)
+  let lcTimer = null;
+  async function lcShow() {
+    let d; try { d = await fetch('/api/llm').then(r => r.json()); } catch { $('#lc_state').textContent = 'Could not reach LAMP.'; return; }
+    const s = d.status, hw = s.hw || {}, sel = $('#lc_models'), rec = hw.recommended || 'qwen3:8b';
+    $('#lc_prefer').value = d.prefer; if (!$('#lc_name').value) $('#lc_name').value = rec;
+    const mac = hw.gb ? 'This Mac: ' + A(hw.chip || 'unknown chip') + ', ' + hw.gb + ' GB memory. Suggested model: <b>' + A(rec) + '</b>' + (hw.gb >= 12 ? ' (about 5 GB)' : ' (about 2.5 GB)') + '.' : '';
+    if (!s.running) {
+      $('#lc_state').innerHTML = '<b style="color:#ff8a6a">Ollama is not running.</b> If it is installed, press Start Ollama. If not: download it from ollama.com (the Mac app), open it once, then press Check again. ' + mac;
+      sel.innerHTML = d.model ? `<option>${A(d.model)}</option>` : '<option value="">(no models found)</option>'; return;
+    }
+    const names = s.models.map(m => m.name), has = names.includes(d.model);
+    $('#lc_state').innerHTML = '<b style="color:#5fd08a">Ollama ' + A(s.version) + ' is running.</b> ' + (names.length ? names.length + ' model' + (names.length === 1 ? '' : 's') + ' installed.' : 'No models yet: press Download.') + ' ' + mac + (d.model && !has ? ' <span style="color:#ff8a6a">The chosen model “' + A(d.model) + '” is not installed.</span>' : '');
+    sel.innerHTML = names.length ? s.models.map(m => `<option value="${A(m.name)}">${A(m.name)} (${m.gb} GB)</option>`).join('') : '<option value="">(none installed)</option>'; if (has) sel.value = d.model;
+  }
+  async function lcPoll() {
+    clearTimeout(lcTimer); let p; try { p = await fetch('/api/llm/pull').then(r => r.json()); } catch { return; }
+    const el = $('#lc_prog'); if (!p.model) { el.textContent = ''; return; }
+    if (p.error) { el.innerHTML = '<span style="color:#ff8a6a">' + A(p.error) + '</span>'; $('#lc_pull').disabled = false; return; }
+    if (!p.done) { const pc = p.total ? Math.round(p.completed / p.total * 100) + '% (' + (p.completed / 1e9).toFixed(1) + ' of ' + (p.total / 1e9).toFixed(1) + ' GB)' : A(p.status); el.textContent = 'Downloading ' + p.model + ': ' + pc; $('#lc_pull').disabled = true; lcTimer = setTimeout(lcPoll, 1500); return; }
+    $('#lc_pull').disabled = false; el.innerHTML = /success/.test(p.status) ? '<span style="color:#5fd08a">Downloaded ' + A(p.model) + '.</span> Press Use this model if it is not already chosen.' : ''; lcShow();
+  }
+  window.lcOpen = () => { lcShow(); lcPoll(); };
+  $('#lc_check').onclick = lcShow;
+  $('#lc_start').onclick = async () => { $('#lc_state').textContent = 'Starting Ollama…'; const r = await post('/api/llm/start', {}); if (r.error) { $('#lc_state').innerHTML = '<span style="color:#ff8a6a">' + A(r.error) + '</span>'; return; } for (let i = 0; i < 8; i++) { await new Promise(r => setTimeout(r, 1500)); const d = await fetch('/api/llm').then(r => r.json()).catch(() => null); if (d && d.status.running) break; } lcShow(); };
+  $('#lc_use').onclick = async () => { const m = $('#lc_models').value; if (!m) return; await post('/api/llm', { model: m }); $('#lc_prog').textContent = 'Using ' + m + '.'; lcShow(); };
+  $('#lc_prefer').onchange = e => post('/api/llm', { prefer: e.target.value });
+  $('#lc_pull').onclick = async () => { const m = $('#lc_name').value.trim(); if (!m) return; $('#lc_prog').textContent = 'Starting the download…'; const p = await post('/api/llm/pull', { model: m }); if (p.error && p.done) { $('#lc_prog').innerHTML = '<span style="color:#ff8a6a">' + A(p.error) + '</span>'; return; } lcPoll(); };
+
   // ---- Settings, AI: key, model, permission
   async function gmShow() {
     try { cfg = await fetch('/api/gemini').then(r => r.json()); } catch { cfg = null; }
@@ -158,7 +195,7 @@
     $('#gm_live').checked = !!cfg.live;
     const sel = $('#gm_model'); if (![...sel.options].some(o => o.value === cfg.model)) sel.innerHTML = `<option>${A(cfg.model)}</option>`; sel.value = cfg.model;
   }
-  window.gmOpen = () => { $('#gm_msg').textContent = ''; gmShow(); gmUsage(); };
+  window.gmOpen = () => { $('#gm_msg').textContent = ''; gmShow(); gmUsage(); lcOpen(); };
   $('#gm_save').onclick = async () => { const k = $('#gm_key').value.trim(); if (!k) return; cfg = await post('/api/gemini', { key: k }); $('#gm_key').value = ''; $('#gm_msg').textContent = 'Saved. Press Test to check it works.'; gmShow(); };
   $('#gm_test').onclick = async () => {
     $('#gm_msg').textContent = 'Testing…'; const r = await fetch('/api/gemini/models').then(r => r.json()).catch(() => ({ error: 'Could not reach LAMP.' }));

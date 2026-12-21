@@ -196,7 +196,16 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <p class="m" style="font-size:12px">The first time, macOS asks whether LAMP may accept incoming connections: choose Allow. Not tried by the developer: Internet Sharing with nothing to share from, and iPhone hotspot isolation.</p></details>
 <div class="hkf"><button id="nw_open">Open Sharing settings</button></div></div>
 <div id="st_ai" hidden>
-<div class="stc"><h4>Assistant inside LAMP (Gemini)</h4>
+<div class="stc"><h4>Local model (Ollama): no limits, works offline</h4>
+<p class="m" style="margin:0 0 8px">Runs the assistant on this Mac with <b>Ollama</b> (free, from ollama.com): no account, no usage limits, no internet. It is slower and less accurate than Gemini, and better at answering questions than at doing jobs, so check what it does.</p>
+<div id="lc_state" class="m"></div>
+<div class="hkf" style="margin-top:6px"><button id="lc_start">Start Ollama</button><button id="lc_check">Check again</button></div>
+<div class="hkf" style="margin-top:8px"><select id="lc_models" style="flex:1"></select><button id="lc_use">Use this model</button></div>
+<div class="hkf" style="margin-top:8px"><input id="lc_name" placeholder="Model to download, e.g. qwen3:8b" autocomplete="off" spellcheck="false" style="flex:1"><button id="lc_pull">Download</button></div>
+<div id="lc_prog" class="m" style="margin:6px 0;font-size:12px"></div>
+<div class="hkf" style="margin-top:8px"><span class="m" style="align-self:center">Which to use first:</span><select id="lc_prefer" style="flex:1"><option value="gemini">Gemini first, local model as backup</option><option value="local">Local model first, Gemini as backup</option></select></div>
+<p class="m" style="font-size:12px;margin:8px 0 0">If the first choice is unavailable or out of allowance, the other answers. Nothing leaves this Mac when the local model answers. The first answer after a pause is slow while the model loads. Models are several GB, so download on good Wi-Fi.</p></div>
+<div class="stc" style="margin-top:12px"><h4>Assistant inside LAMP (Gemini)</h4>
 <p class="m" style="margin:0 0 8px">Open it with <b>Ask</b> in the left rail. It explains how LAMP works and, when you ask, builds the service order, adds songs, writes slideshows and designs backgrounds. Get a free key at <code>aistudio.google.com/apikey</code> (sign in with a Google account, then Create API key) and paste it here.</p>
 <div class="hkf"><input id="gm_key" type="password" placeholder="Paste your Gemini API key" autocomplete="off" spellcheck="false" style="flex:1"><button id="gm_save">Save key</button></div>
 <div id="gm_state" class="m" style="margin:6px 0"></div>

@@ -81,6 +81,29 @@ function extract(html) {
 }
 const keyOf = html => { const m = /\b(?:original\s+)?key\s*(?:of|:|-)?\s*([A-G][#b]?m?)\b(?![a-z])/i.exec(dec(html.replace(/<[^>]+>/g, ' ')).slice(0, 20000)); return m ? m[1][0].toUpperCase() + m[1].slice(1) : ''; };
 
+
+// ---- find pages for a song with a plain web search (no AI, no allowance used). DuckDuckGo's lite page; the address can be changed for tests.
+const SEARCH_URL = process.env.LAMP_SEARCH_URL || 'https://html.duckduckgo.com/html/';
+const SKIP = /(^|\.)(youtube\.com|youtu\.be|spotify\.com|apple\.com|amazon\.[a-z.]+|facebook\.com|instagram\.com|tiktok\.com|pinterest\.[a-z.]+|wikipedia\.org|reddit\.com|twitter\.com|x\.com)$/i;   // video, shops and social pages hold no chord chart
+function parseResults(html) {
+  const out = [], seen = new Set();
+  for (const m of html.matchAll(/<a\b[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+    let href = dec(m[1]); if (href.startsWith('//')) href = 'https:' + href;
+    try { const u = new URL(href); if (/duckduckgo\.com$/.test(u.hostname) && u.searchParams.get('uddg')) href = u.searchParams.get('uddg'); } catch (e) { continue; }
+    let host; try { host = new URL(href).hostname.replace(/^www\./, ''); } catch (e) { continue; }
+    if (!/^https?:/i.test(href) || SKIP.test(host) || seen.has(href)) continue; seen.add(href);
+    out.push({ site: host, title: dec(m[2].replace(/<[^>]+>/g, '')).trim().slice(0, 100), url: href });
+  }
+  return out;
+}
+async function searchSong(title, artist) {
+  const q = `"${title}" ${artist || ''} chords lyrics`.replace(/\s+/g, ' ').trim(), u = SEARCH_URL + (SEARCH_URL.includes('?') ? '&' : '?') + 'q=' + encodeURIComponent(q);
+  let page; try { page = await getPage(u); } catch (e) { throw new Error('The web search did not answer (' + String(e.message || e).replace(/\.$/, '') + ').'); }
+  if (/anomaly|unusual traffic|captcha/i.test(page.html) && !/result__a/.test(page.html)) throw new Error('The search site is asking for a captcha right now.');
+  const pages = parseResults(page.html).slice(0, 8);
+  if (!pages.length) throw new Error('The web search found no usable pages.');
+  return pages;
+}
 async function findDup(base, title) {   // is a song with this title already in the library?
   const have = await fetch(base + '/api/songs?q=' + encodeURIComponent(title), { headers: { 'X-LAMP-Client': 'chat' } }).then(r => r.json()).catch(() => []);
   const d = (Array.isArray(have) ? have : []).find(s => String(s.title).trim().toLowerCase() === String(title).trim().toLowerCase());
@@ -114,4 +137,4 @@ async function importSong(base, a) {
     return { result: { added: true, id: r.id, title, key: key || 'not found', ...(was && was !== key ? { chart_was_in: was, moved_semitones: moved } : {}), ...(note ? { key_note: note } : {}), has_chords: hasChords, lines: nonEmpty(body).length, from: new URL(url).hostname.replace(/^www\./, ''), first_lines: first, note: 'Saved as a new song. The operator should open it and check the words and chords.' } };
   } catch (e) { return { error: String(e.message || e) }; }
 }
-module.exports = { findDup, importSong, extract, checkUrl, isPrivate, keyOf };
+module.exports = { searchSong, parseResults, findDup, importSong, extract, checkUrl, isPrivate, keyOf };

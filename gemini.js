@@ -1,6 +1,6 @@
 // The in-app assistant (v0.14): talks to Google's Gemini API from this computer. The key lives in LAMP's own database, never in the repository.
 // The browser page (public/assistant.js) runs the conversation; this file builds each request, keeps the key out of the page, and runs the tools that live on the server.
-const https = require('https'), fs = require('fs'), path = require('path'), mcp = require('./mcp.js'), web = require('./webimport.js'), q = require('./geminiquota.js');
+const https = require('https'), fs = require('fs'), path = require('path'), mcp = require('./mcp.js'), web = require('./webimport.js'), q = require('./geminiquota.js'), llm = require('./localllm.js');
 
 const HOST = 'generativelanguage.googleapis.com', DEFAULT_MODEL = 'gemini-flash-lite-latest', LITE = 'gemini-flash-lite-latest';   // Flash-Lite has by far the biggest free allowance   // aliases Google keeps pointing at the current models; Settings lets Ben pick another
 let electronNet; try { electronNet = require('electron').net; } catch (e) {}   // honours the Mac's proxy, VPN and certificates, which plain Node does not (same lesson as canva.js)
@@ -86,24 +86,31 @@ function declarations(live) {
   });
   return [...t, ...WEB_TOOLS, ...CLIENT_TOOLS];
 }
-const searchModels = c => [(c.models || []).find(m => /^gemini-2\.5-flash-lite/.test(m)) || (c.models || []).find(m => /^gemini-2\.5-flash$/.test(m)), c.model].filter((m, i, l) => m && l.indexOf(m) === i);   // free Google Search grounding is only offered on the 2.5 Flash models
-async function findSong(db, a) {   // Google Search through the same Gemini key. A separate request: Gemini does not allow search together with function calling. Only the page links are used.
-  const c = cfg(db), title = String(a.title || '').trim().slice(0, 120); if (!c.key) return { error: 'No Gemini key.' }; if (!title) return { error: 'Give the song title.' };
+const searchModels = c => [(c.models || []).find(m => /^gemini-2\.5-flash-lite/.test(m)), (c.models || []).find(m => /^gemini-2\.5-flash$/.test(m))].filter(Boolean);   // free Google Search grounding is only offered on the 2.5 Flash models (and not on new projects, it seems)
+async function groundedSearch(db, a) {   // backup: Google Search through Gemini. Counted separately, so a refusal never pauses the chat models.
+  const c = cfg(db), title = String(a.title || '').trim().slice(0, 120), ms = searchModels(c);
+  if (!c.key) throw new Error('no Gemini key'); if (!ms.length) throw new Error('no Gemini model with free Google Search (press Test in Settings, AI)');
   const body = { contents: [{ role: 'user', parts: [{ text: `Find web pages that show the chords and lyrics (or at least the lyrics) of the song "${title}"${a.artist ? ' by ' + String(a.artist).slice(0, 80) : ''}. Prefer pages where the chords are written above the words.` }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 1 } };
-  const r = await generate(db, c, body, searchModels(c));
-  if (r.exhausted) return { error: r.exhausted };
-  if (r.err) return { error: friendly(0, null, r.err) };
-  if (r.status !== 200) return { error: [400, 403, 404, 429].includes(r.status) ? 'Web search is not available on this key right now (' + (((r.json || {}).error || {}).message || r.status) + '). The operator can paste a link to the song instead.' : friendly(r.status, r.json) };
+  const r = await generate(db, c, body, ms, ' (web search)');
+  if (r.exhausted) throw new Error('Gemini web search is at its limit');
+  if (r.err) throw new Error(friendly(0, null, r.err));
+  if (r.status !== 200) throw new Error('Gemini web search is not available on this key (' + (((r.json || {}).error || {}).message || r.status).toString().slice(0, 120) + ')');
   const gm = (((r.json.candidates || [])[0]) || {}).groundingMetadata || {}, seen = new Set(), pages = [];
-  for (const ch of gm.groundingChunks || []) { const w = ch.web; if (!w || !w.uri || seen.has(w.uri) || /youtube|youtu\.be|spotify|apple\.com|amazon|facebook|instagram|tiktok|pinterest|wikipedia/i.test((w.title || '') + w.uri)) continue; seen.add(w.uri); pages.push({ n: pages.length + 1, site: w.title || 'web page', url: w.uri }); if (pages.length >= 6) break; }
-  return pages.length ? { result: { pages } } : { error: 'The web search found no usable pages. Try the exact title and artist, or ask the operator to paste a link.' };
+  for (const ch of gm.groundingChunks || []) { const w = ch.web; if (!w || !w.uri || seen.has(w.uri) || /youtube|youtu\.be|spotify|apple\.com|amazon|facebook|instagram|tiktok|pinterest|wikipedia/i.test((w.title || '') + w.uri)) continue; seen.add(w.uri); pages.push({ site: w.title || 'web page', title: '', url: w.uri }); if (pages.length >= 6) break; }
+  if (!pages.length) throw new Error('Gemini web search found nothing');
+  return pages;
+}
+async function pagesFor(db, a) {   // plain web search first (no AI, no allowance), Gemini's search second
+  const title = String(a.title || '').trim().slice(0, 120); if (!title) throw new Error('Give the song title.');
+  try { return await web.searchSong(title, a.artist ? String(a.artist).slice(0, 80) : ''); }
+  catch (e1) { try { return await groundedSearch(db, a); } catch (e2) { throw new Error(String(e1.message || e1) + ' (' + String(e2.message || e2) + '). The operator can paste a link to a chord page instead.'); } }
 }
 async function addSong(db, base, a) {   // search and import in one go, trying up to four pages here, so the model needs one step instead of five
   const title = String(a.title || '').trim(); if (!title) return { error: 'Give the song title.' };
   const dup = await web.findDup(base, title); if (dup) return { result: dup };
-  const f = await findSong(db, a); if (f.error) return f;
+  let pages; try { pages = await pagesFor(db, a); } catch (e) { return { error: String(e.message || e) }; }
   const tried = [];
-  for (const p of f.result.pages.slice(0, 4)) { const r = await web.importSong(base, { ...a, url: p.url }); if (r.result) return { result: { ...r.result, ...(tried.length ? { pages_tried: tried.length + 1 } : {}) } }; tried.push((p.site || 'page') + ': ' + r.error); }
+  for (const p of pages.slice(0, 4)) { const r = await web.importSong(base, { ...a, url: p.url }); if (r.result) return { result: { ...r.result, ...(tried.length ? { pages_tried: tried.length + 1 } : {}) } }; tried.push((p.site || 'page') + ': ' + r.error); }
   return { error: 'None of the pages found could be read as a song (' + tried.join('; ') + '). The operator can paste a link to a chord page, or add the song by hand or from a SongSelect PDF.' };
 }
 async function runTool(db, base, name, args, live) {
@@ -132,11 +139,11 @@ USER GUIDE (the app's README):
 
 // Gemini 3 models think before answering, which is slow for a helper like this: ask for low thinking. Older models use a budget instead, and some reject both; remember what each model accepts.
 const think = {};
-async function attempt(db, model, key, body) {
+async function attempt(db, model, key, body, tag = '') {
   for (let m = think[model] || 0; m < 3; m++) {
     const gc = { ...body.generationConfig, ...(m === 0 ? { thinkingConfig: { thinkingLevel: 'low' } } : m === 1 ? { thinkingConfig: { thinkingBudget: 0 } } : {}) };
     let r; try { r = await call('POST', `/v1beta/models/${encodeURIComponent(model)}:generateContent`, key, { ...body, generationConfig: gc }); } catch (e) { return { err: e }; }
-    q.record(db, model, r);   // counted for Settings, AI, Usage
+    q.record(db, model + tag, r);   // counted for Settings, AI, Usage (web-search requests under their own name)
     if (r.status === 400 && m < 2 && /think/i.test((r.json.error || {}).message || '')) { think[model] = m + 1; continue; }
     if (r.status === 200) think[model] = m;
     return r;
@@ -144,20 +151,20 @@ async function attempt(db, model, key, body) {
 }
 // Each model has its own free allowance. When one is used up (429), or missing (404), go straight to the next; models already known to be paused are skipped.
 // "Busy" (5xx) and dropped connections get one more try first.
-async function generate(db, c, body, only) {
+async function generate(db, c, body, only, tag = '') {
   const cands = only || q.candidates(c.model, c.models); let last;
   for (const model of cands) {
-    if (q.isPaused(db, model)) continue;
+    if (q.isPaused(db, model + tag)) continue;
     for (let tryNo = 0; tryNo < 2; tryNo++) {
-      const r = await attempt(db, model, c.key, body); last = r;
+      const r = await attempt(db, model, c.key, body, tag); last = r;
       if (r.status === 200) return { ...r, model, note: model !== c.model ? 'The free allowance for ' + c.model + ' is used up or it was busy, so this answer came from ' + model + '.' : '' };
       if (r.status === 429) break;
-      if (r.status === 404) { q.pauseModel(db, model, 86400000); break; }
+      if (r.status === 404) { q.pauseModel(db, model + tag, 86400000); break; }
       if (r.err || r.status >= 500) { if (!tryNo) { await sleep(1200); continue; } break; }
       return r;   // a real problem (key, request): another model will not help
     }
   }
-  if (cands.every(m => q.isPaused(db, m))) return { status: 429, json: {}, exhausted: q.exhausted(db, cands) };
+  if (cands.every(m => q.isPaused(db, m + tag))) return { status: 429, json: {}, exhausted: q.exhausted(db, cands.map(m => m + tag)) };
   return last || { status: 429, json: {} };
 }
 
@@ -174,23 +181,18 @@ function sections() {   // the README cut into topics (## and ###)
   return SECTIONS;
 }
 const words = t => [...new Set((String(t).toLowerCase().match(/[a-z]{3,}/g) || []).map(w => w.replace(/s$/, '')).filter(w => !STOP.has(w)))];
-function guideFor(question) {   // Features always, plus the few topics that match the question
+function guideFor(question, n = 3, cap = 5000) {   // Features always, plus the few topics that match the question
   const S = sections(), ws = words(question), pick = S.filter(s => s.top);
-  const scored = S.filter(s => !s.top).map(s => { const low = s.text.toLowerCase(), tl = s.title.toLowerCase(); let n = 0; for (const w of ws) { if (tl.includes(w)) n += 4; n += Math.min((low.split(w).length - 1), 3); } return { s, n }; }).filter(x => x.n >= 3).sort((a, b) => b.n - a.n).slice(0, 3);
+  const scored = S.filter(s => !s.top).map(s => { const low = s.text.toLowerCase(), tl = s.title.toLowerCase(); let n = 0; for (const w of ws) { if (tl.includes(w)) n += 4; n += Math.min((low.split(w).length - 1), 3); } return { s, n }; }).filter(x => x.n >= 3).sort((a, b) => b.n - a.n).slice(0, n);
   for (const x of (scored.length ? scored : S.filter(s => /^Using LAMP/.test(s.title)).slice(0, 2).map(s => ({ s })))) pick.push(x.s);
-  return pick.map(s => s.text.slice(0, 5000)).join('\n');
+  return pick.map(s => s.text.slice(0, cap)).join('\n');
 }
 const ACTION = /https?:\/\/|\b(add|put|make|create|find|search|move|remove|delete|clear|transpose|change|set|send|play|import|write|draw|design|arrange|reorder|swap|list|rename|save|fix|black|next|previous|go|show|open|generate|build|load|yes|ok|okay)\b/i;
 const wantsTools = text => !text || text.length < 25 || ACTION.test(text);   // a plain how-to question needs no tools, and tool definitions are about 3,000 tokens
 const lastText = contents => { for (let i = contents.length - 1; i >= 0; i--) { const t = (contents[i].parts || []).filter(p => p.text).map(p => p.text).join(' '); if (contents[i].role === 'user' && t) return t; } return ''; };
 
-async function chat(db, b) {
-  const c = cfg(db); if (!c.key) return { error: 'Add your Gemini key first: Settings, AI.' };
-  let contents = Array.isArray(b.contents) ? b.contents.slice(-60) : [];
-  while (contents.length && !(contents[0].role === 'user' && (contents[0].parts || []).some(p => p.text))) contents.shift();   // history must start at a person's words
-  if (!contents.length) return { error: 'Nothing to send.' };
-  const last = contents[contents.length - 1], mid = last.role === 'user' && (last.parts || []).some(p => p.functionResponse);   // in the middle of a job: tools stay available
-  const asked = lastText(contents), body = { systemInstruction: { parts: [{ text: RULES + guideFor(asked) + (b.ctx ? '\nRight now: ' + String(b.ctx).slice(0, 600) : '') }] }, contents, ...(mid || wantsTools(asked) ? { tools: [{ functionDeclarations: declarations(c.live) }] } : {}), generationConfig: { temperature: 0.4 } };
+async function geminiTurn(db, c, contents, asked, mid, ctx) {
+  const body = { systemInstruction: { parts: [{ text: RULES + guideFor(asked) + (ctx ? '\nRight now: ' + ctx : '') }] }, contents, ...(mid || wantsTools(asked) ? { tools: [{ functionDeclarations: declarations(c.live) }] } : {}), generationConfig: { temperature: 0.4 } };
   const t0 = Date.now(), r = await generate(db, c, body);
   if (r.exhausted) return { error: r.exhausted };
   if (r.err) return { error: friendly(0, null, r.err) };
@@ -198,10 +200,36 @@ async function chat(db, b) {
   const cand = (r.json.candidates || [])[0];
   if (!cand || !cand.content || !(cand.content.parts || []).length) {
     const why = (r.json.promptFeedback && r.json.promptFeedback.blockReason) || (cand && cand.finishReason) || 'no answer';
-    return { content: { role: 'model', parts: [{ text: /SAFETY|BLOCK/i.test(why) ? 'Google’s safety filter stopped that answer. Try rewording it.' : 'I could not produce an answer (' + why + '). Try asking again.' }] }, note: r.note };
+    return { content: { role: 'model', parts: [{ text: /SAFETY|BLOCK/i.test(why) ? 'Google’s safety filter stopped that answer. Try rewording it.' : 'I could not produce an answer (' + why + '). Try asking again.' }] }, note: r.note, model: r.model };
   }
-  return { content: { ...cand.content, role: 'model' }, note: r.note, ms: Date.now() - t0 };   // content is sent back untouched on the next turn: Gemini 3 needs its thought signatures returned exactly
+  return { content: { ...cand.content, role: 'model' }, note: r.note, ms: Date.now() - t0, model: r.model };   // content is sent back untouched on the next turn: Gemini 3 needs its thought signatures returned exactly
+}
+const LOCAL_NOTE = '\nYou are running on a small local model. To use a tool, call it with the tool-calling feature: never write JSON or code in your reply. Call one tool at a time. Keep answers short.';
+async function localTurn(db, c, contents, asked, mid, ctx) {
+  const decls = mid || wantsTools(asked) ? declarations(c.live) : [];
+  let recent = contents.slice(-16);   // a small model has a small context window: anything beyond it is silently dropped by Ollama
+  while (recent.length && !(recent[0].role === 'user' && (recent[0].parts || []).some(p => p.text))) recent.shift();
+  if (!recent.length) recent = contents.slice(-1);
+  return llm.turn(db, { system: RULES + guideFor(asked, 2, 3500) + (ctx ? '\nRight now: ' + ctx : '') + LOCAL_NOTE, contents: recent, decls });
+}
+
+// Two engines: Gemini (online, free allowance) and a local model (Ollama, no limits). The preferred one goes first; if it fails and the other is set up, the other answers.
+// In the middle of a job the same engine must finish it (their histories differ), so the page sends back `provider`.
+async function chat(db, b) {
+  const c = cfg(db), L = llm.cfg(db), have = { gemini: !!c.key, local: !!L.model };
+  if (!have.gemini && !have.local) return { error: 'Set up the assistant first: Settings, AI (a free Gemini key, or a local model).' };
+  let contents = Array.isArray(b.contents) ? b.contents.slice(-60) : [];
+  while (contents.length && !(contents[0].role === 'user' && (contents[0].parts || []).some(p => p.text))) contents.shift();   // history must start at a person's words
+  if (!contents.length) return { error: 'Nothing to send.' };
+  const last = contents[contents.length - 1], mid = last.role === 'user' && (last.parts || []).some(p => p.functionResponse), asked = lastText(contents), ctx = String(b.ctx || '').slice(0, 600);
+  const order = (b.provider && have[b.provider] ? [b.provider] : L.prefer === 'local' ? ['local', 'gemini'] : ['gemini', 'local']).filter(p => have[p]), errs = [];
+  for (const p of order) {
+    const r = p === 'gemini' ? await geminiTurn(db, c, contents, asked, mid, ctx) : await localTurn(db, L, contents, asked, mid, ctx);
+    if (!r.error) { r.provider = p; if (errs.length) r.note = (p === 'local' ? 'Gemini was not available (' + errs[0] + ') so the local model answered.' : 'The local model was not available (' + errs[0] + ') so Gemini answered.') + (r.note ? ' ' + r.note : ''); return r; }
+    errs.push(r.error.replace(/\.$/, ''));
+  }
+  return { error: errs.length > 1 ? (order[0] === 'gemini' ? 'Gemini: ' : 'Local model: ') + errs[0] + '. ' + (order[1] === 'gemini' ? 'Gemini: ' : 'Local model: ') + errs[1] + '.' : errs[0] + (errs[0].endsWith('.') ? '' : '.') };
 }
 const usage = db => ({ ...q.snapshot(db), model: cfg(db).model, suggested: q.suggest(cfg(db).models) });
 
-module.exports = { usage, resetUsage: db => q.reset(db), findSong, addSong, guideFor, wantsTools, friendly, cfg, publicCfg, save, models, chat, runTool, declarations, DEFAULT_MODEL };
+module.exports = { usage, resetUsage: db => q.reset(db), groundedSearch, pagesFor, addSong, guideFor, wantsTools, friendly, cfg, publicCfg, save, models, chat, runTool, declarations, DEFAULT_MODEL };

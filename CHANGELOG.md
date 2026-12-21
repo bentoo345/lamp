@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.17.0 - 2026-12-19
+
+- New: run Ask LAMP on a local model with Ollama. No usage limits, no account, and it works with no internet. Settings › AI › Local model checks Ollama, suggests a model for your Mac, downloads it with a progress bar, and lets you choose which engine goes first. If one is unavailable or out of allowance, the other answers
+- Fixed: "Every model is at its free limit" appearing on a brand-new key. The web-search step was being counted against the chat models and pausing them; it is now counted separately
+- Finding a song on the web now uses a plain web search first (no Gemini allowance used), with Gemini's Google Search only as a backup
+
 ## v0.16.0 - 2026-12-19
 
 - New Settings › AI › Usage and limits: requests and tokens used today for each model, the limits Google has revealed, which models are paused and for how long, and when the daily limits reset
