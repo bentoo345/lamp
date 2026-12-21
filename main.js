@@ -3,12 +3,9 @@ const path = require('path');
 const { start } = require('./server');
 let win, out, port;
 
-// Bring across songs and media from the old app name before anything opens the data folder
-try { require('./migrate')(path.join(app.getPath('appData'), 'gideon'), app.getPath('userData')); }
-catch (e) {
-  dialog.showErrorBox('LAMP could not copy your library', 'Your old data is unchanged. Close any other copy of the app and try again.\n\n' + e.message);
-  process.exit(1);
-}
+// Only one LAMP at a time: a second copy would fight over the library and the port
+if (!app.requestSingleInstanceLock()) app.exit(0);
+app.on('second-instance', () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 // Cmd/Ctrl+R or F5 reloads the window; a crashed renderer reloads itself
 const recover = w => {
@@ -20,7 +17,8 @@ const recover = w => {
 };
 
 app.whenReady().then(async () => {
-  port = await start(path.join(app.getPath('userData'), 'lamp.db'));
+  try { port = await start(path.join(app.getPath('userData'), 'lamp.db')); }
+  catch (e) { dialog.showErrorBox('LAMP could not start', 'Your library has not been changed.\n\n' + e.message); return app.exit(1); }
   win = new BrowserWindow({
     width: 1400, height: 860, minWidth: 1180, minHeight: 640, title: 'LAMP', backgroundColor: '#14161a',
     acceptFirstMouse: true,   // the first click on the window is a click, not just "bring the window forward"

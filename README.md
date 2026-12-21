@@ -4,9 +4,9 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-0.17.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-1.0.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
-**[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
+**[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md)
 
 ![LAMP operator window](docs/images/operator.png)
 
@@ -29,7 +29,7 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 - **Transitions and animation:** cross-fade, push, wipe, zoom or cut between slides, PowerPoint click animations within a slide (appear, fade, fly, wipe, zoom, blinds, chequerboard, box, circle, diamond, split, wheel, wedge, strips and more), and animated Canva slides.
 - **Media and backgrounds:** pictures, video and looping backgrounds.
 
-Lighting and audio control are not built yet. See the [roadmap](docs/ROADMAP.md).
+Lighting and audio control are not built yet.
 
 ## Without a router: your own network for the band
 Phones need to reach the Mac over Wi-Fi. On busy networks (churches, schools, hotels, guest Wi-Fi) that often fails: many have *client isolation* or a firewall, so devices can reach the internet but not each other, and LAMP cannot get past it. The cure is a network only you control. Open **Settings › Network** for the Mac's addresses, a QR code, the phones connected, and a check of the Mac's firewall (a *Block all incoming connections* setting stops every phone).
@@ -126,7 +126,7 @@ In **Media**, press **+ Add from YouTube…** and paste a link. To search inside
 ## Requirements
 
 - A Mac. LAMP is developed on Apple Silicon; Intel Macs, Windows and Linux are untested.
-- [Node.js](https://nodejs.org) 20 or newer (the LTS installer is fine).
+- [Node.js](https://nodejs.org) 22 or newer (the current LTS installer is fine).
 - An internet connection for the first start, to download dependencies.
 
 ## Install and run
@@ -145,7 +145,7 @@ npm install
 npm start
 ```
 
-Allow incoming connections when macOS asks, so that phones can connect.
+Allow incoming connections when macOS asks, so that phones can connect. Use LAMP only on a network you trust: anyone on it can follow the live words and chords.
 
 ### Dependencies
 
@@ -233,15 +233,15 @@ Imported Canva pages are pictures or video; to edit the text in LAMP, download t
 
 ## Updating
 
-Download the newest release, unzip it and double-click `start.command`. Your library is kept outside the app folder, so it carries over.
+Download the newest release, unzip it and double-click `start.command`. Your library is kept outside the app folder, so it carries over. Quit LAMP before opening the new version.
 
 ## Your data
 
-Songs, media, fonts and Canva keys stay on your computer, in `~/Library/Application Support/LAMP`, and are never part of this repository. Data from the app's earlier name, Gideon, is copied across on first start. Only use songs and media that you are licensed to use.
+Songs, media, fonts and Canva keys stay on your computer, in `~/Library/Application Support/LAMP`, and are never part of this repository. LAMP keeps a daily copy of the library database (the newest seven) in `lamp-backups` in the same folder. To restore one, quit LAMP, move `lamp.db`, `lamp.db-wal` and `lamp.db-shm` aside, then copy the backup there as `lamp.db`. Pictures and videos are not included, so keep your originals. Only use songs and media that you are licensed to use.
 
 ## For developers
 
-**Auto-publish:** each time LAMP starts from a Git copy (`npm start` or `start.command`), `autopublish.sh` runs in the background. It commits any changes, pushes the branch and, if this version has no GitHub Release yet, tags it and creates the Release from the top `CHANGELOG.md` entry (it needs the [GitHub CLI](https://cli.github.com) signed in once: `brew install gh`, then `gh auth login`). It never pushes over newer work on GitHub and refuses to commit personal files (databases, PDFs, PowerPoints, videos, keys). **Settings › GitHub** shows what the last run did and can run it again. Switch it off with `touch ~/.lamp-no-autopublish`, or just the releases with `touch ~/.lamp-no-autorelease` (delete the file to switch back on).
+**Auto-publish (project owner only):** each time LAMP starts from a Git copy on a Mac where the GitHub CLI is signed in as the owner, `autopublish.sh` runs in the background. It commits any changes, pushes the branch and, if this version has no GitHub Release yet, tags it and creates the Release from the top `CHANGELOG.md` entry (it needs the [GitHub CLI](https://cli.github.com) signed in once: `brew install gh`, then `gh auth login`). It never pushes over newer work on GitHub and refuses to commit personal files (databases, PDFs, PowerPoints, videos, keys). **Settings › GitHub** shows what the last run did and can run it again. Switch it off with `touch ~/.lamp-no-autopublish`, or just the releases with `touch ~/.lamp-no-autorelease` (delete the file to switch back on).
 
 **MCP:** `mcp.js` is the assistant bridge (plain Node, no dependencies; see *AI assistants* above). `HANDOFF.md` lists its tools.
 

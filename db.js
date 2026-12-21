@@ -29,6 +29,7 @@ module.exports = file => {
   const save = s => s.id ? (upd.run(...v(s), s.id), s.id) : Number(ins.run(...v(s)).lastInsertRowid);
   return {
     save,
+    backup: dest => db.backup(dest),
     saveMany: db.transaction(a => a.map(save)),
     get: id => db.prepare('SELECT id,title,author,skey AS key,tempo,tags,body,ccli,timesig FROM songs WHERE id=?').get(id),
     remove: id => db.prepare('DELETE FROM songs WHERE id=?').run(id),

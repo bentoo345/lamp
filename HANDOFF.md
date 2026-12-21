@@ -1,6 +1,10 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v0.17.0** (2026-12-19). v0.17 = Ben still got "every model is at its free limit" on a brand-new key and project when adding a song, and asked how to add a local LLM with no rate limits that is reliable. Fixed the false limit (root cause below) and built Ollama support. v0.16 = Ben hit Gemini's free limits: wants Flash-Lite, 'unlimited without paying if possible', and a usage view under Settings › AI (done as far as honestly possible, see Decisions). v0.15.1 fixes Ben's report: "add What A Beautiful Name by Hillsong in the key of E" saved D chords labelled E (the model passed key:'E', which the importer used only as the label). v0.14.1 fixed Ask LAMP errors and slowness (Ben: "really quite great now", flash-lite-latest is super fast). v0.15 = Ben asked for the assistant to find lyrics and chords on the internet and paste them into LAMP, plus a bug: the Backgrounds "Default background" button label overflowed the button (fixed with ellipsis and a shorter label "★ Default"). v0.14 theme (Ben): after v0.13 he preferred a chat box inside LAMP (Gemini host: API and free use) over MCP, as a help tool that also arranges the service, adds songs and generates backgrounds; and asked whether phones can join a peer-to-peer network without a router (venue Wi-Fi with firewalls blocks them). v0.12 theme (Ben): the MacBook as the host, with no router needed but internet still available (YouTube, Canva). v0.11 was Settings, hotkeys and UI/UX fixes. v0.10 was screen editing. Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
+**Current version: v1.0.0** (2026-12-21). First stable release; further work continues as 1.x.
+
+v1.0.0 decisions: stays in JavaScript (a rewrite would add bugs); Electron `^45.8.0`, Node 22+; commit `package-lock.json` (exclude it from the update rsync); the operator is loopback AND a loopback Host name, and cross-origin writes/WebSockets are refused (`isOperator`, `sameOrigin` in server.js); daily database backup in `<db>-backups`; auto-publish only when `gh` is signed in as bentoo345; migrate.js and docs/ROADMAP.md removed (notes below about them are history). No LICENSE yet: ask Ben.
+
+v0.17 = Ben still got "every model is at its free limit" on a brand-new key and project when adding a song, and asked how to add a local LLM with no rate limits that is reliable. Fixed the false limit (root cause below) and built Ollama support. v0.16 = Ben hit Gemini's free limits: wants Flash-Lite, 'unlimited without paying if possible', and a usage view under Settings › AI (done as far as honestly possible, see Decisions). v0.15.1 fixes Ben's report: "add What A Beautiful Name by Hillsong in the key of E" saved D chords labelled E (the model passed key:'E', which the importer used only as the label). v0.14.1 fixed Ask LAMP errors and slowness (Ben: "really quite great now", flash-lite-latest is super fast). v0.15 = Ben asked for the assistant to find lyrics and chords on the internet and paste them into LAMP, plus a bug: the Backgrounds "Default background" button label overflowed the button (fixed with ellipsis and a shorter label "★ Default"). v0.14 theme (Ben): after v0.13 he preferred a chat box inside LAMP (Gemini host: API and free use) over MCP, as a help tool that also arranges the service, adds songs and generates backgrounds; and asked whether phones can join a peer-to-peer network without a router (venue Wi-Fi with firewalls blocks them). v0.12 theme (Ben): the MacBook as the host, with no router needed but internet still available (YouTube, Canva). v0.11 was Settings, hotkeys and UI/UX fixes. v0.10 was screen editing. Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
 
 ## Ben's standing remarks (read first)
 - Keep iterations and replies tight: he is on the free plan and wants more edits for less processing, still with great results.
@@ -24,7 +28,7 @@ Double-click `start.command` (first run installs). Or `npm install && npm start`
 cd ~/Downloads/LAMP_Project
 rm -rf /tmp/lamp-update
 unzip -q ~/Downloads/lamp-vX.Y.Z.zip -d /tmp/lamp-update
-rsync -a --delete --exclude .git --exclude node_modules /tmp/lamp-update/lamp/ lamp/
+rsync -a --delete --exclude .git --exclude node_modules --exclude package-lock.json /tmp/lamp-update/lamp/ lamp/
 cd lamp && npm install && ./fix-electron.sh && npm start
 ```
 Publishing (v0.13): LAMP itself saves to GitHub and creates the Release for the current version when it starts (`autopublish.sh`). `./publish.command` does the same by hand (commit, tag, push, Release) and says "already released" if LAMP got there first. Ben approved pushing in v0.6.1, replacing the older "does not push" rule. No "Push origin" or manual `gh release create`.
@@ -39,7 +43,6 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 ## File map
 - start.js: `npm start` launcher; runs Electron and filters the macOS "Window move completed without beginning" line from stderr
 - main.js: Electron windows, output window on second display, IPC (toggle-output, set-desktop), Cmd/Ctrl+R/F5 reload and crash auto-reload, min window 1180x640
-- migrate.js: first-start copy of Gideon data (gideon.db, -media, -fonts, Local Storage) to LAMP names; old files kept; db copied last so a failed copy retries
 - preload.js: exposes lamp.toggleOutput / lamp.setDesktop
 - server.js: HTTP + WebSocket server; REST: /api/songs, /api/facets, /api/info, /api/qr, /api/pdf, /api/media (GET list, POST upload raw body ?name=, PUT rename, DELETE), /api/settings (global background + per-song override), /api/pres (list, GET/DELETE by id, POST save), /api/pptx (POST raw .pptx, creates a presentation); /media/<file> serves uploads with Range support (video seeking); only localhost may edit, control or fetch media; phones read-only. `view()` builds the broadcast state, including the resolved background (`effBg()`).
 - pptx.js: native .pptx reader, no dependencies and no extra software. Each slide becomes a designed slide {w,h (pt), bgc, bgi, els:[...]} where an element is a `box` (text box or shape: x,y,w,h in % of the slide, rot, fill, fimg, ln, geom, va, ins, nw, paras:[{al,ml,ind,ls,sb,sa,bu,runs:[{t,sz (pt),c,f,b,i,u,up}]}]) or an `img` (x,y,w,h, img id, crop). Follows master > layout > slide inheritance (placeholder positions, text styles, theme colours/fonts, backgrounds, master/layout pictures and shapes, groups). Pictures go to the `store` callback (server saves them as scope-pres assets, de-duplicated per file). Not imported (counted in `skipped` and reported): tables, charts, SmartArt, freeform shapes, diagonal lines, EMF/WMF/SVG pictures. A line break inside a paragraph is split into its own paragraph.
@@ -66,7 +69,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - public/operator.html: main UI (rail | library | preview | live | screens), song editor, Media tab, Presentations tab and editor (#pd). Helpers near the top: kind()/same()/SL() treat song, pres and media uniformly; pcard/mcard/slideMon draw non-song slides; setHtml() skips redraws when markup is unchanged (stops video thumbnails flickering). Column widths: COLS/cw/.grip block near the end.
 - public/output.html: projector page: background layer (cross-fades, hidden on Black), then lyrics / presentation text / full-screen picture or video; auto-fit text, fade
 - public/stage.html: phone chord view (transpose, capo, chords toggle, auto-fit text, clock); shows slide text for presentations and the name of live media
-- start.command, fix-electron.sh, publish.command (checks gh sign-in and that origin is not ahead; commit, annotated tag, atomic push, `gh release create`; re-runnable), .gitignore, README.md, CHANGELOG.md, docs/ (ROADMAP.md, images/operator.png: README screenshot using a public-domain hymn)
+- start.command, fix-electron.sh, publish.command (checks gh sign-in and that origin is not ahead; commit, annotated tag, atomic push, `gh release create`; re-runnable), .gitignore, README.md, CHANGELOG.md, docs/ (images/operator.png: README screenshot using a public-domain hymn)
 
 ## Decisions
 - Song body is ChordPro with `{c: Verse 1}` section headers; a blank line inside a section starts a new slide.
@@ -243,68 +246,17 @@ Each fixed pattern gets a synthetic case in test/smoke.js (no real lyrics in the
 - v0.10.2 timing: screen.html measures the server clock with `{type:'time'}` pings (best round trip), draws beats on animation frames, subtracts audio output latency; per-device nudge in localStorage `metroNudge`.
 
 ## Known bugs and limits
-- v0.17.0: see Decisions for what is untested (real Ollama, real models, real DuckDuckGo). The suggested local model comes from memory size only.
-- v0.16.0: tested with a stand-in Google that returns realistic 429 details (day limit, zero quota, all models limited) and by unit tests: backup model order, pausing, reset time, learned limits, token counts, trimmed guide, tools only for jobs. NOT tested against real Google: the real shape of `error.details` (parsed defensively, falls back to the message text), real model ids and their limits, or whether Google Search grounding works for Ben's key on a 2.5 model. The usage numbers cover only requests made through LAMP on this Mac.
-- v0.15.0: webimport/Ask song import tested against a local fake website and a stand-in Gemini (redirect followed, YouTube link filtered, key detected, ChordPro saved, added to service, licence confirm shown once) and by unit tests (chart, lyrics page, junk page, nine blocked addresses). NOT tested on real websites or real Google Search grounding; real pages differ a lot, so expect some to fail until Ben reports which ones. The smoke-test runner now awaits async tests (before v0.15 an async test would have passed without running).
-- v0.14.0: gemini.js and assistant.js were tested end to end against a stand-in Gemini server (tool loop, parallel calls, thought signatures round-trip, safety-block and 429 messages, key check, live switch, service edits, background PNG) in headless Chromium. NOT tested with real Google: model names, the `gemini-flash-latest` alias, real thought-signature behaviour, free-tier limits, or answer quality from the README guide. The firewall read-out and all network advice are untested on a Mac.
-- v0.13.0: mcp.js and the AI tab were tested end to end with a script that speaks MCP over stdio to the real server (SQLite and qrcode stand-ins) and in headless Chromium. NOT tested with real Claude Desktop, Claude Code or Gemini CLI: the config formats come from their documentation, and the Gemini and Claude Code ones are untried. Packaged builds (`npm run dist`, mcp.js inside the asar) are untested. Release creation was tested with a stand-in `gh` only.
-- v0.12.0: Network tab tested headless in Chromium with a mocked `/api/net`, `net.js` and `autopublish.sh` with plain Node/bash on Linux. Not run on the Mac or in Electron: real interface names, `networksetup`/`scutil`, Internet Sharing, iPhone hotspots, and `open-sharing` are untried. The "iPhone hotspot lets devices talk" and "offline Internet Sharing" claims are unverified.
-- v0.11.3: Settings, Clear, hotkeys and the screen.html swap were exercised in headless Chromium with a mocked server (not in Electron, on a phone, or with real PowerPoint/Canva files). v0.11.1 (and 0.11.0) were checked only for script syntax, `npm test` and a node simulation of the hotkey jumps; not run in a browser, Electron, on a phone or with real Canva. Ben's remaining items: PowerPoint editing tool (planned for 2.1, much later); more UI/UX polish; hotkeys cannot be remapped.
-- v0.10.6 tested headless in Chromium (uploaded video, three-way sync, pause and restart, main screen layout, forced font and size). Not tested: real YouTube (no internet in the sandbox, so crop height and seek-sync are untried), iOS pausing, a real Canva MP4 for the flash fix, Electron. The main screen's overlay and words box are in % of the screen and do not shrink text beyond what Aa Text fits. The main screen has no beat dots or next-slide box.
-- v0.10.5: tested headless in Chromium only (uploaded video, not real YouTube: needs internet on the phone). Projector window (output.html) was not changed for the Canva flash, as it was not reported there.
-- v0.10.4: click finding was tested only on a made-up WebM, not on a real Canva MP4. Continuous animation or very short pauses give wrong or no stops (correct them by hand). Flash fix not seen on a real iPhone.
-- v0.10.3 tested headless in Chromium (real server, SQLite stand-in, phone on a non-local address). Not in Electron, on a real iPhone or with Ben's PowerPoint. A font that exists only as .ttc on the Mac still falls back on phones. Phones have no beat timing nudge buttons. Labels sit above slides; there is no label text size beyond resizing its box.
-- v0.10.2 not tried on a real iPhone or over real Wi-Fi: silent-switch sound and beat timing are unconfirmed. "Words only" screens show all text of a designed slide at once.
-- "VALIDATION_ERROR_DESERIALIZATION_FAILED ... blink.mojom.WidgetInputHandler" (Ben, v0.10.0): Electron/macOS refuses a malformed input event, often after an app switch; input can stick until Cmd+R. Not caused by LAMP code (public reports, e.g. electron#56084). Do not filter it out of the log.
-- v0.10.1 tested headless in Chromium only (dragging, rename, reorder, metronome on/off, slides on stage screen and phone, repeat clicks) and the PDF with pdfjs-dist 6. Not in Electron, on a second display or a real phone.
-- v0.10.0 tested headless in Chromium against the real server (stand-ins for SQLite, ws and qrcode): adding and editing screens, stage/lower-third/phone layouts, metronome controls, live edits, LAN access. NOT run in Electron, on a second display, on a real device, or with click sound heard; install time and size not measured; `npm run dist` untested.
-- Added screens: fade is a fade-in only; no slide transitions; YouTube shows a still; video is not synchronised and is muted; Desktop mode does not affect them.
-- v0.9.7 not run in Electron or on a projector. (Video position is synchronised since v0.10.6.)
-- v0.9.6 captions and title fix not tried with real YouTube.
-- v0.9.5 not run in Electron, on a projector or with real YouTube.
-- v0.9.4 YouTube playback and search not tried (no internet in the build sandbox). Possible trouble: embed error 153 or autoplay with sound in Electron; adverts may show; going to Black restarts the video.
-- v0.9.3 sizing not checked in a browser, Electron or on a projector. With split on, an outlier slide is smaller than the rest of its song.
-- v0.9.2 layout not checked in a browser, Electron or on a projector.
-- v0.9.0 not run in Electron or on a projector.
-- If Canva sign-in still fails after v0.8.4, the new message names the underlying error (for example ENOTFOUND or ETIMEDOUT): ask Ben for it.
-- Bible: not tried in Electron or with a second version; no verse-by-verse live navigation (a passage is slides), no cross-version compare, no abbreviations in other languages.
-- PDF import was checked against pdfjs-like item data built from Ben's PDFs and hand-made items, not pdfjs itself; Ben to re-import Wild Rushing Wind and Gratitude.
-- v0.8.1 tested headless in Chromium (operator page with mocked API) (mask animations, font fit) and with synthetic PDF text items, not with pdfjs on the real SongSelect PDFs (Holy Forever, Firm Foundation) or in Electron. Ben to re-import both PDFs: check intro "sus", N.C., (To Ch. 3), footer, "Holy".
-- Checkerboard is an approximation (squares wipe in as a grid), not PowerPoint's exact pattern.
-- One very long lyric line makes the whole song's projector text smaller when split is on.
-- Ben reported that PowerPoint animations did not play in v0.7.1. The parser passes PowerPoint-like test XML, so the cause is unknown: need his .pptx. The import now says how many slides had animations.
-- Canva animated slides cannot be split into separate points (one video per page).
-- v0.7.2 tested with pdfjs-dist 6 in the sandbox; the app pins 4.x, so check "offer" and "fire" on the Mac.
-- v0.7.1 tested headless in Chromium with python-pptx files carrying hand-written timing XML; not with a deck animated in PowerPoint itself, in Electron, or on a projector.
-- Animations cannot be added or edited inside LAMP; deleting or adding lines in an animated text box can shift which line animates.
-- The Screens preview cross-fade can dim slightly half-way (the projector does not).
-- v0.7.0 tested headless in Chromium with a SQLite shim (lines, column widths, transitions, a video slide, PowerPoint transitions from a python-pptx file). Not tested in Electron, on a Mac or projector, with a real PowerPoint-made transition, or with real Canva (animated export follows Canva's API reference only).
-- PowerPoint emphasis effects and motion paths are not played (reported on import).
-- A very long lyric line makes that slide's text small; break the line in the song editor.
-- v0.6.1 publish.command tested against a local remote with a stand-in `gh`, not real GitHub.
-- v0.6.0 migration tested with plain Node on dummy files, not in Electron on the Mac.
-- No LICENSE file yet (Ben to choose).
-- PowerPoint's own font embedding (MTX-compressed) is not read; those fonts are listed as missing. Embedded fonts may be subsets, so newly typed characters could fall back to another font.
-- Canva slides cannot be edited in Gideon (they are pictures). Ben signed in successfully with real Canva.
-- Presentations imported before v0.5.5 need re-importing only if their embedded fonts were never saved.
-- v0.5.5 tested headless with Ben's 100-slide Canva-exported deck (SQLite shim); not in Electron or on the Mac.
-- SongSelect PDF import: v0.4.3 matches the real sample's layout in tests; if a real import still looks wrong, run the debug command above on that PDF and compare (pdfjs may split text runs differently from the test dump).
-- Desktop mode and the output window are untested on a real projector.
-- Phone clock uses the phone's own clock.
-- Bible tab is a placeholder.
-- Fonts: a PowerPoint font that is not installed, inside Office or readably embedded falls back to a system font (listed after import; add the file with "+ Font").
-- PowerPoint import still skips tables, charts, SmartArt, diagonal lines, EMF/WMF pictures, build animations and notes; freeform shapes become rectangles; no recolour/duotone.
-- Slide editor: no crop tool, gradient editor, grouping or zoom.
-- Canva: sign-in works for real. Needs Ben's own developer app (MFA on; type Public; Private needs Enterprise). Redirect URL includes the port, so if 8000 is busy the new URL must be added too. Client secret is stored unencrypted in the local database. Canva's developer portal is renaming "integrations" to "apps".
-- v0.5.4 was tested headless (SQLite shim): PowerPoint import, editor typing/formatting/move/resize/undo, projector page, fade field, button heights. Not in Electron or on the Mac.
-- v0.5.3 was tested headless against the real server (SQLite shim): import of PowerPoint (placeholders, groups, shapes, backgrounds), slide editor drag/edit, reload while live, toast, fades, column limits, PDF/folder import. Not yet on Ben's Mac or in Electron.
-- Media imported by v0.5 (pptx pictures) may still sit in the Media tab; multi-select and delete.
-- v0.5 was tested in a headless browser against the real server code (with a SQLite shim); not yet on Ben's Mac, a real projector or in Electron. Video sound plays from the output window; HEVC .mov may not play (use MP4/H.264).
-- Large videos are copied into the media folder (no transcoding; the thumbnail is the first frame).
-- Deleting a media item that a presentation uses leaves that slide blank; no warning yet.
-- Per-song background is stored in settings (not in the song row), so it is not exported with the song.
-- No song order/arrangement; duplicate a section to repeat a chorus.
-- Fade crossfade can glitch if slides change faster than the fade time.
+Open:
+- Fade cross-fade can glitch if slides change faster than the fade time; the Screens preview can dim slightly half-way.
+- One very long lyric line makes the whole song's text smaller when split is on.
+- PowerPoint: tables, charts, SmartArt, diagonal lines, EMF/WMF and emphasis/motion effects are not imported; freeform shapes become rectangles. Ben's "animations did not play" report (v0.7.1) needs his .pptx.
+- Canva animated slides are one video per page; click stops may need correcting by hand.
+- Guitar-song key detection reads minor songs as the relative major unless a key is stated.
+- Canva client secret is stored unencrypted in the local database.
+- Deleting a presentation's background leaves no background (now warned first). Per-song background is not stored in the song row.
+- `npm run dist` installer is untested.
+Never verified on Ben's hardware (ask him): real projector and Desktop mode, iPhone over real Wi-Fi, Internet Sharing, real Ollama models, DuckDuckGo song search, real Google limits, Claude/Gemini MCP clients, v1.0.0 under Electron 45.
+If Electron/macOS logs VALIDATION_ERROR_DESERIALIZATION_FAILED, it is not LAMP's code (Cmd+R recovers).
 
 ## Backlog
 - Ask LAMP local model: ask Ben which Mac, which model he pulled, how fast it is and what it gets wrong; tune (model, tool subset, shorter prompt, maybe a rules-based fast path for the common jobs). If song search fails, consider an optional search API key (Brave) in Settings.

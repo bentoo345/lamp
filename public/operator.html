@@ -684,7 +684,11 @@ function selClick(k,id,e){const s=S[k],order=GR[k].list().map(x=>x.id);   // tru
   paintSel(k);return true}
 const activeScope=()=>['media','bg','pres'].find(k=>!$('#v_'+k).hidden&&!(k==='pres'&&$('#v_mine').hidden));
 async function bulkDelete(k,ids){const n=ids.length,one=n===1?(k==='pres'?pres:allm).find(x=>x.id===ids[0]):null;
-  if(!n||!confirm(one?'Delete “'+(one.title||one.name)+'”? This cannot be undone.':'Delete '+n+' '+(k==='pres'?'presentations':'items')+'? This cannot be undone.'))return;
+  if(!n)return;
+  let warn='';
+  if(k!=='pres'){const u=await(await api('/api/media/used',{method:'POST',body:JSON.stringify({ids})})).json().catch(()=>({})),t=u.titles||[];
+    if(t.length)warn='\n\nStill used in: '+t.join(', ')+'. Those slides will be left blank.'}
+  if(!confirm((one?'Delete “'+(one.title||one.name)+'”? This cannot be undone.':'Delete '+n+' '+(k==='pres'?'presentations':'items')+'? This cannot be undone.')+warn))return;
   if(k==='pres'){await api('/api/pres/delete',{method:'POST',body:JSON.stringify({ids})});svc=svc.filter(s=>!(s.t==='pres'&&ids.includes(s.id)));if(pv&&kind(pv)==='pres'&&ids.includes(pv.id)){pv=null;renderPv()}S.pres.set.clear();await Promise.all([loadPres(),loadMedia()])}
   else{await api('/api/media/delete',{method:'POST',body:JSON.stringify({ids})});svc=svc.filter(s=>!(s.t==='media'&&ids.includes(s.id)));if(pv&&kind(pv)==='media'&&ids.includes(pv.id)){pv=null;renderPv()}S[k].set.clear();if(ids.includes(gset.bg))await api('/api/settings',{method:'POST',body:JSON.stringify({bg:null})});await loadMedia();await loadSettings()}
   renderSvc()}

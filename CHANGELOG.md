@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.0.0 - 2026-12-21
+
+- First stable release of LAMP
+- Fixed: if port 8000 was busy, LAMP opened its window on the wrong port
+- Fixed: other websites open in a browser on the Mac could control or change LAMP
+- Fixed: certain file requests could stop the app
+- New: a daily backup of your library (newest seven kept), a warning before deleting media that a presentation uses, and only one copy of LAMP can run at a time
+- Installing is sturdier: Electron is held to version 45 and an interrupted install is repaired on the next start
+- Auto-publish now runs only for the project owner; old Gideon migration code and the separate roadmap were removed
+
 ## v0.17.0 - 2026-12-19
 
 - New: run Ask LAMP on a local model with Ollama. No usage limits, no account, and it works with no internet. Settings › AI › Local model checks Ollama, suggests a model for your Mac, downloads it with a progress bar, and lets you choose which engine goes first. If one is unavailable or out of allowance, the other answers

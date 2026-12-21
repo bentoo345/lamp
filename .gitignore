@@ -19,6 +19,7 @@ out/
 *.db-*
 *-media/
 *-fonts/
+*-backups/
 
 # source material that must not be published
 *.pdf

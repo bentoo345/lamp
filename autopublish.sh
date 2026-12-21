@@ -15,6 +15,9 @@ tell() { command -v osascript >/dev/null 2>&1 && osascript -e "display notificat
 git --version >/dev/null 2>&1 || { say "Git is not available."; exit 0; }
 git remote get-url origin >/dev/null 2>&1 || { say "No GitHub remote (origin) set up."; exit 0; }
 BRANCH=$(git symbolic-ref -q --short HEAD) || { say "No branch is checked out."; exit 0; }
+# Only the project owner's Mac publishes: anyone else who clones LAMP is left alone
+OWNER=bentoo345
+[ "$(gh api user -q .login 2>/dev/null)" = "$OWNER" ] || { say "Auto-publish is for the project owner only (gh is not signed in as $OWNER)."; exit 0; }
 V=$(node -p "require('./package.json').version" 2>/dev/null || echo "?")
 T="v$V"
 

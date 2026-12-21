@@ -10,6 +10,10 @@ const PUB = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mjs': 'text/javascript; charset=utf-8' };
 const IMG = /^\.(png|jpe?g|gif|webp|svg)$/i, VID = /^\.(mp4|m4v|mov|webm)$/i;
 const isLocal = a => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(a);
+// The operator is this Mac addressed as this Mac: a website that points its own name at 127.0.0.1 does not count
+const isOperator = req => isLocal(req.socket.remoteAddress) && /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(req.headers.host || '');
+// Browsers name the page that sent a request; other websites may not change anything or connect
+const sameOrigin = req => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };
 const net = require('./net');
 const gemini = require('./gemini');   // v0.14 in-app assistant
 const llm = require('./localllm');   // v0.17 local model (Ollama)
@@ -19,6 +23,16 @@ function start(dbFile, base = 8000) {
   const db = openDb(dbFile);
   const MEDIA = path.join(path.dirname(dbFile), path.basename(dbFile, '.db') + '-media');   // uploaded images and video
   fs.mkdirSync(MEDIA, { recursive: true });
+  // one copy of the library per day, the newest seven kept
+  const BACKUPS = path.join(path.dirname(dbFile), path.basename(dbFile, '.db') + '-backups');
+  const today = path.join(BACKUPS, 'lamp-' + new Date().toLocaleDateString('en-CA') + '.db');
+  if (!fs.existsSync(today)) {
+    fs.mkdirSync(BACKUPS, { recursive: true });
+    db.backup(today + '.tmp').then(() => {
+      fs.renameSync(today + '.tmp', today);
+      for (const f of fs.readdirSync(BACKUPS).filter(f => /^lamp-[\d-]+\.db$/.test(f)).sort().slice(0, -7)) fs.unlinkSync(path.join(BACKUPS, f));
+    }).catch(e => console.error('Library backup failed:', e.message));
+  }
   const fonts = makeFonts(path.join(path.dirname(dbFile), path.basename(dbFile, '.db') + '-fonts'));
   const canva = makeCanva(db, () => server.address().port);
   const newFile = ext => Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;
@@ -73,12 +87,16 @@ function start(dbFile, base = 8000) {
   };
   const aiConnect = () => ({ command: process.execPath, args: [path.join(__dirname, 'mcp.js')], env: process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {} });   // the app's own Electron can run mcp.js as plain Node
   const liveNow = () => { const s = state, it = s.song ? { type: 'song', id: s.song.id, title: s.song.title } : s.pres ? { type: 'presentation', id: s.pres.id, title: s.pres.title } : s.media ? { type: 'media', id: s.media.id, title: s.media.name } : null; return { item: it, slide: s.slide, step: s.step, blank: s.blank, clear: s.clear, fade: s.fade, lps: s.lps, vid: { play: s.vid.play, loop: s.vid.loop, mute: s.vid.mute }, metro: (m => ({ on: m.on, bpm: m.bpm, sig: m.sig }))(metroNow()) }; };
+  // a file that vanishes or is really a folder must end that request, not the app
+  const send = (res, f, opt) => fs.createReadStream(f, opt).on('error', () => res.destroy()).pipe(res);
+  const isFile = f => { try { return fs.statSync(f).isFile(); } catch { return false; } };
   const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
   const body = req => new Promise(r => { let b = ''; req.on('data', c => { b += c; if (b.length > 50e6) req.destroy(); }); req.on('end', () => { try { r(b ? JSON.parse(b) : {}); } catch { r({}); } }); });   // a bad request must not stop the app
 
   const server = http.createServer(async (req, res) => {
     try {
-      const u = new URL(req.url, 'http://x'), p = u.pathname, local = isLocal(req.socket.remoteAddress);
+      const u = new URL(req.url, 'http://x'), p = u.pathname, local = isOperator(req);
+      if (!['GET', 'HEAD'].includes(req.method) && !sameOrigin(req)) return json(res, 403, { error: 'Blocked: this request came from another website.' });
       if (p.startsWith('/api/')) {
         if (p === '/api/info') return json(res, 200, { port: server.address().port, ips: lanIps() });
         if (!local) return json(res, 403, { error: 'local only' });
@@ -110,7 +128,7 @@ function start(dbFile, base = 8000) {
           const b = req.method === 'POST' ? await body(req) : {}, key = db.setGet('ytKey', '');
           try {
             if (p === '/api/youtube/status') return json(res, 200, { hasKey: !!key });
-            if (p === '/api/youtube/key') { db.setSet('ytKey', String(b.key || '').trim()); return json(res, 200, { ok: 1 }); }
+            if (p === '/api/youtube/key' && req.method === 'POST') { db.setSet('ytKey', String(b.key || '').trim()); return json(res, 200, { ok: 1 }); }
             if (p === '/api/youtube/search') return json(res, 200, { results: await yt.search(u.searchParams.get('q') || '', key) });
             if (p === '/api/youtube/add') {
               const id = yt.videoId(b.url); if (!id) return json(res, 200, { error: 'That is not a YouTube video link.' });
@@ -163,6 +181,11 @@ function start(dbFile, base = 8000) {
           const file = Date.now() + '-' + Math.random().toString(36).slice(2, 7) + ext;
           await new Promise((ok, no) => { const w = fs.createWriteStream(path.join(MEDIA, file)); req.pipe(w); w.on('finish', ok); w.on('error', no); req.on('error', no); });
           return json(res, 200, { id: db.mediaAdd(path.basename(name, ext), IMG.test(ext) ? 'image' : 'video', file, scope) });
+        }
+        if (p === '/api/media/used' && req.method === 'POST') {   // which presentations show these items (asked before deleting)
+          const ids = new Set(((await body(req)).ids || []).map(Number));
+          const uses = d => d && [d.bg, ...d.slides.flatMap(s => [s.img, s.bg, s.bgi, ...(s.els || []).map(e => e.img || e.fimg)])].some(x => ids.has(+x));
+          return json(res, 200, { titles: db.presList().filter(x => uses(db.presGet(x.id))).map(x => x.title) });
         }
         if (p === '/api/media/delete' && req.method === 'POST') { dropMedia(((await body(req)).ids || []).map(Number)); return json(res, 200, { ok: 1 }); }
         if (p === '/api/assets/discard' && req.method === 'POST') {   // pictures uploaded into a presentation draft that was cancelled
@@ -236,31 +259,31 @@ function start(dbFile, base = 8000) {
       }
       if (p === '/fonts.css') { res.writeHead(200, { 'Content-Type': 'text/css', 'Cache-Control': 'no-store' }); return res.end(fonts.css(local ? null : liveFonts())); }
       const fm = p.match(/^\/fonts\/(\d+)$/);
-      if (fm) { const f = fonts.file(+fm[1]); if (f && !local && !liveFonts().has(fonts.familyOf(+fm[1]))) { res.writeHead(403); return res.end(); } if (!f) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'font/ttf' }); return fs.createReadStream(f).pipe(res); }
+      if (fm) { const f = fonts.file(+fm[1]); if (f && !local && !liveFonts().has(fonts.familyOf(+fm[1]))) { res.writeHead(403); return res.end(); } if (!f) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'font/ttf' }); return send(res, f); }
       if (p.startsWith('/vendor/pdfjs/')) {   // PDF reader for the browser (used to draw PDF and converted PowerPoint pages)
         const f = /^pdf(\.worker)?\.min\.mjs$/.test(path.basename(p)) && pdfjsFile(path.basename(p));
         if (!f) { res.writeHead(404); return res.end('pdfjs-dist not installed'); }
-        res.writeHead(200, { 'Content-Type': MIME['.mjs'] }); return fs.createReadStream(f).pipe(res);
+        res.writeHead(200, { 'Content-Type': MIME['.mjs'] }); return send(res, f);
       }
       if (p.startsWith('/media/')) {   // uploaded files, with Range support so video can seek
         // other devices may fetch only what is live: slides (for phones), and backgrounds / media once an added screen shows them
         if (!local) { const n = path.basename(decodeURIComponent(p)), l = liveFiles(); if (!l.slides.has(n) && !(l.other.has(n) && (screens().some(s => s.media) || (state.media && state.media.file === n)))) { res.writeHead(403); return res.end(); } }
         const f = path.join(MEDIA, path.basename(decodeURIComponent(p)));
-        if (!fs.existsSync(f)) { res.writeHead(404); return res.end('Not found'); }
+        if (!isFile(f)) { res.writeHead(404); return res.end('Not found'); }
         const size = fs.statSync(f).size, type = MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', r = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
         if (r) { const a = r[1] ? +r[1] : Math.max(0, size - +r[2]), b = r[1] && r[2] ? Math.min(+r[2], size - 1) : size - 1;
           if (a > b || a >= size) { res.writeHead(416, { 'Content-Range': 'bytes */' + size }); return res.end(); }
-          res.writeHead(206, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${a}-${b}/${size}`, 'Content-Length': b - a + 1 }); return fs.createReadStream(f, { start: a, end: b }).pipe(res); }
-        res.writeHead(200, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': size }); return fs.createReadStream(f).pipe(res);
+          res.writeHead(206, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${a}-${b}/${size}`, 'Content-Length': b - a + 1 }); return send(res, f, { start: a, end: b }); }
+        res.writeHead(200, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': size }); return send(res, f);
       }
       const f = path.join(PUB, p === '/' ? (local ? 'operator.html' : 'stage.html') : p);
-      if (!f.startsWith(PUB) || !fs.existsSync(f)) { res.writeHead(404); return res.end('Not found'); }
+      if (!f.startsWith(PUB) || !isFile(f)) { res.writeHead(404); return res.end('Not found'); }
       res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
-      fs.createReadStream(f).pipe(res);
+      send(res, f);
     } catch (e) { json(res, 500, { error: String(e) }); }
   });
 
-  const wss = new WebSocketServer({ server });
+  const wss = new WebSocketServer({ server, verifyClient: ({ req }) => sameOrigin(req) });
   wss.on('error', () => {});
   const bcast = () => { const m = JSON.stringify({ type: 'state', ...view() }); wss.clients.forEach(c => c.readyState === 1 && c.send(m)); };
   const sendPhones = () => { const n = [...wss.clients].filter(c => !c.local).length, m = JSON.stringify({ type: 'phones', n }); wss.clients.forEach(c => c.readyState === 1 && c.send(m)); };
@@ -290,7 +313,7 @@ function start(dbFile, base = 8000) {
     bcast();
   };
   wss.on('connection', (ws, req) => {
-    const local = isLocal(req.socket.remoteAddress);
+    const local = isOperator(req);
     ws.local = local;
     ws.on('close', sendPhones);
     setTimeout(sendPhones, 50);
@@ -311,8 +334,9 @@ function start(dbFile, base = 8000) {
   return new Promise((resolve, reject) => {
     const tryPort = p => {
       server.once('error', e => (e.code === 'EADDRINUSE' && p < base + 20) ? tryPort(p + 1) : reject(e));
-      server.listen(p, '0.0.0.0', () => resolve(p));
+      server.listen(p, '0.0.0.0');
     };
+    server.once('listening', () => resolve(server.address().port));   // the port actually in use, after any busy ones
     tryPort(base);
   });
 }
