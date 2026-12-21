@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-1.0.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-1.1.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md)
 
@@ -74,6 +74,15 @@ LAMP includes an [MCP](https://modelcontextprotocol.io) server, so assistants su
 3. Restart the assistant (Claude Desktop) or run the command (Claude Code). Keep LAMP open while you use it.
 
 Assistants can search the library, read a song, list presentations and media, look up the Bible you imported, put an item live, move to the next or previous slide, a numbered slide or a named section, black or clear the screen, set the fade and lines per slide, control a live video, and add songs or text slideshows. They cannot change the service list yet. The MCP bridge runs on your Mac and sends nothing anywhere itself, though what you ask the assistant and what it reads from LAMP go to that assistant's own service. Do not use it with songs you do not want an AI service to see. The Gemini phone and web apps cannot use local MCP servers, but Gemini CLI can.
+
+## Phone remote and band messages
+
+Open **Messages** in the left column.
+
+- **Phone remote:** tick **Let phones control the slides**, then scan the QR code (or type the address) on a phone on the same network and enter the PIN. Search for a song, tap it to put it live, then tap a slide or use Prev, Next and Black. A presentation already live can be moved through too. It is off by default; **New PIN** replaces the old one. The connection is not encrypted, so use a network you trust.
+- **Band messages:** type a message and press Enter. It appears on confidence screens and musicians' phones, never on the main screen, until you press **Clear**.
+
+The version you are running is shown at the bottom of **Settings**.
 
 ## Added screens
 Under **Screens**, press **+ Add screen** and pick a starting point:

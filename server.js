@@ -5,6 +5,7 @@ const QR = require('qrcode');
 const openDb = require('./db'), bible = require('./bible');
 const Screens = require('./public/screens');
 const makeFonts = require('./fonts'), makeCanva = require('./canva');
+const { randomInt } = require('crypto');
 const { execFile } = require('child_process');
 const PUB = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mjs': 'text/javascript; charset=utf-8' };
@@ -37,7 +38,7 @@ function start(dbFile, base = 8000) {
   const canva = makeCanva(db, () => server.address().port);
   const newFile = ext => Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;
   const addAsset = (name, ext, data, scope) => { const file = newFile(ext); fs.writeFileSync(path.join(MEDIA, file), data); return db.mediaAdd(name, VID.test('.' + ext) ? 'video' : 'image', file, scope); };
-  let state = { song: null, pres: null, media: null, slide: 0, step: 0, blank: false, clear: false, fade: 0, lps: 2, vid: { play: true, loop: false, mute: false, rs: 0, pos: 0, since: Date.now() }, metro: { bpm: 0, beats: 0, sig: '', src: '', t0: 0 } };
+  let state = { msg: '', song: null, pres: null, media: null, slide: 0, step: 0, blank: false, clear: false, fade: 0, lps: 2, vid: { play: true, loop: false, mute: false, rs: 0, pos: 0, since: Date.now() }, metro: { bpm: 0, beats: 0, sig: '', src: '', t0: 0 } };
   // The metronome belongs to the live song: it needs both a tempo and a time signature. Start/Stop is remembered
   const songTempo = (s, restart) => { if (!s) return; const src = s.tempo + '|' + s.timesig; if (restart || src !== state.metro.src) { const bpm = Screens.bpmOf(s.tempo, 0), beats = Screens.beatsOf(s.timesig, 0); state.metro = { bpm, beats, sig: beats ? String(s.timesig) : '', src, t0: Date.now() }; } };
   const metroNow = () => { const m = state.metro, ready = !!(state.song && m.bpm && m.beats), armed = db.setGet('metroOn', true); return { ...m, ready, armed, on: ready && armed }; };
@@ -93,12 +94,28 @@ function start(dbFile, base = 8000) {
   const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
   const body = req => new Promise(r => { let b = ''; req.on('data', c => { b += c; if (b.length > 50e6) req.destroy(); }); req.on('end', () => { try { r(b ? JSON.parse(b) : {}); } catch { r({}); } }); });   // a bad request must not stop the app
 
+  // v1.1 phone remote: off until the operator turns it on; 10 wrong PINs lock that phone out for 5 minutes
+  const remoteCfg = () => ({ on: false, pin: '', ...db.setGet('remote', {}) }), tries = new Map();
+  const remote = (req, res, b) => {
+    const c = remoteCfg(), ip = req.socket.remoteAddress, t = tries.get(ip) || { n: 0, until: 0 };
+    if (!c.on) return json(res, 200, { denied: true, error: 'The phone remote is switched off in LAMP, under Messages.' });
+    if (t.until > Date.now()) return json(res, 200, { denied: true, error: 'Too many wrong PINs. Try again in a few minutes.' });
+    if (String(b.pin) !== c.pin) { if (++t.n >= 10) { t.n = 0; t.until = Date.now() + 300000; } tries.set(ip, t); return json(res, 200, { denied: true, error: 'Wrong PIN.' }); }
+    tries.delete(ip);
+    if (b.do === 'search') return json(res, 200, { songs: db.search(String(b.q || '').slice(0, 100), {}).slice(0, 30) });
+    if (b.do === 'live' && db.get(+b.id)) go({ songId: +b.id });
+    if (b.do === 'go') { const m = {}; if (Number.isInteger(b.slide) && b.slide >= 0) m.slide = b.slide; if (typeof b.blank === 'boolean') m.blank = b.blank; go(m); }
+    const { song, pres, media, slide, blank, lps } = state;
+    return json(res, 200, { slide, blank, lps, title: (song || pres || {}).title || (media || {}).name || '', song: song && { body: song.body }, pres: pres && { slides: pres.slides.map(s => ({ text: s.text || '' })) } });
+  };
+
   const server = http.createServer(async (req, res) => {
     try {
       const u = new URL(req.url, 'http://x'), p = u.pathname, local = isOperator(req);
       if (!['GET', 'HEAD'].includes(req.method) && !sameOrigin(req)) return json(res, 403, { error: 'Blocked: this request came from another website.' });
       if (p.startsWith('/api/')) {
-        if (p === '/api/info') return json(res, 200, { port: server.address().port, ips: lanIps() });
+        if (p === '/api/info') return json(res, 200, { port: server.address().port, ips: lanIps(), version: require('./package.json').version });
+        if (p === '/api/remote' && req.method === 'POST') return remote(req, res, await body(req));   // phones, with the PIN
         if (!local) return json(res, 403, { error: 'local only' });
         const blocked = aiBlock(req, p); if (blocked) return json(res, 403, { error: blocked });
         if (p === '/api/ai' && req.method === 'GET') return json(res, 200, { ...ai(), connect: aiConnect() });
@@ -121,6 +138,12 @@ function start(dbFile, base = 8000) {
         if (p === '/api/gemini/models' && req.method === 'GET') return json(res, 200, await gemini.models(db));
         if (p === '/api/gemini/chat' && req.method === 'POST') return json(res, 200, await gemini.chat(db, await body(req)));
         if (p === '/api/gemini/tool' && req.method === 'POST') { const b = await body(req); return json(res, 200, await gemini.runTool(db, 'http://127.0.0.1:' + req.socket.localPort, String(b.name || ''), b.args, !!gemini.cfg(db).live)); }
+        if (p === '/api/msg' && req.method === 'POST') { state.msg = String((await body(req)).text || '').slice(0, 200); bcast(); return json(res, 200, { msg: state.msg }); }
+        if (p === '/api/remote/setup') {
+          const c = remoteCfg();
+          if (req.method === 'POST') { const b = await body(req); if ('on' in b) c.on = !!b.on; if (b.newPin || (c.on && !c.pin)) c.pin = String(randomInt(100000, 1000000)); db.setSet('remote', c); }
+          return json(res, 200, c);
+        }
         if (p === '/api/live' && req.method === 'GET') return json(res, 200, liveNow());
         if (p === '/api/go' && req.method === 'POST') { go(await body(req)); return json(res, 200, liveNow()); }
         if (p === '/api/net') return json(res, 200, await net.report(server.address().port, [...wss.clients].filter(c => !c.local).map(c => c._socket.remoteAddress), u.searchParams.get('quick') === '1'));   // addresses, internet test and the phones connected

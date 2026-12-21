@@ -1,6 +1,8 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.0.0** (2026-12-21). First stable release; further work continues as 1.x.
+**Current version: v1.1.0** (2026-12-21). Phone remote, band messages, version in Settings.
+
+v1.1.0: public/remote.html polls `POST /api/remote` {pin, do: state|search|live|go} every 1.5 s (off by default, settings key `remote`, 10 wrong PINs = 5 min lockout; the only write a non-local device can make besides metronome start/stop). `state.msg` set by `POST /api/msg` (local), drawn by public/msg.js on stage.html and on added screens of type `stage`. public/phones.js adds the Messages rail category and the version line. Remote does not edit lyrics, step animation clicks or start presentations (ask Ben if wanted).
 
 v1.0.0 decisions: stays in JavaScript (a rewrite would add bugs); Electron `^45.8.0`, Node 22+; commit `package-lock.json` (exclude it from the update rsync); the operator is loopback AND a loopback Host name, and cross-origin writes/WebSockets are refused (`isOperator`, `sameOrigin` in server.js); daily database backup in `<db>-backups`; auto-publish only when `gh` is signed in as bentoo345; migrate.js and docs/ROADMAP.md removed (notes below about them are history). No LICENSE yet: ask Ben.
 

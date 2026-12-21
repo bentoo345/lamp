@@ -24,6 +24,7 @@
 <div id="bg"></div><div id="full" hidden></div>
 <div id="wrap"><div class="box" id="words"></div><div class="box" id="next"></div><div class="box" id="title"></div><div class="box" id="key"></div><div class="box" id="clock"></div><div class="box" id="metro"></div><div id="extra"></div></div>
 <div id="edge"></div><div id="ctl" hidden><button id="early" title="Beat earlier on this device">−</button><button id="nud" title="Timing of the beat on this device. Press to reset"></button><button id="late" title="Beat later on this device">+</button><button id="snd">🔈 Click sound off</button></div>
+<script src="/msg.js"></script>
 <script src="chords.js"></script><script src="screens.js"></script>
 <script>
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),E=Chords.esc,preview=q.has('preview'),editing=q.has('edit');
@@ -139,6 +140,6 @@ if(editing)parent.postMessage({screenReady:1},location.origin);
   w.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.type==='time'){const now=Date.now(),rtt=now-m.t;if(rtt<best){best=rtt;off=m.now+rtt/2-now;synced=true}return}
     if(m.type!=='state')return;if(!synced)off=m.now-Date.now();
-    st=m;Chords.lps=m.lps||0;const fk=m.fontsV+'|'+(m.pres?m.pres.id:'')+'|'+(m.screens||[]).map(s=>s.font+(s.pres?s.pres.font:''));if(m.fontsV&&fk!==fv){fv=fk;$('fcss').href='/fonts.css?v='+encodeURIComponent(fv)}render()};
+    st=m;Chords.lps=m.lps||0;showMsg((m.screens||[]).some(s=>s.id===new URLSearchParams(location.search).get('id')&&s.type==='stage')?m.msg:'');const fk=m.fontsV+'|'+(m.pres?m.pres.id:'')+'|'+(m.screens||[]).map(s=>s.font+(s.pres?s.pres.font:''));if(m.fontsV&&fk!==fv){fv=fk;$('fcss').href='/fonts.css?v='+encodeURIComponent(fv)}render()};
   w.onclose=()=>{timers.forEach(clearTimeout);setTimeout(conn,1000)}})();
 </script>

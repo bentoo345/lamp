@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.0 - 2026-12-21
+
+- New: phone remote. Search songs, put one live and change slides from a phone, protected by a PIN
+- New: Messages in the left column sends a note to confidence screens and musicians' phones
+- New: the version number is shown in Settings
+
 ## v1.0.0 - 2026-12-21
 
 - First stable release of LAMP

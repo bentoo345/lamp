@@ -27,6 +27,7 @@ body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,20px)/1.35 system-u
 <div id="ctl"><span id="gk"><span class="m">Key</span><button id="tm" title="Lower the key">▼</button><span id="tv">0</span><button id="tp" title="Raise the key">▲</button>
 <select id="cp"></select></span><button id="ch">Chords</button><span class="seg" id="nm"><button data-n="0">ABC</button><button data-n="1">123</button></span><button id="vw">Slide</button><span id="gz"><button id="fm">A−</button><button id="fp">A+</button></span></div></div>
 <div id="body"><p class="m">Waiting for the next song…</p></div>
+<script src="/msg.js"></script>
 <script src="chords.js"></script><script src="screens.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -87,7 +88,7 @@ function render(){
   w.onopen=()=>{ask();timers.push(setInterval(ask,20000))};
   w.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.type==='time'){const now=Date.now(),rtt=now-m.t;if(rtt<best){best=rtt;off=m.now+rtt/2-now}return}
-    if(m.type!=='state')return;if(off===null)off=m.now-Date.now();st=m;Chords.lps=m.lps||0;
+    if(m.type!=='state')return;if(off===null)off=m.now-Date.now();st=m;Chords.lps=m.lps||0;if(!draft)showMsg(m.msg);
     // fetch the presentation's fonts from the LAMP computer
     const k=m.fontsV+'-'+(m.pres?m.pres.id:'');if(k!==fk){fk=k;$('fcss').href='/fonts.css?v='+k}render()};
   w.onclose=()=>{timers.forEach(clearTimeout);setTimeout(conn,1000)}})();
