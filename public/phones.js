@@ -9,7 +9,8 @@
     <p><label>Clear after <select id="mg_secs">${[[5, '5 seconds'], [10, '10 seconds'], [30, '30 seconds'], [60, '1 minute'], [0, 'Never']].map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label></p>
     <h4>Send to</h4><div id="mg_to"></div>`;
   const rm = document.createElement('div');   // lives under Settings > Connections
-  rm.innerHTML = `<h4>Phone remote</h4><label><input type="checkbox" id="rm_on"> Let phones control the slides</label><div id="rm_info"></div>`;
+  rm.className = 'stc'; rm.style.marginBottom = '10px';
+  rm.innerHTML = `<h4>Phone remote</h4><label class="tgl" style="margin:0"><input type="checkbox" id="rm_on"><span><b>Let phones control the slides</b><em>A phone on the same network connects with a PIN.</em></span></label><div id="rm_info"></div>`;
   document.querySelector('#st_nw').prepend(rm);
   const q = s => box.querySelector(s) || rm.querySelector(s);
   const post = async (url, o) => (await fetch(url, { method: 'POST', body: JSON.stringify(o) })).json();
@@ -45,12 +46,12 @@
     q('#rm_on').checked = r.on;
     if (!r.on) { q('#rm_info').textContent = ''; return; }
     const i = await (await fetch('/api/info')).json(), url = i.ips[0] ? `http://${i.ips[0]}:${i.port}/remote.html` : '';
-    q('#rm_info').innerHTML = url ? `<p>PIN <b style="font-size:22px">${r.pin}</b></p><p class="m" style="overflow-wrap:anywhere">${url}</p><img alt="QR code for the phone remote" style="width:160px;background:#fff" src="/api/qr?text=${encodeURIComponent(url)}"><p><button id="rm_new">New PIN</button></p>` : '<p class="m">Connect this Mac to a network first.</p>';
+    q('#rm_info').innerHTML = url ? `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--b);margin-top:12px;padding-top:12px"><img alt="QR code for the phone remote" style="width:128px;height:128px;background:#fff;border-radius:6px" src="/api/qr?text=${encodeURIComponent(url)}"><div style="flex:1;min-width:200px"><div class="m" style="font-size:12px">PIN</div><div style="font-size:28px;font-weight:700;letter-spacing:4px">${r.pin}</div><div class="m" style="font-size:12px;margin:6px 0 10px;overflow-wrap:anywhere;user-select:text">${url}</div><button id="rm_new">New PIN</button></div></div>` : '<p class="m">Connect this Mac to a network first.</p>';
     if (url) q('#rm_new').onclick = () => remote({ newPin: true });
   };
   q('#rm_on').onchange = e => remote({ on: e.target.checked });
   btn.addEventListener('click', targets);
   for (const x of ['#rail [data-v="settings"]', '#st_tabs [data-t="nw"]']) document.querySelector(x).addEventListener('click', () => remote());
-  const ver = document.createElement('p'); ver.className = 'm'; document.querySelector('#std').append(ver);
+  const ver = document.createElement('p'); ver.className = 'm'; ver.style.cssText = 'margin:0;align-self:center'; document.querySelector('#std .foot').prepend(ver);
   fetch('/api/info').then(r => r.json()).then(i => { ver.textContent = 'LAMP version ' + i.version; });
 })();

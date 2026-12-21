@@ -17,7 +17,11 @@ git remote get-url origin >/dev/null 2>&1 || { say "No GitHub remote (origin) se
 BRANCH=$(git symbolic-ref -q --short HEAD) || { say "No branch is checked out."; exit 0; }
 # Only the project owner's Mac publishes: anyone else who clones LAMP is left alone
 OWNER=bentoo345
-[ "$(gh api user -q .login 2>/dev/null)" = "$OWNER" ] || { say "Auto-publish is for the project owner only (gh is not signed in as $OWNER)."; exit 0; }
+if [ "$(gh api user -q .login 2>/dev/null | tr '[:upper:]' '[:lower:]')" != "$OWNER" ]; then
+  say "Auto-publish is for the project owner only (gh is not signed in as $OWNER, or there is no internet)."
+  git remote get-url origin 2>/dev/null | grep -qi "$OWNER/" && tell "Nothing was released. Run 'gh auth login' in Terminal."
+  exit 0
+fi
 V=$(node -p "require('./package.json').version" 2>/dev/null || echo "?")
 T="v$V"
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.2 - 2026-12-21
+
+- Tidier phone remote section under Settings › Connections
+- Settings stays the same size on every tab
+- Auto-release: the owner check now ignores capitals and tells you if the GitHub sign-in is missing
+
 ## v1.1.1 - 2026-12-21
 
 - Phone remote: menu with song list, Bible and presentations, and coloured section headings

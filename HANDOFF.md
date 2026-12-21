@@ -1,6 +1,6 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.1.1** (2026-12-21). Remote menu, message routing and auto clear, Network tab renamed Connections (ids stay `nw`).
+**Current version: v1.1.2** (2026-12-21). Ben wants auto-release ON: do not tell him to create ~/.lamp-no-autorelease; the update block removes the switch files. Settings dialog has a fixed height (#std CSS). Previously v1.1.1: Remote menu, message routing and auto clear, Network tab renamed Connections (ids stay `nw`).
 
 v1.1.1 (replaces details below): remote also does preslist|preslive|bible|biblelive; `state.msg` = {text,to:['main'|'phones'|screen id]} or null, cleared by a server timer; `GET /api/msg` lists screens; remote settings are injected into `#st_nw` by phones.js.
 
