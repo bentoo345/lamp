@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.1 - 2026-12-21
+
+- Phone remote: menu with song list, Bible and presentations, and coloured section headings
+- Messages can be sent to any screen, including the main screen, and clear themselves after a chosen time
+- Phone remote settings moved to Settings › Connections (formerly Network)
+
 ## v1.1.0 - 2026-12-21
 
 - New: phone remote. Search songs, put one live and change slides from a phone, protected by a PIN

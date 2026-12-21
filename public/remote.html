@@ -1,33 +1,60 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>LAMP remote</title>
 <style>
-body{margin:0;background:#14161a;color:#eee;font:16px system-ui;padding:10px 10px 90px}
+body{margin:0;background:#14161a;color:#eee;font:16px system-ui;padding:10px 10px 140px}
 input,button{font:inherit;color:inherit;background:#23262d;border:1px solid #3a3f49;border-radius:8px;padding:12px;box-sizing:border-box}
 input{width:100%}button.row{display:block;width:100%;text-align:left;margin-top:6px;white-space:pre-line}
-button.on{border-color:#e0a63a;background:#3a3020}small{color:#999;display:block}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));background:#14161a}nav button{flex:1}
+button.on{border-color:#e0a63a;background:#3a3020}.sl{border-left:6px solid var(--s,#3a3f49)}small{color:#999;display:block}
+h4{margin:14px 0 0;color:var(--s,#999)}
+footer{position:fixed;left:0;right:0;bottom:0;background:#14161a;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+footer div{display:flex;gap:6px;margin-top:6px}footer button{flex:1;padding:10px 2px}#menu button{font-size:13px}
 [hidden]{display:none!important}
 </style></head><body>
-<div id="login"><p>Enter the remote PIN shown in LAMP under Messages.</p><input id="pin" inputmode="numeric" maxlength="6" placeholder="PIN"><button id="ok" class="row">Connect</button></div>
-<div id="app" hidden><input id="q" type="search" placeholder="Search songs"><div id="res"></div><h3 id="title"></h3><div id="slides"></div>
-<nav><button id="prev">◀ Prev</button><button id="black">Black</button><button id="next">Next ▶</button></nav></div>
+<div id="login"><p>Enter the PIN shown in LAMP under Settings › Connections.</p><input id="pin" inputmode="numeric" maxlength="6" placeholder="PIN"><button id="ok" class="row">Connect</button></div>
+<div id="app" hidden>
+<main id="v_live"><h3 id="title"></h3><div id="slides"></div></main>
+<main id="v_songs" hidden><input id="sq" type="search" placeholder="Search songs"><div id="slist"></div></main>
+<main id="v_bible" hidden><input id="bq" type="search" placeholder="John 3:16, Psalm 23 or a word"><div id="blist"></div></main>
+<main id="v_pres" hidden><input id="pq" type="search" placeholder="Search presentations"><div id="plist"></div></main>
+<footer><div id="ctl"><button id="prev">◀ Prev</button><button id="black">Black</button><button id="next">Next ▶</button></div>
+<div id="menu"><button data-v="live" class="on">Remote</button><button data-v="songs">Songs</button><button data-v="bible">Bible</button><button data-v="pres">Slides</button></div></footer></div>
 <p id="err" role="alert"></p>
 <script src="/chords.js"></script><script>
 const $=id=>document.getElementById(id);
-let pin='',st={},n=0,drawn='';try{pin=localStorage.getItem('lpin')||''}catch{}
+let pin='',st={},n=0,drawn='',pres=[],books=null;try{pin=localStorage.getItem('lpin')||''}catch{}
 async function call(o){try{const r=await(await fetch('/api/remote',{method:'POST',body:JSON.stringify({...o,pin})})).json();$('err').textContent=r.error||'';if(r.denied){$('app').hidden=true;$('login').hidden=false;pin=''}return r}catch{$('err').textContent='Cannot reach LAMP. Check the Wi-Fi.';return{error:1}}}
+function el(tag,text,cls,fn){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;if(fn)e.onclick=fn;return e}
+function row(box,text,sub,fn){const b=el('button',text,'row',fn);if(sub)b.prepend(el('small',sub));$(box).append(b);return b}
 function draw(r){
   if(r.error)return;st=r;Chords.lps=r.lps||0;
-  const list=r.song?Chords.slides(r.song.body).map(s=>({name:s.name,text:s.lines.map(l=>l.replace(/\[[^\]]*\]/g,'')).join('\n')})):r.pres?r.pres.slides.map((s,i)=>({name:'Slide '+(i+1),text:s.text})):[];
+  const list=r.song?Chords.slides(r.song.body).map(s=>({name:s.name,text:s.lines.map(l=>l.replace(/\[[^\]]*\]/g,'')).join('\n')})):r.pres?r.pres.slides.map((s,i)=>({name:'',text:s.text||'Slide '+(i+1)})):[];
   n=list.length;$('title').textContent=r.title||'Nothing is live';$('black').classList.toggle('on',!!r.blank);
   const key=JSON.stringify(list);
-  if(key!==drawn){drawn=key;$('slides').textContent='';list.forEach((s,i)=>{const b=document.createElement('button'),h=document.createElement('small');b.className='row';h.textContent=s.name||'';b.append(h,s.text||'');b.onclick=()=>go({slide:i});$('slides').append(b)})}
-  [...$('slides').children].forEach((b,i)=>b.classList.toggle('on',i===r.slide));
+  if(key!==drawn){drawn=key;$('slides').textContent='';let last;list.forEach((s,i)=>{const c=s.name?Chords.color(s.name):'';if(s.name&&s.name!==last){const h=el('h4',s.name);h.style.setProperty('--s',c);$('slides').append(h)}last=s.name;const b=row('slides',s.text,'',()=>go({slide:i}));b.classList.add('sl');if(c)b.style.setProperty('--s',c)})}
+  $('slides').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===r.slide));
 }
 const go=async o=>draw(await call({do:'go',...o}));
+function view(v){for(const k of['live','songs','bible','pres'])$('v_'+k).hidden=k!==v;$('ctl').hidden=v!=='live';for(const b of $('menu').children)b.classList.toggle('on',b.dataset.v===v);scrollTo(0,0);if(v==='songs')songs();if(v==='bible')bible();if(v==='pres')loadPres()}
+$('menu').onclick=e=>{if(e.target.dataset.v)view(e.target.dataset.v)};
+async function show(o){const r=await call(o);if(!r.error){draw(r);view('live')}}
+let seq=0;
+async function songs(){const k=++seq,r=await call({do:'search',q:$('sq').value.trim()});if(k!==seq||r.error)return;$('slist').textContent='';$('slist').append(el('small',r.songs.length+' songs'));for(const s of r.songs)row('slist',s.title,[s.author,s.key].filter(Boolean).join(' · '),()=>show({do:'live',id:s.id}))}
+function drawPres(){const q=$('pq').value.toLowerCase();$('plist').textContent='';for(const p of pres.filter(p=>p.title.toLowerCase().includes(q)))row('plist',p.title,p.n+' slides',()=>show({do:'preslive',id:p.id}));if(!$('plist').children.length)$('plist').append(el('small','No presentations found'))}
+async function loadPres(){const r=await call({do:'preslist'});if(r.error)return;pres=r.list;drawPres()}
+let bseq=0;
+async function bible(){
+  const q=$('bq').value.trim(),k=++bseq,r=await call({do:'bible',q});if(k!==bseq||r.error)return;const box=$('blist');box.textContent='';
+  const ask=t=>{$('bq').value=t;bible();scrollTo(0,0)};
+  if(r.books&&!q){for(const b of r.books)row('blist',b.name,'',()=>ask(b.name));return}
+  if(r.kind==='passage'){const send=vs=>show({do:'biblelive',ver:r.ver,bookId:r.bookId,verses:vs.map(v=>[v.chapter,v.verse])});box.append(el('h4',r.ref));row('blist','Show this whole passage','',()=>send(r.verses)).classList.add('on');for(const v of r.verses)row('blist',v.verse+'  '+v.text,'',()=>send([v]))}
+  else if(r.kind==='book')for(let c=1;c<=r.chapters;c++)row('blist',r.book+' '+c,'',()=>ask(r.book+' '+c));
+  else if(r.kind==='text'){for(const b of r.books)row('blist',b.name,'Book',()=>ask(b.q));for(const x of r.results)row('blist',x.text,x.book+' '+x.chapter+':'+x.verse,()=>ask(x.book+' '+x.chapter+':'+x.verse))}
+  if(!box.children.length)box.append(el('small',r.kind==='empty'?'No Bible has been imported into LAMP yet.':r.msg||'Nothing found'));
+}
+let t;const later=fn=>()=>{clearTimeout(t);t=setTimeout(fn,300)};
+$('sq').oninput=later(songs);$('bq').oninput=later(bible);$('pq').oninput=drawPres;
 async function login(){const r=await call({do:'state'});if(r.error)return;try{localStorage.setItem('lpin',pin)}catch{}$('login').hidden=true;$('app').hidden=false;draw(r)}
 $('ok').onclick=()=>{pin=$('pin').value.trim();login()};
 $('prev').onclick=()=>{if(st.slide>0)go({slide:st.slide-1})};$('next').onclick=()=>{if(st.slide<n-1)go({slide:st.slide+1})};$('black').onclick=()=>go({blank:!st.blank});
-let t,seq=0;$('q').oninput=()=>{clearTimeout(t);const k=++seq;t=setTimeout(async()=>{const q=$('q').value.trim(),r=q?await call({do:'search',q}):{songs:[]};if(k!==seq||r.error)return;$('res').textContent='';for(const s of r.songs){const b=document.createElement('button'),h=document.createElement('small');b.className='row';h.textContent=[s.author,s.key].filter(Boolean).join(' · ');b.append(s.title,h);b.onclick=async()=>{seq++;$('q').value='';$('res').textContent='';draw(await call({do:'live',id:s.id}));scrollTo(0,0)};$('res').append(b)}},250)};
 setInterval(async()=>{if(!$('app').hidden&&!document.hidden)draw(await call({do:'state'}))},1500);
 if(pin)login();
 </script></body></html>

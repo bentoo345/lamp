@@ -140,6 +140,6 @@ if(editing)parent.postMessage({screenReady:1},location.origin);
   w.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.type==='time'){const now=Date.now(),rtt=now-m.t;if(rtt<best){best=rtt;off=m.now+rtt/2-now;synced=true}return}
     if(m.type!=='state')return;if(!synced)off=m.now-Date.now();
-    st=m;Chords.lps=m.lps||0;showMsg((m.screens||[]).some(s=>s.id===new URLSearchParams(location.search).get('id')&&s.type==='stage')?m.msg:'');const fk=m.fontsV+'|'+(m.pres?m.pres.id:'')+'|'+(m.screens||[]).map(s=>s.font+(s.pres?s.pres.font:''));if(m.fontsV&&fk!==fv){fv=fk;$('fcss').href='/fonts.css?v='+encodeURIComponent(fv)}render()};
+    st=m;Chords.lps=m.lps||0;showMsg(m.msg&&m.msg.to.includes(new URLSearchParams(location.search).get('id'))?m.msg.text:'');const fk=m.fontsV+'|'+(m.pres?m.pres.id:'')+'|'+(m.screens||[]).map(s=>s.font+(s.pres?s.pres.font:''));if(m.fontsV&&fk!==fv){fv=fk;$('fcss').href='/fonts.css?v='+encodeURIComponent(fv)}render()};
   w.onclose=()=>{timers.forEach(clearTimeout);setTimeout(conn,1000)}})();
 </script>

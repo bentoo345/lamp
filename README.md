@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-1.1.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-1.1.1-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md)
 
@@ -21,7 +21,7 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 - **Live control:** separate Preview and Live columns, service order, cross-fades, and Show, Black or Desktop output. A clock and the computer's battery level sit at the top.
 - **Lyrics that stay put:** "Split: 2 lines" puts exactly two lines of the song on the projector (the last slide of a section may have fewer). Each line stays on one line and the whole song uses one text size. Preview and Live cards never squeeze words; a long line simply wraps.
 - **Phones:** musicians on the same Wi-Fi scan a QR code and follow along with chords and the metronome. No app to install, and you choose what they see.
-- **The Mac as the host (experimental):** **Settings › Network** lists the addresses phones can use, tests the Mac's internet and shows which phones are connected, so you can run a band without a router (see below).
+- **The Mac as the host (experimental):** **Settings › Connections** lists the addresses phones can use, tests the Mac's internet and shows which phones are connected, so you can run a band without a router (see below).
 - **Ask LAMP (built-in assistant):** press **Ask** in the left rail to ask how anything in LAMP works, or have it add songs to the service, rearrange the order, write a slideshow or design a background. Uses Google's Gemini with a free key, or a model running on your own Mac (see below).
 - **AI assistants (MCP):** let Claude or Gemini run LAMP for you: search songs, put one live, jump to the chorus, look up a Bible passage, black out the screen, or write a new slideshow (see below).
 - **Saves and releases itself:** in a Git copy of the project, each start commits, pushes and publishes the GitHub Release for the new version.
@@ -32,7 +32,7 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 Lighting and audio control are not built yet.
 
 ## Without a router: your own network for the band
-Phones need to reach the Mac over Wi-Fi. On busy networks (churches, schools, hotels, guest Wi-Fi) that often fails: many have *client isolation* or a firewall, so devices can reach the internet but not each other, and LAMP cannot get past it. The cure is a network only you control. Open **Settings › Network** for the Mac's addresses, a QR code, the phones connected, and a check of the Mac's firewall (a *Block all incoming connections* setting stops every phone).
+Phones need to reach the Mac over Wi-Fi. On busy networks (churches, schools, hotels, guest Wi-Fi) that often fails: many have *client isolation* or a firewall, so devices can reach the internet but not each other, and LAMP cannot get past it. The cure is a network only you control. Open **Settings › Connections** for the Mac's addresses, a QR code, the phones connected, and a check of the Mac's firewall (a *Block all incoming connections* setting stops every phone).
 
 1. **A small travel router (most reliable).** About US$25 to 40 (for example GL.iNet or TP-Link). Plug it into power only, then join the Mac and every phone to it. No internet or venue network needed, and it works the same every week. The Mac has no internet on it, so YouTube, Canva and the assistant do not work during the service; songs, slides and phone chords do.
 2. **The Mac makes its own Wi-Fi.** No extra hardware, but the Mac needs a connection to share *from*: an iPhone on a USB cable (Personal Hotspot on, tap Trust) or Ethernet through an adapter; it cannot share the Wi-Fi it is itself using. In **System Settings › General › Sharing › Internet Sharing**, share from that connection to computers using *Wi-Fi*, set a name and a WPA2/WPA3 password, and switch it on. Phones join it like any Wi-Fi (their addresses start `192.168.2.`). Some Macs and macOS versions let phones see the network but not join it; try another channel in *Wi-Fi Options*, restart, or use option 1.
@@ -75,12 +75,18 @@ LAMP includes an [MCP](https://modelcontextprotocol.io) server, so assistants su
 
 Assistants can search the library, read a song, list presentations and media, look up the Bible you imported, put an item live, move to the next or previous slide, a numbered slide or a named section, black or clear the screen, set the fade and lines per slide, control a live video, and add songs or text slideshows. They cannot change the service list yet. The MCP bridge runs on your Mac and sends nothing anywhere itself, though what you ask the assistant and what it reads from LAMP go to that assistant's own service. Do not use it with songs you do not want an AI service to see. The Gemini phone and web apps cannot use local MCP servers, but Gemini CLI can.
 
-## Phone remote and band messages
+## Phone remote and messages
 
-Open **Messages** in the left column.
+**Phone remote:** open **Settings › Connections**, tick **Let phones control the slides**, then scan the QR code on a phone on the same network and enter the PIN. The menu at the bottom of the phone has:
 
-- **Phone remote:** tick **Let phones control the slides**, then scan the QR code (or type the address) on a phone on the same network and enter the PIN. Search for a song, tap it to put it live, then tap a slide or use Prev, Next and Black. A presentation already live can be moved through too. It is off by default; **New PIN** replaces the old one. The connection is not encrypted, so use a network you trust.
-- **Band messages:** type a message and press Enter. It appears on confidence screens and musicians' phones, never on the main screen, until you press **Clear**.
+- **Remote:** the live item with coloured section headings; tap a slide, or use Prev, Next and Black.
+- **Songs:** the whole library, with search.
+- **Bible:** browse books and chapters, or search a reference or word; show a verse or a passage.
+- **Slides:** all presentations, with search.
+
+The remote is off by default and **New PIN** replaces the old one. The connection is not encrypted, so use a network you trust.
+
+**Messages:** open **Messages** in the left column, type and press Enter. Choose where it goes under **Send to** (main screen, musicians' phones, any added screen) and how long it stays (**Clear after**).
 
 The version you are running is shown at the bottom of **Settings**.
 
@@ -236,7 +242,7 @@ Imported Canva pages are pictures or video; to edit the text in LAMP, download t
 - **Ask says the local model is not running, is slow, or gives odd answers:** press **Start Ollama** in **Settings › AI**; make sure a model is downloaded and chosen. If it is too slow, choose a smaller model (`qwen3:4b`) and close other apps. If it picks the wrong song or tool, rephrase, or switch to Gemini for jobs.
 - **Ask says every model is at its free limit:** switch **Which to use first** to the local model, or wait for the time it gives you, or until the daily reset shown in **Settings › AI › Usage and limits**. See *Free limits and usage* above.
 - **Ask says it could not reach Google, or the key was not accepted:** the Mac must be online (not on an offline phone network), and a VPN, proxy or firewall must not block `generativelanguage.googleapis.com`. Press **Test and list models** in **Settings › AI**: it names the problem and shows how fast Google answers. "Google is overloaded" is common on the free tier; Ask retries and switches to a lighter model by itself, so just try again in a minute.
-- **Phones cannot open the page:** see *your own network for the band* above, and check **Settings › Network** for a firewall warning.
+- **Phones cannot open the page:** see *your own network for the band* above, and check **Settings › Connections** for a firewall warning.
 - **An assistant says LAMP is not running:** open the LAMP app first, and check that **Settings › AI** is ticked.
 - **Clicks or keys stop responding after switching apps,** sometimes with `VALIDATION_ERROR_DESERIALIZATION_FAILED` in Terminal: press **Cmd + R**. This is a fault in the underlying Electron and macOS; your service and live slide are kept by the app.
 

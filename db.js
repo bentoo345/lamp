@@ -85,7 +85,7 @@ module.exports = file => {
       if (f.time) { w.push('s.timesig=?'); p.push(f.time); }
       if (f.theme) { w.push("(',' || replace(replace(lower(s.tags),', ',','),' ,',',') || ',') LIKE ?"); p.push('%,' + f.theme.toLowerCase() + ',%'); }
       const rows = db.prepare('SELECT s.id,s.title,s.author,s.skey AS key FROM songs s' + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY s.title COLLATE NOCASE').all(...p);
-      if (!q.trim()) return rows.slice(0, 500);
+      if (!q.trim()) return f.all ? rows : rows.slice(0, 500);
       const ver = db.prepare('SELECT total_changes()').pluck().get();   // rebuild the word index only after something changed
       if (!index || index.ver !== ver) index = { ver, ...songSearch.makeIndex(db.prepare('SELECT id,title,author,tags,body FROM songs').all()) };
       const byId = new Map(rows.map(r => [r.id, r]));

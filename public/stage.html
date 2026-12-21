@@ -88,7 +88,7 @@ function render(){
   w.onopen=()=>{ask();timers.push(setInterval(ask,20000))};
   w.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.type==='time'){const now=Date.now(),rtt=now-m.t;if(rtt<best){best=rtt;off=m.now+rtt/2-now}return}
-    if(m.type!=='state')return;if(off===null)off=m.now-Date.now();st=m;Chords.lps=m.lps||0;if(!draft)showMsg(m.msg);
+    if(m.type!=='state')return;if(off===null)off=m.now-Date.now();st=m;Chords.lps=m.lps||0;if(!draft)showMsg(m.msg&&m.msg.to.includes('phones')?m.msg.text:'');
     // fetch the presentation's fonts from the LAMP computer
     const k=m.fontsV+'-'+(m.pres?m.pres.id:'');if(k!==fk){fk=k;$('fcss').href='/fonts.css?v='+k}render()};
   w.onclose=()=>{timers.forEach(clearTimeout);setTimeout(conn,1000)}})();

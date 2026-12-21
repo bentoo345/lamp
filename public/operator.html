@@ -178,7 +178,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div><div id="sc_view" class="scn"><iframe id="sc_frame"></iframe><div id="sc_ov"></div></div><p class="m" style="font-size:12px">Shows what is live now, or a sample verse when nothing is. For the main screen, font, size and colour stay in Aa Text.</p></div></div>
 <div class="foot"><button id="sc_del">Delete screen</button><span class="grow"></span><button id="sc_save" class="on">Save</button><button id="sc_cancel">Cancel</button></div></dialog>
 <dialog id="std" style="width:min(640px,96vw)"><h3 style="margin:0 0 10px">Settings</h3>
-<div class="tabs" id="st_tabs"><button data-t="hk" class="on">Hotkeys</button><button data-t="dp">Display</button><button data-t="nw">Network</button><button data-t="ai">AI</button><button data-t="gh">GitHub</button></div>
+<div class="tabs" id="st_tabs"><button data-t="hk" class="on">Hotkeys</button><button data-t="dp">Display</button><button data-t="nw">Connections</button><button data-t="ai">AI</button><button data-t="gh">GitHub</button></div>
 <div id="st_hk"><label class="tgl"><input type="checkbox" id="hk_sec"><span><b>Section hotkeys</b><em>Press a key to jump the live song to that section. Keys 1 to 9 always jump to that verse.</em></span></label>
 <label class="tgl"><input type="checkbox" id="hk_nav"><span><b>Navigation keys</b><em>Arrows, Page Up/Down and Space move between slides; Enter sends the previewed slide live; the Clear and Black keys hide the words or the whole screen (press again to bring them back).</em></span></label>
 <h4 style="margin:14px 0 2px;text-transform:none;font-size:14px">Key for each section</h4><p class="m hkn" style="margin:0 0 8px">Click a key, then press the new one. Backspace clears it.</p><div id="hk_map"></div>
@@ -469,7 +469,7 @@ document.addEventListener('keydown',e=>{if(!capKey||!std.open)return;e.preventDe
 if(window.lamp&&lamp.onOutputClosed)lamp.onOutputClosed(()=>{desk=false;$('#out').textContent='Open';$('#out').classList.remove('on');renderMode();renderOut()});
 $('#out').onclick=async()=>{if(!window.lamp)return alert('The output window opens in the LAMP app. In a browser, open /output.html in a second window.');
   const o=await lamp.toggleOutput();desk=false;$('#out').textContent=o?'Close':'Open';$('#out').classList.toggle('on',o);renderMode()};
-// ---- network (Settings > Network and the QR code): the Mac as the host
+// ---- network (Settings > Connections and the QR code): the Mac as the host
 let nwSel=0,nwData=null,nwTimer=0;
 const nwUrls=d=>[...d.nets.map(n=>({u:n.url,t:n.label+' · '+n.ip})),...(d.hostUrl?[{u:d.hostUrl,t:'By name · '+d.host}]:[])];
 async function nwQr(el,u){el.innerHTML=u?await fetch('/api/qr?text='+encodeURIComponent(u)).then(r=>r.text()):''}

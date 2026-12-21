@@ -1,6 +1,8 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.1.0** (2026-12-21). Phone remote, band messages, version in Settings.
+**Current version: v1.1.1** (2026-12-21). Remote menu, message routing and auto clear, Network tab renamed Connections (ids stay `nw`).
+
+v1.1.1 (replaces details below): remote also does preslist|preslive|bible|biblelive; `state.msg` = {text,to:['main'|'phones'|screen id]} or null, cleared by a server timer; `GET /api/msg` lists screens; remote settings are injected into `#st_nw` by phones.js.
 
 v1.1.0: public/remote.html polls `POST /api/remote` {pin, do: state|search|live|go} every 1.5 s (off by default, settings key `remote`, 10 wrong PINs = 5 min lockout; the only write a non-local device can make besides metronome start/stop). `state.msg` set by `POST /api/msg` (local), drawn by public/msg.js on stage.html and on added screens of type `stage`. public/phones.js adds the Messages rail category and the version line. Remote does not edit lyrics, step animation clicks or start presentations (ask Ben if wanted).
 
