@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.1 - 2026-12-22
+- Fix the Mac and Windows installer builds
+- Add an Intel Mac download
+- Code signing switches on when certificates are added to GitHub
+- AI button is a white sparkle that follows the theme
+
 ## v1.4.0 - 2026-12-22
 - Windows and Linux support, with downloadable installers for Mac, Windows and Linux
 - GitHub now builds the installers and attaches them to each release

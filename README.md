@@ -174,11 +174,19 @@ Get the latest version from the [Releases page](https://github.com/bentoo345/lam
 
 | Computer | File | First launch |
 |---|---|---|
+| Mac (Intel) | `LAMP-x.y.z-mac-x64.dmg` | As for Apple Silicon. |
 | Mac (Apple Silicon) | `LAMP-x.y.z-mac-arm64.dmg` | Drag LAMP to Applications and open it. When macOS blocks it, go to System Settings, Privacy & Security, **Open Anyway**. |
 | Windows 10 or 11 (64-bit) | `LAMP-x.y.z-win-x64.exe` | If SmartScreen appears, choose **More info**, then **Run anyway**. When the firewall asks, allow private networks so phones can connect. |
 | Linux (64-bit) | `LAMP-x.y.z-linux-x86_64.AppImage` | Make it executable (`chmod +x`), then run it. |
 
-The warnings appear because LAMP is not yet code-signed with a paid certificate. The Windows and Linux builds are new and have had little testing. Intel Macs: run from source.
+The warnings appear because LAMP is not yet code-signed with a paid certificate. The Windows and Linux builds are new and have had little testing. 
+
+### Code signing (maintainer)
+
+Add these under the repository's Settings, Secrets and variables, Actions. The next build is then signed; without them it is not.
+
+- Mac (needs the Apple Developer Program): `MAC_CSC_LINK` (Developer ID Application certificate, `.p12` as base64), `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`.
+- Windows: `WIN_CSC_LINK` (code-signing certificate, `.pfx` as base64) and `WIN_CSC_KEY_PASSWORD`.
 
 ## Run from source
 

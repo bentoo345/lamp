@@ -1,6 +1,12 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.4.0** (2026-12-22). Cross-platform release.
+**Current version: v1.4.1** (2026-12-22).
+- v1.4.0 release only got the AppImage. Likely cause (not confirmed from logs): node-gyp cannot detect VS 2026 on windows-latest. Fix: build.npmRebuild=false (better-sqlite3 13 has N-API prebuilds). Mac cause unknown; if still failing, get the Actions log.
+- Mac builds arm64 + x64. Signing is wired through repo secrets (README); Ben has no certificates yet. Signed/notarised path untested.
+- AI icon: single colour (currentColor), never coloured. App icon and website page: skipped on Ben's request.
+- NEXT (v1.5): move off Electron. Plan: Tauri 2 shell (Rust) with the existing Node server as a bundled sidecar; port main.js windows/IPC and preload.js; web UI unchanged. Check second-display full screen and video autoplay in the system webviews (WebKit on Mac/Linux, WebView2 on Windows) first; CSS masks were written for Chromium. Needs Ben's go-ahead.
+
+Previous (v1.4.0): Cross-platform release.
 - Decision: NO Swift rewrite. One Electron codebase builds Mac, Windows and Linux (Swift would mean two copies of every feature and porting the Node server). Ben invited disagreement; revisit only if he insists.
 - New: platform.js (open URL/folder), scripts/adhoc-sign.js, .github/workflows/build.yml (runs on release published, uploads installers; does not create releases, so no clash with publish.command; replaces the v0.6.0 no-Actions decision), start.bat, .gitattributes.
 - UNTESTED: the workflow, every installer, anything on real Windows/Linux (no network or those systems here). If CI fails, ask for the log (likely better-sqlite3 rebuild).
