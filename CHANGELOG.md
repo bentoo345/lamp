@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.3.0 - 2026-12-22
+
+- New: choose a visible "LAMP Sync" folder in My Drive instead of the hidden app folder
+- If the folder is moved, renamed or deleted, LAMP finds it again or makes a new one by itself and tells you on the Sign in tab
+- The Sign in tab links to the folder
+
+## v1.2.1 - 2026-12-22
+
+- Google Drive sign-in and sync now have their own tab, Settings › Sign in
+- The tab explains where the synced files are kept on Drive
+
 ## v1.2.0 - 2026-12-21
 
 - New: Google Drive sync for songs, presentations, Bibles, media, fonts, styles and the service order

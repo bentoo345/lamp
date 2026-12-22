@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-1.2.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-1.3.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md)
 
@@ -95,12 +95,19 @@ The version you are running is shown at the bottom of **Settings**.
 
 LAMP can keep songs, presentations, Bibles, pictures and videos, fonts, shared styles and the service order the same on every laptop that signs in to the same Google account. Everything is stored in a hidden app folder in that account's Google Drive, so it does not appear in your normal files and uses your Drive storage. Each laptop keeps its own full copy and works offline.
 
+**Where are the files?** You choose under **Settings › Sign in › Store files in**:
+
+- **A hidden app folder** (the default). Google hides it from the Drive file list, but it uses your storage. To remove it, open Google Drive on the web, then **Settings › Manage apps**, find your LAMP app, and choose **Options › Delete hidden app data**.
+- **A visible folder, "LAMP Sync", in My Drive.** You can see and open it. You can move or rename it freely: LAMP follows it. If it is deleted, or a file is removed from it, LAMP says so on the Sign in tab and puts everything back at the next sync, with no action needed. Choose the folder type before you connect; changing it later means pressing **Disconnect** and connecting again once. Please do not edit the files inside.
+
+Each laptop keeps its own full copy, so nothing is lost if the Drive copy goes.
+
 **One-off setup (about ten minutes):**
 
 1. Go to [console.cloud.google.com](https://console.cloud.google.com), create a project, and under **APIs & Services › Library** enable **Google Drive API**.
-2. Under **OAuth consent screen**, choose **External**, fill in the app name (LAMP) and your email, and add the scope `.../auth/drive.appdata`. Then press **Publish app**, otherwise sign-in expires after a week.
+2. Under **OAuth consent screen**, choose **External**, fill in the app name (LAMP) and your email, and add the scopes `.../auth/drive.appdata` and `.../auth/drive.file`. Then press **Publish app**, otherwise sign-in expires after a week.
 3. Under **Credentials**, create an **OAuth client ID** of type **Desktop app**. Copy the client ID and client secret.
-4. In LAMP open **Settings › Connections › Google Drive sync**, paste both and press **Connect**. Approve in the browser. Google warns that the app is unverified: choose **Advanced**, then **Go to LAMP**.
+4. In LAMP open **Settings › Sign in**, paste both and press **Connect**. Approve in the browser. Google warns that the app is unverified: choose **Advanced**, then **Go to LAMP**.
 5. On every other laptop, paste the **same** client ID and secret and sign in with the **same** Google account.
 
 **How it works:** one person edits at a time. LAMP checks every two minutes and uploads changes. A newer library on Drive is taken when LAMP starts (if nothing is live) or when you press **Sync now**. If both sides changed, LAMP asks which to keep. A backup is made before any library is replaced. Deleting a picture or font on one laptop does not delete it from Drive. Remote and screen settings, the PIN, and sign-in details stay on each laptop.

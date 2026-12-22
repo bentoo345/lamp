@@ -25,9 +25,21 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
     if (!r.ok) throw new Error('Google Drive said ' + r.status + ' ' + (await r.text()).slice(0, 120));
     return r;
   };
-  const list = async () => { const m = {}; let pg = ''; do { const r = await (await call('/drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties)' + pg)).json(); r.files.forEach(f => m[f.name] = f); pg = r.nextPageToken ? '&pageToken=' + r.nextPageToken : ''; } while (pg); return m; };
+  // Visible mode keeps the files in a folder called "LAMP Sync" in My Drive. The folder is tracked by id, so moving or
+  // renaming it changes nothing; if it is gone, LAMP finds another by name or makes a new one and says so.
+  async function ensureFolder() {
+    const had = !!cfg.folderId, js = { 'Content-Type': 'application/json' };
+    if (had) { try { if (!(await (await call(`/drive/v3/files/${cfg.folderId}?fields=id,trashed`)).json()).trashed) return cfg.folderId; } catch (e) { if (!/ 40[34] /.test(e.message)) throw e; } }
+    const q = encodeURIComponent("name='LAMP Sync' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+    const found = (await (await call('/drive/v3/files?fields=files(id)&q=' + q)).json()).files[0];
+    cfg.folderId = found ? found.id : (await (await call('/drive/v3/files', { method: 'POST', headers: js, body: JSON.stringify({ name: 'LAMP Sync', mimeType: 'application/vnd.google-apps.folder' }) })).json()).id;
+    if (had) status.notice = { at: Date.now(), text: found ? 'The LAMP Sync folder was changed, so LAMP found it again.' : 'The LAMP Sync folder was deleted, so LAMP made a new one and is uploading your library again.' };
+    save(); return cfg.folderId;
+  }
+  const visible = () => cfg.mode === 'visible';
+  const list = async () => { const m = {}; let pg = '', where = visible() ? 'q=' + encodeURIComponent(`'${await ensureFolder()}' in parents and trashed=false`) : 'spaces=appDataFolder'; do { const r = await (await call('/drive/v3/files?' + where + '&pageSize=1000&fields=nextPageToken,files(id,name,appProperties)' + pg)).json(); r.files.forEach(f => m[f.name] = f); pg = r.nextPageToken ? '&pageToken=' + r.nextPageToken : ''; } while (pg); return m; };
   async function upload(name, body, size, props, old) {
-    const meta = old ? { appProperties: props } : { name, parents: ['appDataFolder'], appProperties: props };
+    const meta = old ? { appProperties: props } : { name, parents: [visible() ? cfg.folderId : 'appDataFolder'], appProperties: props };
     const s = await call(old ? `/upload/drive/v3/files/${old.id}?uploadType=resumable` : '/upload/drive/v3/files?uploadType=resumable', { method: old ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meta) });
     await call(s.headers.get('location'), { method: 'PUT', headers: { 'Content-Length': String(size) }, body, duplex: 'half' });
   }
@@ -40,7 +52,7 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
     if (busy) { pending = o; return; }
     busy = true;
     try {
-      set('syncing', 'Checking Google Drive…');
+      set('syncing', 'Checking Google Drive…'); if (status.notice && Date.now() - status.notice.at > 600000) status.notice = null;
       const files = await list(), force = o.force, live = isLive(), plan = {};
       for (const P of PARTS) {
         const cur = hash(db.exportLib(P)), rem = (files[P + '.json'] || {}).appProperties?.hash, last = (cfg.last || {})[P];
@@ -82,11 +94,12 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
     finally { busy = false; if (pending) { const p = pending; pending = null; run(p); } }
   }
 
-  const url = (st, ch) => AUTH + '?' + new URLSearchParams({ client_id: cfg.clientId, redirect_uri: `http://127.0.0.1:${port()}/api/drive/callback`, response_type: 'code', scope: 'https://www.googleapis.com/auth/drive.appdata', access_type: 'offline', prompt: 'consent', state: st, code_challenge: ch, code_challenge_method: 'S256' });
+  const url = (st, ch) => AUTH + '?' + new URLSearchParams({ client_id: cfg.clientId, redirect_uri: `http://127.0.0.1:${port()}/api/drive/callback`, response_type: 'code', scope: 'https://www.googleapis.com/auth/drive.' + (visible() ? 'file' : 'appdata'), access_type: 'offline', prompt: 'consent', state: st, code_challenge: ch, code_challenge_method: 'S256' });
   let flow = null;
   return {
-    run, status: () => ({ ...status, connected: !!cfg.refresh, hasClient: !!cfg.clientId, service: db.setGet('service', []) }),
-    connect(id, secret) {
+    run, status: () => ({ ...status, connected: !!cfg.refresh, hasClient: !!cfg.clientId, mode: cfg.mode || 'hidden', folderUrl: cfg.folderId && visible() ? 'https://drive.google.com/drive/folders/' + cfg.folderId : '', service: db.setGet('service', []) }),
+    connect(id, secret, mode) {
+      cfg.mode = mode === 'visible' ? 'visible' : 'hidden'; cfg.folderId = '';
       cfg.clientId = String(id).trim(); cfg.clientSecret = String(secret).trim(); save();
       const verifier = crypto.randomBytes(32).toString('base64url'), state = crypto.randomBytes(12).toString('hex');
       flow = { verifier, state }; return url(state, crypto.createHash('sha256').update(verifier).digest('base64url'));
@@ -95,7 +108,13 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
       if (!flow || q.get('state') !== flow.state || !q.get('code')) throw new Error('This sign-in link is not valid. Start again from LAMP.');
       const r = await (await fetch(TOKEN, { method: 'POST', body: new URLSearchParams({ client_id: cfg.clientId, client_secret: cfg.clientSecret, code: q.get('code'), code_verifier: flow.verifier, redirect_uri: `http://127.0.0.1:${port()}/api/drive/callback`, grant_type: 'authorization_code' }) })).json();
       flow = null; if (!r.refresh_token) throw new Error(r.error_description || 'Google did not give LAMP access.');
-      cfg.refresh = r.refresh_token; cfg.last = {}; save(); access = null; set('syncing', 'Connected'); run({});
+      cfg.refresh = r.refresh_token; cfg.scope = r.scope || ''; cfg.last = {}; save(); access = null; set('syncing', 'Connected'); run({});
+    },
+    setMode(mode) {
+      mode = mode === 'visible' ? 'visible' : 'hidden';
+      if (mode === 'visible' && !(cfg.scope || '').includes('drive.file')) throw new Error('To use the visible folder, press Disconnect, choose Visible folder, and connect again.');
+      if (mode === 'hidden' && !(cfg.scope || 'appdata').includes('appdata')) throw new Error('To use the hidden folder, press Disconnect, choose Hidden folder, and connect again.');
+      cfg.mode = mode; cfg.folderId = ''; cfg.last = {}; save(); run({});
     },
     disconnect() { cfg.refresh = ''; cfg.last = {}; save(); access = null; set('off', ''); },
   };
