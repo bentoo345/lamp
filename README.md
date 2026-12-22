@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-1.1.2-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-1.2.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md)
 
@@ -82,13 +82,28 @@ Assistants can search the library, read a song, list presentations and media, lo
 - **Remote:** the live item with coloured section headings; tap a slide, or use Prev, Next and Black.
 - **Songs:** the whole library, with search.
 - **Bible:** browse books and chapters, or search a reference or word; show a verse or a passage.
-- **Slides:** all presentations, with search.
+- **Slides:** all presentations, with search. Live slides show as pictures, and Next plays animation clicks.
+- **Chords:** switches to the musician view. Its **Remote** button switches back (PIN needed).
 
 The remote is off by default and **New PIN** replaces the old one. The connection is not encrypted, so use a network you trust.
 
 **Messages:** open **Messages** in the left column, type and press Enter. Choose where it goes under **Send to** (main screen, musicians' phones, any added screen) and how long it stays (**Clear after**).
 
 The version you are running is shown at the bottom of **Settings**.
+
+## Google Drive sync
+
+LAMP can keep songs, presentations, Bibles, pictures and videos, fonts, shared styles and the service order the same on every laptop that signs in to the same Google account. Everything is stored in a hidden app folder in that account's Google Drive, so it does not appear in your normal files and uses your Drive storage. Each laptop keeps its own full copy and works offline.
+
+**One-off setup (about ten minutes):**
+
+1. Go to [console.cloud.google.com](https://console.cloud.google.com), create a project, and under **APIs & Services › Library** enable **Google Drive API**.
+2. Under **OAuth consent screen**, choose **External**, fill in the app name (LAMP) and your email, and add the scope `.../auth/drive.appdata`. Then press **Publish app**, otherwise sign-in expires after a week.
+3. Under **Credentials**, create an **OAuth client ID** of type **Desktop app**. Copy the client ID and client secret.
+4. In LAMP open **Settings › Connections › Google Drive sync**, paste both and press **Connect**. Approve in the browser. Google warns that the app is unverified: choose **Advanced**, then **Go to LAMP**.
+5. On every other laptop, paste the **same** client ID and secret and sign in with the **same** Google account.
+
+**How it works:** one person edits at a time. LAMP checks every two minutes and uploads changes. A newer library on Drive is taken when LAMP starts (if nothing is live) or when you press **Sync now**. If both sides changed, LAMP asks which to keep. A backup is made before any library is replaced. Deleting a picture or font on one laptop does not delete it from Drive. Remote and screen settings, the PIN, and sign-in details stay on each laptop.
 
 ## Added screens
 Under **Screens**, press **+ Add screen** and pick a starting point:

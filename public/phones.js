@@ -52,6 +52,36 @@
   q('#rm_on').onchange = e => remote({ on: e.target.checked });
   btn.addEventListener('click', targets);
   for (const x of ['#rail [data-v="settings"]', '#st_tabs [data-t="nw"]']) document.querySelector(x).addEventListener('click', () => remote());
+  // Google Drive sync card (Settings > Connections)
+  const gd = document.createElement('div'); gd.className = 'stc'; gd.style.marginBottom = '10px'; rm.after(gd);
+  const drv = async (p, o) => (await fetch('/api/drive' + p, o ? { method: 'POST', body: JSON.stringify(o) } : undefined)).json();
+  let lastSvc = null, shown = '';
+  const drawDrive = s => {
+    const key = JSON.stringify([s.connected, s.state, s.msg, s.last]); if (key === shown && gd.contains(document.activeElement)) return; shown = key;
+    const when = s.last ? ' · last checked ' + new Date(s.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    const btn = (id, t) => `<button id="${id}" style="margin-right:6px">${t}</button>`;
+    gd.innerHTML = '<h4>Google Drive sync</h4>' + (!s.connected
+      ? `<p class="m">Keeps songs, slides, Bibles, media and the service order the same on every laptop signed in to the same Google account. Setup steps are in the README.</p>
+         <input id="gd_id" placeholder="Google client ID" style="width:100%;box-sizing:border-box;margin-bottom:6px"><input id="gd_sec" type="password" placeholder="Google client secret" style="width:100%;box-sizing:border-box;margin-bottom:8px">${btn('gd_go', 'Connect Google Drive')}<span class="m" id="gd_msg">${s.msg || ''}</span>`
+      : `<p style="margin:4px 0"><b>${{ ok: 'Up to date', syncing: 'Syncing…', newer: 'Newer library on Drive', conflict: 'Needs your decision', error: 'Problem' }[s.state] || 'Connected'}</b></p><p class="m" style="margin:0 0 10px">${(s.msg || '') + when}</p>`
+        + (s.state === 'conflict' ? btn('gd_push', 'Keep this Mac’s library') + btn('gd_pull', 'Use Google Drive’s library')
+          : (s.state === 'newer' ? btn('gd_take', 'Use the newer library') : '') + btn('gd_now', 'Sync now')) + btn('gd_off', 'Disconnect'));
+    const on = (id, fn) => { const e = gd.querySelector('#' + id); if (e) e.onclick = fn; };
+    on('gd_go', async () => { const r = await drv('/connect', { clientId: gd.querySelector('#gd_id').value, clientSecret: gd.querySelector('#gd_sec').value }); gd.querySelector('#gd_msg').textContent = ' Finish signing in, in your browser.'; if (!window.lampDesktop && r.url) window.open(r.url); });
+    on('gd_now', () => drv('/sync', { pull: true }).then(poll));
+    on('gd_take', () => confirm('Replace this Mac’s library with the newer one from Google Drive?') && drv('/sync', { force: 'pull' }).then(poll));
+    on('gd_push', () => confirm('Replace the library on Google Drive with this Mac’s?') && drv('/sync', { force: 'push' }).then(poll));
+    on('gd_pull', () => confirm('Replace this Mac’s library with the one on Google Drive? A backup is kept.') && drv('/sync', { force: 'pull' }).then(poll));
+    on('gd_off', () => drv('/disconnect', {}).then(poll));
+  };
+  const poll = async () => {
+    const s = await drv('').catch(() => null); if (!s) return;
+    const svc = localStorage.gset || '[]';   // the service order lives in this page, so pass it on for syncing
+    if (svc !== lastSvc) { lastSvc = svc; drv('/service', { service: JSON.parse(svc) }); }
+    if (s.pulledAt > +(localStorage.gpulled || 0)) { localStorage.gpulled = s.pulledAt; localStorage.gset = JSON.stringify(s.service || []); localStorage.gsat = -1; location.reload(); return; }
+    drawDrive(s);
+  };
+  poll(); setInterval(poll, 8000);
   const ver = document.createElement('p'); ver.className = 'm'; ver.style.cssText = 'margin:0;align-self:center'; document.querySelector('#std .foot').prepend(ver);
   fetch('/api/info').then(r => r.json()).then(i => { ver.textContent = 'LAMP version ' + i.version; });
 })();

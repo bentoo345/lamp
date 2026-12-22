@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.2.0 - 2026-12-21
+
+- New: Google Drive sync for songs, presentations, Bibles, media, fonts, styles and the service order
+- Sign in once per laptop under Settings › Connections; changes upload automatically
+- If two laptops both changed, LAMP asks which library to keep, and backs up first
+
+## v1.1.3 - 2026-12-21
+
+- Phone remote shows presentation slides as pictures
+- Phone remote Next and Prev step through animation clicks
+- Switch between the musician chord view and the remote on the same phone
+
 ## v1.1.2 - 2026-12-21
 
 - Tidier phone remote section under Settings › Connections

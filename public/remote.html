@@ -7,16 +7,19 @@ button.on{border-color:#e0a63a;background:#3a3020}.sl{border-left:6px solid var(
 h4{margin:14px 0 0;color:var(--s,#999)}
 footer{position:fixed;left:0;right:0;bottom:0;background:#14161a;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
 footer div{display:flex;gap:6px;margin-top:6px}footer button{flex:1;padding:10px 2px}#menu button{font-size:13px}
+.th{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000;border-radius:6px;pointer-events:none;container-type:size;white-space:pre-line;text-align:center;font-size:5cqw}
+.th>img,.th>video{width:100%;height:100%;object-fit:contain}
+.rs{position:relative;overflow:hidden;container-type:size}.re{position:absolute;box-sizing:border-box}.re p{margin:0}
 [hidden]{display:none!important}
 </style></head><body>
-<div id="login"><p>Enter the PIN shown in LAMP under Settings › Connections.</p><input id="pin" inputmode="numeric" maxlength="6" placeholder="PIN"><button id="ok" class="row">Connect</button></div>
+<div id="login"><p>Enter the PIN shown in LAMP under Settings › Connections.</p><input id="pin" inputmode="numeric" maxlength="6" placeholder="PIN"><button id="ok" class="row">Connect</button><button class="row" onclick="location.href='/stage.html'">Chords only (no PIN)</button></div>
 <div id="app" hidden>
-<main id="v_live"><h3 id="title"></h3><div id="slides"></div></main>
+<main id="v_live"><h3 id="title"></h3><small id="clicks"></small><div id="slides"></div></main>
 <main id="v_songs" hidden><input id="sq" type="search" placeholder="Search songs"><div id="slist"></div></main>
 <main id="v_bible" hidden><input id="bq" type="search" placeholder="John 3:16, Psalm 23 or a word"><div id="blist"></div></main>
 <main id="v_pres" hidden><input id="pq" type="search" placeholder="Search presentations"><div id="plist"></div></main>
 <footer><div id="ctl"><button id="prev">◀ Prev</button><button id="black">Black</button><button id="next">Next ▶</button></div>
-<div id="menu"><button data-v="live" class="on">Remote</button><button data-v="songs">Songs</button><button data-v="bible">Bible</button><button data-v="pres">Slides</button></div></footer></div>
+<div id="menu"><button data-v="live" class="on">Remote</button><button data-v="songs">Songs</button><button data-v="bible">Bible</button><button data-v="pres">Slides</button><button id="chords">Chords</button></div></footer></div>
 <p id="err" role="alert"></p>
 <script src="/chords.js"></script><script>
 const $=id=>document.getElementById(id);
@@ -26,14 +29,24 @@ function el(tag,text,cls,fn){const e=document.createElement(tag);e.textContent=t
 function row(box,text,sub,fn){const b=el('button',text,'row',fn);if(sub)b.prepend(el('small',sub));$(box).append(b);return b}
 function draw(r){
   if(r.error)return;st=r;Chords.lps=r.lps||0;
-  const list=r.song?Chords.slides(r.song.body).map(s=>({name:s.name,text:s.lines.map(l=>l.replace(/\[[^\]]*\]/g,'')).join('\n')})):r.pres?r.pres.slides.map((s,i)=>({name:'',text:s.text||'Slide '+(i+1)})):[];
+  const files=(r.pres&&r.pres.files)||{},url=f=>'/media/'+f+'?k='+r.k,fl=id=>files[id]?url(files[id]):'';
+  const list=r.song?Chords.slides(r.song.body).map(s=>({name:s.name,text:s.lines.map(l=>l.replace(/\[[^\]]*\]/g,'')).join('\n')})):r.pres?r.pres.slides:[];
   n=list.length;$('title').textContent=r.title||'Nothing is live';$('black').classList.toggle('on',!!r.blank);
-  const key=JSON.stringify(list);
-  if(key!==drawn){drawn=key;$('slides').textContent='';let last;list.forEach((s,i)=>{const c=s.name?Chords.color(s.name):'';if(s.name&&s.name!==last){const h=el('h4',s.name);h.style.setProperty('--s',c);$('slides').append(h)}last=s.name;const b=row('slides',s.text,'',()=>go({slide:i}));b.classList.add('sl');if(c)b.style.setProperty('--s',c)})}
+  const key=JSON.stringify([r.title,list]);
+  if(key!==drawn){drawn=key;$('slides').textContent='';let last;list.forEach((s,i)=>{
+    const c=s.name&&r.song?Chords.color(s.name):'';if(c&&s.name!==last){const h=el('h4',s.name);h.style.setProperty('--s',c);$('slides').append(h)}last=s.name;
+    const b=row('slides',r.song?s.text:'','',()=>go({slide:i}));b.classList.add('sl');if(c)b.style.setProperty('--s',c);
+    if(r.pres){const t=document.createElement('div');t.className='th';
+      t.innerHTML=s.els?Chords.richBox(Chords.reveal(s),fl,16/9):s.im?(s.im.type==='video'?`<video src="${url(s.im.file)}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${url(s.im.file)}">`):`<div>${Chords.textHtml(s)}</div>`;
+      b.append(el('small','Slide '+(i+1)),t)}})}
+  const k=r.pres&&list[r.slide]?Chords.steps(list[r.slide]):0;
+  $('clicks').textContent=k?'Click '+Math.min(r.step,k)+' of '+k+' (Next plays it)':'';
   $('slides').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===r.slide));
 }
+const clicks=()=>st.pres&&st.pres.slides[st.slide]?Chords.steps(st.pres.slides[st.slide]):0;
 const go=async o=>draw(await call({do:'go',...o}));
 function view(v){for(const k of['live','songs','bible','pres'])$('v_'+k).hidden=k!==v;$('ctl').hidden=v!=='live';for(const b of $('menu').children)b.classList.toggle('on',b.dataset.v===v);scrollTo(0,0);if(v==='songs')songs();if(v==='bible')bible();if(v==='pres')loadPres()}
+$('chords').onclick=()=>{location.href='/stage.html'};
 $('menu').onclick=e=>{if(e.target.dataset.v)view(e.target.dataset.v)};
 async function show(o){const r=await call(o);if(!r.error){draw(r);view('live')}}
 let seq=0;
@@ -54,7 +67,7 @@ let t;const later=fn=>()=>{clearTimeout(t);t=setTimeout(fn,300)};
 $('sq').oninput=later(songs);$('bq').oninput=later(bible);$('pq').oninput=drawPres;
 async function login(){const r=await call({do:'state'});if(r.error)return;try{localStorage.setItem('lpin',pin)}catch{}$('login').hidden=true;$('app').hidden=false;draw(r)}
 $('ok').onclick=()=>{pin=$('pin').value.trim();login()};
-$('prev').onclick=()=>{if(st.slide>0)go({slide:st.slide-1})};$('next').onclick=()=>{if(st.slide<n-1)go({slide:st.slide+1})};$('black').onclick=()=>go({blank:!st.blank});
+$('prev').onclick=()=>{if(st.step>0&&clicks())go({step:st.step-1});else if(st.slide>0)go({slide:st.slide-1})};$('next').onclick=()=>{if(st.step<clicks())go({step:st.step+1});else if(st.slide<n-1)go({slide:st.slide+1})};$('black').onclick=()=>go({blank:!st.blank});
 setInterval(async()=>{if(!$('app').hidden&&!document.hidden)draw(await call({do:'state'}))},1500);
 if(pin)login();
 </script></body></html>

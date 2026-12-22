@@ -5,7 +5,7 @@ const QR = require('qrcode');
 const openDb = require('./db'), bible = require('./bible');
 const Screens = require('./public/screens');
 const makeFonts = require('./fonts'), makeCanva = require('./canva');
-const { randomInt } = require('crypto');
+const { randomInt, randomBytes, createHash } = require('crypto');
 const { execFile } = require('child_process');
 const PUB = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mjs': 'text/javascript; charset=utf-8' };
@@ -15,6 +15,7 @@ const isLocal = a => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(a);
 const isOperator = req => isLocal(req.socket.remoteAddress) && /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(req.headers.host || '');
 // Browsers name the page that sent a request; other websites may not change anything or connect
 const sameOrigin = req => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };
+const makeDrive = require('./drive');
 const net = require('./net');
 const gemini = require('./gemini');   // v0.14 in-app assistant
 const llm = require('./localllm');   // v0.17 local model (Ollama)
@@ -34,7 +35,8 @@ function start(dbFile, base = 8000) {
       for (const f of fs.readdirSync(BACKUPS).filter(f => /^lamp-[\d-]+\.db$/.test(f)).sort().slice(0, -7)) fs.unlinkSync(path.join(BACKUPS, f));
     }).catch(e => console.error('Library backup failed:', e.message));
   }
-  const fonts = makeFonts(path.join(path.dirname(dbFile), path.basename(dbFile, '.db') + '-fonts'));
+  const FONTS = path.join(path.dirname(dbFile), path.basename(dbFile, '.db') + '-fonts');
+  const fonts = makeFonts(FONTS);
   const canva = makeCanva(db, () => server.address().port);
   const newFile = ext => Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;
   const addAsset = (name, ext, data, scope) => { const file = newFile(ext); fs.writeFileSync(path.join(MEDIA, file), data); return db.mediaAdd(name, VID.test('.' + ext) ? 'video' : 'image', file, scope); };
@@ -97,6 +99,8 @@ function start(dbFile, base = 8000) {
 
   // v1.1 phone remote: off until the operator turns it on; 10 wrong PINs lock that phone out for 5 minutes
   const remoteCfg = () => ({ on: false, pin: '', ...db.setGet('remote', {}) }), tries = new Map();
+  const salt = randomBytes(16).toString('hex');   // lets a phone with the PIN load slide pictures; changes with the PIN
+  const mediaKey = () => createHash('sha256').update(salt + remoteCfg().pin).digest('hex').slice(0, 24);
   const remote = async (req, res, b) => {
     const c = remoteCfg(), ip = req.socket.remoteAddress, t = tries.get(ip) || { n: 0, until: 0 };
     if (!c.on) return json(res, 200, { denied: true, error: 'The phone remote is switched off in LAMP, under Settings, Connections.' });
@@ -110,10 +114,15 @@ function start(dbFile, base = 8000) {
     if (b.do === 'bible') { const q = String(b.q || '').slice(0, 100); return json(res, 200, q ? await askBible('/api/bible/search', 'q=' + encodeURIComponent(q), {}) : await askBible('/api/bible/status', '', {})); }
     if (b.do === 'biblelive') { const r = await askBible('/api/bible/passage', '', { ver: b.ver, bookId: b.bookId, verses: Array.isArray(b.verses) ? b.verses : [] }, 'POST'); if (r.id) go({ presId: r.id }); }
     if (b.do === 'live' && db.get(+b.id)) go({ songId: +b.id });
-    if (b.do === 'go') { const m = {}; if (Number.isInteger(b.slide) && b.slide >= 0) m.slide = b.slide; if (typeof b.blank === 'boolean') m.blank = b.blank; go(m); }
-    const { song, pres, media, slide, blank, lps } = state;
-    return json(res, 200, { slide, blank, lps, title: (song || pres || {}).title || (media || {}).name || '', song: song && { body: song.body }, pres: pres && { slides: pres.slides.map(s => ({ text: s.text || '' })) } });
+    if (b.do === 'go') { const m = {}; if (Number.isInteger(b.slide) && b.slide >= 0) m.slide = b.slide; if (Number.isInteger(b.step) && b.step >= 0) m.step = b.step; if (typeof b.blank === 'boolean') m.blank = b.blank; go(m); }
+    const { song, pres, media, slide, step, blank, lps } = state;
+    return json(res, 200, { slide, step, blank, lps, k: mediaKey(), title: (song || pres || {}).title || (media || {}).name || '', song: song && { body: song.body }, pres: pres && { slides: pres.slides, files: view().pres.files } });
   };
+
+  const drive = makeDrive({ db, dir: path.dirname(dbFile), MEDIA, FONTS, port: () => server.address().port,
+    isLive: () => !!(state.song || state.pres || state.media), backup: () => db.backup(path.join(BACKUPS, 'lamp-before-sync.db')) });
+  setTimeout(() => drive.run({ pull: true }), 8000).unref();   // on start: take a newer library if nothing is live
+  setInterval(() => drive.run({}), 120000).unref();   // then check every two minutes; newer libraries wait for the person
 
   const server = http.createServer(async (req, res) => {
     try {
@@ -144,6 +153,19 @@ function start(dbFile, base = 8000) {
         if (p === '/api/gemini/models' && req.method === 'GET') return json(res, 200, await gemini.models(db));
         if (p === '/api/gemini/chat' && req.method === 'POST') return json(res, 200, await gemini.chat(db, await body(req)));
         if (p === '/api/gemini/tool' && req.method === 'POST') { const b = await body(req); return json(res, 200, await gemini.runTool(db, 'http://127.0.0.1:' + req.socket.localPort, String(b.name || ''), b.args, !!gemini.cfg(db).live)); }
+        if (p.startsWith('/api/drive')) {   // Google Drive sync, operator only
+          const b = req.method === 'POST' ? await body(req) : {};
+          if (p === '/api/drive/callback') {
+            let msg = 'Google Drive is connected. You can close this tab and return to LAMP.';
+            try { await drive.callback(u.searchParams); } catch (e) { msg = e.message; }
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<p style="font:20px system-ui;padding:40px">' + msg.replace(/</g, '&lt;') + '</p>');
+          }
+          if (p === '/api/drive/connect') { const url = drive.connect(b.clientId || '', b.clientSecret || ''); if (process.platform === 'darwin') execFile('open', [url]); return json(res, 200, { url }); }
+          if (p === '/api/drive/disconnect') { drive.disconnect(); return json(res, 200, {}); }
+          if (p === '/api/drive/sync') { drive.run({ force: b.force, pull: !!b.pull }); return json(res, 200, {}); }
+          if (p === '/api/drive/service') { if (Array.isArray(b.service)) db.setSet('service', b.service); return json(res, 200, {}); }
+          return json(res, 200, drive.status());
+        }
         if (p === '/api/msg' && req.method === 'GET') return json(res, 200, { msg: state.msg, screens: screens().map(({ id, name, type }) => ({ id, name, type })) });
         if (p === '/api/msg' && req.method === 'POST') {
           const b = await body(req), text = String(b.text || '').slice(0, 200), secs = Math.max(0, Math.min(600, +b.secs || 0));
@@ -302,7 +324,7 @@ function start(dbFile, base = 8000) {
       }
       if (p.startsWith('/media/')) {   // uploaded files, with Range support so video can seek
         // other devices may fetch only what is live: slides (for phones), and backgrounds / media once an added screen shows them
-        if (!local) { const n = path.basename(decodeURIComponent(p)), l = liveFiles(); if (!l.slides.has(n) && !(l.other.has(n) && (screens().some(s => s.media) || (state.media && state.media.file === n)))) { res.writeHead(403); return res.end(); } }
+        if (!local && !(remoteCfg().on && u.searchParams.get('k') === mediaKey())) { const n = path.basename(decodeURIComponent(p)), l = liveFiles(); if (!l.slides.has(n) && !(l.other.has(n) && (screens().some(s => s.media) || (state.media && state.media.file === n)))) { res.writeHead(403); return res.end(); } }
         const f = path.join(MEDIA, path.basename(decodeURIComponent(p)));
         if (!isFile(f)) { res.writeHead(404); return res.end('Not found'); }
         const size = fs.statSync(f).size, type = MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', r = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');

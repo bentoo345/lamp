@@ -1,6 +1,9 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.1.2** (2026-12-21). Ben wants auto-release ON: do not tell him to create ~/.lamp-no-autorelease; the update block removes the switch files. Settings dialog has a fixed height (#std CSS). Previously v1.1.1: Remote menu, message routing and auto clear, Network tab renamed Connections (ids stay `nw`).
+**Current version: v1.2.0** (2026-12-21). Google Drive sync: drive.js (OAuth loopback + PKCE, scope drive.appdata, resumable uploads), db.exportLib/importLib (parts core|bible, hash per part kept in lamp-drive.json with the tokens), service order bridged from localStorage.gset by phones.js, card in Settings > Connections. Never deletes on Drive; no merge (one editor). UNTESTED against real Google (only a fake server): ask Ben to test connect, push, second laptop pull, conflict.
+Previously v1.1.3: Remote slide thumbnails (media allowed with `?k=` key while remote is on), clicks, stage.html <-> remote.html links.
+Next: v1.2.0 cloud sync (accounts; songs, media, Bibles, services across devices). Not started: waiting for Ben to pick the backend.
+Previously v1.1.2: Ben wants auto-release ON: do not tell him to create ~/.lamp-no-autorelease; the update block removes the switch files. Settings dialog has a fixed height (#std CSS). Previously v1.1.1: Remote menu, message routing and auto clear, Network tab renamed Connections (ids stay `nw`).
 
 v1.1.1 (replaces details below): remote also does preslist|preslive|bible|biblelive; `state.msg` = {text,to:['main'|'phones'|screen id]} or null, cleared by a server timer; `GET /api/msg` lists screens; remote settings are injected into `#st_nw` by phones.js.
 

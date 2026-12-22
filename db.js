@@ -29,6 +29,23 @@ module.exports = file => {
   const save = s => s.id ? (upd.run(...v(s), s.id), s.id) : Number(ins.run(...v(s)).lastInsertRowid);
   return {
     save,
+    // v1.2 Drive sync: the library as plain rows. core = songs, media, presentations, shared settings; bible = Bible text
+    exportLib: part => {
+      const all = n => db.prepare('SELECT * FROM ' + n).all();
+      return part === 'bible' ? { bible_books: all('bible_books'), bible_verses: all('bible_verses') }
+        : { songs: all('songs'), media: all('media'), pres: all('pres'), settings: db.prepare("SELECT k,v FROM settings WHERE k IN ('bg','songBg','styles','service') ORDER BY k").all() };
+    },
+    importLib: lib => db.transaction(() => {
+      for (const [t, rows] of Object.entries(lib)) {
+        const cols = db.prepare('PRAGMA table_info(' + t + ')').all().map(c => c.name);
+        if (t === 'settings') db.prepare("DELETE FROM settings WHERE k IN ('bg','songBg','styles','service')").run(); else db.prepare('DELETE FROM ' + t).run();
+        if (!rows.length) continue;
+        const use = Object.keys(rows[0]).filter(c => cols.includes(c)), ins = db.prepare(`INSERT OR REPLACE INTO ${t}(${use}) VALUES(${use.map(() => '?')})`);
+        for (const r of rows) ins.run(...use.map(c => r[c]));
+      }
+    })(),
+    isEmpty: part => !db.prepare(part === 'bible' ? 'SELECT 1 FROM bible_verses LIMIT 1' : 'SELECT 1 FROM songs UNION SELECT 1 FROM pres LIMIT 1').get(),
+    mediaFiles: () => db.prepare('SELECT file FROM media').all().map(r => r.file),
     backup: dest => db.backup(dest),
     saveMany: db.transaction(a => a.map(save)),
     get: id => db.prepare('SELECT id,title,author,skey AS key,tempo,tags,body,ccli,timesig FROM songs WHERE id=?').get(id),
