@@ -1,6 +1,14 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.4.1** (2026-12-22).
+**Current version: v1.5.0** (2026-12-22). Electron replaced by Tauri 2. Anything below about Electron, main.js, preload.js or fix-electron.sh is history.
+- Files: src-tauri/src/main.rs (windows, dialogs, starts Node), bridge.js (window.lamp, confirm/alert, links, Esc, reload), shell.js (stdin/stdout link, POST /api/shell), desktop.js (server entry), scripts/prepare.js (packs Node + server into payload/). Data folder unchanged; localStorage (service list, hotkeys, column widths) does NOT carry over from Electron.
+- UNCOMPILED: no Rust or network in the sandbox. Expect possible CI errors; ask for the log. Never run on any machine.
+- v1.4.1: 2 dmg + AppImage built, no exe (cause unknown); arm64 dmg crashed on Ben's Mac (cause unknown; Electron now gone).
+- Test list: second-display full screen, video autoplay with sound, YouTube, slide effects (CSS masks in WebKit), PDF/PPT import, drag-drop, confirm dialogs, clock battery (getBattery absent in WebKit).
+- Ben chose open source (MIT) instead of code signing.
+- Update block is now: cd lamp && npm install && npm start (no fix-electron).
+
+Previous (v1.4.1):
 - v1.4.0 release only got the AppImage. Likely cause (not confirmed from logs): node-gyp cannot detect VS 2026 on windows-latest. Fix: build.npmRebuild=false (better-sqlite3 13 has N-API prebuilds). Mac cause unknown; if still failing, get the Actions log.
 - Mac builds arm64 + x64. Signing is wired through repo secrets (README); Ben has no certificates yet. Signed/notarised path untested.
 - AI icon: single colour (currentColor), never coloured. App icon and website page: skipped on Ben's request.

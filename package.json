@@ -1,14 +1,14 @@
 {
   "name": "lamp",
   "productName": "LAMP",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "LAMP (Lights, Audio, Media & Presentation): worship presentation for macOS, Windows and Linux with live chords on phones",
-  "main": "main.js",
   "scripts": {
     "test": "node test/smoke.js",
     "start": "node start.js",
     "web": "node web.js",
-    "dist": "npx --yes electron-builder@25.1.8 --publish never"
+    "dist": "npm run icons && tauri build",
+    "icons": "tauri icon src-tauri/icon.png"
   },
   "dependencies": {
     "better-sqlite3": "^13.0.0",
@@ -17,52 +17,12 @@
     "ws": "^8.18.0"
   },
   "devDependencies": {
-    "electron": "^45.8.0"
-  },
-  "build": {
-    "appId": "com.lamp.app",
-    "productName": "LAMP",
-    "files": [
-      "**/*",
-      "!docs/**",
-      "!*.command",
-      "!test/**",
-      "!start.js",
-      "!fix-electron.sh",
-      "!autopublish.sh",
-      "!CHANGELOG.md",
-      "!HANDOFF.md",
-      "!*.bat",
-      "!scripts/**"
-    ],
-    "electronLanguages": [
-      "en"
-    ],
-    "win": {
-      "target": "nsis"
-    },
-    "mac": {
-      "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "arm64",
-            "x64"
-          ]
-        }
-      ],
-      "category": "public.app-category.productivity"
-    },
-    "linux": {
-      "target": "AppImage"
-    },
-    "artifactName": "LAMP-${version}-${os}-${arch}.${ext}",
-    "afterPack": "scripts/adhoc-sign.js",
-    "npmRebuild": false
+    "@tauri-apps/cli": "^2"
   },
   "author": "Ben Too",
   "private": true,
   "engines": {
     "node": ">=22"
-  }
+  },
+  "license": "MIT"
 }

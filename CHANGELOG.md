@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.5.0 - 2026-12-22
+- Move from Electron to Tauri, for a smaller app using the system's web view
+- LAMP is now open source (MIT licence)
+- Downloads are built for Apple Silicon, Intel Mac, Windows and Linux
+
 ## v1.4.1 - 2026-12-22
 - Fix the Mac and Windows installer builds
 - Add an Intel Mac download

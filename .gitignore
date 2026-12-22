@@ -36,3 +36,9 @@ out/
 books.csv
 verses.csv
 bible/
+
+# Tauri build output
+src-tauri/target/
+src-tauri/payload/
+src-tauri/gen/
+src-tauri/icons/

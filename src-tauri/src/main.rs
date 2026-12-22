@@ -1,0 +1,128 @@
+// LAMP desktop shell: starts the bundled Node server, then opens and places the windows it asks for
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+use serde_json::{json, Value};
+use std::{io::{BufRead, BufReader, Write}, process::{Child, Command, Stdio}, sync::Mutex};
+use tauri::{AppHandle, Manager, Monitor, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+
+struct Server(Mutex<Option<Child>>);
+
+fn open(app: &AppHandle, port: u64, label: &str, page: &str, on: Option<&Monitor>) -> bool {
+    let Ok(url) = format!("http://127.0.0.1:{port}/{page}").parse() else { return false };
+    let main = label == "main";
+    let mut b = WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
+        .title("LAMP")
+        .initialization_script(include_str!("bridge.js"))
+        .disable_drag_drop_handler() // file drops go to the page
+        .accept_first_mouse(true);
+    b = if main { b.inner_size(1400.0, 860.0).min_inner_size(1180.0, 640.0) } else { b.inner_size(960.0, 540.0) };
+    if let Some(m) = on {
+        let p = m.position().to_logical::<f64>(m.scale_factor());
+        b = b.position(p.x, p.y);
+    }
+    let Ok(win) = b.build() else { return false };
+    if on.is_some() { let _ = win.set_fullscreen(true); }
+    let (app, label) = (app.clone(), label.to_string());
+    win.on_window_event(move |e| {
+        if !matches!(e, WindowEvent::Destroyed) { return; }
+        if label == "main" { app.exit(0); return; }
+        if let Some(m) = app.get_webview_window("main") {
+            let (name, id) = match label.strip_prefix("screen-") { Some(id) => ("screen-closed", id), None => ("output-closed", "") };
+            let _ = m.eval(&format!("window.__lamp&&__lamp({},{})", json!(name), json!(id)));
+        }
+    });
+    true
+}
+
+// A display that is not the main one and has no LAMP window on it
+fn spare(app: &AppHandle) -> Option<Monitor> {
+    let mut used: Vec<_> = app.primary_monitor().ok().flatten().map(|m| *m.position()).into_iter().collect();
+    for (label, w) in app.webview_windows() {
+        if label != "main" { if let Ok(Some(m)) = w.current_monitor() { used.push(*m.position()); } }
+    }
+    app.available_monitors().ok()?.into_iter().find(|m| !used.contains(m.position()))
+}
+
+fn run(app: &AppHandle, port: u64, cmd: &str, arg: &Value) -> Value {
+    let id: String = arg.as_str().unwrap_or("").chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect();
+    let screen = format!("screen-{id}");
+    let toggle = |label: &str, page: String| -> Value {
+        if let Some(w) = app.get_webview_window(label) { let _ = w.destroy(); return json!(false); }
+        json!(open(app, port, label, &page, spare(app).as_ref()))
+    };
+    match cmd {
+        "toggleOutput" => toggle("output", "output.html".into()),
+        "toggleScreen" => toggle(&screen, format!("screen.html?id={id}")),
+        "closeScreen" => { if let Some(w) = app.get_webview_window(&screen) { let _ = w.destroy(); } Value::Null }
+        "openScreens" => json!(app.webview_windows().keys().filter_map(|l| l.strip_prefix("screen-").map(String::from)).collect::<Vec<_>>()),
+        "setDesktop" => {
+            let hide = arg.as_bool().unwrap_or(false);
+            let Some(w) = app.get_webview_window("output") else { return json!(false) };
+            let _ = if hide { w.hide() } else { w.show() };
+            json!(hide)
+        }
+        "escape" => {
+            for w in app.webview_windows().values() {
+                if w.is_focused().unwrap_or(false) { let _ = w.set_fullscreen(false); }
+            }
+            Value::Null
+        }
+        "confirm" | "alert" => {
+            let buttons = if cmd == "confirm" { MessageDialogButtons::OkCancel } else { MessageDialogButtons::Ok };
+            json!(app.dialog().message(arg.as_str().unwrap_or("")).title("LAMP").buttons(buttons).blocking_show())
+        }
+        _ => Value::Null,
+    }
+}
+
+fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    let res = app.path().resource_dir()?.join("payload");
+    // Node cannot read Windows "\\?\" paths
+    let res = std::path::PathBuf::from(res.to_string_lossy().trim_start_matches(r"\\?\").to_string());
+    let data = app.path().config_dir()?.join("LAMP"); // same folder the Electron version used
+    let mut c = Command::new(res.join(if cfg!(windows) { "node.exe" } else { "node" }));
+    c.arg(res.join("app").join("desktop.js")).arg(data).stdin(Stdio::piped()).stdout(Stdio::piped());
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
+    let mut child = c.spawn()?;
+    let (out, mut input) = (child.stdout.take().ok_or("no output")?, child.stdin.take().ok_or("no input")?);
+    app.manage(Server(Mutex::new(Some(child))));
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let mut port = 0;
+        for line in BufReader::new(out).lines().map_while(Result::ok) {
+            let Some(msg) = line.strip_prefix("@@").and_then(|s| serde_json::from_str::<Value>(s).ok()) else { continue };
+            match msg["cmd"].as_str().unwrap_or("") {
+                "ready" => { port = msg["arg"].as_u64().unwrap_or(0); open(&app, port, "main", "operator.html", None); }
+                "fail" => {
+                    app.dialog().message(format!("Your library has not been changed.\n\n{}", msg["arg"].as_str().unwrap_or(""))).title("LAMP could not start").blocking_show();
+                    app.exit(1);
+                }
+                cmd => {
+                    let r = run(&app, port, cmd, &msg["arg"]);
+                    let _ = writeln!(input, "{}", json!({ "id": msg["id"], "r": r }));
+                }
+            }
+        }
+        if port == 0 { app.exit(1); }
+    });
+    Ok(())
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(w) = app.get_webview_window("main") { let _ = w.unminimize(); let _ = w.set_focus(); }
+        }))
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| start(app.handle()))
+        .build(tauri::generate_context!())
+        .expect("LAMP could not start")
+        .run(|app, e| {
+            if let RunEvent::Exit = e {
+                if let Some(s) = app.try_state::<Server>() {
+                    if let Some(mut c) = s.0.lock().ok().and_then(|mut g| g.take()) { let _ = c.kill(); }
+                }
+            }
+        });
+}

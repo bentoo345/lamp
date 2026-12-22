@@ -1,3 +1,4 @@
+const shell = require('./shell');
 const openOS = require('./platform');
 const yt = require('./youtube');
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
@@ -161,6 +162,7 @@ function start(dbFile, base = 8000) {
             try { await drive.callback(u.searchParams); } catch (e) { msg = e.message; }
             res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<p style="font:20px system-ui;padding:40px">' + msg.replace(/</g, '&lt;') + '</p>');
           }
+          if (p === '/api/shell') return shell.call(String(b.cmd), b.arg).then(r => json(res, 200, { r }));
           if (p === '/api/drive/connect') { const url = drive.connect(b.clientId || '', b.clientSecret || '', b.mode); openOS(url); return json(res, 200, { url, opened: true }); }
           if (p === '/api/drive/mode') { try { drive.setMode(b.mode); return json(res, 200, {}); } catch (e) { return json(res, 200, { error: e.message }); } }
           if (p === '/api/drive/backups') { openOS(BACKUPS); return json(res, 200, {}); }
