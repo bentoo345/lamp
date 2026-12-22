@@ -160,7 +160,7 @@ function start(dbFile, base = 8000) {
             try { await drive.callback(u.searchParams); } catch (e) { msg = e.message; }
             res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<p style="font:20px system-ui;padding:40px">' + msg.replace(/</g, '&lt;') + '</p>');
           }
-          if (p === '/api/drive/connect') { const url = drive.connect(b.clientId || '', b.clientSecret || '', b.mode); if (process.platform === 'darwin') execFile('open', [url]); return json(res, 200, { url }); }
+          if (p === '/api/drive/connect') { const url = drive.connect(b.clientId || '', b.clientSecret || '', b.mode); const opened = process.platform === 'darwin'; if (opened) execFile('open', [url]); return json(res, 200, { url, opened }); }
           if (p === '/api/drive/mode') { try { drive.setMode(b.mode); return json(res, 200, {}); } catch (e) { return json(res, 200, { error: e.message }); } }
           if (p === '/api/drive/backups') { if (process.platform === 'darwin') execFile('open', [BACKUPS]); return json(res, 200, {}); }
           if (p === '/api/drive/disconnect') { drive.disconnect(); return json(res, 200, {}); }

@@ -1,7 +1,7 @@
 // Operator: the Messages category (band messages and the phone remote), and the version under Settings
 (() => {
   const rail = document.querySelector('#rail'), btn = document.createElement('button'), box = document.createElement('div');
-  btn.dataset.v = 'msg'; btn.innerHTML = '<i>✉</i>Messages'; rail.insertBefore(btn, rail.querySelector('[data-v="settings"]'));
+  btn.dataset.v = 'msg'; btn.innerHTML = '<i>✉\uFE0E</i>Messages'; rail.insertBefore(btn, rail.querySelector('[data-v="settings"]'));
   box.id = 'v_msg'; box.hidden = true; document.querySelector('#v_songs').after(box);
   box.innerHTML = `<textarea id="mg_t" rows="3" maxlength="200" style="width:100%;box-sizing:border-box" placeholder="Type a message (Enter sends)"></textarea>
     <p><button id="mg_send" class="on">Send</button> <button id="mg_clr">Clear</button></p><p class="m" id="mg_now"></p>
@@ -54,7 +54,7 @@
   for (const x of ['#rail [data-v="settings"]', '#st_tabs [data-t="nw"]', '#st_tabs [data-t="si"]']) document.querySelector(x).addEventListener('click', () => remote());
   // Appearance (Settings > Display)
   const ap = document.createElement('div'); ap.className = 'stc'; ap.style.marginBottom = '10px';
-  ap.innerHTML = `<h4>Appearance</h4><label>Theme <select id="ap_t"><option value="system">Follow the system</option><option value="dark">Dark</option><option value="light">Light</option></select></label><p class="m" style="margin:8px 0 0">Screens stay black. On a musician’s phone, use the ☀ button to switch that phone between dark and light.</p>`;
+  ap.innerHTML = `<h4>Appearance</h4><label>Theme <select id="ap_t"><option value="system">Follow the system</option><option value="dark">Dark</option><option value="light">Light</option></select></label><p class="m" style="margin:8px 0 0">Screens stay black. On a musician’s phone, use the Light or Dark button to switch that phone.</p>`;
   document.querySelector('#st_dp').prepend(ap); ap.querySelector('#ap_t').value = localStorage.gtheme || 'system'; ap.querySelector('#ap_t').onchange = e => window.setTheme(e.target.value);
   // Help: quick fixes and answers (Settings > Help)
   const hp = document.querySelector('#st_hp'), qa = [
@@ -63,7 +63,7 @@
     ['Nothing appears on the projector', 'Open Screens, check the display is chosen and switched on, then try Reload LAMP below.'],
     ['A message will not go away', 'Press Clear under Messages, or use Clear messages below.'],
     ['Google Drive says needs your decision', 'Both this Mac and Drive changed. Settings › Sign in: choose which library to keep. A backup is made first.'],
-    ['Google Drive says sign-in expired', 'Settings › Sign in: press Connect again with the same client ID and secret.'],
+    ['Google says the sign-in has expired', 'Settings › Sign in: sign in with Google again. LAMP keeps your library as it is.'],
     ['I deleted something by mistake', 'LAMP keeps a daily copy of the library. Use Open backups folder below and see “Restore” in the README.'],
     ['Pictures or videos are missing on another laptop', 'Press Sync now under Settings › Sign in on both laptops. Media downloads after the library arrives.'],
     ['The screen looks wrong or frozen', 'Press Reload LAMP below (Cmd+R). Your library is not changed.']];
@@ -84,18 +84,18 @@
   const drawDrive = s => {
     const key = JSON.stringify([s.connected, s.state, s.msg, s.last, s.mode, s.notice]); if (key === shown && gd.contains(document.activeElement)) return; shown = key;
     const when = s.last ? ' · last checked ' + new Date(s.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-    const modeSel = `<p class="m" style="margin:6px 0"><label>Store files in <select id="gd_mode"><option value="hidden">a hidden app folder</option><option value="visible">a visible folder, “LAMP Sync”, in My Drive</option></select></label></p>`;
+    const modeSel = `<p class="m" style="margin:6px 0"><label>Keep files in <select id="gd_mode"><option value="visible">A folder called “LAMP Sync” in My Drive</option><option value="hidden">Hidden, not shown in Drive</option></select></label></p>`;
     const btn = (id, t) => `<button id="${id}" style="margin-right:6px">${t}</button>`;
     gd.innerHTML = '<h4>Google Drive sync</h4>' + (!s.connected
-      ? `<p class="m">Keeps songs, slides, Bibles, media and the service order the same on every laptop signed in to the same Google account. Files are kept in a hidden app folder: they do not show in Drive’s file list, but they use its storage. Setup steps are in the README.</p>
-         ${modeSel}<input id="gd_id" placeholder="Google client ID" style="width:100%;box-sizing:border-box;margin-bottom:6px"><input id="gd_sec" type="password" placeholder="Google client secret" style="width:100%;box-sizing:border-box;margin-bottom:8px">${btn('gd_go', 'Connect Google Drive')}<span class="m" id="gd_msg">${s.msg || ''}</span>`
+      ? `<p class="m">Keeps songs, slides, Bibles, media and the service order the same on every laptop that signs in with the same Google account.${s.builtin ? '' : ' To connect, paste a Google client ID and secret (see the README).'}</p>
+         ${s.builtin ? '' : '<input id="gd_id" placeholder="Google client ID" style="width:100%;box-sizing:border-box;margin-bottom:6px"><input id="gd_sec" type="password" placeholder="Google client secret" style="width:100%;box-sizing:border-box;margin-bottom:8px">'}${s.builtin ? '<details style="margin:0 0 10px"><summary class="m">Options</summary>' + modeSel + '</details>' : modeSel}${btn('gd_go', s.builtin ? 'Sign in with Google' : 'Connect')}<span class="m" id="gd_msg">${s.msg || ''}</span>`
       : `<p style="margin:4px 0"><b>${{ ok: 'Up to date', syncing: 'Syncing…', newer: 'Newer library on Drive', conflict: 'Needs your decision', error: 'Problem' }[s.state] || 'Connected'}</b></p><p class="m" style="margin:0 0 10px">${(s.msg || '') + when}</p>`
         + (s.notice ? `<p class="m" style="margin:0 0 8px;color:#e0a63a">${s.notice.text}</p>` : '') + modeSel.replace('<p ', '<p id="gd_where" ') + (s.folderUrl ? `<p class="m" style="margin:0 0 10px"><a href="${s.folderUrl}" target="_blank" rel="noopener">Open the LAMP Sync folder in Google Drive</a></p>` : '')
         + (s.state === 'conflict' ? btn('gd_push', 'Keep this Mac’s library') + btn('gd_pull', 'Use Google Drive’s library')
           : (s.state === 'newer' ? btn('gd_take', 'Use the newer library') : '') + btn('gd_now', 'Sync now')) + btn('gd_off', 'Disconnect'));
     const sel = gd.querySelector('#gd_mode'); if (sel) { sel.value = s.mode || 'hidden'; if (s.connected) sel.onchange = async () => { const r = await drv('/mode', { mode: sel.value }); if (r.error) { alert(r.error); sel.value = s.mode; } poll(); }; }
     const on = (id, fn) => { const e = gd.querySelector('#' + id); if (e) e.onclick = fn; };
-    on('gd_go', async () => { const r = await drv('/connect', { clientId: gd.querySelector('#gd_id').value, clientSecret: gd.querySelector('#gd_sec').value, mode: gd.querySelector('#gd_mode').value }); gd.querySelector('#gd_msg').textContent = ' Finish signing in, in your browser.'; if (!window.lampDesktop && r.url) window.open(r.url); });
+    on('gd_go', async () => { const r = await drv('/connect', { clientId: (gd.querySelector('#gd_id') || {}).value, clientSecret: (gd.querySelector('#gd_sec') || {}).value, mode: gd.querySelector('#gd_mode').value }); gd.querySelector('#gd_msg').textContent = ' Finish signing in, in your browser.'; if (!r.opened && r.url) window.open(r.url); });
     on('gd_now', () => drv('/sync', { pull: true }).then(poll));
     on('gd_take', () => confirm('Replace this Mac’s library with the newer one from Google Drive?') && drv('/sync', { force: 'pull' }).then(poll));
     on('gd_push', () => confirm('Replace the library on Google Drive with this Mac’s?') && drv('/sync', { force: 'push' }).then(poll));

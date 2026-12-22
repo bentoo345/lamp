@@ -4,6 +4,8 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { Readable } = require('stream'), { pipeline } = require('stream/promises');
 const API = process.env.LAMP_DRIVE_API || 'https://www.googleapis.com', AUTH = process.env.LAMP_DRIVE_AUTH || 'https://accounts.google.com/o/oauth2/v2/auth', TOKEN = process.env.LAMP_DRIVE_TOKEN || 'https://oauth2.googleapis.com/token';
 const PARTS = ['core', 'bible'];
+let builtin = {}; try { builtin = JSON.parse(fs.readFileSync(path.join(__dirname, 'google-client.json'), 'utf8')); } catch {}
+const hasBuiltin = !!(builtin.clientId && builtin.clientSecret);   // when set, people just sign in to Google
 
 function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
   const file = path.join(dir, 'lamp-drive.json');   // sign-in details stay on this Mac, outside the synced library
@@ -108,10 +110,12 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
   const url = (st, ch) => AUTH + '?' + new URLSearchParams({ client_id: cfg.clientId, redirect_uri: `http://127.0.0.1:${port()}/api/drive/callback`, response_type: 'code', scope: 'https://www.googleapis.com/auth/drive.' + (visible() ? 'file' : 'appdata'), access_type: 'offline', prompt: 'consent', state: st, code_challenge: ch, code_challenge_method: 'S256' });
   let flow = null;
   return {
-    run, status: () => ({ ...status, connected: !!cfg.refresh, hasClient: !!cfg.clientId, mode: cfg.mode || 'hidden', folderUrl: cfg.folderId && visible() ? 'https://drive.google.com/drive/folders/' + cfg.folderId : '', service: db.setGet('service', []) }),
+    run, status: () => ({ ...status, connected: !!cfg.refresh, hasClient: !!cfg.clientId, builtin: hasBuiltin, mode: cfg.mode || (hasBuiltin ? 'visible' : 'hidden'), folderUrl: cfg.folderId && visible() ? 'https://drive.google.com/drive/folders/' + cfg.folderId : '', service: db.setGet('service', []) }),
     connect(id, secret, mode) {
       cfg.mode = mode === 'visible' ? 'visible' : 'hidden'; cfg.folderId = '';
-      cfg.clientId = String(id).trim(); cfg.clientSecret = String(secret).trim(); save();
+      if (hasBuiltin) { cfg.clientId = builtin.clientId; cfg.clientSecret = builtin.clientSecret; }
+      else { cfg.clientId = String(id || '').trim(); cfg.clientSecret = String(secret || '').trim(); }
+      save();
       const verifier = crypto.randomBytes(32).toString('base64url'), state = crypto.randomBytes(12).toString('hex');
       flow = { verifier, state }; return url(state, crypto.createHash('sha256').update(verifier).digest('base64url'));
     },

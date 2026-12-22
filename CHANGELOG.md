@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.2 - 2026-12-22
+
+- The phone remote is always dark
+- Musician phone shows a plain Light / Dark button instead of an emoji; other decorative symbols removed
+- Google sign-in opens in your normal browser, so passkeys work
+- Google Drive: one-button sign-in when the app includes a Google client (no client ID needed)
+- Plainer wording in the Drive settings
+
 ## v1.3.1 - 2026-12-22
 
 - New: dark and light mode for the app, following the system or set by you in Settings › Display

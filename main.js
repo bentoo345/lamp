@@ -24,6 +24,8 @@ app.whenReady().then(async () => {
     acceptFirstMouse: true,   // the first click on the window is a click, not just "bring the window forward"
     webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false }   // the Screens preview keeps updating even when the window is covered
   });
+  // Links to other websites (Google sign-in, Drive) open in the normal browser, where passkeys and saved logins work
+  win.webContents.setWindowOpenHandler(({ url }) => /^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url) ? { action: 'allow' } : (shell.openExternal(url), { action: 'deny' }));
   win.setMenuBarVisibility(false);
   recover(win);
   win.loadURL(`http://127.0.0.1:${port}/operator.html`);

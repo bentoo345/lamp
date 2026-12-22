@@ -1,7 +1,7 @@
 {
   "name": "lamp",
   "productName": "LAMP",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "LAMP (Lights, Audio, Media & Presentation): worship presentation for macOS with live chords on phones",
   "main": "main.js",
   "scripts": {

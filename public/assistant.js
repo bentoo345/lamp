@@ -19,10 +19,10 @@
 #asst .an{font-size:11px;color:var(--m);margin-top:6px}
 </style>`);
   document.body.insertAdjacentHTML('beforeend', `<aside id="asst" hidden>
-<div class="ah"><b>✦ Ask LAMP</b><button id="as_new" title="Start a new conversation">New chat</button><button id="as_x" title="Close">✕</button></div>
+<div class="ah"><b>Ask LAMP</b><button id="as_new" title="Start a new conversation">New chat</button><button id="as_x" title="Close">✕</button></div>
 <div id="as_log"></div>
 <div class="af"><div class="afi"><textarea id="as_in" placeholder="Ask how something works, or ask for a job…" rows="1"></textarea><button class="on" id="as_go">Send</button></div><div class="an" id="as_note">Answers can be wrong: check before a service.</div></div></aside>`);
-  $('#rail .bot').insertAdjacentHTML('beforebegin', '<button id="ask_btn"><i>✦</i>Ask</button>');
+  $('#rail .bot').insertAdjacentHTML('beforebegin', '<button id="ask_btn"><i>?</i>Ask</button>');
 
   const log = $('#as_log'), say = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
   const SUG = ['How do I put a song on the projector?', 'How do musicians’ phones show chords?', 'Add three songs about grace to the service', 'Make a calm dark blue background'];
@@ -146,7 +146,7 @@
   async function gmUsage() {
     const el = $('#gm_use'); let u; try { u = await fetch('/api/gemini/usage').then(r => r.json()); } catch { el.textContent = 'Could not reach LAMP.'; return null; }
     const rows = Object.entries(u.models).sort((a, b) => b[1].req - a[1].req);
-    const status = m => m.paused ? (m.paused.kind === 'none' ? '⛔ no free allowance' : '⏳ back ' + (m.paused.kind === 'day' ? left(m.paused.until) : 'in ' + left(m.paused.until))) : '✓ available';
+    const status = m => m.paused ? (m.paused.kind === 'none' ? 'No free allowance' : 'Back ' + (m.paused.kind === 'day' ? left(m.paused.until) : 'in ' + left(m.paused.until))) : 'Available';
     el.innerHTML = `<div><b>${u.total}</b> request${u.total === 1 ? '' : 's'} today, <b>${u.lastMinute}</b> in the last minute. Daily limits reset at <b>${clock(u.resetsAt)}</b> your time.</div>` +
       (rows.length ? `<table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:12px"><tr style="color:var(--m);text-align:left"><th>Model</th><th>Today</th><th>Tokens in / out</th><th>Known limit</th><th>Now</th></tr>` +
         rows.map(([k, m]) => `<tr style="border-top:1px solid var(--b)"><td style="padding:4px 6px 4px 0">${A(k)}${k === u.model ? ' <span style="color:var(--a)">●</span>' : ''}</td><td>${m.req}${m.limited ? ' <span style="color:#ff8a6a">(' + m.limited + ' refused)</span>' : ''}</td><td>${N(m.tin)} / ${N(m.tout)}</td><td>${limTxt(m.limit)}</td><td>${status(m)}</td></tr>`).join('') + '</table>' : '<div style="margin-top:4px">Nothing sent yet today.</div>') +

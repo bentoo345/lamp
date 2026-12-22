@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-1.3.1-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-1.3.2-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md)
 
@@ -93,7 +93,7 @@ The version you are running is shown at the bottom of **Settings**.
 
 ## Appearance and help
 
-**Settings › Display › Theme** sets the app to follow your computer's dark or light mode, or to stay dark or light. Screens (the projector, confidence monitors) stay black. The musician phone view is dark by default and has a ☀ button to switch that phone to light. **Settings** opens on **Sign in**, and **Settings › Help** has quick fixes and answers to common problems.
+**Settings › Display › Theme** sets the app to follow your computer's dark or light mode, or to stay dark or light. Screens (the projector, confidence monitors) stay black. The phone remote is always dark. The musician phone view is dark by default and has a Light / Dark button to switch that phone. **Settings** opens on **Sign in**, and **Settings › Help** has quick fixes and answers to common problems.
 
 ## Google Drive sync
 
@@ -105,6 +105,10 @@ LAMP can keep songs, presentations, Bibles, pictures and videos, fonts, shared s
 - **A visible folder, "LAMP Sync", in My Drive.** You can see and open it. You can move or rename it freely: LAMP follows it. If it is deleted, or a file is removed from it, LAMP says so on the Sign in tab and puts everything back at the next sync, with no action needed. Choose the folder type before you connect; changing it later means pressing **Disconnect** and connecting again once. Files in it have readable names, such as "Media - Easter Background.jpg"; please do not rename, move or edit the files inside.
 
 Each laptop keeps its own full copy, so nothing is lost if the Drive copy goes.
+
+**Signing in:** if your copy of LAMP includes a Google client (see below), press **Sign in with Google** and approve in your normal browser, where passkeys and saved logins work. If not, follow the one-off setup.
+
+**For whoever publishes LAMP (once):** do steps 1 to 3 below, then put the client ID and secret in `google-client.json` and share that version. Everyone who downloads it can then sign in without any setup. Google treats the secret of a desktop app as non-confidential. The two Drive scopes used are not "sensitive", so Google verification should not be needed; check the OAuth consent screen after publishing.
 
 **One-off setup (about ten minutes):**
 
