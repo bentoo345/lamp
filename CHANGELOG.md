@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.5.1 - 2026-12-23
+- Fix the Linux AppImage build by packing only this system's binaries (also a smaller app)
+- Add a .deb download for Debian and Ubuntu
+
 ## v1.5.0 - 2026-12-22
 - Move from Electron to Tauri, for a smaller app using the system's web view
 - LAMP is now open source (MIT licence)

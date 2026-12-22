@@ -1,6 +1,10 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.5.0** (2026-12-22). Electron replaced by Tauri 2. Anything below about Electron, main.js, preload.js or fix-electron.sh is history.
+**Current version: v1.5.1** (2026-12-23).
+- v1.5.0 CI: Windows and arm64 dmg built; Intel Mac runner was never acquired (GitHub fault, re-run); Linux failed at linuxdeploy. Likely cause (unconfirmed): foreign/musl .node prebuilds; prepare.js now deletes them; --verbose added.
+- Not yet reported: whether the installed v1.5 app opens and works.
+
+Previous (v1.5.0): Electron replaced by Tauri 2. Anything below about Electron, main.js, preload.js or fix-electron.sh is history.
 - Files: src-tauri/src/main.rs (windows, dialogs, starts Node), bridge.js (window.lamp, confirm/alert, links, Esc, reload), shell.js (stdin/stdout link, POST /api/shell), desktop.js (server entry), scripts/prepare.js (packs Node + server into payload/). Data folder unchanged; localStorage (service list, hotkeys, column widths) does NOT carry over from Electron.
 - UNCOMPILED: no Rust or network in the sandbox. Expect possible CI errors; ask for the log. Never run on any machine.
 - v1.4.1: 2 dmg + AppImage built, no exe (cause unknown); arm64 dmg crashed on Ben's Mac (cause unknown; Electron now gone).

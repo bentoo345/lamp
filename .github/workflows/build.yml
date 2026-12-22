@@ -23,10 +23,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav
       - run: npm install --ignore-scripts
       - run: npm test
-      - run: npm run dist
+      - run: npm run dist -- --verbose
         env:
           NO_STRIP: "1"
-      - if: github.event_name == 'release'
+      - if: always() && github.event_name == 'release'   # still upload whatever did build
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -34,4 +34,4 @@ jobs:
         run: |
           shopt -s nullglob
           cd src-tauri/target/release/bundle
-          gh release upload "$TAG" dmg/*.dmg nsis/*.exe appimage/*.AppImage --clobber
+          gh release upload "$TAG" dmg/*.dmg nsis/*.exe appimage/*.AppImage deb/*.deb --clobber

@@ -177,7 +177,7 @@ Get the latest version from the [Releases page](https://github.com/bentoo345/lam
 | Mac (Apple Silicon) | `..._aarch64.dmg` | Drag LAMP to Applications and open it. If macOS blocks it: System Settings, Privacy & Security, **Open Anyway**. |
 | Mac (Intel) | `..._x64.dmg` | As above. |
 | Windows 10 or 11 | `..._x64-setup.exe` | If SmartScreen appears: **More info**, **Run anyway**. Allow private networks when the firewall asks. |
-| Linux | `..._amd64.AppImage` | `chmod +x`, then run it. |
+| Linux | `..._amd64.AppImage` or `..._amd64.deb` | AppImage: `chmod +x`, then run it. Debian or Ubuntu: install the `.deb`. |
 
 LAMP is free, open-source software and is not code-signed, hence the first-launch warnings. Windows and Linux builds have had little testing. LAMP uses the system's web view (WebKit on Mac and Linux, WebView2 on Windows).
 
