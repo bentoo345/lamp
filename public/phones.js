@@ -52,6 +52,31 @@
   q('#rm_on').onchange = e => remote({ on: e.target.checked });
   btn.addEventListener('click', targets);
   for (const x of ['#rail [data-v="settings"]', '#st_tabs [data-t="nw"]', '#st_tabs [data-t="si"]']) document.querySelector(x).addEventListener('click', () => remote());
+  // Appearance (Settings > Display)
+  const ap = document.createElement('div'); ap.className = 'stc'; ap.style.marginBottom = '10px';
+  ap.innerHTML = `<h4>Appearance</h4><label>Theme <select id="ap_t"><option value="system">Follow the system</option><option value="dark">Dark</option><option value="light">Light</option></select></label><p class="m" style="margin:8px 0 0">Screens stay black. On a musician’s phone, use the ☀ button to switch that phone between dark and light.</p>`;
+  document.querySelector('#st_dp').prepend(ap); ap.querySelector('#ap_t').value = localStorage.gtheme || 'system'; ap.querySelector('#ap_t').onchange = e => window.setTheme(e.target.value);
+  // Help: quick fixes and answers (Settings > Help)
+  const hp = document.querySelector('#st_hp'), qa = [
+    ['Phones cannot connect', 'The Mac and the phone must be on the same Wi-Fi. When macOS asks, allow incoming connections for LAMP. Open Settings › Connections for the address and QR code.'],
+    ['The phone remote says wrong PIN or switched off', 'Settings › Connections: tick the phone remote and read the PIN. Press New PIN if you need a fresh one.'],
+    ['Nothing appears on the projector', 'Open Screens, check the display is chosen and switched on, then try Reload LAMP below.'],
+    ['A message will not go away', 'Press Clear under Messages, or use Clear messages below.'],
+    ['Google Drive says needs your decision', 'Both this Mac and Drive changed. Settings › Sign in: choose which library to keep. A backup is made first.'],
+    ['Google Drive says sign-in expired', 'Settings › Sign in: press Connect again with the same client ID and secret.'],
+    ['I deleted something by mistake', 'LAMP keeps a daily copy of the library. Use Open backups folder below and see “Restore” in the README.'],
+    ['Pictures or videos are missing on another laptop', 'Press Sync now under Settings › Sign in on both laptops. Media downloads after the library arrives.'],
+    ['The screen looks wrong or frozen', 'Press Reload LAMP below (Cmd+R). Your library is not changed.']];
+  hp.innerHTML = `<div class="stc" style="margin-bottom:10px"><h4>Quick fixes</h4><p><button class="hf" data-f="reload">Reload LAMP</button> <button class="hf" data-f="sync">Sync Google Drive now</button> <button class="hf" data-f="clear">Clear messages</button> <button class="hf" data-f="bk">Open backups folder</button></p><p class="m" id="hf_msg"></p></div>
+    <div class="stc"><h4>Questions</h4>${qa.map(([q, a]) => `<details style="margin:6px 0"><summary>${q}</summary><p class="m" style="margin:6px 0 0">${a}</p></details>`).join('')}<p class="m">LAMP version <span id="hf_v"></span></p></div>`;
+  hp.querySelectorAll('.hf').forEach(b => b.onclick = async () => {
+    const f = b.dataset.f, say = t => { hp.querySelector('#hf_msg').textContent = t; };
+    if (f === 'reload') location.reload();
+    if (f === 'sync') { await drv('/sync', { pull: true }); say('Sync started. See Settings › Sign in.'); }
+    if (f === 'clear') { await post('/api/msg', { text: '' }); say('Messages cleared.'); }
+    if (f === 'bk') { await drv('/backups', {}); say('Opening the backups folder…'); }
+  });
+  fetch('/api/info').then(r => r.json()).then(i => { hp.querySelector('#hf_v').textContent = i.version; });
   // Google Drive sync card (Settings > Connections)
   const gd = document.createElement('div'); gd.className = 'stc'; gd.style.marginBottom = '10px'; document.querySelector('#st_si').append(gd);
   const drv = async (p, o) => (await fetch('/api/drive' + p, o ? { method: 'POST', body: JSON.stringify(o) } : undefined)).json();

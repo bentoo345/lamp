@@ -162,6 +162,7 @@ function start(dbFile, base = 8000) {
           }
           if (p === '/api/drive/connect') { const url = drive.connect(b.clientId || '', b.clientSecret || '', b.mode); if (process.platform === 'darwin') execFile('open', [url]); return json(res, 200, { url }); }
           if (p === '/api/drive/mode') { try { drive.setMode(b.mode); return json(res, 200, {}); } catch (e) { return json(res, 200, { error: e.message }); } }
+          if (p === '/api/drive/backups') { if (process.platform === 'darwin') execFile('open', [BACKUPS]); return json(res, 200, {}); }
           if (p === '/api/drive/disconnect') { drive.disconnect(); return json(res, 200, {}); }
           if (p === '/api/drive/sync') { drive.run({ force: b.force, pull: !!b.pull }); return json(res, 200, {}); }
           if (p === '/api/drive/service') { if (Array.isArray(b.service)) db.setSet('service', b.service); return json(res, 200, {}); }

@@ -27,6 +27,9 @@ body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,20px)/1.35 system-u
 <div id="ctl"><span id="gk"><span class="m">Key</span><button id="tm" title="Lower the key">▼</button><span id="tv">0</span><button id="tp" title="Raise the key">▲</button>
 <select id="cp"></select></span><button id="ch">Chords</button><span class="seg" id="nm"><button data-n="0">ABC</button><button data-n="1">123</button></span><button id="vw">Slide</button><span id="gz"><button id="fm">A−</button><button id="fp">A+</button></span></div></div>
 <div id="body"><p class="m">Waiting for the next song…</p></div>
+<button id="tgtheme" style="position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;padding:10px 14px;border-radius:20px;background:#23262dee;border:1px solid #555;color:#eee;font:14px system-ui">☀</button>
+<style>html.light{filter:invert(1) hue-rotate(180deg);background:#14161a}html.light #bandmsg,html.light #toremote,html.light #tgtheme{filter:invert(1) hue-rotate(180deg)}</style>
+<script>(()=>{const b=document.getElementById('tgtheme'),r=document.documentElement,ap=()=>{const l=localStorage.gstage==='light';r.classList.toggle('light',l);b.textContent=l?'🌙':'☀'};b.onclick=()=>{localStorage.gstage=localStorage.gstage==='light'?'dark':'light';ap()};ap();if(window!==top)b.remove()})()</script>
 <a id="toremote" href="/remote.html" style="position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;padding:10px 16px;border-radius:20px;background:#23262dee;border:1px solid #555;color:#eee;font:14px system-ui;text-decoration:none">Remote</a>
 <script>if(window!==top)document.getElementById('toremote').remove()</script>
 <script src="/msg.js"></script>

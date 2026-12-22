@@ -37,12 +37,18 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
     save(); return cfg.folderId;
   }
   const visible = () => cfg.mode === 'visible';
-  const list = async () => { const m = {}; let pg = '', where = visible() ? 'q=' + encodeURIComponent(`'${await ensureFolder()}' in parents and trashed=false`) : 'spaces=appDataFolder'; do { const r = await (await call('/drive/v3/files?' + where + '&pageSize=1000&fields=nextPageToken,files(id,name,appProperties)' + pg)).json(); r.files.forEach(f => m[f.name] = f); pg = r.nextPageToken ? '&pageToken=' + r.nextPageToken : ''; } while (pg); return m; };
-  async function upload(name, body, size, props, old) {
-    const meta = old ? { appProperties: props } : { name, parents: [visible() ? cfg.folderId : 'appDataFolder'], appProperties: props };
+  const list = async () => { const m = {}; let pg = '', where = visible() ? 'q=' + encodeURIComponent(`'${await ensureFolder()}' in parents and trashed=false`) : 'spaces=appDataFolder'; do { const r = await (await call('/drive/v3/files?' + where + '&pageSize=1000&fields=nextPageToken,files(id,name,appProperties)' + pg)).json(); r.files.forEach(f => m[(f.appProperties || {}).key || f.name] = f); pg = r.nextPageToken ? '&pageToken=' + r.nextPageToken : ''; } while (pg); return m; };
+  async function upload(key, body, size, props, old) {
+    props = { ...props, key };   // the key is what LAMP syncs by; the Drive name is only a readable label
+    const meta = old ? { appProperties: props } : { name: label(key), parents: [visible() ? cfg.folderId : 'appDataFolder'], appProperties: props };
     const s = await call(old ? `/upload/drive/v3/files/${old.id}?uploadType=resumable` : '/upload/drive/v3/files?uploadType=resumable', { method: old ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meta) });
     await call(s.headers.get('location'), { method: 'PUT', headers: { 'Content-Length': String(size) }, body, duplex: 'half' });
   }
+  let names = {};   // stored file name -> name shown in LAMP
+  const clean = s => String(s).replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80);
+  const label = key => key === 'core.json' ? 'LAMP library (songs, slides, service).json' : key === 'bible.json' ? 'LAMP Bibles.json'
+    : key.startsWith('media:') ? 'Media - ' + (names[key.slice(6)] ? clean(names[key.slice(6)]) + (path.extname(names[key.slice(6)]) ? '' : path.extname(key)) : key.slice(6))
+    : key.startsWith('font:') ? 'Font - ' + key.slice(5) : key;
   const putJson = (name, o, props, old) => { const b = Buffer.from(JSON.stringify(o)); return upload(name, b, b.length, props, old); };
   const getText = async f => (await call(`/drive/v3/files/${f.id}?alt=media`)).text();
   async function getFile(f, to) { const r = await call(`/drive/v3/files/${f.id}?alt=media`); await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(to + '.part')); fs.renameSync(to + '.part', to); }
@@ -53,6 +59,7 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
     busy = true;
     try {
       set('syncing', 'Checking Google Drive…'); if (status.notice && Date.now() - status.notice.at > 600000) status.notice = null;
+      names = db.mediaNames();
       const files = await list(), force = o.force, live = isLive(), plan = {};
       for (const P of PARTS) {
         const cur = hash(db.exportLib(P)), rem = (files[P + '.json'] || {}).appProperties?.hash, last = (cfg.last || {})[P];
@@ -74,7 +81,11 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
         for (const P of PARTS) if (plan[P] !== 'conflict' && !(plan[P] === 'pull' && status.state === 'newer')) cfg.last[P] = hash(db.exportLib(P));
         save();
         // media and fonts: add what is missing on either side; nothing is ever deleted
-        const want = new Set(db.mediaFiles()), jobs = [];
+        for (const [k, f] of Object.entries(files)) {   // older files get readable names once
+          if ((f.appProperties || {}).key || !/^(core\.json|bible\.json|media:|font:)/.test(k)) continue;
+          try { await call(`/drive/v3/files/${f.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: label(k), appProperties: { key: k } }) }); f.appProperties = { ...f.appProperties, key: k }; } catch {}
+        }
+        const want = new Set(Object.keys(names)), jobs = [];
         for (const [dirp, pre] of [[MEDIA, 'media:'], [FONTS, 'font:']]) {
           fs.mkdirSync(dirp, { recursive: true });
           const have = fs.readdirSync(dirp).filter(f => !f.endsWith('.part') && !f.startsWith('.'));

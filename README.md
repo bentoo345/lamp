@@ -4,7 +4,7 @@
 
 A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-1.3.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+![version](https://img.shields.io/badge/version-1.3.1-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 **[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md)
 
@@ -91,6 +91,10 @@ The remote is off by default and **New PIN** replaces the old one. The connectio
 
 The version you are running is shown at the bottom of **Settings**.
 
+## Appearance and help
+
+**Settings › Display › Theme** sets the app to follow your computer's dark or light mode, or to stay dark or light. Screens (the projector, confidence monitors) stay black. The musician phone view is dark by default and has a ☀ button to switch that phone to light. **Settings** opens on **Sign in**, and **Settings › Help** has quick fixes and answers to common problems.
+
 ## Google Drive sync
 
 LAMP can keep songs, presentations, Bibles, pictures and videos, fonts, shared styles and the service order the same on every laptop that signs in to the same Google account. Everything is stored in a hidden app folder in that account's Google Drive, so it does not appear in your normal files and uses your Drive storage. Each laptop keeps its own full copy and works offline.
@@ -98,7 +102,7 @@ LAMP can keep songs, presentations, Bibles, pictures and videos, fonts, shared s
 **Where are the files?** You choose under **Settings › Sign in › Store files in**:
 
 - **A hidden app folder** (the default). Google hides it from the Drive file list, but it uses your storage. To remove it, open Google Drive on the web, then **Settings › Manage apps**, find your LAMP app, and choose **Options › Delete hidden app data**.
-- **A visible folder, "LAMP Sync", in My Drive.** You can see and open it. You can move or rename it freely: LAMP follows it. If it is deleted, or a file is removed from it, LAMP says so on the Sign in tab and puts everything back at the next sync, with no action needed. Choose the folder type before you connect; changing it later means pressing **Disconnect** and connecting again once. Please do not edit the files inside.
+- **A visible folder, "LAMP Sync", in My Drive.** You can see and open it. You can move or rename it freely: LAMP follows it. If it is deleted, or a file is removed from it, LAMP says so on the Sign in tab and puts everything back at the next sync, with no action needed. Choose the folder type before you connect; changing it later means pressing **Disconnect** and connecting again once. Files in it have readable names, such as "Media - Easter Background.jpg"; please do not rename, move or edit the files inside.
 
 Each laptop keeps its own full copy, so nothing is lost if the Drive copy goes.
 

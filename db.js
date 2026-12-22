@@ -45,7 +45,7 @@ module.exports = file => {
       }
     })(),
     isEmpty: part => !db.prepare(part === 'bible' ? 'SELECT 1 FROM bible_verses LIMIT 1' : 'SELECT 1 FROM songs UNION SELECT 1 FROM pres LIMIT 1').get(),
-    mediaFiles: () => db.prepare('SELECT file FROM media').all().map(r => r.file),
+    mediaNames: () => Object.fromEntries(db.prepare('SELECT file, name FROM media').all().map(r => [r.file, r.name])),
     backup: dest => db.backup(dest),
     saveMany: db.transaction(a => a.map(save)),
     get: id => db.prepare('SELECT id,title,author,skey AS key,tempo,tags,body,ccli,timesig FROM songs WHERE id=?').get(id),

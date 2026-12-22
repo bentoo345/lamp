@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.1 - 2026-12-22
+
+- New: dark and light mode for the app, following the system or set by you in Settings › Display
+- New: a Light/Dark button on the musician phone view; screens stay black
+- Settings now opens on Sign in, and has a Help tab with quick fixes and answers
+- Files in the Google Drive folder now use readable names taken from LAMP (older files are renamed on the next sync)
+
 ## v1.3.0 - 2026-12-22
 
 - New: choose a visible "LAMP Sync" folder in My Drive instead of the hidden app folder
