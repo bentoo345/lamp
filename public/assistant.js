@@ -19,10 +19,10 @@
 #asst .an{font-size:11px;color:var(--m);margin-top:6px}
 </style>`);
   document.body.insertAdjacentHTML('beforeend', `<aside id="asst" hidden>
-<div class="ah"><b>Ask LAMP</b><button id="as_new" title="Start a new conversation">New chat</button><button id="as_x" title="Close">✕</button></div>
+<div class="ah"><b>LAMP AI</b><button id="as_new" title="Start a new conversation">New chat</button><button id="as_x" title="Close">✕</button></div>
 <div id="as_log"></div>
 <div class="af"><div class="afi"><textarea id="as_in" placeholder="Ask how something works, or ask for a job…" rows="1"></textarea><button class="on" id="as_go">Send</button></div><div class="an" id="as_note">Answers can be wrong: check before a service.</div></div></aside>`);
-  $('#rail .bot').insertAdjacentHTML('beforebegin', '<button id="ask_btn"><i>?</i>Ask</button>');
+  $('#rail .bot').insertAdjacentHTML('beforebegin', '<button id="ask_btn"><i><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><linearGradient id="aig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4f8ef7"/><stop offset="1" stop-color="#b07cf0"/></linearGradient></defs><path fill="url(#aig)" d="M12 1c1 6 5 10 11 11-6 1-10 5-11 11-1-6-5-10-11-11C7 11 11 7 12 1z"/></svg></i>AI</button>');
 
   const log = $('#as_log'), say = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
   const SUG = ['How do I put a song on the projector?', 'How do musicians’ phones show chords?', 'Add three songs about grace to the service', 'Make a calm dark blue background'];

@@ -43,7 +43,7 @@ ipcMain.handle('toggle-output', () => {
   out.setMenuBarVisibility(false);
   recover(out);
   out.loadURL(`http://127.0.0.1:${port}/output.html`);
-  if (ext && process.platform === 'darwin') out.setSimpleFullScreen(true);   // cover the whole display, menu bar area included
+  if (ext) process.platform === 'darwin' ? out.setSimpleFullScreen(true) : out.setFullScreen(true);   // cover the whole display, menu bar area included
   const me = out;
   out.on('closed', () => { if (out === me) out = null; if (!out && win && !win.isDestroyed()) win.webContents.send('output-closed'); });
   return true;
@@ -66,7 +66,7 @@ ipcMain.handle('toggle-screen', (e, id) => {
   w.setMenuBarVisibility(false);
   recover(w);
   w.loadURL(`http://127.0.0.1:${port}/screen.html?id=${id}`);
-  if (spare && process.platform === 'darwin') w.setSimpleFullScreen(true);
+  if (spare) process.platform === 'darwin' ? w.setSimpleFullScreen(true) : w.setFullScreen(true);
   w.webContents.on('before-input-event', (ev, i) => { if (i.type === 'keyDown' && i.key === 'Escape' && w.isSimpleFullScreen()) w.setSimpleFullScreen(false); });
   extra.set(id, w);
   w.on('closed', () => { if (extra.get(id) === w) extra.delete(id); if (!extra.has(id) && win && !win.isDestroyed()) win.webContents.send('screen-closed', id); });
@@ -75,5 +75,5 @@ ipcMain.handle('toggle-screen', (e, id) => {
 ipcMain.handle('close-screen', (e, id) => { const w = extra.get(String(id)); if (w) w.close(); });
 ipcMain.handle('open-screens', () => [...extra.keys()]);
 // Settings > Network: open macOS Sharing settings (Internet Sharing lives there); LAMP never changes the Mac's network itself
-ipcMain.handle('open-sharing', async () => { try { await shell.openExternal('x-apple.systempreferences:com.apple.Sharing-Settings.extension'); } catch { try { await shell.openExternal('x-apple.systempreferences:com.apple.preferences.sharing'); } catch {} } });
+ipcMain.handle('open-sharing', async () => { if (process.platform === 'win32') return shell.openExternal('ms-settings:network-mobilehotspot'); if (process.platform !== 'darwin') return; try { await shell.openExternal('x-apple.systempreferences:com.apple.Sharing-Settings.extension'); } catch { try { await shell.openExternal('x-apple.systempreferences:com.apple.preferences.sharing'); } catch {} } });
 app.on('window-all-closed', () => app.quit());

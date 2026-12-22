@@ -187,7 +187,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div class="hkf"><button id="hk_reset">Reset to default</button></div><p class="m hkn">Keys work while you are not typing and no window is open.</p></div>
 <div id="st_dp" hidden><label class="tgl"><input type="checkbox" id="dp_tags"><span><b>Hotkey tags</b><em>A small orange tag at the start of each section in the Live column shows its key.</em></span></label>
 <label class="tgl"><input type="checkbox" id="dp_scr"><span><b>Show which screens display a slide (experimental)</b><em>Small green tags on the live slide, and outlined ones on the next, name the screens that show it. Off until the design is improved.</em></span></label></div>
-<div id="st_nw" hidden>
+<div id="st_nw" hidden><p class="m" id="nw_win" hidden><b>On this computer:</b> if phones cannot connect, allow LAMP through the firewall for private networks. To make your own network, turn on the mobile hotspot in your system settings. The Mac steps below do not apply.</p>
 <div class="stc"><h4>Internet on this Mac</h4><div id="nw_int" class="m">Checking…</div><p class="m" style="font-size:12px;margin:6px 0 8px">YouTube, Canva and Bible downloads need the Mac online. Songs, slides and the phones’ chords do not.</p><button id="nw_test">Test again</button></div>
 <div class="stc" style="margin-top:10px"><h4>Phones join here</h4><div id="nw_list" class="m">Looking…</div><div id="nw_qr" style="display:none;margin:10px 0 0"></div><div id="nw_ph" class="m" style="margin-top:10px;font-size:12px"></div></div>
 <details style="margin-top:10px" open><summary><b>Phones will not connect? Make your own network</b></summary>
@@ -208,7 +208,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div class="hkf" style="margin-top:8px"><span class="m" style="align-self:center">Which to use first:</span><select id="lc_prefer" style="flex:1"><option value="gemini">Gemini first, local model as backup</option><option value="local">Local model first, Gemini as backup</option></select></div>
 <p class="m" style="font-size:12px;margin:8px 0 0">If the first choice is unavailable or out of allowance, the other answers. Nothing leaves this Mac when the local model answers. The first answer after a pause is slow while the model loads. Models are several GB, so download on good Wi-Fi.</p></div>
 <div class="stc" style="margin-top:12px"><h4>Assistant inside LAMP (Gemini)</h4>
-<p class="m" style="margin:0 0 8px">Open it with <b>Ask</b> in the left rail. It explains how LAMP works and, when you ask, builds the service order, adds songs, writes slideshows and designs backgrounds. Get a free key at <code>aistudio.google.com/apikey</code> (sign in with a Google account, then Create API key) and paste it here.</p>
+<p class="m" style="margin:0 0 8px">Open it with <b>AI</b> in the left rail. It explains how LAMP works and, when you ask, builds the service order, adds songs, writes slideshows and designs backgrounds. Get a free key at <code>aistudio.google.com/apikey</code> (sign in with a Google account, then Create API key) and paste it here.</p>
 <div class="hkf"><input id="gm_key" type="password" placeholder="Paste your Gemini API key" autocomplete="off" spellcheck="false" style="flex:1"><button id="gm_save">Save key</button></div>
 <div id="gm_state" class="m" style="margin:6px 0"></div>
 <div class="hkf"><select id="gm_model"></select><button id="gm_test">Test and list models</button></div>
@@ -488,10 +488,10 @@ function nwDraw(){const d=nwData;if(!d)return;const L=nwUrls(d);if(nwSel>=L.leng
   $('#nw_ph').innerHTML=(c.length?c.length+' phone'+(c.length>1?'s':'')+' connected: '+c.map(x=>E(x.ip)+(x.via?' ('+E(x.via)+')':'')).join(', '):'No phones connected yet. Scan the code on a phone to test.')+warn.map(w=>'<div style="margin-top:6px">'+w+'</div>').join('')}
 function nwNet(){const i=nwData&&nwData.internet;$('#nw_int').innerHTML=!i?'Checking…':i.online?'<b style="color:#5fd08a">Online</b> ('+i.ms+' ms)':'<b style="color:#ff8a6a">Offline</b>'+(i.why?' ('+E(i.why)+')':'')+'. YouTube and Canva will not work until the Mac is online.'}
 async function nwLoad(quick){try{const d=await api('/api/net'+(quick?'?quick=1':''));if(quick&&nwData&&nwData.internet)d.internet=nwData.internet;nwData=d;nwNet();nwDraw()}catch(e){$('#nw_list').textContent='Could not read the network: '+e.message}}
-function nwOpen(){nwData=null;$('#nw_int').textContent='Checking…';nwLoad(false);clearInterval(nwTimer);nwTimer=setInterval(()=>{if(!std.open||$('#st_nw').hidden)return clearInterval(nwTimer);nwLoad(true)},3000)}   // phones appear within seconds
+function nwOpen(){$('#nw_win').hidden=/Mac/.test(navigator.platform);nwData=null;$('#nw_int').textContent='Checking…';nwLoad(false);clearInterval(nwTimer);nwTimer=setInterval(()=>{if(!std.open||$('#st_nw').hidden)return clearInterval(nwTimer);nwLoad(true)},3000)}   // phones appear within seconds
 $('#nw_test').onclick=()=>{$('#nw_int').textContent='Checking…';nwLoad(false)};
 $('#nw_list').onchange=e=>{if(e.target.name==='nwu'){nwSel=+e.target.value;nwDraw()}};
-$('#nw_open').onclick=()=>window.lamp&&lamp.openSharing?lamp.openSharing():alert('Open System Settings › General › Sharing › Internet Sharing on the Mac.');
+$('#nw_open').onclick=()=>window.lamp&&lamp.openSharing?lamp.openSharing():alert('Open your computer’s settings. Mac: General, Sharing, Internet Sharing. Windows: Network and internet, Mobile hotspot.');
 std.addEventListener('close',()=>clearInterval(nwTimer));
 // ---- v0.13 AI assistants (mcp.js): two switches and the lines to paste into each assistant
 let aiData=null;

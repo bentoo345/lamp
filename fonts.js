@@ -2,11 +2,14 @@
 // apps cannot see them; those (and fonts added in LAMP) are served to the app's pages through /fonts.css.
 const fs = require('fs'), path = require('path'), os = require('os');
 const H = os.homedir();
+const WIN = process.env.WINDIR || 'C:\\Windows', LOCAL = process.env.LOCALAPPDATA || path.join(H, 'AppData/Local');
 const HIDDEN = [   // not visible to other apps: LAMP has to serve these itself
   ...['PowerPoint', 'Word', 'Excel'].map(a => `/Applications/Microsoft ${a}.app/Contents/Resources/DFonts`),
-  path.join(H, 'Library/Group Containers/UBF8T346G9.Office/FontCache/4/CloudFonts')
+  path.join(H, 'Library/Group Containers/UBF8T346G9.Office/FontCache/4/CloudFonts'),
+  path.join(LOCAL, 'Microsoft/FontCache/4/CloudFonts')   // Office on Windows
 ];
-const INSTALLED = ['/System/Library/Fonts', '/System/Library/Fonts/Supplemental', '/Library/Fonts', path.join(H, 'Library/Fonts')];   // usable by name already
+const INSTALLED = ['/System/Library/Fonts', '/System/Library/Fonts/Supplemental', '/Library/Fonts', path.join(H, 'Library/Fonts'),
+  path.join(WIN, 'Fonts'), path.join(LOCAL, 'Microsoft/Windows/Fonts'), '/usr/share/fonts', '/usr/local/share/fonts', path.join(H, '.local/share/fonts')];   // usable by name already
 
 // family and style names from a .ttf/.otf/.ttc file's "name" table
 function namesOf(file) {

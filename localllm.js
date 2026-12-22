@@ -37,7 +37,11 @@ async function status(db) {
   } catch (e) { return { running: false, why: e.code || e.message, hw }; }
 }
 function start() {   // open the Ollama app (macOS)
-  return new Promise(ok => { if (process.platform !== 'darwin') return ok({ error: 'Start Ollama yourself: run "ollama serve" in Terminal.' }); execFile('open', ['-a', 'Ollama'], e => ok(e ? { error: 'Ollama is not installed in Applications. Download it from ollama.com first.' } : { ok: true })); });
+  return new Promise(ok => { if (process.platform !== 'darwin') {
+    const c = require('child_process').spawn('ollama', ['serve'], { detached: true, stdio: 'ignore', windowsHide: true });
+    c.once('error', () => ok({ error: 'Ollama is not installed. Download it from ollama.com first.' }));
+    return c.once('spawn', () => { c.unref(); ok({ ok: true }); });
+  } execFile('open', ['-a', 'Ollama'], e => ok(e ? { error: 'Ollama is not installed in Applications. Download it from ollama.com first.' } : { ok: true })); });
 }
 
 // ---- downloading a model (several GB): runs in the background, the page polls

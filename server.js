@@ -1,3 +1,4 @@
+const openOS = require('./platform');
 const yt = require('./youtube');
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const { WebSocketServer } = require('ws');
@@ -160,9 +161,9 @@ function start(dbFile, base = 8000) {
             try { await drive.callback(u.searchParams); } catch (e) { msg = e.message; }
             res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<p style="font:20px system-ui;padding:40px">' + msg.replace(/</g, '&lt;') + '</p>');
           }
-          if (p === '/api/drive/connect') { const url = drive.connect(b.clientId || '', b.clientSecret || '', b.mode); const opened = process.platform === 'darwin'; if (opened) execFile('open', [url]); return json(res, 200, { url, opened }); }
+          if (p === '/api/drive/connect') { const url = drive.connect(b.clientId || '', b.clientSecret || '', b.mode); openOS(url); return json(res, 200, { url, opened: true }); }
           if (p === '/api/drive/mode') { try { drive.setMode(b.mode); return json(res, 200, {}); } catch (e) { return json(res, 200, { error: e.message }); } }
-          if (p === '/api/drive/backups') { if (process.platform === 'darwin') execFile('open', [BACKUPS]); return json(res, 200, {}); }
+          if (p === '/api/drive/backups') { openOS(BACKUPS); return json(res, 200, {}); }
           if (p === '/api/drive/disconnect') { drive.disconnect(); return json(res, 200, {}); }
           if (p === '/api/drive/sync') { drive.run({ force: b.force, pull: !!b.pull }); return json(res, 200, {}); }
           if (p === '/api/drive/service') { if (Array.isArray(b.service)) db.setSet('service', b.service); return json(res, 200, {}); }
@@ -223,7 +224,7 @@ function start(dbFile, base = 8000) {
             if (what === 'pages') return json(res, 200, { pages: await canva.pages(String(b.id)) });
             if (what === 'config') { canva.config(b.id, b.secret); return json(res, 200, canva.status()); }
             if (what === 'logout') { canva.logout(); return json(res, 200, canva.status()); }
-            if (what === 'login') { const url = canva.login(); if (process.platform === 'darwin') execFile('open', [url]); return json(res, 200, { url, opened: process.platform === 'darwin' }); }   // sign in happens in the normal browser
+            if (what === 'login') { const url = canva.login(); openOS(url); return json(res, 200, { url, opened: true }); }   // sign in happens in the normal browser
             if (what === 'import') {
               const title = String(b.title || 'Canva design').slice(0, 120), files = await canva.export(String(b.id), b.type, +b.page || 0);
               if (b.type === 'mp4') { files.forEach((f, i) => addAsset(title + (files.length > 1 ? ' ' + (i + 1) : ''), f.ext, f.data, 'media')); return json(res, 200, { videos: files.length }); }

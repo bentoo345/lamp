@@ -22,7 +22,7 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 - **Lyrics that stay put:** "Split: 2 lines" puts exactly two lines of the song on the projector (the last slide of a section may have fewer). Each line stays on one line and the whole song uses one text size. Preview and Live cards never squeeze words; a long line simply wraps.
 - **Phones:** musicians on the same Wi-Fi scan a QR code and follow along with chords and the metronome. No app to install, and you choose what they see.
 - **The Mac as the host (experimental):** **Settings › Connections** lists the addresses phones can use, tests the Mac's internet and shows which phones are connected, so you can run a band without a router (see below).
-- **Ask LAMP (built-in assistant):** press **Ask** in the left rail to ask how anything in LAMP works, or have it add songs to the service, rearrange the order, write a slideshow or design a background. Uses Google's Gemini with a free key, or a model running on your own Mac (see below).
+- **LAMP AI (built-in assistant):** press **AI** in the left rail to ask how anything in LAMP works, or have it add songs to the service, rearrange the order, write a slideshow or design a background. Uses Google's Gemini with a free key, or a model running on your own Mac (see below).
 - **AI assistants (MCP):** let Claude or Gemini run LAMP for you: search songs, put one live, jump to the chorus, look up a Bible passage, black out the screen, or write a new slideshow (see below).
 - **Saves and releases itself:** in a Git copy of the project, each start commits, pushes and publishes the GitHub Release for the new version.
 - **Presentations:** import PowerPoint (editable, including embedded fonts), PDF or pictures, bring in Canva designs, and edit slides in the app.
@@ -40,13 +40,13 @@ Phones need to reach the Mac over Wi-Fi. On busy networks (churches, schools, ho
 
 The first time, macOS asks whether LAMP may accept incoming connections: choose **Allow**. LAMP only reads the network; it never changes the Mac's settings. Not tried by the developer: Internet Sharing with nothing to share from, and whether an iPhone hotspot isolates devices.
 
-## Ask LAMP (the built-in assistant)
-Press **Ask** in the left rail to open a chat. Ask how something works ("how do I send a song to the projector?") and it answers from this guide. Ask for a job and it does it: "add Amazing Grace and How Great Thou Art to the service", "move the offering to the end", "make a welcome slideshow from these announcements", "design a calm dark blue background". It can search and read your songs, add a song from the web (see below), look up the Bible you imported, add or rearrange items in the service order, add songs you give it, make text slideshows and draw abstract backgrounds. It cannot make photographs and it never deletes anything; it asks before changing an existing song or emptying the service.
+## LAMP AI (the built-in assistant)
+Press **AI** in the left rail to open a chat. Ask how something works ("how do I send a song to the projector?") and it answers from this guide. Ask for a job and it does it: "add Amazing Grace and How Great Thou Art to the service", "move the offering to the end", "make a welcome slideshow from these announcements", "design a calm dark blue background". It can search and read your songs, add a song from the web (see below), look up the Bible you imported, add or rearrange items in the service order, add songs you give it, make text slideshows and draw abstract backgrounds. It cannot make photographs and it never deletes anything; it asks before changing an existing song or emptying the service.
 
 **Set up (free):**
 1. Go to `aistudio.google.com/apikey`, sign in with a Google account and press **Create API key**.
 2. In LAMP open **Settings › AI**, paste the key and press **Save key**, then **Test and list models** (this checks the key and lets you choose a model; Flash models are the quick, free ones).
-3. Press **Ask** and type.
+3. Press **AI** and type.
 
 **Songs from the web.** If a song is not in your library, ask for it by name ("add Amazing Grace by John Newton to the service"). Ask finds pages with a plain web search (it uses none of your AI allowance; Gemini's Google Search is only a backup), opens the best one, reads the chord chart or lyrics from it with LAMP's own importer, and saves a **new** song. It never types the lyrics itself and never overwrites a song you already have. It tells you which website it used and the song's first line; always open the song and check the words and chords, because web charts are often wrong. If you name a key ("in the key of E"), LAMP reads the key the chart is really written in from its chords and moves the chords to yours, and Ask tells you it did. To change the key of a song you already have, say "transpose Amazing Grace to G"; this also repairs a song whose key label does not match its chords. Pages that load their chords with JavaScript or refuse automated visitors cannot be read; Ask tries the next result, or you can paste a link. Only public web pages are opened, one at a time, and never addresses on your own network. **Licensing:** most lyrics and chord charts are copyrighted. Use this for public-domain hymns and for songs your church licence (for example CCLI) covers; LAMP shows a reminder the first time. For licensed charts, **Add song › SongSelect PDFs** remains the proper route.
 
@@ -168,38 +168,29 @@ In **Media**, press **+ Add from YouTube…** and paste a link. To search inside
 ## Text style
 **Aa Text** above the Preview column sets the global style (font, size, colour, alignment, position, bold, capitals, shadow) for all songs or all Bible passages. To make one song different, edit it, open the **Style** tab and tick **Use this song's own text style**. The song's background is chosen on the same tab. Text that would not fit is shrunk automatically, and very long Bible verses are split over several slides.
 
-## Requirements
+## Download
 
-- A Mac. LAMP is developed on Apple Silicon; Intel Macs, Windows and Linux are untested.
-- [Node.js](https://nodejs.org) 22 or newer (the current LTS installer is fine).
-- An internet connection for the first start, to download dependencies.
+Get the latest version from the [Releases page](https://github.com/bentoo345/lamp/releases/latest). No other software is needed.
 
-## Install and run
+| Computer | File | First launch |
+|---|---|---|
+| Mac (Apple Silicon) | `LAMP-x.y.z-mac-arm64.dmg` | Drag LAMP to Applications and open it. When macOS blocks it, go to System Settings, Privacy & Security, **Open Anyway**. |
+| Windows 10 or 11 (64-bit) | `LAMP-x.y.z-win-x64.exe` | If SmartScreen appears, choose **More info**, then **Run anyway**. When the firewall asks, allow private networks so phones can connect. |
+| Linux (64-bit) | `LAMP-x.y.z-linux-x86_64.AppImage` | Make it executable (`chmod +x`), then run it. |
 
-1. Open the [latest release](../../releases/latest), download **Source code (zip)** and unzip it. (Or run `git clone https://github.com/bentoo345/lamp.git`.)
-2. Install Node.js if you do not have it.
-3. Double-click `start.command`. The first start takes a few minutes.
+The warnings appear because LAMP is not yet code-signed with a paid certificate. The Windows and Linux builds are new and have had little testing. Intel Macs: run from source.
 
-**macOS may block `start.command`** because it was downloaded. Open **System Settings → Privacy & Security**, click **Open Anyway**, then double-click it again.
+## Run from source
 
-To use Terminal instead, run this inside the LAMP folder:
+Install [Node.js](https://nodejs.org) 22 or newer, then download or clone this repository.
 
-```bash
-npm install
-./fix-electron.sh
-npm start
-```
+- **Mac:** double-click `start.command` (or `npm install && npm start`). If Electron fails to start, run `./fix-electron.sh`.
+- **Windows:** double-click `start.bat`.
+- **Linux:** `npm install && npm start`.
 
-Allow incoming connections when macOS asks, so that phones can connect. Use LAMP only on a network you trust: anyone on it can follow the live words and chords.
+To build an installer for the computer you are on: `npm run dist` (output in `dist/`).
 
-### Dependencies
-
-`npm install` fetches everything: Electron (the app window), better-sqlite3 (song library), pdfjs-dist (PDF import), and qrcode and ws (phone connection).
-
-### Other ways to run
-
-- `npm run web` runs LAMP in a web browser without Electron. It keeps a separate library, and the output window and Desktop mode need the app.
-- `npm run dist` builds an installer into `dist/` (untested). It downloads electron-builder the first time, so a normal install stays small.
+The Mac, Windows and Linux versions share one codebase, so they have the same features. Mac-only extras: Internet Sharing guidance, automatic font pick-up from Office for Mac, and TIFF picture conversion in PowerPoint import.
 
 ## Using LAMP
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.0 - 2026-12-22
+- Windows and Linux support, with downloadable installers for Mac, Windows and Linux
+- GitHub now builds the installers and attaches them to each release
+- Windows: start.bat, fonts, browser sign-in, full-screen projector, hotspot settings and Ollama start
+- The Ask button is now AI, with a sparkle icon
+
 ## v1.3.2 - 2026-12-22
 
 - The phone remote is always dark
