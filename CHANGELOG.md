@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.7.0 - 2026-12-23
+- LAMP offers new versions at launch and installs them
+- Mac glass effect limited to the tab highlight; nothing else is see-through
+- Ollama removed; Apple's model shows clearly when on and can add songs reliably
+- Intel Mac download built on Apple Silicon machines
+
 ## v1.6.0 - 2026-12-23
 - Release downloads can offer one-click Google sign-in
 - Google Drive keeps each slide set's pictures in its own folder

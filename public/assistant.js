@@ -1,3 +1,14 @@
+// A yes/no box drawn by the page itself
+function askYesNo(text) {
+  return new Promise(done => {
+    const d = document.createElement('dialog'); d.style.cssText = 'max-width:420px;padding:18px;border-radius:12px;border:1px solid var(--b);background:var(--p);color:var(--t);white-space:pre-wrap';
+    d.innerHTML = '<p></p><div style="display:flex;gap:8px;justify-content:flex-end"><button>Cancel</button><button>OK</button></div>';
+    d.querySelector('p').textContent = text;
+    const [no, yes] = d.querySelectorAll('button'), end = v => { d.remove(); done(v); };
+    no.onclick = () => end(false); yes.onclick = () => end(true); d.oncancel = () => end(false);
+    document.body.appendChild(d); d.showModal();
+  });
+}
 // The in-app assistant (v0.14): a chat panel (rail, Ask) and its Settings, AI controls.
 // The conversation runs here: each step goes to /api/gemini/chat; the model's tool calls run either on the server
 // (/api/gemini/tool: songs, Bible, screens) or here (the service order and backgrounds, which live in this page).
@@ -99,7 +110,7 @@
       const a = fc.args || {};
       if (fc.name.startsWith('service_')) res = await svcTool(fc.name, a);
       else if (fc.name === 'make_background') res = await mkBg(a);
-      else if (/^web_(add|import)_song$/.test(fc.name) && !webOk && !(webOk = confirm('Add songs from the web?\n\nLyrics and chords are usually copyrighted. Use this for songs your church licence (for example CCLI) covers, and for public-domain hymns. You can check each song in the library afterwards.\n\nContinue?'))) res = bad('The operator chose not to add songs from the web.');
+      else if (/^web_(add|import)_song$/.test(fc.name) && !webOk && !(webOk = await askYesNo('Add songs from the web?\n\nLyrics and chords are usually copyrighted. Use this for songs your church licence (for example CCLI) covers, and for public-domain hymns. You can check each song in the library afterwards.\n\nContinue?'))) res = bad('The operator chose not to add songs from the web.');
       else if (/^lamp_(save|transpose)_song$/.test(fc.name) && a.id && !confirm('Let the assistant change “' + ((songs.find(s => s.id === +a.id) || {}).title || 'song ' + a.id) + '”?')) res = bad('The operator said no.');
       else { res = await post('/api/gemini/tool', { name: fc.name, args: a }); if (res.result && /save_song|transpose_song|create_presentation|web_(add|import)_song/.test(fc.name)) { load(); loadPres(); } }
     } catch (e) { res = bad(String(e.message || e)); }
@@ -157,36 +168,17 @@
   $('#gm_ur').onclick = gmUsage;
   $('#gm_u0').onclick = async () => { if (!confirm('Reset LAMP’s usage counters? This does not change Google’s own counts.')) return; await post('/api/gemini/usage', { reset: true }); gmUsage(); };
 
-  // ---- Settings, AI: local model (Ollama)
-  let lcTimer = null;
+  // ---- Settings, AI: Apple's model
+  let appleOn = false;
   async function lcShow() {
-    let d; try { d = await fetch('/api/llm').then(r => r.json()); } catch { $('#lc_state').textContent = 'Could not reach LAMP.'; return; }
-    const s = d.status, hw = s.hw || {}, sel = $('#lc_models'), rec = hw.recommended || 'qwen3:8b';
-    $('#lc_prefer').value = d.prefer; if (!$('#lc_name').value) $('#lc_name').value = rec;
-    const mac = hw.gb ? 'This Mac: ' + A(hw.chip || 'unknown chip') + ', ' + hw.gb + ' GB memory. Suggested model: <b>' + A(rec) + '</b>' + (hw.gb >= 12 ? ' (about 5 GB)' : ' (about 2.5 GB)') + '.' : '';
-    if (!s.running) {
-      $('#lc_state').innerHTML = '<b style="color:#ff8a6a">Ollama is not running.</b> If it is installed, press Start Ollama. If not: download it from ollama.com (the Mac app), open it once, then press Check again. ' + mac;
-      sel.innerHTML = d.model ? `<option>${A(d.model)}</option>` : '<option value="">(no models found)</option>'; return;
-    }
-    const names = s.models.map(m => m.name), has = names.includes(d.model);
-    $('#lc_state').innerHTML = '<b style="color:#5fd08a">Ollama ' + A(s.version) + ' is running.</b> ' + (names.length ? names.length + ' model' + (names.length === 1 ? '' : 's') + ' installed.' : 'No models yet: press Download.') + ' ' + mac + (d.model && !has ? ' <span style="color:#ff8a6a">The chosen model “' + A(d.model) + '” is not installed.</span>' : '');
-    sel.innerHTML = names.length ? s.models.map(m => `<option value="${A(m.name)}">${A(m.name)} (${m.gb} GB)</option>`).join('') : '<option value="">(none installed)</option>'; if (has) sel.value = d.model;
+    const d = await fetch('/api/llm').then(r => r.json()).catch(() => null); if (!d) return;
+    appleOn = d.model === 'apple'; $('#lc_prefer').value = d.prefer;
+    $('#lc_apple').disabled = !d.status.available; $('#lc_apple').textContent = appleOn ? 'Turn off' : 'Turn on';
+    $('#lc_state').innerHTML = !d.status.available ? 'Not available on this computer (needs a Mac with macOS 27).' : appleOn ? '<b style="color:#2e9e63">✓ Apple’s model is on.</b>' : 'Off.';
   }
-  async function lcPoll() {
-    clearTimeout(lcTimer); let p; try { p = await fetch('/api/llm/pull').then(r => r.json()); } catch { return; }
-    const el = $('#lc_prog'); if (!p.model) { el.textContent = ''; return; }
-    if (p.error) { el.innerHTML = '<span style="color:#ff8a6a">' + A(p.error) + '</span>'; $('#lc_pull').disabled = false; return; }
-    if (!p.done) { const pc = p.total ? Math.round(p.completed / p.total * 100) + '% (' + (p.completed / 1e9).toFixed(1) + ' of ' + (p.total / 1e9).toFixed(1) + ' GB)' : A(p.status); el.textContent = 'Downloading ' + p.model + ': ' + pc; $('#lc_pull').disabled = true; lcTimer = setTimeout(lcPoll, 1500); return; }
-    $('#lc_pull').disabled = false; el.innerHTML = /success/.test(p.status) ? '<span style="color:#5fd08a">Downloaded ' + A(p.model) + '.</span> Press Use this model if it is not already chosen.' : ''; lcShow();
-  }
-  window.lcOpen = () => { lcShow(); lcPoll(); };
-  $('#lc_check').onclick = lcShow;
-  $('#lc_start').onclick = async () => { $('#lc_state').textContent = 'Starting Ollama…'; const r = await post('/api/llm/start', {}); if (r.error) { $('#lc_state').innerHTML = '<span style="color:#ff8a6a">' + A(r.error) + '</span>'; return; } for (let i = 0; i < 8; i++) { await new Promise(r => setTimeout(r, 1500)); const d = await fetch('/api/llm').then(r => r.json()).catch(() => null); if (d && d.status.running) break; } lcShow(); };
-  $('#lc_use').onclick = async () => { const m = $('#lc_models').value; if (!m) return; await post('/api/llm', { model: m }); $('#lc_prog').textContent = 'Using ' + m + '.'; lcShow(); };
-  $('#lc_apple_row').hidden = !/Mac/.test(navigator.platform);
-  $('#lc_apple').onclick = async () => { await post('/api/llm', { model: 'apple', prefer: 'local' }); $('#lc_prefer').value = 'local'; $('#lc_state').textContent = 'Using Apple’s model. Pick an Ollama model to switch back.'; };
+  window.lcOpen = lcShow;
+  $('#lc_apple').onclick = async () => { await post('/api/llm', appleOn ? { model: '', prefer: 'gemini' } : { model: 'apple', prefer: 'local' }); lcShow(); };
   $('#lc_prefer').onchange = e => post('/api/llm', { prefer: e.target.value });
-  $('#lc_pull').onclick = async () => { const m = $('#lc_name').value.trim(); if (!m) return; $('#lc_prog').textContent = 'Starting the download…'; const p = await post('/api/llm/pull', { model: m }); if (p.error && p.done) { $('#lc_prog').innerHTML = '<span style="color:#ff8a6a">' + A(p.error) + '</span>'; return; } lcPoll(); };
 
   // ---- Settings, AI: key, model, permission
   async function gmShow() {

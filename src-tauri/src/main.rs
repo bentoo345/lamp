@@ -4,6 +4,7 @@ use serde_json::{json, Value};
 use std::{io::{BufRead, BufReader, Write}, process::{Child, Command, Stdio}, sync::Mutex};
 use tauri::{AppHandle, Manager, Monitor, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+use tauri_plugin_updater::UpdaterExt;
 
 struct Server(Mutex<Option<Child>>);
 
@@ -75,6 +76,24 @@ fn run(app: &AppHandle, port: u64, cmd: &str, arg: &Value) -> Value {
     }
 }
 
+fn stop(app: &AppHandle) {
+    if let Some(s) = app.try_state::<Server>() {
+        if let Some(mut c) = s.0.lock().ok().and_then(|mut g| g.take()) { let _ = c.kill(); let _ = c.wait(); }
+    }
+}
+
+// Offers a newer release at launch; the download is checked against the updater's public key
+async fn update(app: AppHandle) {
+    let Ok(updater) = app.updater() else { return };
+    let Ok(Some(new)) = updater.check().await else { return };
+    let ask = format!("LAMP {} is available. Install it now? LAMP will restart.", new.version);
+    if !app.dialog().message(ask).title("LAMP update").buttons(MessageDialogButtons::OkCancel).blocking_show() { return; }
+    let fail = |e: String| { app.dialog().message(format!("The update did not install.\n\n{e}")).title("LAMP update").blocking_show(); };
+    let bytes = match new.download(|_, _| {}, || {}).await { Ok(b) => b, Err(e) => { fail(e.to_string()); return; } };
+    stop(&app); // Windows cannot replace a running node.exe
+    match new.install(bytes) { Ok(()) => app.restart(), Err(e) => { fail(e.to_string()); app.exit(1); } }
+}
+
 fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let res = app.path().resource_dir()?.join("payload");
     // Node cannot read Windows "\\?\" paths
@@ -93,7 +112,7 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         for line in BufReader::new(out).lines().map_while(Result::ok) {
             let Some(msg) = line.strip_prefix("@@").and_then(|s| serde_json::from_str::<Value>(s).ok()) else { continue };
             match msg["cmd"].as_str().unwrap_or("") {
-                "ready" => { port = msg["arg"].as_u64().unwrap_or(0); open(&app, port, "main", "operator.html", None); }
+                "ready" => { port = msg["arg"].as_u64().unwrap_or(0); open(&app, port, "main", "operator.html", None); tauri::async_runtime::spawn(update(app.clone())); }
                 "fail" => {
                     app.dialog().message(format!("Your library has not been changed.\n\n{}", msg["arg"].as_str().unwrap_or(""))).title("LAMP could not start").blocking_show();
                     app.exit(1);
@@ -115,14 +134,11 @@ fn main() {
             if let Some(w) = app.get_webview_window("main") { let _ = w.unminimize(); let _ = w.set_focus(); }
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| start(app.handle()))
         .build(tauri::generate_context!())
         .expect("LAMP could not start")
         .run(|app, e| {
-            if let RunEvent::Exit = e {
-                if let Some(s) = app.try_state::<Server>() {
-                    if let Some(mut c) = s.0.lock().ok().and_then(|mut g| g.take()) { let _ = c.kill(); }
-                }
-            }
+            if let RunEvent::Exit = e { stop(app); }
         });
 }

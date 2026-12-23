@@ -95,17 +95,20 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 #sc_menu{left:0;right:0;position:static}#sc_view{position:sticky;top:0}
 #std[open]{display:flex;flex-direction:column;height:min(640px,90vh)}#std>h3,#std>.tabs,#std>.foot{flex:none}#std>div[id^="st_"]:not(#st_tabs){flex:1;min-height:0;overflow-y:auto;padding-right:6px}
 </style>
-<style>
-/* Mac only: a glass look in the manner of Liquid Glass */
-html.mac{--p:rgba(34,38,48,.72);--s1:rgba(255,255,255,.08);--s2:rgba(255,255,255,.05);--s3:rgba(255,255,255,.11);--b:rgba(255,255,255,.13)}
-html.mac[data-theme=light]{--p:rgba(255,255,255,.66);--s1:rgba(255,255,255,.55);--s2:rgba(255,255,255,.4);--s3:rgba(255,255,255,.75);--b:rgba(20,30,60,.13)}
-html.mac body{background:radial-gradient(90% 70% at 0 0,rgba(79,142,247,.22),transparent),radial-gradient(80% 70% at 100% 100%,rgba(176,124,240,.2),transparent),var(--bg)}
-html.mac button,html.mac select,html.mac input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]){border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 1px 3px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7)}
-</style>
-<script>if(/Mac/.test(navigator.platform))document.documentElement.classList.add('mac')</script>
 <header><h1>LAMP</h1><span class="m">Click = preview · Double-click = send live · Right-click a song for more · Cmd/Ctrl+R = reload</span><span id="bat" hidden><i><b></b></i><span></span></span><b id="clk"></b></header>
 <main>
 <nav id="rail"><button class="on" data-v="songs"><i>♪</i>Songs</button><button data-v="serv"><i>☰</i>Service</button><button data-v="bible"><i>✝</i>Bible</button><button data-v="pres"><i>▭</i>Presentations</button><button data-v="bg"><i>▨</i>Backgrounds</button><button data-v="media"><i>▶</i>Media</button><button data-v="settings" class="bot"><i>⚙</i>Settings</button></nav>
+<style>
+/* Mac: one glass highlight that flows between the tabs. Nothing else is see-through. */
+html.mac #rail{position:relative}html.mac #rail button{position:relative;z-index:1}html.mac #rail button.on:not(#ask_btn){background:none}
+#glide{position:absolute;left:7px;right:7px;height:0;border-radius:14px;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.05));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.08),0 4px 14px rgba(0,0,0,.25);transition:top .45s cubic-bezier(.3,1.35,.5,1),height .3s}
+html[data-theme=light] #glide{background:linear-gradient(160deg,#fff,rgba(120,140,180,.16));box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(30,50,90,.1),0 4px 12px rgba(30,50,90,.16)}
+</style>
+<script>
+if(/Mac/.test(navigator.platform)){document.documentElement.classList.add('mac');const r=document.getElementById('rail'),g=document.createElement('i');g.id='glide';r.appendChild(g);
+const move=()=>{const b=r.querySelector('button.on:not(#ask_btn)');if(b){g.style.top=b.offsetTop+'px';g.style.height=b.offsetHeight+'px'}};
+new MutationObserver(move).observe(r,{subtree:true,attributes:true,attributeFilter:['class']});new ResizeObserver(move).observe(r);}
+</script>
 <section id="lib" data-col="lib">
 <div id="v_songs"><div style="position:relative;margin-bottom:6px"><button id="new" class="on" style="width:100%">+ Add song ▾</button><div id="addmenu" class="amenu" hidden><button data-a="imp"><b>Import from files</b><span>SongSelect PDF, OpenLP .xml, .txt, ChordPro: pick as many as you like</span></button><button data-a="dir"><b>Import a folder</b><span>Every song file inside, such as an OpenLP export</span></button><button data-a="paste"><b>Paste a song</b><span>Words and chords copied from anywhere</span></button><button data-a="blank"><b>Write a new song</b><span>Start from an empty page</span></button></div></div>
 <input id="imp" type="file" multiple hidden accept=".pdf,.xml,.txt,.pro,.cho,.crd,.chordpro,.chopro,.onsong"><input id="impdir" type="file" webkitdirectory multiple hidden>
@@ -206,14 +209,9 @@ html.mac button,html.mac select,html.mac input:not([type=range]):not([type=check
 <p class="m" style="font-size:12px">The first time, macOS asks whether LAMP may accept incoming connections: choose Allow. Not tried by the developer: Internet Sharing with nothing to share from, and iPhone hotspot isolation.</p></details>
 <div class="hkf"><button id="nw_open">Open Sharing settings</button></div></div>
 <div id="st_ai" hidden>
-<div class="stc"><h4>Local model (Ollama): no limits, works offline</h4>
-<p class="m" style="margin:0 0 8px">Runs the assistant on this Mac with <b>Ollama</b> (free, from ollama.com): no account, no usage limits, no internet. It is slower and less accurate than Gemini, and better at answering questions than at doing jobs, so check what it does.</p>
-<div id="lc_state" class="m"></div>
-<div class="hkf" style="margin-top:6px"><button id="lc_start">Start Ollama</button><button id="lc_check">Check again</button></div>
-<div class="hkf" style="margin-top:8px"><select id="lc_models" style="flex:1"></select><button id="lc_use">Use this model</button></div>
-<div class="hkf" style="margin-top:8px"><input id="lc_name" placeholder="Model to download, e.g. qwen3:8b" autocomplete="off" spellcheck="false" style="flex:1"><button id="lc_pull">Download</button></div>
-<div id="lc_prog" class="m" style="margin:6px 0;font-size:12px"></div>
-<p class="m" id="lc_apple_row" hidden><button id="lc_apple">Use Apple’s model (Siri AI)</button> Mac with macOS 27. Runs on this computer; better at answering than at doing tasks.</p>
+<div class="stc"><h4>Apple’s model (the one behind Siri AI)</h4>
+<p class="m">Free and on this Mac, with macOS 27. It answers questions and can add songs from the web. Use Gemini for other tasks.</p>
+<div id="lc_state" class="m" role="status"></div><p><button id="lc_apple">Turn on</button></p>
 <div class="hkf" style="margin-top:8px"><span class="m" style="align-self:center">Which to use first:</span><select id="lc_prefer" style="flex:1"><option value="gemini">Gemini first, local model as backup</option><option value="local">Local model first, Gemini as backup</option></select></div>
 <p class="m" style="font-size:12px;margin:8px 0 0">If the first choice is unavailable or out of allowance, the other answers. Nothing leaves this Mac when the local model answers. The first answer after a pause is slow while the model loads. Models are several GB, so download on good Wi-Fi.</p></div>
 <div class="stc" style="margin-top:12px"><h4>Assistant inside LAMP (Gemini)</h4>

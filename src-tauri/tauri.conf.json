@@ -28,5 +28,13 @@
         "bundleMediaFramework": true
       }
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": [
+        "https://github.com/bentoo345/lamp/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

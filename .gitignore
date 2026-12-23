@@ -42,3 +42,4 @@ src-tauri/target/
 src-tauri/payload/
 src-tauri/gen/
 src-tauri/icons/
+src-tauri/updater.json

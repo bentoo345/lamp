@@ -189,6 +189,10 @@ Install [Node.js](https://nodejs.org) 22 or newer, download this repository, the
 
 In [Google Cloud Console](https://console.cloud.google.com): create a project, enable the Google Drive API, set up the consent screen (External, then **Publish app**), and create an OAuth client of type **Desktop app**. Add its two values as repository secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (Settings, Secrets and variables, Actions). Releases built afterwards only ask people to sign in.
 
+## Automatic updates (maintainer, once)
+
+Run `npx tauri signer generate -w ~/.tauri/lamp.key`. Add repository secrets `TAURI_SIGNING_PRIVATE_KEY` (contents of `lamp.key`), `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `TAURI_UPDATER_PUBKEY` (contents of `lamp.key.pub`). Keep the key safe and never commit it: losing it stops updates for installed copies. Installed copies then offer each new release at launch (not the `.deb`).
+
 ## Licence
 
 [MIT](LICENSE). Song lyrics, Bible text and media are not included and keep their own licences.

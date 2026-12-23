@@ -14,18 +14,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15-intel, windows-latest, ubuntu-22.04]
+        include:
+          - { name: darwin-aarch64, os: macos-latest, arch: arm64, target: aarch64-apple-darwin }
+          - { name: darwin-x86_64, os: macos-latest, arch: x64, target: x86_64-apple-darwin }
+          - { name: windows-x86_64, os: windows-latest, arch: x64, target: x86_64-pc-windows-msvc }
+          - { name: linux-x86_64, os: ubuntu-22.04, arch: x64, target: x86_64-unknown-linux-gnu }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          architecture: ${{ matrix.arch }}
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-          shared-key: lamp-${{ matrix.os }}
+          shared-key: lamp-${{ matrix.name }}
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav
       - run: npm install --ignore-scripts
@@ -38,15 +45,47 @@ jobs:
           SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           if [ -n "$ID" ] && [ -n "$SECRET" ]; then printf '{"clientId":"%s","clientSecret":"%s"}\n' "$ID" "$SECRET" > google-client.json; fi
-      - run: npm run dist -- --verbose
+      - name: Build
+        shell: bash
         env:
           NO_STRIP: "1"
-      - if: always() && github.event_name == 'release'   # still upload whatever did build
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          PUB: ${{ secrets.TAURI_UPDATER_PUBKEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          extra=()
+          if [ -n "$KEY" ] && [ -n "$PUB" ]; then
+            export TAURI_SIGNING_PRIVATE_KEY="$KEY"
+            printf '{"bundle":{"createUpdaterArtifacts":true},"plugins":{"updater":{"pubkey":"%s"}}}' "$PUB" > src-tauri/updater.json
+            extra=(--config src-tauri/updater.json)
+          fi
+          npm run dist -- --verbose --target ${{ matrix.target }} "${extra[@]}"
+      - if: always() && github.event_name == 'release'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
           shopt -s nullglob
-          cd src-tauri/target/release/bundle
-          gh release upload "$TAG" dmg/*.dmg nsis/*.exe appimage/*.AppImage deb/*.deb --clobber
+          cd src-tauri/target/${{ matrix.target }}/release/bundle
+          for f in macos/*.app.tar.gz*; do cp "$f" "macos/LAMP_${{ matrix.name }}.app.tar.gz${f##*.tar.gz}"; done
+          gh release upload "$TAG" dmg/*.dmg nsis/*.exe nsis/*.sig appimage/*.AppImage appimage/*.sig deb/*.deb macos/LAMP_darwin* --clobber
+  manifest:   # latest.json tells installed copies that there is a new version
+    needs: build
+    if: always() && github.event_name == 'release'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - run: |
+          gh release download "$TAG" -p '*.sig' -D sigs || exit 0
+          node -e '
+          const fs = require("fs"), { GH_REPO: repo, TAG: tag } = process.env, platforms = {};
+          for (const f of fs.readdirSync("sigs")) {
+            const file = f.slice(0, -4), key = (file.match(/darwin-(aarch64|x86_64)/) || [])[0] || (file.endsWith(".exe") ? "windows-x86_64" : "linux-x86_64");
+            platforms[key] = { signature: fs.readFileSync("sigs/" + f, "utf8"), url: `https://github.com/${repo}/releases/download/${tag}/${file}` };
+          }
+          fs.writeFileSync("latest.json", JSON.stringify({ version: tag.slice(1), platforms }));'
+          gh release upload "$TAG" latest.json --clobber

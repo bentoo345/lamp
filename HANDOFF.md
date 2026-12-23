@@ -1,6 +1,13 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.6.0** (2026-12-23).
+**Current version: v1.7.0** (2026-12-23).
+- Updater: tauri-plugin-updater; keys are repo secrets (README), Ben still to create. Untested end to end.
+- Glass: tab highlight only (#glide). Ben rejected see-through panels and chunky buttons.
+- Ollama removed. Apple model never gets tools; "add song" is parsed in localllm.js.
+- Open: confirm() elsewhere may not show in the desktop app (the web-add one now uses askYesNo). Ask Ben.
+- Intel Mac: cross-built on macos-latest with x64 Node. No dmg for it up to v1.6.
+
+Previous (v1.6.0):
 - Google: built-in client filled by CI from secrets GOOGLE_CLIENT_ID/SECRET; Ben has not created them yet. Never commit real values.
 - drive.js tidy(): visible mode only; groups media by name minus trailing number. Untested against real Drive.
 - Glass: CSS in operator.html (html.mac), not Apple's native Liquid Glass. Native would need an AppKit view via Tauri; possible later.

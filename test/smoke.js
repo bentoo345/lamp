@@ -205,7 +205,6 @@ t('Local model: conversations convert both ways, stray JSON becomes a tool call 
   const c = l.toContent({ content: 'Use {"name":"nothing_real","arguments":{}} maybe' }, names); assert.ok(c.parts[0].text && !c.parts[0].functionCall);   // an unknown tool name is just text
   const d = l.toContent({ content: '{"name":"service_add","arguments":"{\\"id\\": 5}"}' }, names); assert.deepStrictEqual(d.parts[0].functionCall.args, { id: 5 });
   assert.ok(l.toContent({}, names).parts[0].text);
-  assert.ok(/^qwen3:(4b|8b)$/.test(l.hardware().recommended));
 });
 t('Song search: results are read from the search page, video and social pages skipped (v0.17)', () => {
   const w = require('../webimport.js'), html = '<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.chordsite.com%2Famazing-grace&amp;rut=abc">Amazing Grace <b>Chords</b> &amp; Lyrics</a><a class="result__a" href="https://www.youtube.com/watch?v=1">video</a><a class="result__a" href="https://max.com/song">max</a><a class="result__a" href="https://www.chordsite.com/amazing-grace">dup</a>';
