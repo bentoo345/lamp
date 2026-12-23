@@ -4,6 +4,9 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+  push:   # builds on main save a cache that release builds can reuse
+    branches: [main]
+    paths: ['src-tauri/**', '.github/workflows/**']
 permissions:
   contents: write
 jobs:
@@ -19,10 +22,22 @@ jobs:
         with:
           node-version: 22
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          shared-key: lamp-${{ matrix.os }}
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav
       - run: npm install --ignore-scripts
       - run: npm test
+      # One Google sign-in for everyone: keys come from repository secrets, never from the source
+      - name: Add Google sign-in keys
+        shell: bash
+        env:
+          ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          if [ -n "$ID" ] && [ -n "$SECRET" ]; then printf '{"clientId":"%s","clientSecret":"%s"}\n' "$ID" "$SECRET" > google-client.json; fi
       - run: npm run dist -- --verbose
         env:
           NO_STRIP: "1"

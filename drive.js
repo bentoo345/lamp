@@ -39,7 +39,28 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
     save(); return cfg.folderId;
   }
   const visible = () => cfg.mode === 'visible';
-  const list = async () => { const m = {}; let pg = '', where = visible() ? 'q=' + encodeURIComponent(`'${await ensureFolder()}' in parents and trashed=false`) : 'spaces=appDataFolder'; do { const r = await (await call('/drive/v3/files?' + where + '&pageSize=1000&fields=nextPageToken,files(id,name,appProperties)' + pg)).json(); r.files.forEach(f => m[(f.appProperties || {}).key || f.name] = f); pg = r.nextPageToken ? '&pageToken=' + r.nextPageToken : ''; } while (pg); return m; };
+  const FOLDER = 'application/vnd.google-apps.folder';
+  async function subfolders() {
+    const q = encodeURIComponent(`'${cfg.folderId}' in parents and mimeType='${FOLDER}' and trashed=false`);
+    return (await (await call(`/drive/v3/files?q=${q}&pageSize=200&fields=files(id)`)).json()).files.map(f => f.id);
+  }
+  // Pictures from one slide set share a name apart from the number: keep each set in its own folder
+  const setName = n => { const m = /^(.*?)[\s\-–—_·,(#]*(?:slide|page)?\s*\d+\)?(\.\w+)?$/i.exec(n || ''); return m && m[1].trim() ? clean(m[1]) : ''; };
+  async function tidy() {
+    if (!visible()) return;
+    const root = await ensureFolder();
+    const get = async q => (await (await call(`/drive/v3/files?q=${encodeURIComponent(q)}&pageSize=1000&fields=files(id,name,appProperties)`)).json()).files;
+    const loose = (await get(`'${root}' in parents and trashed=false`)).filter(f => (f.appProperties?.key || '').startsWith('media:'));
+    const sets = {}, have = await get(`'${root}' in parents and mimeType='${FOLDER}' and trashed=false`);
+    for (const f of loose) { const g = setName(names[f.appProperties.key.slice(6)]); if (g) (sets[g] ||= []).push(f); }
+    for (const [g, files] of Object.entries(sets)) {
+      let dir = have.find(d => d.name === g);
+      if (!dir && files.length < 2) continue;
+      dir ||= await (await call('/drive/v3/files', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: g, mimeType: FOLDER, parents: [root] }) })).json();
+      for (const f of files) await call(`/drive/v3/files/${f.id}?addParents=${dir.id}&removeParents=${root}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    }
+  }
+  const list = async () => { const m = {}; let pg = '', where = visible() ? 'q=' + encodeURIComponent(`(${[await ensureFolder(), ...await subfolders()].map(id => `'${id}' in parents`).join(' or ')}) and trashed=false`) : 'spaces=appDataFolder'; do { const r = await (await call('/drive/v3/files?' + where + '&pageSize=1000&fields=nextPageToken,files(id,name,appProperties)' + pg)).json(); r.files.forEach(f => m[(f.appProperties || {}).key || f.name] = f); pg = r.nextPageToken ? '&pageToken=' + r.nextPageToken : ''; } while (pg); return m; };
   async function upload(key, body, size, props, old) {
     props = { ...props, key };   // the key is what LAMP syncs by; the Drive name is only a readable label
     const meta = old ? { appProperties: props } : { name: label(key), parents: [visible() ? cfg.folderId : 'appDataFolder'], appProperties: props };
@@ -100,6 +121,7 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
           if (d === 'up') { const p = path.join(dirp, f); await upload(pre + f, fs.createReadStream(p), fs.statSync(p).size, {}); }
           else await getFile(files[pre + f], path.join(dirp, path.basename(f)));
         }
+        await tidy().catch(e => console.error('Drive tidy:', e.message));
         if (status.state !== 'newer') set('ok', 'Up to date');
         status.last = Date.now();
       }

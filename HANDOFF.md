@@ -1,6 +1,13 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.5.1** (2026-12-23).
+**Current version: v1.6.0** (2026-12-23).
+- Google: built-in client filled by CI from secrets GOOGLE_CLIENT_ID/SECRET; Ben has not created them yet. Never commit real values.
+- drive.js tidy(): visible mode only; groups media by name minus trailing number. Untested against real Drive.
+- Glass: CSS in operator.html (html.mac), not Apple's native Liquid Glass. Native would need an AppKit view via Tauri; possible later.
+- Apple model: localllm.js apple() calls /usr/bin/fm (macOS 27); Siri itself has no API for apps. Tool actions by JSON reply, untested.
+- CI: rust-cache; main pushes warm it. "Waiting for a runner"/internal errors are GitHub's side.
+
+Previous (v1.5.1):
 - v1.5.0 CI: Windows and arm64 dmg built; Intel Mac runner was never acquired (GitHub fault, re-run); Linux failed at linuxdeploy. Likely cause (unconfirmed): foreign/musl .node prebuilds; prepare.js now deletes them; --verbose added.
 - Not yet reported: whether the installed v1.5 app opens and works.
 

@@ -183,6 +183,8 @@
   $('#lc_check').onclick = lcShow;
   $('#lc_start').onclick = async () => { $('#lc_state').textContent = 'Starting Ollama…'; const r = await post('/api/llm/start', {}); if (r.error) { $('#lc_state').innerHTML = '<span style="color:#ff8a6a">' + A(r.error) + '</span>'; return; } for (let i = 0; i < 8; i++) { await new Promise(r => setTimeout(r, 1500)); const d = await fetch('/api/llm').then(r => r.json()).catch(() => null); if (d && d.status.running) break; } lcShow(); };
   $('#lc_use').onclick = async () => { const m = $('#lc_models').value; if (!m) return; await post('/api/llm', { model: m }); $('#lc_prog').textContent = 'Using ' + m + '.'; lcShow(); };
+  $('#lc_apple_row').hidden = !/Mac/.test(navigator.platform);
+  $('#lc_apple').onclick = async () => { await post('/api/llm', { model: 'apple', prefer: 'local' }); $('#lc_prefer').value = 'local'; $('#lc_state').textContent = 'Using Apple’s model. Pick an Ollama model to switch back.'; };
   $('#lc_prefer').onchange = e => post('/api/llm', { prefer: e.target.value });
   $('#lc_pull').onclick = async () => { const m = $('#lc_name').value.trim(); if (!m) return; $('#lc_prog').textContent = 'Starting the download…'; const p = await post('/api/llm/pull', { model: m }); if (p.error && p.done) { $('#lc_prog').innerHTML = '<span style="color:#ff8a6a">' + A(p.error) + '</span>'; return; } lcPoll(); };
 

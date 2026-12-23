@@ -185,6 +185,10 @@ LAMP is free, open-source software and is not code-signed, hence the first-launc
 
 Install [Node.js](https://nodejs.org) 22 or newer, download this repository, then double-click `start.command` (Mac) or `start.bat` (Windows), or run `npm install && npm start`. With [Rust](https://rustup.rs) installed this opens the desktop app; without it LAMP opens in your browser. `npm run dist` builds an installer.
 
+## One-click Google sign-in (maintainer, once)
+
+In [Google Cloud Console](https://console.cloud.google.com): create a project, enable the Google Drive API, set up the consent screen (External, then **Publish app**), and create an OAuth client of type **Desktop app**. Add its two values as repository secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (Settings, Secrets and variables, Actions). Releases built afterwards only ask people to sign in.
+
 ## Licence
 
 [MIT](LICENSE). Song lyrics, Bible text and media are not included and keep their own licences.

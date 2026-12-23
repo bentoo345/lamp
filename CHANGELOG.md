@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.6.0 - 2026-12-23
+- Release downloads can offer one-click Google sign-in
+- Google Drive keeps each slide set's pictures in its own folder
+- Mac gets a glass look
+- Apple's on-device model (behind Siri AI) can be used as the assistant
+- Faster repeat builds
+
 ## v1.5.1 - 2026-12-23
 - Fix the Linux AppImage build by packing only this system's binaries (also a smaller app)
 - Add a .deb download for Debian and Ubuntu

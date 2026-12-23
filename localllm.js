@@ -108,8 +108,17 @@ function friendly(e, c) {
   return 'Could not reach the local model: ' + ((e && (e.code || e.message)) || 'unknown');
 }
 // one conversation turn on the local model. Returns {content, model, ms, note} or {error}
+function apple(system, contents, decls) {
+  const msgs = toMessages(system.slice(0, 5000), contents.slice(-4)).map(m => `${m.role}: ${m.content || ''}`).join('\n\n');
+  const tools = decls.length ? '\n\nTo act, reply with only JSON {"name": tool, "arguments": {...}}. Tools: ' + decls.map(d => d.name).join(', ') : '';
+  return new Promise(ok => require('child_process').execFile('/usr/bin/fm', ['respond', '--model', 'system', '--no-stream', (msgs + tools).slice(-9000)], { timeout: 90000 },
+    (e, out) => ok(e ? { error: 'Apple’s model did not answer. It needs macOS 27, Apple Intelligence turned on, and "sudo fm license" run once in Terminal.' }
+      : { content: toContent({ content: out.trim() }, new Set(decls.map(d => d.name))), model: 'Apple on-device' })));
+}
 async function turn(db, { system, contents, decls }) {
-  const c = cfg(db); if (!c.model) return { error: 'No local model chosen yet (Settings, AI).' };
+  const c = cfg(db);
+  if (c.model === 'apple') return apple(system, contents, decls);
+  if (!c.model) return { error: 'No local model chosen yet (Settings, AI).' };
   const names = new Set(decls.map(d => d.name)), t0 = Date.now();
   let body = { model: c.model, messages: toMessages(system, contents), stream: false, think: false, keep_alive: '30m', options: { num_ctx: 8192, temperature: 0.3 }, ...(decls.length ? { tools: toTools(decls) } : {}) }, note = '';
   for (let pass = 0; pass < 3; pass++) {

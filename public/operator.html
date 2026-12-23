@@ -95,6 +95,14 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 #sc_menu{left:0;right:0;position:static}#sc_view{position:sticky;top:0}
 #std[open]{display:flex;flex-direction:column;height:min(640px,90vh)}#std>h3,#std>.tabs,#std>.foot{flex:none}#std>div[id^="st_"]:not(#st_tabs){flex:1;min-height:0;overflow-y:auto;padding-right:6px}
 </style>
+<style>
+/* Mac only: a glass look in the manner of Liquid Glass */
+html.mac{--p:rgba(34,38,48,.72);--s1:rgba(255,255,255,.08);--s2:rgba(255,255,255,.05);--s3:rgba(255,255,255,.11);--b:rgba(255,255,255,.13)}
+html.mac[data-theme=light]{--p:rgba(255,255,255,.66);--s1:rgba(255,255,255,.55);--s2:rgba(255,255,255,.4);--s3:rgba(255,255,255,.75);--b:rgba(20,30,60,.13)}
+html.mac body{background:radial-gradient(90% 70% at 0 0,rgba(79,142,247,.22),transparent),radial-gradient(80% 70% at 100% 100%,rgba(176,124,240,.2),transparent),var(--bg)}
+html.mac button,html.mac select,html.mac input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]){border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 1px 3px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7)}
+</style>
+<script>if(/Mac/.test(navigator.platform))document.documentElement.classList.add('mac')</script>
 <header><h1>LAMP</h1><span class="m">Click = preview · Double-click = send live · Right-click a song for more · Cmd/Ctrl+R = reload</span><span id="bat" hidden><i><b></b></i><span></span></span><b id="clk"></b></header>
 <main>
 <nav id="rail"><button class="on" data-v="songs"><i>♪</i>Songs</button><button data-v="serv"><i>☰</i>Service</button><button data-v="bible"><i>✝</i>Bible</button><button data-v="pres"><i>▭</i>Presentations</button><button data-v="bg"><i>▨</i>Backgrounds</button><button data-v="media"><i>▶</i>Media</button><button data-v="settings" class="bot"><i>⚙</i>Settings</button></nav>
@@ -205,6 +213,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <div class="hkf" style="margin-top:8px"><select id="lc_models" style="flex:1"></select><button id="lc_use">Use this model</button></div>
 <div class="hkf" style="margin-top:8px"><input id="lc_name" placeholder="Model to download, e.g. qwen3:8b" autocomplete="off" spellcheck="false" style="flex:1"><button id="lc_pull">Download</button></div>
 <div id="lc_prog" class="m" style="margin:6px 0;font-size:12px"></div>
+<p class="m" id="lc_apple_row" hidden><button id="lc_apple">Use Apple’s model (Siri AI)</button> Mac with macOS 27. Runs on this computer; better at answering than at doing tasks.</p>
 <div class="hkf" style="margin-top:8px"><span class="m" style="align-self:center">Which to use first:</span><select id="lc_prefer" style="flex:1"><option value="gemini">Gemini first, local model as backup</option><option value="local">Local model first, Gemini as backup</option></select></div>
 <p class="m" style="font-size:12px;margin:8px 0 0">If the first choice is unavailable or out of allowance, the other answers. Nothing leaves this Mac when the local model answers. The first answer after a pause is slow while the model loads. Models are several GB, so download on good Wi-Fi.</p></div>
 <div class="stc" style="margin-top:12px"><h4>Assistant inside LAMP (Gemini)</h4>
