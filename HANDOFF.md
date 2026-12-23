@@ -1,6 +1,9 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.7.4** (2026-12-23).
+**Current version: v1.7.5** (2026-12-23).
+- Auto-update from 1.7.2 did not prompt; cause unknown (check latest.json exists on the latest release). Check for updates button (Settings) reports the error. Rust change not compiled here.
+
+Previous (v1.7.4):
 - Since v1.5.0 /api/shell sat inside the /api/drive block, so window.lamp, confirm/alert and external links all failed in the desktop app. Fixed; retest all of them.
 - Google sign-in works (Ben saw it connected on 1.7.2).
 

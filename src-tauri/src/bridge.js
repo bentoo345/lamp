@@ -14,7 +14,7 @@
     onScreenClosed: fn => { heard['screen-closed'] = fn; },
     toggleOutput: () => send('toggleOutput'), setDesktop: h => send('setDesktop', h),
     toggleScreen: id => send('toggleScreen', id), closeScreen: id => send('closeScreen', id),
-    openScreens: () => send('openScreens'), openSharing: () => send('openSharing')
+    openScreens: () => send('openScreens'), openSharing: () => send('openSharing'), checkUpdate: () => send('checkUpdate')
   };
   const outside = u => { try { const a = new URL(u, location.href); return /^https?:$/.test(a.protocol) && a.host !== location.host ? a.href : null; } catch { return null; } };
   const open = window.open.bind(window);

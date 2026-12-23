@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.7.5 - 2026-12-23
+- Tidier Settings tabs on Mac
+- Settings has a Check for updates button that says why if it cannot update
+
 ## v1.7.4 - 2026-12-23
 - Fix the desktop app's links, projector and screen buttons, and confirmation boxes, which never reached the app
 

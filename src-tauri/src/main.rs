@@ -62,6 +62,7 @@ fn run(app: &AppHandle, port: u64, cmd: &str, arg: &Value) -> Value {
             let _ = if hide { w.hide() } else { w.show() };
             json!(hide)
         }
+        "checkUpdate" => { tauri::async_runtime::spawn(update(app.clone(), true)); Value::Null }
         "escape" => {
             for w in app.webview_windows().values() {
                 if w.is_focused().unwrap_or(false) { let _ = w.set_fullscreen(false); }
@@ -83,9 +84,15 @@ fn stop(app: &AppHandle) {
 }
 
 // Offers a newer release at launch; the download is checked against the updater's public key
-async fn update(app: AppHandle) {
-    let Ok(updater) = app.updater() else { return };
-    let Ok(Some(new)) = updater.check().await else { return };
+async fn update(app: AppHandle, asked: bool) {
+    // At launch a failed check stays quiet; "Check for updates" always says what happened
+    let say = |m: String| { if asked { app.dialog().message(m).title("LAMP update").blocking_show(); } };
+    let updater = match app.updater() { Ok(u) => u, Err(e) => { say(format!("Updates are not set up in this copy.\n\n{e}")); return; } };
+    let new = match updater.check().await {
+        Ok(Some(n)) => n,
+        Ok(None) => { say(format!("LAMP {} is the newest version.", app.package_info().version)); return; }
+        Err(e) => { say(format!("Could not check for updates.\n\n{e}")); return; }
+    };
     let ask = format!("LAMP {} is available. Install it now? LAMP will restart.", new.version);
     if !app.dialog().message(ask).title("LAMP update").buttons(MessageDialogButtons::OkCancel).blocking_show() { return; }
     let fail = |e: String| { app.dialog().message(format!("The update did not install.\n\n{e}")).title("LAMP update").blocking_show(); };
@@ -112,7 +119,7 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         for line in BufReader::new(out).lines().map_while(Result::ok) {
             let Some(msg) = line.strip_prefix("@@").and_then(|s| serde_json::from_str::<Value>(s).ok()) else { continue };
             match msg["cmd"].as_str().unwrap_or("") {
-                "ready" => { port = msg["arg"].as_u64().unwrap_or(0); open(&app, port, "main", "operator.html", None); tauri::async_runtime::spawn(update(app.clone())); }
+                "ready" => { port = msg["arg"].as_u64().unwrap_or(0); open(&app, port, "main", "operator.html", None); tauri::async_runtime::spawn(update(app.clone(), false)); }
                 "fail" => {
                     app.dialog().message(format!("Your library has not been changed.\n\n{}", msg["arg"].as_str().unwrap_or(""))).title("LAMP could not start").blocking_show();
                     app.exit(1);
