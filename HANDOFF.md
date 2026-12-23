@@ -1,6 +1,10 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.7.5** (2026-12-23).
+**Current version: v1.7.6** (2026-12-23).
+- Updates failed because the repo was private; Ben was told how to make it public. 1.7.5 to 1.7.6 is the first auto-update test.
+- Bing fallback returned unrelated pages that were saved as songs; results and pages must now name the song. Search quality still depends on DuckDuckGo/Bing (untested live).
+
+Previous (v1.7.5):
 - Auto-update from 1.7.2 did not prompt; cause unknown (check latest.json exists on the latest release). Check for updates button (Settings) reports the error. Rust change not compiled here.
 
 Previous (v1.7.4):

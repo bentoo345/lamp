@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.7.6 - 2026-12-23
+- Web song search skips pages that are not about the song, so unrelated text is no longer saved
+- When a key is asked for, only charts with chords are accepted
+
 ## v1.7.5 - 2026-12-23
 - Tidier Settings tabs on Mac
 - Settings has a Check for updates button that says why if it cannot update

@@ -102,17 +102,20 @@ function parseResults(html) {
 // Bing also gives its results as a plain feed
 async function bing(q) {
   try {
-    const xml = await (await fetch('https://www.bing.com/search?format=rss&q=' + encodeURIComponent(q.replace(/"/g, '')), { signal: AbortSignal.timeout(12000) })).text();
+    const xml = await (await fetch('https://www.bing.com/search?format=rss&setlang=en-US&cc=US&q=' + encodeURIComponent(q.replace(/"/g, '')), { signal: AbortSignal.timeout(12000) })).text();
     const items = [...xml.matchAll(/<item><title>([\s\S]*?)<\/title><link>([\s\S]*?)<\/link>/g)];
     return parseResults(items.map(m => `<a class="result__a" href="${m[2]}">${m[1]}</a>`).join(''));
   } catch (e) { return []; }
 }
+// A page is only worth reading if it names the song
+const plain = t => String(t).toLowerCase().replace(/&#?\w+;|['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const about = (r, title) => { const where = ' ' + plain(r.title + ' ' + r.url) + ' '; return plain(title).split(' ').every(w => where.includes(w)); };
 async function searchSong(title, artist) {
   const q = `"${title}" ${artist || ''} chords lyrics`.replace(/\s+/g, ' ').trim(), u = SEARCH_URL + (SEARCH_URL.includes('?') ? '&' : '?') + 'q=' + encodeURIComponent(q);
   let found = [];
-  try { found = parseResults((await getPage(u)).html); } catch (e) {}
-  if (!found.length) found = await bing(q);   // the first engine often asks for a captcha
-  if (!found.length) throw new Error('The web search sites did not answer (they may be asking for a captcha).');
+  try { found = parseResults((await getPage(u)).html).filter(r => about(r, title)); } catch (e) {}
+  if (!found.length) found = (await bing(q)).filter(r => about(r, title));   // the first engine often asks for a captcha
+  if (!found.length) throw new Error('The web search found no page about this song (the search site may be asking for a captcha).');
   const pages = found.slice(0, 8);
   if (!pages.length) throw new Error('The web search found no usable pages.');
   return pages;
@@ -133,10 +136,12 @@ async function importSong(base, a) {
     if (dup) return { result: { added: false, id: dup.id, title: dup.title, note: 'A song with this title is already in the library, so nothing was added.' } };
     const { url, html } = await getPage(String(a.url)), found = extract(html);
     if (!found) return { error: 'No chord chart or lyrics could be found on that page. Try another result.' };
+    if (!(' ' + plain(html.replace(/<[^>]+>/g, ' ')) + ' ').includes(' ' + plain(title) + ' ')) return { error: 'That page is not about this song. Try another result.' };
     const s = C.parseImport(found.text, title + '.txt'); let body = String(s.body || '').trim();
     if (nonEmpty(body).length < 6) return { error: 'That page did not look like a complete song. Try another result.' };
     // the label must match the chords: read the key the chart is written in, and move it to the key asked for (if any)
     const asked = a.key ? mcp.keys.parseKey(a.key) : null, stated = s.key || keyOf(html), hasChords = /\[[^\]]+\]/.test(body);
+    if (a.key && !hasChords) return { error: 'That page has no chords, and a key was asked for. Try another result.' };
     let key = '', was = '', moved = '', note = '';
     if (hasChords) {
       const k = mcp.keys.chartKey(body, stated); was = k ? k.label : '';
