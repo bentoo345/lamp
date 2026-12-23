@@ -1,6 +1,10 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.7.1** (2026-12-23).
+**Current version: v1.7.2** (2026-12-23).
+- v1.7.x CI failure cause (from log): wrong updater key password. Ben to regenerate the key with no password; copies already installed have the old pubkey and need one manual install.
+- Google: client ID/secret fields removed from the UI (Ben's decision). Keys come only from the built-in google-client.json.
+
+Previous (v1.7.1):
 - v1.7.0 CI: both Mac files built; Windows/Linux presumably failed (exit 1, log not seen). v1.7.1 puts the last log lines in the run's annotations.
 - Google: "Bad request" cause unknown (ask for the new error text). Users never type keys only if the release was built with the GOOGLE_* secrets.
 - Search: DuckDuckGo then Bing RSS (untested live).

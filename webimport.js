@@ -74,9 +74,12 @@ function fromText(html) {   // lyrics pages: the longest run of short lines
   flush();
   return best.filter(Boolean).length >= 8 ? best.join('\n').trim() : null;
 }
+// Remarks by whoever typed up a chart are not part of the song
+const REMARK = /^\W*(here(?:'s| is) (?:the|my) )?(this|these) (guitar )?(tab|chart|transcription|arrangement|chords?|version)\b|\b(tabbed|transcribed|submitted|arranged) by\b|\bthis (tab|chart|transcription) is\b/i;
+const tidyText = t => t.split('\n').filter(l => !REMARK.test(l)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 function extract(html) {
-  const pre = fromPre(html); if (pre) return { kind: 'chords', text: pre };
-  const tx = fromText(html); if (tx) return { kind: 'lyrics', text: tx };
+  const pre = fromPre(html); if (pre) return { kind: 'chords', text: tidyText(pre) };
+  const tx = fromText(html); if (tx) return { kind: 'lyrics', text: tidyText(tx) };
   return null;
 }
 const keyOf = html => { const m = /\b(?:original\s+)?key\s*(?:of|:|-)?\s*([A-G][#b]?m?)\b(?![a-z])/i.exec(dec(html.replace(/<[^>]+>/g, ' ')).slice(0, 20000)); return m ? m[1][0].toUpperCase() + m[1].slice(1) : ''; };

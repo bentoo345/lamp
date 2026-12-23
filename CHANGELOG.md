@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.7.2 - 2026-12-23
+- Web song import leaves out the chart author's remarks
+- Users are never asked for a Google client ID or secret
+- The build says whether Google sign-in keys were included
+
 ## v1.7.1 - 2026-12-23
 - Glass highlight on the Settings tabs; long tab names fit
 - Light mode: your chat messages are no longer dark

@@ -44,7 +44,11 @@ jobs:
           ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
-          if [ -n "$ID" ] && [ -n "$SECRET" ]; then printf '{"clientId":"%s","clientSecret":"%s"}\n' "$ID" "$SECRET" > google-client.json; fi
+          if [ -n "$ID" ] && [ -n "$SECRET" ]; then printf '{"clientId":"%s","clientSecret":"%s"}\n' "$ID" "$SECRET" > google-client.json
+            echo "::notice::Google sign-in keys included"
+          else
+            echo "::warning::Google sign-in keys NOT set: users cannot sign in to Google in this build"
+          fi
       - name: Build
         shell: bash
         env:
