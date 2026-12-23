@@ -1,6 +1,14 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.7.2** (2026-12-23).
+**Current version: v1.7.4** (2026-12-23).
+- Since v1.5.0 /api/shell sat inside the /api/drive block, so window.lamp, confirm/alert and external links all failed in the desktop app. Fixed; retest all of them.
+- Google sign-in works (Ben saw it connected on 1.7.2).
+
+Previous (v1.7.3):
+- Google keys are accepted; token exchange gave invalid_grant. Suspected duplicate callback (unconfirmed); repeats now share one exchange. If it persists, check PKCE/redirect/port.
+- README lists the maintainer set-up for Google and update keys.
+
+Previous (v1.7.2):
 - v1.7.x CI failure cause (from log): wrong updater key password. Ben to regenerate the key with no password; copies already installed have the old pubkey and need one manual install.
 - Google: client ID/secret fields removed from the UI (Ben's decision). Keys come only from the built-in google-client.json.
 

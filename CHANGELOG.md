@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.7.4 - 2026-12-23
+- Fix the desktop app's links, projector and screen buttons, and confirmation boxes, which never reached the app
+
+## v1.7.3 - 2026-12-23
+- Google sign-in no longer fails when the browser loads the return page twice
+
 ## v1.7.2 - 2026-12-23
 - Web song import leaves out the chart author's remarks
 - Users are never asked for a Google client ID or secret

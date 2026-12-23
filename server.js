@@ -152,6 +152,8 @@ function start(dbFile, base = 8000) {
         if (p === '/api/gemini/models' && req.method === 'GET') return json(res, 200, await gemini.models(db));
         if (p === '/api/gemini/chat' && req.method === 'POST') return json(res, 200, await gemini.chat(db, await body(req)));
         if (p === '/api/gemini/tool' && req.method === 'POST') { const b = await body(req); return json(res, 200, await gemini.runTool(db, 'http://127.0.0.1:' + req.socket.localPort, String(b.name || ''), b.args, !!gemini.cfg(db).live)); }
+        // the desktop app's window controls, confirmations and web links
+        if (p === '/api/shell' && req.method === 'POST') { const b = await body(req); return json(res, 200, { r: await shell.call(String(b.cmd), b.arg) }); }
         if (p.startsWith('/api/drive')) {   // Google Drive sync, operator only
           const b = req.method === 'POST' ? await body(req) : {};
           if (p === '/api/drive/callback') {
@@ -159,7 +161,6 @@ function start(dbFile, base = 8000) {
             try { await drive.callback(u.searchParams); } catch (e) { msg = e.message; }
             res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<p style="font:20px system-ui;padding:40px">' + msg.replace(/</g, '&lt;') + '</p>');
           }
-          if (p === '/api/shell') return shell.call(String(b.cmd), b.arg).then(r => json(res, 200, { r }));
           if (p === '/api/drive/connect') { const url = drive.connect(b.clientId || '', b.clientSecret || '', b.mode); openOS(url); return json(res, 200, { url, opened: true }); }
           if (p === '/api/drive/mode') { try { drive.setMode(b.mode); return json(res, 200, {}); } catch (e) { return json(res, 200, { error: e.message }); } }
           if (p === '/api/drive/backups') { openOS(BACKUPS); return json(res, 200, {}); }

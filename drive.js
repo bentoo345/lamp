@@ -131,7 +131,7 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
   }
 
   const url = (st, ch) => AUTH + '?' + new URLSearchParams({ client_id: cfg.clientId, redirect_uri: `http://127.0.0.1:${port()}/api/drive/callback`, response_type: 'code', scope: 'https://www.googleapis.com/auth/drive.' + (visible() ? 'file' : 'appdata'), access_type: 'offline', prompt: 'consent', state: st, code_challenge: ch, code_challenge_method: 'S256' });
-  let flow = null;
+  let flow = null, spent = {};   // the last code exchanged, so a repeated request shares its result
   return {
     run, status: () => ({ ...status, connected: !!cfg.refresh, hasClient: !!cfg.clientId, builtin: hasBuiltin, mode: cfg.mode || (hasBuiltin ? 'visible' : 'hidden'), folderUrl: cfg.folderId && visible() ? 'https://drive.google.com/drive/folders/' + cfg.folderId : '', service: db.setGet('service', []) }),
     connect(id, secret, mode) {
@@ -142,7 +142,13 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
       const verifier = crypto.randomBytes(32).toString('base64url'), state = crypto.randomBytes(12).toString('hex');
       flow = { verifier, state }; return url(state, crypto.createHash('sha256').update(verifier).digest('base64url'));
     },
-    async callback(q) {
+    callback(q) {
+      const code = q.get('code');
+      if (code && code === spent.code) return spent.done;
+      const done = this.exchange(q); if (code) spent = { code, done };
+      return done;
+    },
+    async exchange(q) {
       if (!flow || q.get('state') !== flow.state || !q.get('code')) throw new Error('This sign-in link is not valid. Start again from LAMP.');
       const r = await (await fetch(TOKEN, { method: 'POST', body: new URLSearchParams({ client_id: cfg.clientId, client_secret: cfg.clientSecret, code: q.get('code'), code_verifier: flow.verifier, redirect_uri: `http://127.0.0.1:${port()}/api/drive/callback`, grant_type: 'authorization_code' }) })).json();
       flow = null; if (!r.refresh_token) throw new Error('Google refused the sign-in: ' + (r.error || 'no access given') + (r.error_description ? ' (' + r.error_description + ')' : ''));
