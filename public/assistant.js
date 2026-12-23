@@ -23,7 +23,7 @@ function askYesNo(text) {
 #asst{position:fixed;right:0;top:0;bottom:0;width:min(410px,100vw);z-index:60;background:var(--p);border-left:1px solid var(--b);display:flex;flex-direction:column;box-shadow:-10px 0 30px #0008}#asst[hidden]{display:none}
 #asst .ah{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--b)}#asst .ah b{flex:1;font-size:14px}
 #as_log{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px;user-select:text}
-.am{max-width:93%;padding:8px 11px;border-radius:10px;line-height:1.45;font-size:13.5px;background:var(--bg);border:1px solid var(--b)}.am.u{align-self:flex-end;background:#3b3524;border-color:#5a4d2a}.am.e{color:#ff8a6a}
+.am{max-width:93%;padding:8px 11px;border-radius:10px;line-height:1.45;font-size:13.5px;background:var(--bg);border:1px solid var(--b)}.am.u{align-self:flex-end;background:#3b3524;border-color:#5a4d2a}html[data-theme=light] .am.u{background:#fbefd2;border-color:#e3cd93}.am.e{color:#ff8a6a}
 .am code{background:#0006;padding:0 4px;border-radius:4px}.ac{font-size:11.5px;color:var(--m);padding-left:4px}.ac.bad{color:#ff8a6a}
 .asug{display:flex;flex-direction:column;gap:6px}.asug button{text-align:left;font-size:12.5px}
 #asst .af{border-top:1px solid var(--b);padding:10px 12px}#asst .afi{display:flex;gap:8px;align-items:flex-end}#as_in{flex:1;resize:none;height:44px;max-height:120px;border-radius:8px;border:1px solid var(--b);background:var(--bg);color:var(--t);padding:8px 10px;font:inherit}

@@ -1,6 +1,11 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.7.0** (2026-12-23).
+**Current version: v1.7.1** (2026-12-23).
+- v1.7.0 CI: both Mac files built; Windows/Linux presumably failed (exit 1, log not seen). v1.7.1 puts the last log lines in the run's annotations.
+- Google: "Bad request" cause unknown (ask for the new error text). Users never type keys only if the release was built with the GOOGLE_* secrets.
+- Search: DuckDuckGo then Bing RSS (untested live).
+
+Previous (v1.7.0):
 - Updater: tauri-plugin-updater; keys are repo secrets (README), Ben still to create. Untested end to end.
 - Glass: tab highlight only (#glide). Ben rejected see-through panels and chunky buttons.
 - Ollama removed. Apple model never gets tools; "add song" is parsed in localllm.js.

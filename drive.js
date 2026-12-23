@@ -5,6 +5,7 @@ const { Readable } = require('stream'), { pipeline } = require('stream/promises'
 const API = process.env.LAMP_DRIVE_API || 'https://www.googleapis.com', AUTH = process.env.LAMP_DRIVE_AUTH || 'https://accounts.google.com/o/oauth2/v2/auth', TOKEN = process.env.LAMP_DRIVE_TOKEN || 'https://oauth2.googleapis.com/token';
 const PARTS = ['core', 'bible'];
 let builtin = {}; try { builtin = JSON.parse(fs.readFileSync(path.join(__dirname, 'google-client.json'), 'utf8')); } catch {}
+for (const k of ['clientId', 'clientSecret']) if (builtin[k]) builtin[k] = String(builtin[k]).trim();
 const hasBuiltin = !!(builtin.clientId && builtin.clientSecret);   // when set, people just sign in to Google
 
 function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
@@ -144,7 +145,7 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
     async callback(q) {
       if (!flow || q.get('state') !== flow.state || !q.get('code')) throw new Error('This sign-in link is not valid. Start again from LAMP.');
       const r = await (await fetch(TOKEN, { method: 'POST', body: new URLSearchParams({ client_id: cfg.clientId, client_secret: cfg.clientSecret, code: q.get('code'), code_verifier: flow.verifier, redirect_uri: `http://127.0.0.1:${port()}/api/drive/callback`, grant_type: 'authorization_code' }) })).json();
-      flow = null; if (!r.refresh_token) throw new Error(r.error_description || 'Google did not give LAMP access.');
+      flow = null; if (!r.refresh_token) throw new Error('Google refused the sign-in: ' + (r.error || 'no access given') + (r.error_description ? ' (' + r.error_description + ')' : ''));
       cfg.refresh = r.refresh_token; cfg.scope = r.scope || ''; cfg.last = {}; save(); access = null; set('syncing', 'Connected'); run({});
     },
     setMode(mode) {

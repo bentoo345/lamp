@@ -96,11 +96,21 @@ function parseResults(html) {
   }
   return out;
 }
+// Bing also gives its results as a plain feed
+async function bing(q) {
+  try {
+    const xml = await (await fetch('https://www.bing.com/search?format=rss&q=' + encodeURIComponent(q.replace(/"/g, '')), { signal: AbortSignal.timeout(12000) })).text();
+    const items = [...xml.matchAll(/<item><title>([\s\S]*?)<\/title><link>([\s\S]*?)<\/link>/g)];
+    return parseResults(items.map(m => `<a class="result__a" href="${m[2]}">${m[1]}</a>`).join(''));
+  } catch (e) { return []; }
+}
 async function searchSong(title, artist) {
   const q = `"${title}" ${artist || ''} chords lyrics`.replace(/\s+/g, ' ').trim(), u = SEARCH_URL + (SEARCH_URL.includes('?') ? '&' : '?') + 'q=' + encodeURIComponent(q);
-  let page; try { page = await getPage(u); } catch (e) { throw new Error('The web search did not answer (' + String(e.message || e).replace(/\.$/, '') + ').'); }
-  if (/anomaly|unusual traffic|captcha/i.test(page.html) && !/result__a/.test(page.html)) throw new Error('The search site is asking for a captcha right now.');
-  const pages = parseResults(page.html).slice(0, 8);
+  let found = [];
+  try { found = parseResults((await getPage(u)).html); } catch (e) {}
+  if (!found.length) found = await bing(q);   // the first engine often asks for a captcha
+  if (!found.length) throw new Error('The web search sites did not answer (they may be asking for a captcha).');
+  const pages = found.slice(0, 8);
   if (!pages.length) throw new Error('The web search found no usable pages.');
   return pages;
 }

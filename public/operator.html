@@ -99,15 +99,19 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 <main>
 <nav id="rail"><button class="on" data-v="songs"><i>♪</i>Songs</button><button data-v="serv"><i>☰</i>Service</button><button data-v="bible"><i>✝</i>Bible</button><button data-v="pres"><i>▭</i>Presentations</button><button data-v="bg"><i>▨</i>Backgrounds</button><button data-v="media"><i>▶</i>Media</button><button data-v="settings" class="bot"><i>⚙</i>Settings</button></nav>
 <style>
-/* Mac: one glass highlight that flows between the tabs. Nothing else is see-through. */
-html.mac #rail{position:relative}html.mac #rail button{position:relative;z-index:1}html.mac #rail button.on:not(#ask_btn){background:none}
-#glide{position:absolute;left:7px;right:7px;height:0;border-radius:14px;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.05));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.08),0 4px 14px rgba(0,0,0,.25);transition:top .45s cubic-bezier(.3,1.35,.5,1),height .3s}
-html[data-theme=light] #glide{background:linear-gradient(160deg,#fff,rgba(120,140,180,.16));box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(30,50,90,.1),0 4px 12px rgba(30,50,90,.16)}
+/* Mac: one glass highlight that flows between tabs. Nothing else is see-through. */
+html.mac #rail{width:90px;padding-left:4px;padding-right:4px}html.mac #rail button{font-size:10px;padding-left:0;padding-right:0}
+html.mac #rail,html.mac #st_tabs{position:relative}html.mac #rail button,html.mac #st_tabs button{position:relative;z-index:1}
+html.mac #rail button.on:not(#ask_btn){background:none}html.mac #st_tabs button{border-bottom-color:transparent;border-radius:12px}
+.glide{position:absolute;width:0;height:0;border-radius:12px;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.05));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.08),0 3px 10px rgba(0,0,0,.25);transition:top .45s cubic-bezier(.3,1.35,.5,1),left .45s cubic-bezier(.3,1.35,.5,1),width .3s,height .3s}
+html[data-theme=light] .glide{background:linear-gradient(160deg,#fff,rgba(120,140,180,.16));box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(30,50,90,.1),0 3px 10px rgba(30,50,90,.16)}
+html[data-theme=light] .am.u{background:#fbefd2;border-color:#e3cd93}
 </style>
 <script>
-if(/Mac/.test(navigator.platform)){document.documentElement.classList.add('mac');const r=document.getElementById('rail'),g=document.createElement('i');g.id='glide';r.appendChild(g);
-const move=()=>{const b=r.querySelector('button.on:not(#ask_btn)');if(b){g.style.top=b.offsetTop+'px';g.style.height=b.offsetHeight+'px'}};
-new MutationObserver(move).observe(r,{subtree:true,attributes:true,attributeFilter:['class']});new ResizeObserver(move).observe(r);}
+if(/Mac/.test(navigator.platform)){document.documentElement.classList.add('mac');
+addEventListener('DOMContentLoaded',()=>{for(const id of['rail','st_tabs']){const r=document.getElementById(id);if(!r)continue;const g=document.createElement('i');g.className='glide';r.appendChild(g);
+const move=()=>{const b=r.querySelector('button.on:not(#ask_btn)');if(b)Object.assign(g.style,{left:b.offsetLeft+'px',top:b.offsetTop+'px',width:b.offsetWidth+'px',height:b.offsetHeight+'px'})};
+new MutationObserver(move).observe(r,{subtree:true,attributes:true,attributeFilter:['class']});new ResizeObserver(move).observe(r);move()}})}
 </script>
 <section id="lib" data-col="lib">
 <div id="v_songs"><div style="position:relative;margin-bottom:6px"><button id="new" class="on" style="width:100%">+ Add song ▾</button><div id="addmenu" class="amenu" hidden><button data-a="imp"><b>Import from files</b><span>SongSelect PDF, OpenLP .xml, .txt, ChordPro: pick as many as you like</span></button><button data-a="dir"><b>Import a folder</b><span>Every song file inside, such as an OpenLP export</span></button><button data-a="paste"><b>Paste a song</b><span>Words and chords copied from anywhere</span></button><button data-a="blank"><b>Write a new song</b><span>Start from an empty page</span></button></div></div>

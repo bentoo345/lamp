@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.7.1 - 2026-12-23
+- Glass highlight on the Settings tabs; long tab names fit
+- Light mode: your chat messages are no longer dark
+- Song search tries a second engine when the first asks for a captcha
+- Clearer Google sign-in errors and build failure messages
+
 ## v1.7.0 - 2026-12-23
 - LAMP offers new versions at launch and installs them
 - Mac glass effect limited to the tab highlight; nothing else is see-through

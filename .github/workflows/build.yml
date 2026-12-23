@@ -21,8 +21,8 @@ jobs:
           - { name: linux-x86_64, os: ubuntu-22.04, arch: x64, target: x86_64-unknown-linux-gnu }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           architecture: ${{ matrix.arch }}
@@ -59,7 +59,11 @@ jobs:
             printf '{"bundle":{"createUpdaterArtifacts":true},"plugins":{"updater":{"pubkey":"%s"}}}' "$PUB" > src-tauri/updater.json
             extra=(--config src-tauri/updater.json)
           fi
-          npm run dist -- --verbose --target ${{ matrix.target }} "${extra[@]}"
+          npm run dist -- --target ${{ matrix.target }} "${extra[@]}" 2>&1 | tee build.log
+      - if: failure()   # show the last lines on the run's summary page
+        shell: bash
+        run: |
+          [ -f build.log ] && echo "::error title=Build failed on ${{ matrix.name }}::$(tail -n 25 build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
       - if: always() && github.event_name == 'release'
         shell: bash
         env:
