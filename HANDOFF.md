@@ -1,6 +1,10 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.7.10** (2026-12-24).
+**Current version: v1.8.0** (2026-12-24).
+- Song fallback (Apple mode): browser search, then pasted chart/link via web_import_song (text or url).
+- Native Liquid Glass not done: NSGlassEffectView sits behind the webview, so it cannot make HTML tabs glass. Offered native glass sidebar (see-through) on Mac; awaiting Ben.
+
+Previous (v1.7.10):
 - Keyless web song search is unreliable (DuckDuckGo captcha, Bing irrelevant). Proposed to Ben: open the search in his browser and paste the link/chart. Awaiting answer.
 
 Previous (v1.7.9):

@@ -135,6 +135,7 @@ function start(dbFile, base = 8000) {
         if (p === '/api/remote' && req.method === 'POST') return remote(req, res, await body(req));   // phones, with the PIN
         if (!local) return json(res, 403, { error: 'local only' });
         const blocked = aiBlock(req, p); if (blocked) return json(res, 403, { error: blocked });
+        if (p === '/api/battery') return json(res, 200, await require('./platform').battery());
         if (p === '/api/ai' && req.method === 'GET') return json(res, 200, { ...ai(), connect: aiConnect() });
         if (p === '/api/ai' && req.method === 'POST') { const b = await body(req), a = ai(); if ('on' in b) a.on = !!b.on; if ('edit' in b) a.edit = !!b.edit; db.setSet('ai', a); return json(res, 200, { ...ai(), connect: aiConnect() }); }
         if (p === '/api/publish') {   // Settings, GitHub: the last auto-publish result, and a button to run it now

@@ -128,15 +128,15 @@ async function findDup(base, title) {   // is a song with this title already in 
 // ---- the tool: fetch, convert, save as a new song (never overwrites)
 async function importSong(base, a) {
   const title = String(a.title || '').trim().slice(0, 120); if (!title) return { error: 'Give the song title.' };
-  if (!a.url) return { error: 'Give the page address (url).' };
+  if (!a.url && !a.text) return { error: 'Give the page address (url).' };
   const call = (p, o = {}) => fetch(base + p, { ...o, headers: { 'Content-Type': 'application/json', 'X-LAMP-Client': 'chat' } }).then(r => r.json());
   try {
     const have = await call('/api/songs?q=' + encodeURIComponent(title));
     const dup = (Array.isArray(have) ? have : []).find(s => String(s.title).trim().toLowerCase() === title.toLowerCase());
     if (dup) return { result: { added: false, id: dup.id, title: dup.title, note: 'A song with this title is already in the library, so nothing was added.' } };
-    const { url, html } = await getPage(String(a.url)), found = extract(html);
+    const { url, html } = a.text ? { url: '', html: '' } : await getPage(String(a.url)), found = a.text ? { text: String(a.text) } : extract(html);
     if (!found) return { error: 'No chord chart or lyrics could be found on that page. Try another result.' };
-    if (!(' ' + plain(html.replace(/<[^>]+>/g, ' ')) + ' ').includes(' ' + plain(title) + ' ')) return { error: 'That page is not about this song. Try another result.' };
+    if (!a.text && !(' ' + plain(html.replace(/<[^>]+>/g, ' ')) + ' ').includes(' ' + plain(title) + ' ')) return { error: 'That page is not about this song. Try another result.' };
     const s = C.parseImport(found.text, title + '.txt'); let body = String(s.body || '').trim();
     if (nonEmpty(body).length < 6) return { error: 'That page did not look like a complete song. Try another result.' };
     // the label must match the chords: read the key the chart is written in, and move it to the key asked for (if any)

@@ -93,6 +93,16 @@ async function turn(db, { system, contents, decls }) {
   let at = contents.length - 1;
   while (at > 0 && !(contents[at].role === 'user' && (contents[at].parts || []).some(p => p.text))) at--;
   const asked = (contents[at]?.parts || []).map(p => p.text || '').join(' ');
+  const before = contents.slice(0, at).filter(c => c.role === 'user').flatMap(c => (c.parts || []).map(p => p.text || '')).reverse();
+  if (asked.trim().split('\n').length >= 6 && decls.some(d => d.name === 'web_import_song')) {   // a pasted chord chart
+    const reply = t => ({ content: { role: 'model', parts: [{ text: t }] }, model: 'Apple on-device' });
+    const got = parts.find(p => p.functionResponse?.name === 'web_import_song');
+    if (got) return reply(outcome(got.functionResponse.response));
+    const named = before.map(t => t.split('\n').length < 6 && ADD.exec(t.replace(/https?:\/\/\S+/g, ''))).find(Boolean);
+    if (!named) return reply('First tell me the song, like: add How Great Is Our God in E. Then paste the chart.');
+    const args = { title: named[1].trim(), text: asked, ...(named[3] && { key: named[3] }) };
+    return { content: toContent({ tool_calls: [{ function: { name: 'web_import_song', arguments: args } }] }, new Set(['web_import_song'])), model: 'Apple on-device' };
+  }
   const link = /https?:\/\/[^\s<>"]+/.exec(asked);
   if (link && decls.some(d => d.name === 'web_import_song')) {
     const reply = t => ({ content: { role: 'model', parts: [{ text: t }] }, model: 'Apple on-device' });
@@ -109,6 +119,12 @@ async function turn(db, { system, contents, decls }) {
   if (step) return { content: step.calls ? toContent({ tool_calls: step.calls.map(c => ({ function: { name: c.name, arguments: c.args } })) }, new Set(decls.map(d => d.name)))
     : { role: 'model', parts: [{ text: step.text }] }, model: 'Apple on-device' };
   const done = parts.find(p => p.functionResponse?.name === 'web_add_song');
+  const failed = done && (done.functionResponse.response?.error || done.functionResponse.response?.result?.error);
+  const wanted = failed && ADD.exec(asked);
+  if (wanted) {   // search sites block programs, not people
+    require('./platform')('https://www.google.com/search?q=' + encodeURIComponent([wanted[1], wanted[2], 'chords'].filter(Boolean).join(' ')));
+    return { content: { role: 'model', parts: [{ text: 'I could not read a chart by myself, so I opened a search in your browser. Open a chord page, copy the chart (or the page’s address) and paste it here. I will add it' + (wanted[3] ? ' in ' + wanted[3] : '') + '.' }] }, model: 'Apple on-device' };
+  }
   if (done) return { content: { role: 'model', parts: [{ text: outcome(done.functionResponse.response) }] }, model: 'Apple on-device' };
   const text = parts.map(p => p.text || '').join(' '), m = ADD.exec(text);
   if (!m && /^\s*(?:can you |could you |please )?(add|create|make|put|remove|move|delete)\b/i.test(text))

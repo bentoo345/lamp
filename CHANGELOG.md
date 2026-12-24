@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.8.0 - 2026-12-24
+- When a song search fails, LAMP opens it in your browser and accepts a pasted chart
+- AI button sits just above Settings
+- Battery level is back in the desktop app
+- Screen previews keep white words in light mode
+
 ## v1.7.10 - 2026-12-24
 - With Apple's model, pasting a chord page link now imports the song
 - A song that was already in the library is no longer reported as added

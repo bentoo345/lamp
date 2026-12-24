@@ -193,6 +193,10 @@ In [Google Cloud Console](https://console.cloud.google.com): create a project, e
 
 Run `npx tauri signer generate -w ~/.tauri/lamp.key`. Add repository secrets `TAURI_SIGNING_PRIVATE_KEY` (contents of `lamp.key`), `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `TAURI_UPDATER_PUBKEY` (contents of `lamp.key.pub`). Keep the key safe and never commit it: losing it stops updates for installed copies. Installed copies then offer each new release at launch (not the `.deb`).
 
+## Adding songs from the web
+
+Ask the assistant for a song. If it cannot read a chart itself, it opens a search in your browser; paste the chart or its address back into the chat.
+
 ## Releasing (maintainer)
 
 Double-click `mac-release.command`. It publishes the version in `package.json` (GitHub then builds Windows and Linux) and builds the Mac downloads on your Mac.
