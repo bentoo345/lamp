@@ -1,6 +1,9 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.7.9** (2026-12-24).
+**Current version: v1.7.10** (2026-12-24).
+- Keyless web song search is unreliable (DuckDuckGo captcha, Bing irrelevant). Proposed to Ben: open the search in his browser and paste the link/chart. Awaiting answer.
+
+Previous (v1.7.9):
 - mac-release: never run the toolchain under Rosetta (CLT libxcrun is arm64 only). Intel = arm64 tools + x64 Node packed via LAMP_NODE/LAMP_ARCH. Untested on a real Mac.
 
 Previous (v1.7.8):

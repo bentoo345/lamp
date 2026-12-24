@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.7.10 - 2026-12-24
+- With Apple's model, pasting a chord page link now imports the song
+- A song that was already in the library is no longer reported as added
+
 ## v1.7.9 - 2026-12-24
 - Fix mac-release.command failing while building the Intel Mac download
 

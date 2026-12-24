@@ -82,17 +82,34 @@ function plan(text, done, can) {
 }
 // Apple's small model cannot be trusted to use tools, so LAMP reads "add <song> by <artist> in G" itself
 const ADD = /\badd\s+(?:the\s+song\s+)?(.+?)(?:\s+by\s+(.+?))?(?:\s+in\s+(?:the\s+key\s+of\s+)?([A-G][#b]?m?))?\s*(?:[?.!,]|$)/i;
+// What happened to a song import, in words
+function outcome(response = {}) {
+  const r = response.result || response, err = response.error || r.error;
+  if (err) return 'The song was not added: ' + err + ' You can paste a chord page link here.';
+  return r.added === false ? (r.note || 'Nothing was added.') : 'The song has been added to Songs. Please check the words and chords.';
+}
 async function turn(db, { system, contents, decls }) {
   const parts = contents[contents.length - 1]?.parts || [];
   let at = contents.length - 1;
   while (at > 0 && !(contents[at].role === 'user' && (contents[at].parts || []).some(p => p.text))) at--;
   const asked = (contents[at]?.parts || []).map(p => p.text || '').join(' ');
+  const link = /https?:\/\/[^\s<>"]+/.exec(asked);
+  if (link && decls.some(d => d.name === 'web_import_song')) {
+    const reply = t => ({ content: { role: 'model', parts: [{ text: t }] }, model: 'Apple on-device' });
+    const got = parts.find(p => p.functionResponse?.name === 'web_import_song');
+    if (got) return reply(outcome(got.functionResponse.response));
+    // the song's name may be in this message or an earlier one
+    const said = contents.filter(c => c.role === 'user').flatMap(c => (c.parts || []).map(p => p.text || '')).reverse();
+    const named = said.map(t => ADD.exec(t.replace(/https?:\/\/\S+/g, ''))).find(Boolean);
+    if (!named) return reply('Send the song’s name with the link, like: add How Great Is Our God in E https://…');
+    const args = { url: link[0], title: named[1].trim(), ...(named[3] && { key: named[3] }) };
+    return { content: toContent({ tool_calls: [{ function: { name: 'web_import_song', arguments: args } }] }, new Set(['web_import_song'])), model: 'Apple on-device' };
+  }
   const step = plan(asked, contents.slice(at + 1).flatMap(c => (c.parts || []).map(p => p.functionResponse).filter(Boolean)), new Set(decls.map(d => d.name)));
   if (step) return { content: step.calls ? toContent({ tool_calls: step.calls.map(c => ({ function: { name: c.name, arguments: c.args } })) }, new Set(decls.map(d => d.name)))
     : { role: 'model', parts: [{ text: step.text }] }, model: 'Apple on-device' };
   const done = parts.find(p => p.functionResponse?.name === 'web_add_song');
-  if (done) { const r = done.functionResponse.response || {}, err = r.error || r.result?.error;
-    return { content: { role: 'model', parts: [{ text: err ? 'The song was not added: ' + err : 'The song has been added to Songs. Please check the words and chords.' }] }, model: 'Apple on-device' }; }
+  if (done) return { content: { role: 'model', parts: [{ text: outcome(done.functionResponse.response) }] }, model: 'Apple on-device' };
   const text = parts.map(p => p.text || '').join(' '), m = ADD.exec(text);
   if (!m && /^\s*(?:can you |could you |please )?(add|create|make|put|remove|move|delete)\b/i.test(text))
     return { content: { role: 'model', parts: [{ text: 'With Apple’s model I can add a song from the web, add songs about a theme to the service, add a Bible verse and make a welcome slideshow. For anything else, use Gemini (Settings, AI).' }] }, model: 'Apple on-device' };
