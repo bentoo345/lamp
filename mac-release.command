@@ -4,6 +4,8 @@
 # Intel Macs are built too if Rosetta is installed.
 set -euo pipefail
 cd "$(dirname "$0")"
+# Apple's build tools fail if this runs in Intel (Rosetta) mode
+[ "$(sysctl -n sysctl.proc_translated 2>/dev/null)" = 1 ] && exec arch -arm64 /bin/bash "./$(basename "$0")"
 export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 REPO=bentoo345/lamp
 xcode-select -p >/dev/null 2>&1 || { xcode-select --install; echo "Finish that installer, then run this again."; exit 1; }
@@ -24,9 +26,13 @@ rustup target add "$CPU-apple-darwin"
 rm -rf "$WORK/src"; export PATH=$ORIGPATH; cd "$WORK"
 git clone -q --depth 1 --branch "$TAG" "https://github.com/$REPO.git" "$WORK/src"
 BASE=https://nodejs.org/dist/latest-v22.x
-NAME=$(curl -fsSL $BASE/SHASUMS256.txt | grep -o "node-v[0-9.]*-darwin-$ARCH.tar.gz" | head -1)
-curl -fsSL "$BASE/$NAME" | tar xz -C "$WORK"
-export PATH="$WORK/${NAME%.tar.gz}/bin:$PATH"
+get_node() {   # downloads the official Node for arm64 or x64 and prints its folder
+  local name; name=$(curl -fsSL $BASE/SHASUMS256.txt | grep -o "node-v[0-9.]*-darwin-$1.tar.gz" | head -1)
+  curl -fsSL "$BASE/$name" | tar xz -C "$WORK"; echo "$WORK/${name%.tar.gz}"
+}
+TOOLS=$(get_node arm64)          # runs the build
+PACKED=$(get_node "$ARCH")       # goes inside the app
+export PATH="$TOOLS/bin:$PATH" LAMP_NODE="$PACKED/bin/node" LAMP_ARCH="$ARCH"
 
 cd "$WORK/src"
 JSON=$(find "$HOME/Downloads" "$HOME/Desktop" -name 'client_secret*.json' 2>/dev/null | head -1)

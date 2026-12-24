@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.7.9 - 2026-12-24
+- Fix mac-release.command failing while building the Intel Mac download
+
 ## v1.7.8 - 2026-12-24
 - Updates show a progress bar and confirm when finished
 - Settings has its own Updates tab

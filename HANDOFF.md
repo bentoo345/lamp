@@ -1,6 +1,9 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.7.8** (2026-12-24).
+**Current version: v1.7.9** (2026-12-24).
+- mac-release: never run the toolchain under Rosetta (CLT libxcrun is arm64 only). Intel = arm64 tools + x64 Node packed via LAMP_NODE/LAMP_ARCH. Untested on a real Mac.
+
+Previous (v1.7.8):
 - Release flow: double-click mac-release.command (calls publish.command). Mac removed from CI (runner failures). Don't auto-publish with npm start first, though it is harmless.
 - Ben confirmed auto-update works. Progress bar/confirmation appear only when updating from 1.7.8 onwards.
 - Rust progress code not compiled here.
