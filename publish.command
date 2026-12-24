@@ -24,7 +24,7 @@ gh release view "$V" >/dev/null 2>&1 && fail "$V is already released on GitHub (
 
 NOTES=$(awk '/^---/{exit} /^## /{n++; next} n==1 && NF' CHANGELOG.md)
 SUMMARY=$(printf '%s\n' "$NOTES" | head -1 | sed 's/^- //')
-HOWTO="To install: download 'Source code (zip)' below, unzip it and double-click start.command (needs Node.js 20 or newer)."
+HOWTO="To install: download the file for your computer below (.dmg for Mac, .exe for Windows, .AppImage or .deb for Linux)."
 
 # 1. Commit and tag (skipped if an earlier run already did it)
 if git rev-parse -q --verify "refs/tags/$V" >/dev/null; then

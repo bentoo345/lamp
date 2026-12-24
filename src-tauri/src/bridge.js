@@ -7,6 +7,28 @@
   const ask = (cmd, m) => { const x = new XMLHttpRequest(); x.open('POST', '/api/shell', false); x.setRequestHeader('Content-Type', 'application/json'); x.send(opts(cmd, String(m))); return JSON.parse(x.responseText).r === true; };
   window.confirm = m => ask('confirm', m);
   window.alert = m => { ask('alert', m); };
+  // Download progress: 0 to 99, 100 = installing, -1 = stopped
+  let box;
+  window.__lampUpdate = pct => {
+    if (pct < 0) { if (box) box.remove(); box = null; return; }
+    if (!box) {
+      box = document.createElement('dialog');
+      box.style.cssText = 'width:340px;padding:20px;border-radius:14px;border:1px solid var(--b);background:var(--bg);color:var(--t)';
+      box.innerHTML = '<p style="margin:0 0 10px"></p><progress max="100" style="width:100%"></progress>';
+      box.oncancel = e => e.preventDefault();
+      document.body.appendChild(box); box.showModal();
+    }
+    box.querySelector('p').textContent = pct >= 100 ? 'Installing. LAMP will restart…' : 'Downloading the update… ' + pct + '%';
+    box.querySelector('progress').value = pct;
+  };
+  // say so after an update
+  addEventListener('DOMContentLoaded', () => {
+    if (!location.pathname.endsWith('operator.html')) return;
+    fetch('/api/info').then(r => r.json()).then(i => {
+      let before; try { before = localStorage.getItem('lamp_version'); localStorage.setItem('lamp_version', i.version); } catch { return; }
+      if (before && before !== i.version) alert('LAMP has been updated to version ' + i.version + '.');
+    }).catch(() => {});
+  });
   const heard = {};
   window.__lamp = (name, v) => heard[name] && heard[name](v);
   window.lamp = {

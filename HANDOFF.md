@@ -1,6 +1,14 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.7.6** (2026-12-23).
+**Current version: v1.7.8** (2026-12-24).
+- Release flow: double-click mac-release.command (calls publish.command). Mac removed from CI (runner failures). Don't auto-publish with npm start first, though it is harmless.
+- Ben confirmed auto-update works. Progress bar/confirmation appear only when updating from 1.7.8 onwards.
+- Rust progress code not compiled here.
+
+Previous (v1.7.7):
+- Apple mode actions are a rule-based planner in localllm.js plan(); other wording falls back to a fixed help message or chat. Web song search remains weak (Bing returns dictionary pages for some titles).
+
+Previous (v1.7.6):
 - Updates failed because the repo was private; Ben was told how to make it public. 1.7.5 to 1.7.6 is the first auto-update test.
 - Bing fallback returned unrelated pages that were saved as songs; results and pages must now name the song. Search quality still depends on DuckDuckGo/Bing (untested live).
 

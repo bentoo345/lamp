@@ -1,0 +1,64 @@
+#!/bin/bash
+# Double-click to release: publishes this version (GitHub builds Windows and Linux),
+# then builds the Mac downloads on this Mac and adds them to the release.
+# Intel Macs are built too if Rosetta is installed.
+set -euo pipefail
+cd "$(dirname "$0")"
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+REPO=bentoo345/lamp
+xcode-select -p >/dev/null 2>&1 || { xcode-select --install; echo "Finish that installer, then run this again."; exit 1; }
+[ -f "$HOME/.cargo/env" ] || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+source "$HOME/.cargo/env"
+[ -f "$HOME/.tauri/lamp.key" ] || { echo "Missing ~/.tauri/lamp.key"; exit 1; }
+TAG="v$(node -p "require('./package.json').version")"
+gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || ./publish.command </dev/null || true
+gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || { echo "$TAG is not released yet; see the message above."; exit 1; }
+WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
+
+# The official Node, because it gets packed into the app (a Homebrew Node would not run on other Macs)
+ORIGPATH=$PATH
+CPUS=aarch64; arch -x86_64 /usr/bin/true 2>/dev/null && CPUS="aarch64 x86_64"
+for CPU in $CPUS; do
+ARCH=arm64; [ "$CPU" = x86_64 ] && ARCH=x64
+rustup target add "$CPU-apple-darwin"
+rm -rf "$WORK/src"; export PATH=$ORIGPATH; cd "$WORK"
+git clone -q --depth 1 --branch "$TAG" "https://github.com/$REPO.git" "$WORK/src"
+BASE=https://nodejs.org/dist/latest-v22.x
+NAME=$(curl -fsSL $BASE/SHASUMS256.txt | grep -o "node-v[0-9.]*-darwin-$ARCH.tar.gz" | head -1)
+curl -fsSL "$BASE/$NAME" | tar xz -C "$WORK"
+export PATH="$WORK/${NAME%.tar.gz}/bin:$PATH"
+
+cd "$WORK/src"
+JSON=$(find "$HOME/Downloads" "$HOME/Desktop" -name 'client_secret*.json' 2>/dev/null | head -1)
+if [ -n "$JSON" ]; then
+  ID=$(node -p 'require(process.argv[1]).installed.client_id' "$JSON")
+  SECRET=$(node -p 'require(process.argv[1]).installed.client_secret' "$JSON")
+else
+  read -r -p "Google client ID: " ID
+  read -r -s -p "Google client secret (hidden): " SECRET; echo
+fi
+[[ "$ID" == *.apps.googleusercontent.com && -n "$SECRET" ]] || { echo "Google values are missing or wrong."; exit 1; }
+printf '{"clientId":"%s","clientSecret":"%s"}\n' "$ID" "$SECRET" > google-client.json
+
+printf '{"bundle":{"createUpdaterArtifacts":true},"plugins":{"updater":{"pubkey":"%s"}}}' "$(cat "$HOME/.tauri/lamp.key.pub")" > src-tauri/updater.json
+export TAURI_SIGNING_PRIVATE_KEY="$(cat "$HOME/.tauri/lamp.key")" TAURI_SIGNING_PRIVATE_KEY_PASSWORD="" CI=true
+npm install --ignore-scripts
+npm run dist -- --target "$CPU-apple-darwin" --config src-tauri/updater.json
+
+cd "src-tauri/target/$CPU-apple-darwin/release/bundle"
+PACK="LAMP_darwin-$CPU.app.tar.gz"
+cp macos/LAMP.app.tar.gz "$PACK"; cp macos/LAMP.app.tar.gz.sig "$PACK.sig"
+gh release upload "$TAG" -R "$REPO" dmg/*.dmg "$PACK" "$PACK.sig" --clobber
+
+# Add this Mac build to latest.json, keeping the Windows and Linux entries
+gh release download "$TAG" -R "$REPO" -p latest.json --clobber 2>/dev/null || echo '{"platforms":{}}' > latest.json
+node -e '
+const fs = require("fs"), [tag, cpu, file, repo] = process.argv.slice(1);
+const j = JSON.parse(fs.readFileSync("latest.json"));
+j.version = tag.slice(1);
+j.platforms["darwin-" + cpu] = { signature: fs.readFileSync(file + ".sig", "utf8"), url: `https://github.com/${repo}/releases/download/${tag}/${file}` };
+fs.writeFileSync("latest.json", JSON.stringify(j));' "$TAG" "$CPU" "$PACK" "$REPO"
+gh release upload "$TAG" -R "$REPO" latest.json --clobber
+echo "Added the $CPU Mac download."
+done
+echo "Done: the Mac downloads are on the $TAG release."

@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.7.8 - 2026-12-24
+- Updates show a progress bar and confirm when finished
+- Settings has its own Updates tab
+- mac-release.command publishes a release and builds the Mac downloads
+- Includes the recent Apple model and web song search fixes
+
+## v1.7.7 - 2026-12-23
+- With Apple's model: add songs about a theme, add a Bible verse and make a welcome slideshow
+
 ## v1.7.6 - 2026-12-23
 - Web song search skips pages that are not about the song, so unrelated text is no longer saved
 - When a key is asked for, only charts with chords are accepted

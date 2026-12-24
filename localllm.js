@@ -49,14 +49,53 @@ function toContent(msg, names) {
 }
 
 // one conversation turn on the local model. Returns {content, model, ms, note} or {error}
+// Common requests are carried out step by step by LAMP itself, one tool result at a time
+const NUMBERS = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+const THEME = /\badd\s+(?:(\d+|a|one|two|three|four|five|six)\s+)?songs?\s+(?:about|on)\s+(.+?)(?=\s+(?:to|into|in)\b|[?.!,]|$)/i;
+const VERSE = /\b(?:add|put)\s+(?:the\s+(?:verse\s+)?)?((?:[1-3]\s?)?[a-z]+(?:\s+of\s+[a-z]+)?\s+\d+\s?:\s?\d+(?:\s?-\s?\d+)?)/i;
+const WELCOME = /\b(?:create|make|add)\b.*\bwelcome\b/i;
+function plan(text, done, can) {
+  const say = t => ({ text: t }), call = (name, args) => ({ calls: [{ name, args }] });
+  const last = done[done.length - 1], err = last && last.response?.error, res = last?.response?.result || last?.response || {};
+  const theme = THEME.exec(text), verse = VERSE.exec(text), welcome = WELCOME.test(text);
+  if (!theme && !verse && !welcome) return null;
+  if (!['service_add', 'lamp_create_presentation', 'lamp_search_songs'].every(n => can.has(n))) return null;
+  if (err) return say('That did not work: ' + err);
+  if (theme) {
+    const n = NUMBERS[(theme[1] || '').toLowerCase()] || +theme[1] || 3, about = theme[2].trim();
+    if (!last) return call('lamp_search_songs', { theme: about });
+    if (last.name === 'lamp_search_songs') {
+      const found = (res.songs || []).slice(0, n);
+      if (found.length) return { calls: found.map(x => ({ name: 'service_add', args: { type: 'song', id: x.id } })) };
+      if (done.length === 1) return call('lamp_search_songs', { query: about });
+      return say(`I found no songs about ${about} in your library.`);
+    }
+    const added = done.filter(d => d.name === 'service_add').length;
+    return say(`Added ${added} song${added === 1 ? '' : 's'} about ${about} to the service.` + (added < n ? ' The library had no more that matched.' : ''));
+  }
+  const toService = /\bservice\b/i.test(text) && !/\b(don'?t|do not|no need)\b[^.]*\bservice\b/i.test(text);
+  if (!last) return verse ? call('lamp_bible', { reference: verse[1] })
+    : call('lamp_create_presentation', { title: 'Welcome', slides: ['Welcome', 'We are so glad you are here', 'Please find a seat. We will begin shortly.'] });
+  if (last.name === 'lamp_bible') return res.text ? call('lamp_create_presentation', { title: `${res.reference} (${res.version})`, slides: [`${res.text}\n\n${res.reference} (${res.version})`] }) : say('I could not find that passage.');
+  if (last.name === 'lamp_create_presentation' && toService) return call('service_add', { type: 'presentation', id: res.id });
+  return say(last.name === 'service_add' ? 'Done. It is at the end of the service.' : 'Done. The new presentation is in your presentations.');
+}
 // Apple's small model cannot be trusted to use tools, so LAMP reads "add <song> by <artist> in G" itself
 const ADD = /\badd\s+(?:the\s+song\s+)?(.+?)(?:\s+by\s+(.+?))?(?:\s+in\s+(?:the\s+key\s+of\s+)?([A-G][#b]?m?))?\s*(?:[?.!,]|$)/i;
 async function turn(db, { system, contents, decls }) {
   const parts = contents[contents.length - 1]?.parts || [];
+  let at = contents.length - 1;
+  while (at > 0 && !(contents[at].role === 'user' && (contents[at].parts || []).some(p => p.text))) at--;
+  const asked = (contents[at]?.parts || []).map(p => p.text || '').join(' ');
+  const step = plan(asked, contents.slice(at + 1).flatMap(c => (c.parts || []).map(p => p.functionResponse).filter(Boolean)), new Set(decls.map(d => d.name)));
+  if (step) return { content: step.calls ? toContent({ tool_calls: step.calls.map(c => ({ function: { name: c.name, arguments: c.args } })) }, new Set(decls.map(d => d.name)))
+    : { role: 'model', parts: [{ text: step.text }] }, model: 'Apple on-device' };
   const done = parts.find(p => p.functionResponse?.name === 'web_add_song');
   if (done) { const r = done.functionResponse.response || {}, err = r.error || r.result?.error;
     return { content: { role: 'model', parts: [{ text: err ? 'The song was not added: ' + err : 'The song has been added to Songs. Please check the words and chords.' }] }, model: 'Apple on-device' }; }
   const text = parts.map(p => p.text || '').join(' '), m = ADD.exec(text);
+  if (!m && /^\s*(?:can you |could you |please )?(add|create|make|put|remove|move|delete)\b/i.test(text))
+    return { content: { role: 'model', parts: [{ text: 'With Apple’s model I can add a song from the web, add songs about a theme to the service, add a Bible verse and make a welcome slideshow. For anything else, use Gemini (Settings, AI).' }] }, model: 'Apple on-device' };
   if (m && decls.some(d => d.name === 'web_add_song') && !/\b(service|order|slide|verse|chorus)\b/i.test(m[1])) {
     const args = { title: m[1].trim(), ...(m[2] && { artist: m[2].trim() }), ...(m[3] && { key: m[3] }) };
     return { content: toContent({ tool_calls: [{ function: { name: 'web_add_song', arguments: args } }] }, new Set(['web_add_song'])), model: 'Apple on-device' };

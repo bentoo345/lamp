@@ -14,9 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Mac downloads are built by mac-release.command: GitHub's Mac machines kept failing to start
         include:
-          - { name: darwin-aarch64, os: macos-latest, arch: arm64, target: aarch64-apple-darwin }
-          - { name: darwin-x86_64, os: macos-latest, arch: x64, target: x86_64-apple-darwin }
           - { name: windows-x86_64, os: windows-latest, arch: x64, target: x86_64-pc-windows-msvc }
           - { name: linux-x86_64, os: ubuntu-22.04, arch: x64, target: x86_64-unknown-linux-gnu }
     runs-on: ${{ matrix.os }}

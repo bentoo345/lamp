@@ -96,7 +96,17 @@ async fn update(app: AppHandle, asked: bool) {
     let ask = format!("LAMP {} is available. Install it now? LAMP will restart.", new.version);
     if !app.dialog().message(ask).title("LAMP update").buttons(MessageDialogButtons::OkCancel).blocking_show() { return; }
     let fail = |e: String| { app.dialog().message(format!("The update did not install.\n\n{e}")).title("LAMP update").blocking_show(); };
-    let bytes = match new.download(|_, _| {}, || {}).await { Ok(b) => b, Err(e) => { fail(e.to_string()); return; } };
+    let ui = app.clone();
+    let progress = move |pct: i64| { if let Some(w) = ui.get_webview_window("main") { let _ = w.eval(&format!("window.__lampUpdate&&__lampUpdate({pct})")); } };
+    progress(0);
+    let (mut got, mut shown, show) = (0u64, 0i64, progress.clone());
+    let done = new.download(move |n, total| {
+        got += n as u64;
+        let pct = total.map_or(0, |t| (got * 100 / t.max(1)).min(99) as i64);
+        if pct != shown { shown = pct; show(pct); }
+    }, || {}).await;
+    let bytes = match done { Ok(b) => b, Err(e) => { progress(-1); fail(e.to_string()); return; } };
+    progress(100);
     stop(&app); // Windows cannot replace a running node.exe
     match new.install(bytes) { Ok(()) => app.restart(), Err(e) => { fail(e.to_string()); app.exit(1); } }
 }
