@@ -121,6 +121,8 @@
     const placed = /\[[A-G][#b]?(?:maj|min|m|M|sus|add|dim|aug|°|\+)?\d*(?:(?:sus|add|maj|b|#)\d+)*(?:\/[A-G][#b]?)?\]/.test(body) || (nums && /\[[#b]?[1-7][^\]\s]*\]/.test(body));
     if (!placed) body = toChordPro(body, nums);
     if (nums) body = fromNumbers(body, meta.key);
+    // any section heading still in square brackets, such as [Bridge Tag] or [BRIDGE x3]
+    body = body.replace(/^[ \t]*\[((?:verse|chorus|bridge|intro|outro|pre-?chorus|tag|turn|instrumental|interlude|ending|refrain)\b[^\]\n]*)\][ \t]*$/gim, '{c: $1}');
     return { title: meta.title || filename.replace(/\.[^.]+$/, ''), author: meta.author, key: meta.key, body };
   }
   const DEG = ['1','b2','2','b3','3','4','b5','5','b6','6','b7','7'];

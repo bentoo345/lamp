@@ -1,6 +1,9 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.8.4** (2026-12-25).
+**Current version: v1.8.5** (2026-12-25).
+- UG import works on the real site (Ben); Essential Worship returns 403 to the app. Do not try to get round site blocks: copy and paste is the route.
+
+Previous (v1.8.4):
 - Root cause of bad imports: parseImport skipped chord conversion if ANY [bracket] remained. Now only real bracketed chords count.
 - UG / Essential Worship checked with made-up words only; real HTML never seen.
 

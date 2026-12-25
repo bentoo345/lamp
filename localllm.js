@@ -107,7 +107,14 @@ async function turn(db, { system, contents, decls }) {
   if (link && decls.some(d => d.name === 'web_import_song')) {
     const reply = t => ({ content: { role: 'model', parts: [{ text: t }] }, model: 'Apple on-device' });
     const got = parts.find(p => p.functionResponse?.name === 'web_import_song');
-    if (got) return reply(outcome(got.functionResponse.response));
+    if (got) {
+      const r = got.functionResponse.response || {};
+      if (/\(403\)/.test(r.error || r.result?.error || '')) {   // the site turns apps away: let the operator copy it
+        require('./platform')(link[0]);
+        return reply('That site does not let apps read its pages, so I opened it in your browser. Copy the chart there and paste it here.');
+      }
+      return reply(outcome(got.functionResponse.response));
+    }
     // the song's name may be in this message or an earlier one
     const said = contents.filter(c => c.role === 'user').flatMap(c => (c.parts || []).map(p => p.text || '')).reverse();
     const named = said.map(t => ADD.exec(t.replace(/https?:\/\/\S+/g, ''))).find(Boolean);

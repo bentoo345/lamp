@@ -76,7 +76,11 @@ function fromText(html) {   // lyrics pages: the longest run of short lines
 }
 // Remarks by whoever typed up a chart are not part of the song
 const REMARK = /^\W*(here(?:'s| is) (?:the|my) )?(this|these) (guitar )?(tab|chart|transcription|arrangement|chords?|version)\b|\b(tabbed|transcribed|submitted|arranged) by\b|\bthis (tab|chart|transcription) is\b/i;
-const tidyText = t => t.split('\n').filter(l => !REMARK.test(l)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+// web codes such as &rsquo; back into the characters they stand for
+const CODES = { rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '—', hellip: '…', quot: '"', apos: "'", nbsp: ' ', lt: '<', gt: '>', amp: '&' };
+const uncode = t => t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, c) => c[0] !== '#' ? (CODES[c.toLowerCase()] ?? all)
+  : String.fromCodePoint(Math.min(0x10ffff, c[1].toLowerCase() === 'x' ? parseInt(c.slice(2), 16) : +c.slice(1))));
+const tidyText = t => uncode(t).split('\n').filter(l => !REMARK.test(l)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 // Ultimate Guitar keeps the chart as data in an attribute, with chords marked [ch]…[/ch]
 function fromUG(html) {
   const m = /class="js-store"[^>]*\sdata-content="([^"]*)"/.exec(html); if (!m) return null;

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.8.5 - 2026-12-25
+- Imported words no longer contain web codes such as &rsquo;
+- Headings such as [Bridge Tag] are read as section headings
+- When a site refuses apps, LAMP opens the page so the chart can be copied
+
 ## v1.8.4 - 2026-12-25
 - Fix imported charts with [x3] or similar losing their chord placement
 - Split chord lines that run into their lyrics
