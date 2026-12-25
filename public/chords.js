@@ -103,6 +103,11 @@
     }
     flush(); return out;
   }
+  // "[BRIDGE] [x3]" is one heading; some sites also run a line of chords straight into its words
+  const tidyChart = t => t.replace(/^[ \t]*\[([^\]\n]+)\][ \t]*\[(x ?\d+)\][ \t]*$/gim, '[$1 $2]')
+    .replace(/^([ \t]*(?:[A-G][#b]?(?:m|maj|sus|add|dim|aug)?\d*(?:\/[A-G][#b]?)?[ \t]+){3,})((?![A-G][#b]?(?:m|maj|sus|add|dim|aug)?\d*(?:[ \t\/]|$))[A-Z][a-z’']*[ ,]+[A-Za-z’']+.*)$/gm, (m, chords, words) => chords.trimEnd() + '\n' + words)
+    // an optional chord written "(Bb)" on a line of chords
+    .replace(/^([ \t]*(?:[A-G][#b]?[a-z0-9\/#]*[ \t]+)+)\(([A-G][#b]?[a-z0-9\/#]*)\)[ \t]*$/gm, '$1$2');
   function parseImport(text, filename) {
     const meta = { title: '', author: '', key: '' }, rest = [];
     for (const l of text.replace(/\r/g, '').split('\n')) {
@@ -110,9 +115,11 @@
       if (m) { const k = m[1].toLowerCase(), v = m[2].trim(); if (k === 'title' || k === 't') meta.title = v; else if (k === 'key') meta.key = v; else if (!meta.author) meta.author = v; continue; }
       rest.push(l);
     }
-    let body = renumber(fixHeaders(dropNotes(rest.join('\n')))).trim();
+    let body = renumber(fixHeaders(dropNotes(tidyChart(rest.join('\n'))))).trim();
     const nums = usesNumbers(body);
-    if (!/\[[^\]]+\]/.test(body)) body = toChordPro(body, nums);
+    // only a bracketed CHORD means the chords are already placed; [x3] and [BRIDGE] do not
+    const placed = /\[[A-G][#b]?(?:maj|min|m|M|sus|add|dim|aug|°|\+)?\d*(?:(?:sus|add|maj|b|#)\d+)*(?:\/[A-G][#b]?)?\]/.test(body) || (nums && /\[[#b]?[1-7][^\]\s]*\]/.test(body));
+    if (!placed) body = toChordPro(body, nums);
     if (nums) body = fromNumbers(body, meta.key);
     return { title: meta.title || filename.replace(/\.[^.]+$/, ''), author: meta.author, key: meta.key, body };
   }

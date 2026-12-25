@@ -1,6 +1,10 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.8.3** (2026-12-25).
+**Current version: v1.8.4** (2026-12-25).
+- Root cause of bad imports: parseImport skipped chord conversion if ANY [bracket] remained. Now only real bracketed chords count.
+- UG / Essential Worship checked with made-up words only; real HTML never seen.
+
+Previous (v1.8.3):
 - Readers: fromUG, fromWT (chord-pro-* class names from memory), fromPre (PNW). None run against the real pages' HTML.
 
 Previous (v1.8.2):

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.8.4 - 2026-12-25
+- Fix imported charts with [x3] or similar losing their chord placement
+- Split chord lines that run into their lyrics
+- Say so when Ultimate Guitar does not send the chart, and save nothing
+
 ## v1.8.3 - 2026-12-25
 - Read chord charts from Worship Together song pages
 

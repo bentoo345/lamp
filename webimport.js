@@ -162,6 +162,7 @@ async function importSong(base, a) {
     const dup = (Array.isArray(have) ? have : []).find(s => String(s.title).trim().toLowerCase() === title.toLowerCase());
     if (dup) return { result: { added: false, id: dup.id, title: dup.title, note: 'A song with this title is already in the library, so nothing was added.' } };
     const { url, html } = a.text ? { url: '', html: '' } : await getPage(String(a.url)), found = a.text ? { text: String(a.text) } : extract(html);
+    if (/ultimate-guitar\.com/i.test(url) && !/js-store|<pre/i.test(html)) return { error: 'Ultimate Guitar did not give LAMP the chart. Copy the chart from the page and paste it here.' };
     if (!found) return { error: 'No chord chart or lyrics could be found on that page. Try another result.' };
     if (a.searched && !(' ' + plain(html) + ' ').includes(' ' + plain(title) + ' ')) return { error: 'That page is not about this song. Try another result.' };
     const s = C.parseImport(found.text, title + '.txt'); let body = String(s.body || '').trim();
