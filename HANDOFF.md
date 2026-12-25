@@ -1,6 +1,9 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.8.2** (2026-12-25).
+**Current version: v1.8.3** (2026-12-25).
+- Readers: fromUG, fromWT (chord-pro-* class names from memory), fromPre (PNW). None run against the real pages' HTML.
+
+Previous (v1.8.2):
 - Title check applies only to searched pages (flag `searched`); it had rejected Ben's Ultimate Guitar link, whose chart sits in an HTML attribute.
 - webimport.js fromUG() reads Ultimate Guitar's js-store data; tested on a made-up page only (layout from memory).
 - Rail: Messages (phones.js) goes before #ask_btn.

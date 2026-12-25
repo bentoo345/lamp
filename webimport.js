@@ -86,7 +86,24 @@ function fromUG(html) {
     return chart.replace(/\r/g, '').replace(/\[\/?(tab|ch)\]/g, '').trim() || null;
   } catch { return null; }
 }
+// Worship Together puts each chord and the words under it in their own pair of boxes
+function fromWT(html) {
+  const chunks = html.split(/class=["'][^"']*\bchord-pro-line\b[^"']*["'][^>]*>/); if (chunks.length < 4) return null;
+  const clean = t => dec(t.replace(/<[^>]+>/g, '')).replace(/&nbsp;|\u00a0/g, ' ').replace(/[\r\n\t]+/g, '');
+  const heading = t => (/(?:^|>)\s*((?:verse|chorus|bridge|intro|outro|pre-?chorus|tag|ending)(?: ?\d+)?)\s*(?=<|$)/i.exec(t) || [])[1];
+  const out = [], first = heading(chunks[0].slice(-400)); if (first) out.push(first);
+  for (const c of chunks.slice(1)) {
+    let line = '', end = 0;
+    for (const m of c.matchAll(/class=["']chord-pro-note["'][^>]*>([\s\S]*?)<\/div>\s*<div[^>]*class=["']chord-pro-lyric["'][^>]*>([\s\S]*?)<\/div>/g)) {
+      const chord = clean(m[1]).trim(); line += (chord ? '[' + chord + ']' : '') + clean(m[2]); end = m.index + m[0].length;
+    }
+    if (line.trim()) out.push(line.trim());
+    const next = heading(c.slice(end, end + 600)); if (next) out.push('', next);
+  }
+  return out.length >= 6 ? out.join('\n') : null;
+}
 function extract(html) {
+  const wt = fromWT(html); if (wt) return { kind: 'chords', text: tidyText(wt) };
   const ug = fromUG(html); if (ug) return { kind: 'chords', text: tidyText(ug) };
   const pre = fromPre(html); if (pre) return { kind: 'chords', text: tidyText(pre) };
   const tx = fromText(html); if (tx) return { kind: 'lyrics', text: tidyText(tx) };

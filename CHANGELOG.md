@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.8.3 - 2026-12-25
+- Read chord charts from Worship Together song pages
+
 ## v1.8.2 - 2026-12-25
 - LAMP can read Ultimate Guitar chord pages
 - A chord page link you paste is no longer rejected as being about another song
