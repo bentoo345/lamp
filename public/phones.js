@@ -1,7 +1,7 @@
 // Operator: the Messages category (band messages and the phone remote), and the version under Settings
 (() => {
   const rail = document.querySelector('#rail'), btn = document.createElement('button'), box = document.createElement('div');
-  btn.dataset.v = 'msg'; btn.innerHTML = '<i>✉\uFE0E</i>Messages'; rail.insertBefore(btn, rail.querySelector('[data-v="settings"]'));
+  btn.dataset.v = 'msg'; btn.innerHTML = '<i>✉\uFE0E</i>Messages'; rail.insertBefore(btn, rail.querySelector('#ask_btn') || rail.querySelector('[data-v="settings"]'));   // stays with the top tabs
   box.id = 'v_msg'; box.hidden = true; document.querySelector('#v_songs').after(box);
   box.innerHTML = `<textarea id="mg_t" rows="3" maxlength="200" style="width:100%;box-sizing:border-box" placeholder="Type a message (Enter sends)"></textarea>
     <p><button id="mg_send" class="on">Send</button> <button id="mg_clr">Clear</button></p><p class="m" id="mg_now"></p>

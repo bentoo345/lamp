@@ -77,7 +77,17 @@ function fromText(html) {   // lyrics pages: the longest run of short lines
 // Remarks by whoever typed up a chart are not part of the song
 const REMARK = /^\W*(here(?:'s| is) (?:the|my) )?(this|these) (guitar )?(tab|chart|transcription|arrangement|chords?|version)\b|\b(tabbed|transcribed|submitted|arranged) by\b|\bthis (tab|chart|transcription) is\b/i;
 const tidyText = t => t.split('\n').filter(l => !REMARK.test(l)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+// Ultimate Guitar keeps the chart as data in an attribute, with chords marked [ch]…[/ch]
+function fromUG(html) {
+  const m = /class="js-store"[^>]*\sdata-content="([^"]*)"/.exec(html); if (!m) return null;
+  try {
+    const json = m[1].replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    const chart = JSON.parse(json).store.page.data.tab_view.wiki_tab.content;
+    return chart.replace(/\r/g, '').replace(/\[\/?(tab|ch)\]/g, '').trim() || null;
+  } catch { return null; }
+}
 function extract(html) {
+  const ug = fromUG(html); if (ug) return { kind: 'chords', text: tidyText(ug) };
   const pre = fromPre(html); if (pre) return { kind: 'chords', text: tidyText(pre) };
   const tx = fromText(html); if (tx) return { kind: 'lyrics', text: tidyText(tx) };
   return null;
@@ -136,7 +146,7 @@ async function importSong(base, a) {
     if (dup) return { result: { added: false, id: dup.id, title: dup.title, note: 'A song with this title is already in the library, so nothing was added.' } };
     const { url, html } = a.text ? { url: '', html: '' } : await getPage(String(a.url)), found = a.text ? { text: String(a.text) } : extract(html);
     if (!found) return { error: 'No chord chart or lyrics could be found on that page. Try another result.' };
-    if (!a.text && !(' ' + plain(html.replace(/<[^>]+>/g, ' ')) + ' ').includes(' ' + plain(title) + ' ')) return { error: 'That page is not about this song. Try another result.' };
+    if (a.searched && !(' ' + plain(html) + ' ').includes(' ' + plain(title) + ' ')) return { error: 'That page is not about this song. Try another result.' };
     const s = C.parseImport(found.text, title + '.txt'); let body = String(s.body || '').trim();
     if (nonEmpty(body).length < 6) return { error: 'That page did not look like a complete song. Try another result.' };
     // the label must match the chords: read the key the chart is written in, and move it to the key asked for (if any)

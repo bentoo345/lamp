@@ -110,7 +110,7 @@ async function addSong(db, base, a) {   // search and import in one go, trying u
   const dup = await web.findDup(base, title); if (dup) return { result: dup };
   let pages; try { pages = await pagesFor(db, a); } catch (e) { return { error: String(e.message || e) }; }
   const tried = [];
-  for (const p of pages.slice(0, 4)) { const r = await web.importSong(base, { ...a, url: p.url }); if (r.result) return { result: { ...r.result, ...(tried.length ? { pages_tried: tried.length + 1 } : {}) } }; tried.push((p.site || 'page') + ': ' + r.error); }
+  for (const p of pages.slice(0, 4)) { const r = await web.importSong(base, { ...a, url: p.url, searched: true }); if (r.result) return { result: { ...r.result, ...(tried.length ? { pages_tried: tried.length + 1 } : {}) } }; tried.push((p.site || 'page') + ': ' + r.error); }
   return { error: 'None of the pages found could be read as a song (' + tried.join('; ') + '). The operator can paste a link to a chord page, or add the song by hand or from a SongSelect PDF.' };
 }
 async function runTool(db, base, name, args, live) {

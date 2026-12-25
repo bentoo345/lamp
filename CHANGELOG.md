@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.8.2 - 2026-12-25
+- LAMP can read Ultimate Guitar chord pages
+- A chord page link you paste is no longer rejected as being about another song
+- Messages stays with the top tabs
+
 ## v1.8.1 - 2026-12-24
 - Liquid Glass look for the side column and Settings tabs on Mac
 - Screen previews keep the projected colours in light mode

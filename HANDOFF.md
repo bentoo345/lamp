@@ -1,6 +1,11 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.8.1** (2026-12-24).
+**Current version: v1.8.2** (2026-12-25).
+- Title check applies only to searched pages (flag `searched`); it had rejected Ben's Ultimate Guitar link, whose chart sits in an HTML attribute.
+- webimport.js fromUG() reads Ultimate Guitar's js-store data; tested on a made-up page only (layout from memory).
+- Rail: Messages (phones.js) goes before #ask_btn.
+
+Previous (v1.8.1):
 - Glass: CSS look on #rail and #st_tabs only; everything else opaque (Ben's wish). Not Apple's native material.
 - .mon carries the dark theme variables so previews match the projector.
 
