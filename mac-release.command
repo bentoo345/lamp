@@ -12,6 +12,18 @@ xcode-select -p >/dev/null 2>&1 || { xcode-select --install; echo "Finish that i
 [ -f "$HOME/.cargo/env" ] || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 source "$HOME/.cargo/env"
 [ -f "$HOME/.tauri/lamp.key" ] || { echo "Missing ~/.tauri/lamp.key"; exit 1; }
+# Uploads one file at a time; if GitHub says the name is taken, removes that copy and tries again
+upload() {
+  local f rid aid
+  for f in "$@"; do
+    gh release upload "$TAG" -R "$REPO" "$f" --clobber && continue
+    rid=$(gh api "repos/$REPO/releases/tags/$TAG" -q .id)
+    for aid in $(gh api --paginate "repos/$REPO/releases/$rid/assets" -q ".[] | select(.name==\"$(basename "$f")\") | .id"); do
+      gh api -X DELETE "repos/$REPO/releases/assets/$aid"
+    done
+    gh release upload "$TAG" -R "$REPO" "$f"
+  done
+}
 TAG="v$(node -p "require('./package.json').version")"
 gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || ./publish.command </dev/null || true
 gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || { echo "$TAG is not released yet; see the message above."; exit 1; }
@@ -54,7 +66,7 @@ npm run dist -- --target "$CPU-apple-darwin" --config src-tauri/updater.json
 cd "src-tauri/target/$CPU-apple-darwin/release/bundle"
 PACK="LAMP_darwin-$CPU.app.tar.gz"
 cp macos/LAMP.app.tar.gz "$PACK"; cp macos/LAMP.app.tar.gz.sig "$PACK.sig"
-gh release upload "$TAG" -R "$REPO" dmg/*.dmg "$PACK" "$PACK.sig" --clobber
+upload dmg/*.dmg "$PACK" "$PACK.sig"
 
 # Add this Mac build to latest.json, keeping the Windows and Linux entries
 gh release download "$TAG" -R "$REPO" -p latest.json --clobber 2>/dev/null || echo '{"platforms":{}}' > latest.json
@@ -64,7 +76,7 @@ const j = JSON.parse(fs.readFileSync("latest.json"));
 j.version = tag.slice(1);
 j.platforms["darwin-" + cpu] = { signature: fs.readFileSync(file + ".sig", "utf8"), url: `https://github.com/${repo}/releases/download/${tag}/${file}` };
 fs.writeFileSync("latest.json", JSON.stringify(j));' "$TAG" "$CPU" "$PACK" "$REPO"
-gh release upload "$TAG" -R "$REPO" latest.json --clobber
+upload latest.json
 echo "Added the $CPU Mac download."
 done
 echo "Done: the Mac downloads are on the $TAG release."

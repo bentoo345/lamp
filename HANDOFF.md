@@ -1,6 +1,10 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.8.0** (2026-12-24).
+**Current version: v1.8.1** (2026-12-24).
+- Glass: CSS look on #rail and #st_tabs only; everything else opaque (Ben's wish). Not Apple's native material.
+- .mon carries the dark theme variables so previews match the projector.
+
+Previous (v1.8.0):
 - Song fallback (Apple mode): browser search, then pasted chart/link via web_import_song (text or url).
 - Native Liquid Glass not done: NSGlassEffectView sits behind the webview, so it cannot make HTML tabs glass. Offered native glass sidebar (see-through) on Mac; awaiting Ben.
 

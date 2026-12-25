@@ -110,10 +110,20 @@ html.mac #st_tabs button.on{color:var(--t)!important}html.mac #st_tabs button:fo
 html[data-theme=light] .glide{background:linear-gradient(160deg,#fff,rgba(120,140,180,.16));box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(30,50,90,.1),0 3px 10px rgba(30,50,90,.16)}
 html[data-theme=light] .am.u{background:#fbefd2;border-color:#e3cd93}
 </style>
+<style>
+/* Screen previews show what is projected: they never follow the app's light or dark theme */
+.mon,.mon[data-iso],html[data-theme=light] .mon{--bg:#14161a;--p:#1d2026;--b:#2c313a;--t:#e8eaed;--m:#8b93a1;--a:#e0a63a;--s1:#262a32;--s2:#21252c;--s3:#2a2f38;--b2:#4a5160;--l1:#1f2a40;--l2:#2d3a52;--l3:#2a2618;color-scheme:dark;color:#fff;color-scheme:dark}
+/* Mac: Liquid Glass look for the side column and the Settings tabs only */
+html.mac #rail{margin:8px 4px 8px 8px;border-radius:26px;border:0;background:linear-gradient(170deg,rgba(120,150,230,.20),rgba(255,255,255,.05) 40%,rgba(180,130,230,.16));box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.08),0 8px 24px rgba(0,0,0,.28)}
+html.mac .glide{border-radius:20px;background:linear-gradient(165deg,rgba(255,255,255,.30),rgba(255,255,255,.07) 45%,rgba(255,255,255,.18));box-shadow:inset 1px 1.5px 1px rgba(255,255,255,.6),inset -1px -1.5px 1px rgba(255,255,255,.3),inset 0 0 10px rgba(255,255,255,.12),0 5px 14px rgba(0,0,0,.3);transition:top .5s cubic-bezier(.3,1.5,.5,1),left .5s cubic-bezier(.3,1.5,.5,1),width .3s,height .3s,transform .22s}
+html.mac .glide.moving{transform:scale(1.08,1.14)}
+html[data-theme=light].mac #rail{background:linear-gradient(170deg,rgba(90,130,230,.18),rgba(255,255,255,.75) 40%,rgba(170,110,220,.15));box-shadow:inset 0 1px 1px #fff,inset 0 0 0 1px rgba(40,60,110,.10),0 8px 22px rgba(40,60,110,.16)}
+html[data-theme=light].mac .glide{background:linear-gradient(165deg,#fff,rgba(255,255,255,.55) 45%,rgba(190,205,245,.55));box-shadow:inset 1px 1.5px 1px #fff,inset 0 0 0 1px rgba(60,80,140,.14),0 4px 12px rgba(40,60,110,.22)}
+</style>
 <script>
 if(/Mac/.test(navigator.platform)){document.documentElement.classList.add('mac');
 addEventListener('DOMContentLoaded',()=>{for(const id of['rail','st_tabs']){const r=document.getElementById(id);if(!r)continue;const g=document.createElement('i');g.className='glide';r.appendChild(g);
-const move=()=>{const b=r.querySelector('button.on:not(#ask_btn)');if(b)Object.assign(g.style,{left:b.offsetLeft+'px',top:b.offsetTop+'px',width:b.offsetWidth+'px',height:b.offsetHeight+'px'})};
+let last;const move=()=>{const b=r.querySelector('button.on:not(#ask_btn)');if(b&&b!==last){last=b;g.classList.add('moving');setTimeout(()=>g.classList.remove('moving'),220)}if(b)Object.assign(g.style,{left:b.offsetLeft+'px',top:b.offsetTop+'px',width:b.offsetWidth+'px',height:b.offsetHeight+'px'})};
 new MutationObserver(move).observe(r,{subtree:true,attributes:true,attributeFilter:['class']});new ResizeObserver(move).observe(r);move()}})}
 </script>
 <section id="lib" data-col="lib">

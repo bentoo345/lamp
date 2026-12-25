@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.8.1 - 2026-12-24
+- Liquid Glass look for the side column and Settings tabs on Mac
+- Screen previews keep the projected colours in light mode
+- mac-release.command recovers when GitHub says a file already exists
+
 ## v1.8.0 - 2026-12-24
 - When a song search fails, LAMP opens it in your browser and accepts a pasted chart
 - AI button sits just above Settings
