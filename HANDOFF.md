@@ -1,6 +1,9 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.9.0** (2026-12-26).
+**Current version: v1.9.1** (2026-12-26).
+- All confirm() calls now use askYesNo() (assistant.js): native confirm is unreliable in the Tauri web view (suspected cause of backgrounds not deleting; not reproduced).
+
+Previous (v1.9.0):
 - Phone remote: remote() gained presget, msg, msginfo; setMsg() shared with /api/msg. Blank slides were caused by slides sent without `im`.
 
 Previous (v1.8.5):

@@ -97,9 +97,9 @@
     const on = (id, fn) => { const e = gd.querySelector('#' + id); if (e) e.onclick = fn; };
     on('gd_go', async () => { const r = await drv('/connect', { clientId: (gd.querySelector('#gd_id') || {}).value, clientSecret: (gd.querySelector('#gd_sec') || {}).value, mode: gd.querySelector('#gd_mode').value }); gd.querySelector('#gd_msg').textContent = ' Finish signing in, in your browser.'; if (!r.opened && r.url) window.open(r.url); });
     on('gd_now', () => drv('/sync', { pull: true }).then(poll));
-    on('gd_take', () => confirm('Replace this Mac’s library with the newer one from Google Drive?') && drv('/sync', { force: 'pull' }).then(poll));
-    on('gd_push', () => confirm('Replace the library on Google Drive with this Mac’s?') && drv('/sync', { force: 'push' }).then(poll));
-    on('gd_pull', () => confirm('Replace this Mac’s library with the one on Google Drive? A backup is kept.') && drv('/sync', { force: 'pull' }).then(poll));
+    on('gd_take', async () => await askYesNo('Replace this Mac’s library with the newer one from Google Drive?') && drv('/sync', { force: 'pull' }).then(poll));
+    on('gd_push', async () => await askYesNo('Replace the library on Google Drive with this Mac’s?') && drv('/sync', { force: 'push' }).then(poll));
+    on('gd_pull', async () => await askYesNo('Replace this Mac’s library with the one on Google Drive? A backup is kept.') && drv('/sync', { force: 'pull' }).then(poll));
     on('gd_off', () => drv('/disconnect', {}).then(poll));
   };
   const poll = async () => {

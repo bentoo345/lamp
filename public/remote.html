@@ -15,13 +15,15 @@ footer div{display:flex;gap:6px;margin-top:6px}footer button{flex:1;padding:10px
 .pick{display:flex;gap:6px;margin:6px 0;align-items:center}.pick>*{flex:1;min-width:0}
 select,textarea{font:inherit;padding:10px;width:100%;box-sizing:border-box;border-radius:8px;background:var(--bg);color:inherit;border:1px solid var(--m)}label select{width:auto}#mto label{display:flex;gap:10px;padding:8px 0}#mto input{width:22px;height:22px}
 .sub{margin:0 0 10px 18px}#plist .row{display:grid;grid-template-columns:112px 1fr;column-gap:12px;align-items:center;text-align:left}#plist .row>.th{grid-column:1;grid-row:1/span 2;width:112px}#plist .row>small{grid-column:2}#plist .th>div{font-size:8cqw}
+.books{display:grid;grid-template-columns:1fr 1fr;gap:6px}.chs{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:6px}.chs button{padding:9px 0}
+.compose{display:flex;gap:6px;align-items:stretch}.compose textarea{flex:1;min-width:0}.compose button{width:auto;margin:0;padding:0 18px}
 </style></head><body>
 <div id="login"><p>Enter the PIN shown in LAMP under Settings › Connections.</p><input id="pin" inputmode="numeric" maxlength="6" placeholder="PIN"><button id="ok" class="row">Connect</button><button class="row" onclick="location.href='/stage.html'">Chords only (no PIN)</button></div>
 <div id="app" hidden>
 <main id="v_live"><h3 id="title"></h3><small id="clicks"></small><div id="slides"></div></main>
 <main id="v_songs" hidden><input id="sq" type="search" placeholder="Search songs"><div id="slist"></div></main>
-<main id="v_bible" hidden><div class="pick"><select id="bk" aria-label="Book"></select><select id="bc" aria-label="Chapter"></select></div><div class="pick"><label>From <select id="bf"></select></label><label>to <select id="bt"></select></label></div><button id="bshow" class="row on">Show these verses</button><input id="bq" type="search" placeholder="Or search: John 3:16 or a word"><div id="blist"></div></main>
-<main id="v_msg" hidden><textarea id="mt" rows="3" maxlength="200" placeholder="Message"></textarea><div class="pick" id="mq"></div><label>Clear after <select id="ms"><option value="5">5 seconds</option><option value="10" selected>10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="0">Never</option></select></label><h4>Send to</h4><div id="mto"></div><div class="pick"><button id="msend" class="row on">Send</button><button id="mclear" class="row">Clear</button></div><small id="mnow"></small></main>
+<main id="v_bible" hidden><input id="bq" type="search" placeholder="Search: John 3:16 or a word"><div id="blist"></div></main>
+<main id="v_msg" hidden><div class="compose"><textarea id="mt" rows="3" maxlength="200" placeholder="Message"></textarea><button id="msend" class="row on">Send</button></div><div class="pick" id="mq"></div><label>Clear after <select id="ms"><option value="5">5 seconds</option><option value="10" selected>10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="0">Never</option></select></label><h4>Send to</h4><div id="mto"></div><button id="mclear" class="row">Clear message</button><small id="mnow"></small></main>
 <main id="v_pres" hidden><input id="pq" type="search" placeholder="Search presentations"><div id="plist"></div></main>
 <footer><div id="ctl"><button id="prev">◀ Prev</button><button id="black">Black</button><button id="next">Next ▶</button></div>
 <div id="menu"><button data-v="live" class="on">Remote</button><button data-v="songs">Songs</button><button data-v="bible">Bible</button><button data-v="pres">Slides</button><button data-v="msg">Message</button><button id="chords">Chords</button></div></footer></div>
@@ -66,17 +68,16 @@ async function openPres(id,box){if(box.children.length){box.textContent='';retur
   r.slides.forEach((s,i)=>{const b=el('button','','row sl',()=>show({do:'preslive',id,slide:i}));b.append(el('small','Slide '+(i+1)),thumbOf(s,r));box.append(b)})}
 async function loadPres(){const r=await call({do:'preslist'});if(r.error)return;pres=r.list;pk=r.k;drawPres()}
 let bseq=0;
-const opts=(id,list)=>{$(id).textContent='';for(const [v,t] of list){const o=el('option',t);o.value=v;$(id).append(o)}};
-const count=n=>Array.from({length:n},(_,i)=>[i+1,i+1]);
-let passage=null;
-async function chapters(){const r=await call({do:'bible',q:$('bk').value});if(r.error||!r.chapters)return;opts('bc',count(r.chapters));verses()}
-async function verses(){passage=null;const r=await call({do:'bible',q:$('bk').value+' '+$('bc').value});if(r.error||r.kind!=='passage')return;passage=r;
-  const l=r.verses.map(v=>[v.verse,v.verse]);opts('bf',l);opts('bt',l)}
 const sendVerses=(r,vs)=>show({do:'biblelive',ver:r.ver,bookId:r.bookId,verses:vs.map(v=>[v.chapter,v.verse])});
-$('bshow').onclick=()=>{if(!passage)return;const a=+$('bf').value,z=Math.max(a,+$('bt').value);sendVerses(passage,passage.verses.filter(v=>v.verse>=a&&v.verse<=z))};
+async function openBook(name,btn){
+  const open=btn.classList.contains('on');for(const x of $('blist').querySelectorAll('.chs'))x.remove();for(const x of $('blist').querySelectorAll('.bk'))x.classList.remove('on');if(open)return;
+  btn.classList.add('on');const r=await call({do:'bible',q:name});if(r.error||!r.chapters||!btn.isConnected||!btn.classList.contains('on'))return;
+  const g=el('div','','chs');for(let c=1;c<=r.chapters;c++)g.append(el('button',String(c),'',()=>{$('bq').value=name+' '+c;bible()}));btn.after(g)}
 async function bible(){
   const q=$('bq').value.trim(),k=++bseq,r=await call({do:'bible',q});if(k!==bseq||r.error)return;const box=$('blist');box.textContent='';
-  if(!q){if(r.books&&!$('bk').children.length){opts('bk',r.books.map(b=>[b.name,b.name]));chapters()}else if(!r.books)box.append(el('small','No Bible has been imported into LAMP yet.'));return}
+  if(!q){if(!r.books){box.append(el('small','No Bible has been imported into LAMP yet.'));return}
+    const g=el('div','','books');for(const x of r.books){const b=el('button',x.name,'bk',()=>openBook(x.name,b));g.append(b)}box.append(g);return}
+  row('blist','‹ All books','',()=>{$('bq').value='';bible()});
   const ask=t=>{$('bq').value=t;bible()};
   if(r.kind==='passage'){box.append(el('h4',r.ref));row('blist','Show this whole passage','',()=>sendVerses(r,r.verses)).classList.add('on');for(const v of r.verses)row('blist',v.verse+'  '+v.text,'',()=>sendVerses(r,[v]))}
   else if(r.kind==='book')for(let c=1;c<=r.chapters;c++)row('blist',r.book+' '+c,'',()=>ask(r.book+' '+c));
@@ -86,14 +87,13 @@ async function bible(){
 // Messages
 let picked={};try{picked=JSON.parse(localStorage.lmsgto||'{}')}catch{}
 function showSent(r){$('mnow').textContent=r.msg?'On screen: '+r.msg.text:''}
-async function loadMsg(){const r=await call({do:'msginfo'});if(r.error)return;$('mto').textContent='';for(const x of r.screens){const l=el('label'),c=el('input');c.type='checkbox';c.value=x.id;c.checked=!!picked[x.id];
+async function loadMsg(){const r=await call({do:'msginfo'});if(r.error)return;$('mto').textContent='';for(const x of r.screens){const l=el('label'),c=el('input');c.type='checkbox';c.value=x.id;c.checked=x.id in picked?picked[x.id]:!!x.def;
   c.onchange=()=>{picked[x.id]=c.checked;try{localStorage.lmsgto=JSON.stringify(picked)}catch{}};l.append(c,x.name);$('mto').append(l)}showSent(r)}
 async function sendMsg(text){const to=[...$('mto').querySelectorAll('input:checked')].map(c=>c.value);if(text&&!to.length){$('mnow').textContent='Tick at least one screen under Send to.';return}
   const r=await call({do:'msg',text,to,secs:+$('ms').value});if(!r.error)showSent(r)}
 for(const t of['Repeat chorus','Last time','Go to bridge','Wrap up'])$('mq').append(el('button',t,'row',()=>{$('mt').value=t}));
 $('msend').onclick=()=>sendMsg($('mt').value.trim());$('mclear').onclick=()=>{$('mt').value='';sendMsg('')};
 let t;const later=fn=>()=>{clearTimeout(t);t=setTimeout(fn,300)};
-$('bk').onchange=chapters;$('bc').onchange=verses;$('bf').onchange=()=>{$('bt').value=$('bf').value};
 $('sq').oninput=later(songs);$('bq').oninput=later(bible);$('pq').oninput=drawPres;
 async function login(){const r=await call({do:'state'});if(r.error)return;try{localStorage.setItem('lpin',pin)}catch{}$('login').hidden=true;$('app').hidden=false;draw(r)}
 $('ok').onclick=()=>{pin=$('pin').value.trim();login()};

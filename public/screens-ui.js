@@ -94,8 +94,8 @@ window.ScreensUI = (() => {
     q('#sc_split').checked = !!draft.pres; q('#sc_tabs').hidden = !draft.pres; q('#sc_tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
     rows(); handles();
   };
-  q('#sc_split').onchange = e => {
-    if (!e.target.checked && !confirm('Remove the separate layout for slides and media?')) { e.target.checked = true; return; }
+  q('#sc_split').onchange = async e => {
+    if (!e.target.checked && !await askYesNo('Remove the separate layout for slides and media?')) { e.target.checked = true; return; }
     read(); draft.pres = e.target.checked ? JSON.parse(JSON.stringify(draft)) : null; if (draft.pres && isMain) draft.pres.boxes.words = { on: true, x: 0, y: 0, w: 100, h: 100 };   // slides and media on the main screen fill it, as before
     mode = e.target.checked ? 'pres' : 'song'; draft = Screens.clean(draft); fill(); post();
   };
@@ -123,7 +123,7 @@ window.ScreensUI = (() => {
     if (isMain) { const r = await api('/api/main', { method: 'POST', body: JSON.stringify(read()) }); if (r.error) toast(r.error); return dlgS.close(); }
     const s = read(), i = list.findIndex(x => x.id === s.id); await save(i < 0 ? [...list, s] : list.map(x => x.id === s.id ? s : x)); dlgS.close(); };
   q('#sc_del').onclick = async () => {
-    if (!confirm('Delete the screen “' + draft.name + '”?')) return;
+    if (!await askYesNo('Delete the screen “' + draft.name + '”?')) return;
     const id = draft.id; await save(list.filter(s => s.id !== id)); if (window.lamp && lamp.closeScreen) lamp.closeScreen(id); open.delete(id); dlgS.close();
   };
   // ---- what the musicians' phones show

@@ -23,7 +23,7 @@ function openSd(i) {
   fetch('/api/fonts').then(r => r.json()).then(f => { sd.fonts = f; context(); }).catch(() => {});
 }
 function done() { endEdit(); sd.slides.forEach(s => { if (s.els) s.text = Chords.richText(s); }); pe.slides = sd.slides; sdd.close(); renderPe(); }
-function cancel() { endEdit(); if (JSON.stringify(sd.slides) !== sd.orig && !confirm('Discard the changes made in the slide editor?')) return; sdd.close(); renderPe(); }
+async function cancel() { endEdit(); if (JSON.stringify(sd.slides) !== sd.orig && !await askYesNo('Discard the changes made in the slide editor?')) return; sdd.close(); renderPe(); }
 
 // ---- drawing
 function fit() {

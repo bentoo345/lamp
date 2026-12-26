@@ -123,7 +123,7 @@ function start(dbFile, base = 8000) {
     if (b.do === 'presget') { const p = db.presGet(+b.id); return json(res, 200, p ? { k: mediaKey(), ...shown(p) } : { error: 'That presentation has gone.' }); }
     if (b.do === 'msg' || b.do === 'msginfo') {
       if (b.do === 'msg') setMsg(b);
-      return json(res, 200, { msg: state.msg, screens: screens().map(({ id, name }) => ({ id, name })) });
+      return json(res, 200, { msg: state.msg, screens: [{ id: 'main', name: 'Main screen' }, { id: 'phones', name: 'Musicians’ phones', def: true }, ...screens().map(x => ({ id: x.id, name: x.name, def: x.type === 'stage' }))] });
     }
     if (b.do === 'preslive' && db.presGet(+b.id)) { go({ presId: +b.id }); if (Number.isInteger(b.slide) && b.slide > 0) go({ slide: b.slide }); }
     const askBible = (p, q, sent, method = 'GET') => new Promise(ok => bible.route(db, { method }, p, new URL('http://x' + p + '?' + q), async () => sent, (code, o) => ok(o), true));

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.9.1 - 2026-12-26
+- Phone remote: Bible books and chapters laid out like the desktop
+- Phone remote: messages reach every screen the desktop offers; Send is beside the box
+- Slide tags are readable; deleting backgrounds and other items asks in the page itself
+
 ## v1.9.0 - 2026-12-26
 - Phone remote: choose Bible book, chapter and verses from drop-down lists
 - Phone remote: slide pictures now appear, with thumbnails in the Slides tab

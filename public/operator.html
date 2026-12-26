@@ -301,8 +301,8 @@ const monBg=(b,c,play)=>b?(b.type==='youtube'?(play?ytFrame(b):`<img class="mb $
 const effBgOf=(s,p)=>{if(s.img)return null;for(const x of[s.bg,p&&p.bg])if(x!=null&&x!=='')return x==='none'?null:mById(x);return null};   // presentations: no background unless chosen
 const slideMon=(s,p)=>{if(s.els)return `<div class="mon">${Chords.richBox(s,idFile(p),16/9)}</div>`;const im=s.img?(mById(s.img)||s.im||null):null;return `<div class="mon">${im?(im.type==='video'?`<video class="mb ct" src="/media/${im.file}${s.hold&&s.stops&&s.stops.length>1?'#t='+s.stops[0]+'" preload="auto" muted':'" preload="auto" muted data-end'}></video>`:monBg(im,'ct')):monBg(effBgOf(s,p))}${s.img?'':`<div class="in">${E(s.text||'')}</div>`}</div>`};
 const idFile=p=>id=>{const m=mById(id);return m?'/media/'+m.file:(p&&p.files&&p.files[id]?'/media/'+p.files[id]:'')};
-const pcard=(s,i,cls,p)=>`<div class="card${cls}" data-i="${i}" style="--c:#4a5160"><i class="chip">Slide ${i+1}</i>${slideMon(s,p)}</div>`;
-const mcard=(m,cls,play)=>`<div class="card${cls}" data-i="0" style="--c:#4a5160"><i class="chip">${E(m.name)}</i><div class="mon">${monBg(m,'ct',play)}</div></div>`;
+const pcard=(s,i,cls,p)=>`<div class="card${cls}" data-i="${i}" style="--c:#aab3c5"><i class="chip">Slide ${i+1}</i>${slideMon(s,p)}</div>`;
+const mcard=(m,cls,play)=>`<div class="card${cls}" data-i="0" style="--c:#aab3c5"><i class="chip">${E(m.name)}</i><div class="mon">${monBg(m,'ct',play)}</div></div>`;
 const setHtml=(el,h)=>{if(el._h!==h){el.innerHTML=h;el._h=h}};
 const svcT=s=>s.t||'song',svcSub=s=>svcT(s)==='song'?['Song',keyOf(s.key)].filter(Boolean).join(' · '):svcT(s)==='media'?'Media':s.sub==='Bible'?'Bible':'Presentation';
 const svcIdx=()=>cur?svc.findIndex(s=>svcT(s)===kind(cur)&&s.id===cur.id):-1;
@@ -367,7 +367,7 @@ $('#svc').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const i=+r.d
   if(!a){if(dbl('v'+i))return liveSvc(i);previewSvc(svc[i]);const f=$(`#lvgrid .fi[data-s="${i}"]`);f&&f.scrollIntoView({block:'start'});return}
   const swap=(x,y)=>{[svc[x],svc[y]]=[svc[y],svc[x]];svcAt=svcAt===x?y:svcAt===y?x:svcAt};
   if(a==='rm'){svc.splice(i,1);svcAt=svcAt===i?-1:svcAt>i?svcAt-1:svcAt}else if(a==='up'&&i>0)swap(i,i-1);else if(a==='dn'&&i<svc.length-1)swap(i,i+1);renderLive()};
-$('#clr').onclick=()=>{if(svc.length&&confirm('Clear the service order?')){svc=[];svcAt=-1;renderLive()}};
+$('#clr').onclick=async ()=>{if(svc.length&&await askYesNo('Clear the service order?')){svc=[];svcAt=-1;renderLive()}};
 // ---- preview (songs, presentations or media)
 async function preview(id,useQ){pv=await api('/api/songs/'+id);const q=useQ?$('#q').value.trim():'';pvs=q?Chords.matchSlide(pv.body,q):0;renderPv();load();renderPres();renderMedia();const c=$('#pvgrid .sel');c&&c.scrollIntoView({block:'center'})}
 async function previewPres(id){const r=await api('/api/pres/'+id);if(!r.id)return;pv=r;pvs=0;renderPv();load();renderPres();renderMedia()}
@@ -595,7 +595,7 @@ $('#save').onclick=async()=>{addArt();const body=fromEd();
   const had=((gset.styles||{}).songs||{})[sid],on=$('#se_on').checked;
   if(on||had)await api('/api/settings',{method:'POST',body:JSON.stringify({style:{scope:String(sid),value:{...tsRead('se'),on}}})});
   dlg.close();await load();await loadSettings();if(isK(pv,'song',editing.id))preview(pv.id,false);if(isK(cur,'song',editing.id))go({songId:cur.id,slide:Math.min(idx,Math.max(0,Chords.slides(body).length-1))})};
-$('#del').onclick=async()=>{if(confirm('Delete this song?')){await api('/api/songs/'+editing.id,{method:'DELETE'});svc=svc.filter(notSvc('song',editing.id));if(isK(pv,'song',editing.id)){pv=null;renderPv()}dlg.close();load();renderSvc()}};
+$('#del').onclick=async()=>{if(await askYesNo('Delete this song?')){await api('/api/songs/'+editing.id,{method:'DELETE'});svc=svc.filter(notSvc('song',editing.id));if(isK(pv,'song',editing.id)){pv=null;renderPv()}dlg.close();load();renderSvc()}};
 $('#imp').onchange=e=>{const fs=[...e.target.files];e.target.value='';importSongs(fs)};
 // ---- importing many song files at once: SongSelect PDFs, OpenLP / OpenLyrics .xml, chord charts and ChordPro, in any mix, from files or a whole folder
 const IMPORT_EXT=/\.(pdf|txt|pro|cho|crd|chordpro|chopro|onsong|xml)$/i;
@@ -622,7 +622,7 @@ async function importSongs(files){files=[...files];const songsIn=files.filter(f=
   if(merged)lines.push(merged+' duplicate file'+(merged>1?'s were':' was')+' combined (for example a PDF and an OpenLP file of the same song).');
   if(dups)lines.push(dups+' song'+(dups>1?'s are':' is')+' already in your library and will be skipped.');
   if(other)lines.push(other+' other file'+(other>1?'s were':' was')+' ignored.');
-  if(!confirm(lines.join('\n')+msg))return;
+  if(!await askYesNo(lines.join('\n')+msg))return;
   fresh.forEach(s=>delete s._pdf);
   for(let i=0;i<fresh.length;i+=100){ipb('Saving songs '+Math.min(i+100,fresh.length)+' of '+fresh.length+'…');await api('/api/songs',{method:'POST',body:JSON.stringify(fresh.slice(i,i+100))})}
   ipb(null);toast('Imported '+fresh.length+' song'+(fresh.length>1?'s':''));load()}
@@ -631,7 +631,7 @@ $('#impdir').onchange=e=>{const fs=[...e.target.files];e.target.value='';importS
 async function dropped(ens,fallback){const out=[];const walk=async en=>{if(en.isFile)out.push(await new Promise((ok,no)=>en.file(ok,no)));else if(en.isDirectory){const rd=en.createReader();let all=[];for(;;){const b=await new Promise((ok,no)=>rd.readEntries(ok,no));if(!b.length)break;all=all.concat(b)}for(const c of all)await walk(c)}};
   if(ens.length)for(const en of ens)await walk(en);else out.push(...fallback);return out}
 // ---- right-click menu on songs
-async function delSong(id){const s=songs.find(x=>x.id===id);if(!confirm('Delete “'+(s?s.title:'this song')+'”? This cannot be undone.'))return;
+async function delSong(id){const s=songs.find(x=>x.id===id);if(!await askYesNo('Delete “'+(s?s.title:'this song')+'”? This cannot be undone.'))return;
   await api('/api/songs/'+id,{method:'DELETE'});svc=svc.filter(notSvc('song',id));if(isK(pv,'song',id)){pv=null;renderPv()}renderSvc();load()}
 $('#list').oncontextmenu=e=>{const r=e.target.closest('.row');if(!r)return;e.preventDefault();const id=+r.dataset.id,s=songs.find(x=>x.id===id),cm=$('#cm');
   cm.innerHTML=[['Preview','p'],['Send live','l'],['Add to service','a'],['Edit…','e'],['Delete…','d']].map(([t,a])=>`<button data-a="${a}"${a==='d'?' class="danger"':''}>${a==='d'?TRASH+' ':''}${t}</button>`).join('');
@@ -719,7 +719,7 @@ async function bulkDelete(k,ids){const n=ids.length,one=n===1?(k==='pres'?pres:a
   let warn='';
   if(k!=='pres'){const u=await(await api('/api/media/used',{method:'POST',body:JSON.stringify({ids})})).json().catch(()=>({})),t=u.titles||[];
     if(t.length)warn='\n\nStill used in: '+t.join(', ')+'. Those slides will be left blank.'}
-  if(!confirm((one?'Delete “'+(one.title||one.name)+'”? This cannot be undone.':'Delete '+n+' '+(k==='pres'?'presentations':'items')+'? This cannot be undone.')+warn))return;
+  if(!await askYesNo((one?'Delete “'+(one.title||one.name)+'”? This cannot be undone.':'Delete '+n+' '+(k==='pres'?'presentations':'items')+'? This cannot be undone.')+warn))return;
   if(k==='pres'){await api('/api/pres/delete',{method:'POST',body:JSON.stringify({ids})});svc=svc.filter(s=>!(s.t==='pres'&&ids.includes(s.id)));if(pv&&kind(pv)==='pres'&&ids.includes(pv.id)){pv=null;renderPv()}S.pres.set.clear();await Promise.all([loadPres(),loadMedia()])}
   else{await api('/api/media/delete',{method:'POST',body:JSON.stringify({ids})});svc=svc.filter(s=>!(s.t==='media'&&ids.includes(s.id)));if(pv&&kind(pv)==='media'&&ids.includes(pv.id)){pv=null;renderPv()}S[k].set.clear();if(ids.includes(gset.bg))await api('/api/settings',{method:'POST',body:JSON.stringify({bg:null})});await loadMedia();await loadSettings()}
   renderSvc()}
@@ -830,7 +830,7 @@ async function findClicks(slides,again){const todo=again?[again]:slides.filter(s
   if(todo.length)toast('Clicks checked. Press Save to keep them.')}
 const ppv=()=>$('#ppv').innerHTML=pe.slides.map(s=>slideMon(s,pe)).join('');
 function renderPe(focus){
-  $('#psl').innerHTML=pe.slides.map((s,i)=>{const im=s.img?mById(s.img):null;return `<div class="sec" data-i="${i}" style="--c:#4a5160"><div class="sh"><b>Slide ${i+1}</b>${s.els?'<span class="m">Designed slide</span><button data-a="edit" class="on">Edit slide…</button>':`<select class="si"><option value="">Text slide</option><option value="pic"${s.img?' selected':''}>${im&&im.type==='video'?'Animated slide':'Picture slide'}</option></select>`}${s.els?'':s.img?'':`<select class="sb" title="Background for this slide">${bgOpts(s.bg,'slide')}</select>`}<span class="grow"></span><span class="bt"><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="rm" title="Delete slide">${TRASH}</button></span></div>${s.els?`<div style="max-width:240px;cursor:pointer" data-a="edit">${slideMon(s,pe)}</div>`:s.img?`<div class="tw" style="max-width:200px">${im?thumb(im):'<span class="m">Picture missing</span>'}</div>`:`<textarea rows="${Math.max(3,(s.text||'').split('\n').length+1)}" placeholder="Slide text">${E(s.text||'')}</textarea>`}<div class="sh trl"><select class="st" title="Transition onto this slide">${trOpts(s.tr,'Transition: as presentation')}</select>${im&&im.type==='video'?`<label class="m"><input type="checkbox" class="sh_hold"${s.hold?' checked':''}> Play on click</label><label class="m"><input type="checkbox" class="sl"${s.loop?' checked':''}> Loop</label>${s.hold?`<label class="m" title="Seconds into the video where it rests: before the first click, then after each click">Clicks at <input class="sh_st" style="width:130px" value="${(s.stops||[]).join(', ')}" placeholder="one click"></label><button data-a="find">Find</button>`:''}`:s.img?'':`<label class="m" title="Next brings in one line at a time"><input type="checkbox" class="sh_rv"${s.rv?' checked':''}> Points on click</label>${!s.rv&&Chords.steps(s)?`<span class="m">${Chords.steps(s)} click(s) from PowerPoint</span>`:''}`}</div></div>`}).join('')||'<p class="m">No slides yet. Use the buttons below.</p>';
+  $('#psl').innerHTML=pe.slides.map((s,i)=>{const im=s.img?mById(s.img):null;return `<div class="sec" data-i="${i}" style="--c:#aab3c5"><div class="sh"><b>Slide ${i+1}</b>${s.els?'<span class="m">Designed slide</span><button data-a="edit" class="on">Edit slide…</button>':`<select class="si"><option value="">Text slide</option><option value="pic"${s.img?' selected':''}>${im&&im.type==='video'?'Animated slide':'Picture slide'}</option></select>`}${s.els?'':s.img?'':`<select class="sb" title="Background for this slide">${bgOpts(s.bg,'slide')}</select>`}<span class="grow"></span><span class="bt"><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="rm" title="Delete slide">${TRASH}</button></span></div>${s.els?`<div style="max-width:240px;cursor:pointer" data-a="edit">${slideMon(s,pe)}</div>`:s.img?`<div class="tw" style="max-width:200px">${im?thumb(im):'<span class="m">Picture missing</span>'}</div>`:`<textarea rows="${Math.max(3,(s.text||'').split('\n').length+1)}" placeholder="Slide text">${E(s.text||'')}</textarea>`}<div class="sh trl"><select class="st" title="Transition onto this slide">${trOpts(s.tr,'Transition: as presentation')}</select>${im&&im.type==='video'?`<label class="m"><input type="checkbox" class="sh_hold"${s.hold?' checked':''}> Play on click</label><label class="m"><input type="checkbox" class="sl"${s.loop?' checked':''}> Loop</label>${s.hold?`<label class="m" title="Seconds into the video where it rests: before the first click, then after each click">Clicks at <input class="sh_st" style="width:130px" value="${(s.stops||[]).join(', ')}" placeholder="one click"></label><button data-a="find">Find</button>`:''}`:s.img?'':`<label class="m" title="Next brings in one line at a time"><input type="checkbox" class="sh_rv"${s.rv?' checked':''}> Points on click</label>${!s.rv&&Chords.steps(s)?`<span class="m">${Chords.steps(s)} click(s) from PowerPoint</span>`:''}`}</div></div>`}).join('')||'<p class="m">No slides yet. Use the buttons below.</p>';
   ppv();if(focus!=null){const t=$(`#psl .sec[data-i="${focus}"] textarea`);t&&t.focus()}}
 $('#p_tr').onchange=e=>{pe.tr=e.target.value;pe.slides.forEach(s=>{delete s.tr;delete s.trd});renderPe()};   // one choice for the whole presentation
 $('#p_bg').onchange=e=>{pe.bg=bgVal(e.target.value);ppv()};$('#p_title').oninput=e=>pe.title=e.target.value;
@@ -947,7 +947,7 @@ async function bMake(then){if(!bb.sel.size||!bb.res)return;
 $('#b_pv').onclick=()=>bMake(r=>previewPres(r.id));$('#b_live').onclick=()=>bMake(r=>livePres(r.id));$('#b_add').onclick=()=>bMake(r=>svcAdd({t:'pres',id:r.id,title:r.title,sub:'Bible'}));
 $('#bper').onchange=e=>localStorage.gbper=e.target.value;$('#bnum').onchange=e=>localStorage.gbnum=e.target.checked?'1':'0';
 $('#b_more').onclick=()=>{$('#b_msg').textContent='';bOpen(true)};$('#b_cancel').onclick=()=>bOpen();
-$('#b_rm').onclick=async e=>{if(e.target.id!=='b_del')return;e.preventDefault();if(!confirm('Remove '+bb.ver+' from LAMP? You can import it again later.'))return;await api('/api/bible/delete',{method:'POST',body:JSON.stringify({ver:bb.ver})});bb.ver='';bOpen()};
+$('#b_rm').onclick=async e=>{if(e.target.id!=='b_del')return;e.preventDefault();if(!await askYesNo('Remove '+bb.ver+' from LAMP? You can import it again later.'))return;await api('/api/bible/delete',{method:'POST',body:JSON.stringify({ver:bb.ver})});bb.ver='';bOpen()};
 $('#b_one').onchange=e=>{const f=e.target.files[0];if(f)$('#b_ver').value=f.name.replace(/\.csv$/i,'').toUpperCase().slice(0,12)};
 $('#b_go').onclick=async()=>{const b=$('#b_books').files[0],v=$('#b_verses').files[0],m=$('#b_msg');
   const one=$('#b_one').files[0];if(!one&&!(b&&v)){m.textContent='Choose one combined CSV, or both files.';return}
