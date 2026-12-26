@@ -127,7 +127,7 @@ function start(dbFile, base = 8000) {
     }
     if (b.do === 'preslive' && db.presGet(+b.id)) { go({ presId: +b.id }); if (Number.isInteger(b.slide) && b.slide > 0) go({ slide: b.slide }); }
     const askBible = (p, q, sent, method = 'GET') => new Promise(ok => bible.route(db, { method }, p, new URL('http://x' + p + '?' + q), async () => sent, (code, o) => ok(o), true));
-    if (b.do === 'bible') { const q = String(b.q || '').slice(0, 100); return json(res, 200, q ? await askBible('/api/bible/search', 'q=' + encodeURIComponent(q), {}) : await askBible('/api/bible/status', '', {})); }
+    if (b.do === 'bible') { const q = String(b.q || '').slice(0, 100); const ver = 'ver=' + encodeURIComponent(String(b.ver || '').slice(0, 40)); return json(res, 200, q ? await askBible('/api/bible/search', ver + '&q=' + encodeURIComponent(q), {}) : await askBible('/api/bible/status', ver, {})); }
     if (b.do === 'biblelive') { const r = await askBible('/api/bible/passage', '', { ver: b.ver, bookId: b.bookId, verses: Array.isArray(b.verses) ? b.verses : [] }, 'POST'); if (r.id) go({ presId: r.id }); }
     if (b.do === 'live' && db.get(+b.id)) go({ songId: +b.id });
     if (b.do === 'go') { const m = {}; if (Number.isInteger(b.slide) && b.slide >= 0) m.slide = b.slide; if (Number.isInteger(b.step) && b.step >= 0) m.step = b.step; if (typeof b.blank === 'boolean') m.blank = b.blank; go(m); }

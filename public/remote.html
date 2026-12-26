@@ -17,12 +17,16 @@ select,textarea{font:inherit;padding:10px;width:100%;box-sizing:border-box;borde
 .sub{margin:0 0 10px 18px}#plist .row{display:grid;grid-template-columns:112px 1fr;column-gap:12px;align-items:center;text-align:left}#plist .row>.th{grid-column:1;grid-row:1/span 2;width:112px}#plist .row>small{grid-column:2}#plist .th>div{font-size:8cqw}
 .books{display:grid;grid-template-columns:1fr 1fr;gap:6px}.chs{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:6px}.chs button{padding:9px 0}
 .compose{display:flex;gap:6px;align-items:stretch}.compose textarea{flex:1;min-width:0}.compose button{width:auto;margin:0;padding:0 18px}
+.vrow{display:flex;gap:10px;align-items:center;margin-bottom:8px;color:var(--m)}.vrow select{flex:1}
+.hint{color:var(--m);margin:10px 0 0}.vc{color:var(--m);font-size:13px;letter-spacing:.07em;text-transform:uppercase;margin:14px 0 4px;padding:0 8px}
+#blist .bkh{display:flex;gap:14px;align-items:center;width:100%;margin:0;padding:11px 8px;background:none;border:0;border-radius:6px;text-align:left}#blist .bkh b{flex:1}#blist .bkh .car{color:var(--m);width:10px}#blist .bkh.open{background:rgba(127,127,127,.16)}
+.bch{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;padding:6px 8px 10px 30px}.bch button{padding:10px 0;margin:0}
 </style></head><body>
 <div id="login"><p>Enter the PIN shown in LAMP under Settings › Connections.</p><input id="pin" inputmode="numeric" maxlength="6" placeholder="PIN"><button id="ok" class="row">Connect</button><button class="row" onclick="location.href='/stage.html'">Chords only (no PIN)</button></div>
 <div id="app" hidden>
 <main id="v_live"><h3 id="title"></h3><small id="clicks"></small><div id="slides"></div></main>
 <main id="v_songs" hidden><input id="sq" type="search" placeholder="Search songs"><div id="slist"></div></main>
-<main id="v_bible" hidden><input id="bq" type="search" placeholder="Search: John 3:16 or a word"><div id="blist"></div></main>
+<main id="v_bible" hidden><div class="vrow"><span>Version</span><select id="bver" aria-label="Bible version"></select></div><input id="bq" type="search" placeholder="John 3:16 · Ps 23 · 1 Cor 13:4-7 · or words"><div id="blist"></div></main>
 <main id="v_msg" hidden><div class="compose"><textarea id="mt" rows="3" maxlength="200" placeholder="Message"></textarea><button id="msend" class="row on">Send</button></div><div class="pick" id="mq"></div><label>Clear after <select id="ms"><option value="5">5 seconds</option><option value="10" selected>10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="0">Never</option></select></label><h4>Send to</h4><div id="mto"></div><button id="mclear" class="row">Clear message</button><small id="mnow"></small></main>
 <main id="v_pres" hidden><input id="pq" type="search" placeholder="Search presentations"><div id="plist"></div></main>
 <footer><div id="ctl"><button id="prev">◀ Prev</button><button id="black">Black</button><button id="next">Next ▶</button></div>
@@ -69,15 +73,24 @@ async function openPres(id,box){if(box.children.length){box.textContent='';retur
 async function loadPres(){const r=await call({do:'preslist'});if(r.error)return;pres=r.list;pk=r.k;drawPres()}
 let bseq=0;
 const sendVerses=(r,vs)=>show({do:'biblelive',ver:r.ver,bookId:r.bookId,verses:vs.map(v=>[v.chapter,v.verse])});
-async function openBook(name,btn){
-  const open=btn.classList.contains('on');for(const x of $('blist').querySelectorAll('.chs'))x.remove();for(const x of $('blist').querySelectorAll('.bk'))x.classList.remove('on');if(open)return;
-  btn.classList.add('on');const r=await call({do:'bible',q:name});if(r.error||!r.chapters||!btn.isConnected||!btn.classList.contains('on'))return;
-  const g=el('div','','chs');for(let c=1;c<=r.chapters;c++)g.append(el('button',String(c),'',()=>{$('bq').value=name+' '+c;bible()}));btn.after(g)}
+// The same book list as the desktop app: testaments, then each book opening to its chapters
+const bb={ver:'',books:[],counts:{},open:0};try{bb.ver=localStorage.lbver||''}catch{}
+$('bver').onchange=async()=>{bb.ver=$('bver').value;try{localStorage.lbver=bb.ver}catch{};bb.books=[];bible()};
+async function bStatus(){
+  const st=await call({do:'bible',ver:bb.ver});if(st.error||!st.versions)return false;
+  const vers=st.versions.map(v=>v.ver);if(!vers.includes(bb.ver)&&vers.length){bb.ver=vers[0];return bStatus()}
+  bb.books=st.books||[];bb.counts=st.counts||{};$('bver').textContent='';for(const v of vers){const o=el('option',v);o.value=v;o.selected=v===bb.ver;$('bver').append(o)}return true}
+function bBooks(box){
+  box.textContent='';box.append(el('div','Choose a book, then a chapter. Or search above.','hint'));
+  for(const [t,label] of [[1,'Old Testament'],[2,'New Testament']]){const list=bb.books.filter(b=>(b.testament||(b.id<=39?1:2))===t);if(!list.length)continue;box.append(el('div',label,'vc'));
+    for(const b of list){const n=bb.counts[b.id]||0,o=bb.open===b.id&&n,head=el('button','','bkh'+(o?' open':''),()=>{bb.open=o?0:b.id;bBooks(box)});
+      head.append(el('span',o?'▾':'▸','car'),el('b',b.name));if(!n)head.append(el('small','not in '+bb.ver));box.append(head);
+      if(o){const g=el('div','','bch');for(let c=1;c<=n;c++)g.append(el('button',String(c),'',()=>{$('bq').value=b.name+' '+c;bible()}));box.append(g)}}}}
 async function bible(){
-  const q=$('bq').value.trim(),k=++bseq,r=await call({do:'bible',q});if(k!==bseq||r.error)return;const box=$('blist');box.textContent='';
-  if(!q){if(!r.books){box.append(el('small','No Bible has been imported into LAMP yet.'));return}
-    const g=el('div','','books');for(const x of r.books){const b=el('button',x.name,'bk',()=>openBook(x.name,b));g.append(b)}box.append(g);return}
-  row('blist','‹ All books','',()=>{$('bq').value='';bible()});
+  const q=$('bq').value.trim(),k=++bseq,box=$('blist');
+  if(!q){if(!await bStatus()||k!==bseq)return;if(!bb.books.length||!$('bver').children.length){box.textContent='';box.append(el('small','No Bible has been imported into LAMP yet.'));return}bBooks(box);return}
+  const r=await call({do:'bible',q,ver:bb.ver});if(k!==bseq||r.error)return;box.textContent='';
+  row('blist','☰ All books','',()=>{$('bq').value='';bible()});
   const ask=t=>{$('bq').value=t;bible()};
   if(r.kind==='passage'){box.append(el('h4',r.ref));row('blist','Show this whole passage','',()=>sendVerses(r,r.verses)).classList.add('on');for(const v of r.verses)row('blist',v.verse+'  '+v.text,'',()=>sendVerses(r,[v]))}
   else if(r.kind==='book')for(let c=1;c<=r.chapters;c++)row('blist',r.book+' '+c,'',()=>ask(r.book+' '+c));
@@ -91,7 +104,7 @@ async function loadMsg(){const r=await call({do:'msginfo'});if(r.error)return;$(
   c.onchange=()=>{picked[x.id]=c.checked;try{localStorage.lmsgto=JSON.stringify(picked)}catch{}};l.append(c,x.name);$('mto').append(l)}showSent(r)}
 async function sendMsg(text){const to=[...$('mto').querySelectorAll('input:checked')].map(c=>c.value);if(text&&!to.length){$('mnow').textContent='Tick at least one screen under Send to.';return}
   const r=await call({do:'msg',text,to,secs:+$('ms').value});if(!r.error)showSent(r)}
-for(const t of['Repeat chorus','Last time','Go to bridge','Wrap up'])$('mq').append(el('button',t,'row',()=>{$('mt').value=t}));
+for(const t of['Repeat chorus','Last time','Go to bridge','Wrap up'])$('mq').append(el('button',t,'row',()=>{$('mt').value=t;sendMsg(t)}));   // a ready-made message goes at once
 $('msend').onclick=()=>sendMsg($('mt').value.trim());$('mclear').onclick=()=>{$('mt').value='';sendMsg('')};
 let t;const later=fn=>()=>{clearTimeout(t);t=setTimeout(fn,300)};
 $('sq').oninput=later(songs);$('bq').oninput=later(bible);$('pq').oninput=drawPres;

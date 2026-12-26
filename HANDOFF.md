@@ -1,6 +1,9 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.9.1** (2026-12-26).
+**Current version: v1.9.2** (2026-12-26).
+- Phone Bible mirrors desktop bBooks() (no import). Keep the two in step.
+
+Previous (v1.9.1):
 - All confirm() calls now use askYesNo() (assistant.js): native confirm is unreliable in the Tauri web view (suspected cause of backgrounds not deleting; not reproduced).
 
 Previous (v1.9.0):

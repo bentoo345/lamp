@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.9.2 - 2026-12-26
+- Phone remote: the Bible tab matches the desktop, with version choice and testament headings
+- Phone remote: ready-made messages send as soon as they are tapped
+
 ## v1.9.1 - 2026-12-26
 - Phone remote: Bible books and chapters laid out like the desktop
 - Phone remote: messages reach every screen the desktop offers; Send is beside the box
