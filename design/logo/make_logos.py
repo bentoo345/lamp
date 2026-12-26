@@ -32,3 +32,5 @@ open('public/logo.svg','w').write(svg(s+mark('a','var(--i)','var(--f)').replace(
 open('public/logo.svg','w').write(svg(s+mark('a','#111111','#222222').replace('fill="#111111"','class="i"').replace('fill="#222222"','class="f"').replace('stroke="#111111"','class="s"')).replace('</style>','.i{fill:var(--i)}.f{fill:var(--f)}.s{stroke:var(--i)}</style>'))
 open('/home/claude/inline.svg','w').write('<svg viewBox="0 0 66 64" width="26" height="26" aria-hidden="true" style="flex:none;margin-right:-4px">'+mark('a','currentColor','#e8890c')+'</svg>')
 cairosvg.svg2png(url='design/logo/a-icon.png' if False else None,bytestring=icon('a').encode(),write_to='src-tauri/icon.png')
+# Dock icon for light mode (the dark one is icon.png)
+cairosvg.svg2png(bytestring=icon('a').replace('#221b26','#f6f1e8').replace(DARK[0],LIGHT[0]).replace(DARK[1],LIGHT[1]).encode(),write_to='src-tauri/icon-light.png')

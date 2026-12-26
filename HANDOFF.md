@@ -1,6 +1,12 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v2.0.0** (2026-12-26).
+**Current version: v2.1.0** (2026-12-27).
+- Logo A confirmed by Ben. Wordmark: hand-drawn SVG paths copied from his Gemini image (not a font file), in the accent colour; in operator.html header and loading/index.html.
+- Splash: window "splash" (loading/index.html) for at least 4 s; main window is built hidden, then shown (main.rs).
+- Dock icon: main.rs dock_icon() swaps icon.png / icon-light.png via objc2 while running. The closed app keeps the dark bundle icon (Tauri has no light/dark bundle icon). Ben said "menu bar"; there is no menu bar item, so taken as the Dock.
+- UNCOMPILED (no Rust here): main.rs and Cargo.toml changes. Ask for the error if the build fails.
+
+Previous (v2.0.0):
 - LAMP = Lights, Audio, Media and **Projection**. Vision: one hub (presentation now; AI sound engineer and lighting later, not built).
 - Logo: biblical oil lamp, 4 options in design/logo/ (options.png). Applied: A (flame levels), AWAITING Ben's choice. make_logos.py (needs Python + Playwright) writes all files; to switch, change `a` in its "default" lines, the `mark('a'` calls, and the inline SVG in operator.html (header) and remote.html (sign-in).
 - Logo files: public/logo.svg (favicon, follows system), docs/images/logo-{light,dark}.svg (README), src-tauri/icon.png (app icon, one dark tile: it cannot follow the system). In-app marks use currentColor, so they follow the app theme.

@@ -8,6 +8,38 @@ use tauri_plugin_updater::UpdaterExt;
 
 struct Server(Mutex<Option<Child>>);
 
+const SPLASH: std::time::Duration = std::time::Duration::from_secs(4);
+
+// macOS does not switch an app's Dock icon with light and dark mode, so LAMP does it while running
+fn dock_icon(theme: tauri::Theme) {
+    #[cfg(target_os = "macos")]
+    {
+        use objc2::{class, msg_send, rc::{Allocated, Retained}, runtime::AnyObject};
+        let png: &[u8] = if theme == tauri::Theme::Dark { include_bytes!("../icon.png") } else { include_bytes!("../icon-light.png") };
+        // only called on the main thread
+        unsafe {
+            let data: Retained<AnyObject> = msg_send![class!(NSData), dataWithBytes: png.as_ptr().cast::<std::ffi::c_void>(), length: png.len()];
+            let blank: Allocated<AnyObject> = msg_send![class!(NSImage), alloc];
+            let image: Option<Retained<AnyObject>> = msg_send![blank, initWithData: &*data];
+            let ns: Retained<AnyObject> = msg_send![class!(NSApplication), sharedApplication];
+            let _: () = msg_send![&*ns, setApplicationIconImage: image.as_deref()];
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = theme;
+}
+
+fn match_dock_icon(app: &AppHandle) {
+    let a = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(t) = a.webview_windows().values().next().and_then(|w| w.theme().ok()) { dock_icon(t); }
+    });
+}
+
+fn close_splash(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("splash") { let _ = w.destroy(); }
+}
+
 fn open(app: &AppHandle, port: u64, label: &str, page: &str, on: Option<&Monitor>) -> bool {
     let Ok(url) = format!("http://127.0.0.1:{port}/{page}").parse() else { return false };
     let main = label == "main";
@@ -16,7 +48,7 @@ fn open(app: &AppHandle, port: u64, label: &str, page: &str, on: Option<&Monitor
         .initialization_script(include_str!("bridge.js"))
         .disable_drag_drop_handler() // file drops go to the page
         .accept_first_mouse(true);
-    b = if main { b.inner_size(1400.0, 860.0).min_inner_size(1180.0, 640.0) } else { b.inner_size(960.0, 540.0) };
+    b = if main { b.inner_size(1400.0, 860.0).min_inner_size(1180.0, 640.0).visible(false) } else { b.inner_size(960.0, 540.0) };
     if let Some(m) = on {
         let p = m.position().to_logical::<f64>(m.scale_factor());
         b = b.position(p.x, p.y);
@@ -25,6 +57,7 @@ fn open(app: &AppHandle, port: u64, label: &str, page: &str, on: Option<&Monitor
     if on.is_some() { let _ = win.set_fullscreen(true); }
     let (app, label) = (app.clone(), label.to_string());
     win.on_window_event(move |e| {
+        if let WindowEvent::ThemeChanged(t) = e { dock_icon(*t); return; }
         if !matches!(e, WindowEvent::Destroyed) { return; }
         if label == "main" { app.exit(0); return; }
         if let Some(m) = app.get_webview_window("main") {
@@ -112,6 +145,11 @@ async fn update(app: AppHandle, asked: bool) {
 }
 
 fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    // the loading window shows at once, while the server starts
+    let began = std::time::Instant::now();
+    WebviewWindowBuilder::new(app, "splash", WebviewUrl::App("index.html".into()))
+        .title("LAMP").inner_size(420.0, 300.0).decorations(false).resizable(false).center().build()?;
+    match_dock_icon(app);
     let res = app.path().resource_dir()?.join("payload");
     // Node cannot read Windows "\\?\" paths
     let res = std::path::PathBuf::from(res.to_string_lossy().trim_start_matches(r"\\?\").to_string());
@@ -129,8 +167,18 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         for line in BufReader::new(out).lines().map_while(Result::ok) {
             let Some(msg) = line.strip_prefix("@@").and_then(|s| serde_json::from_str::<Value>(s).ok()) else { continue };
             match msg["cmd"].as_str().unwrap_or("") {
-                "ready" => { port = msg["arg"].as_u64().unwrap_or(0); open(&app, port, "main", "operator.html", None); tauri::async_runtime::spawn(update(app.clone(), false)); }
+                "ready" => { port = msg["arg"].as_u64().unwrap_or(0); open(&app, port, "main", "operator.html", None);
+                    let a = app.clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(SPLASH.saturating_sub(began.elapsed()));
+                        if let Some(w) = a.get_webview_window("main") { let _ = w.show(); let _ = w.set_focus(); }
+                        close_splash(&a);
+                        match_dock_icon(&a);
+                        tauri::async_runtime::spawn(update(a, false));
+                    });
+                }
                 "fail" => {
+                    close_splash(&app);
                     app.dialog().message(format!("Your library has not been changed.\n\n{}", msg["arg"].as_str().unwrap_or(""))).title("LAMP could not start").blocking_show();
                     app.exit(1);
                 }
@@ -156,6 +204,10 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("LAMP could not start")
         .run(|app, e| {
-            if let RunEvent::Exit = e { stop(app); }
+            match e {
+                RunEvent::Ready => match_dock_icon(app), // after Tauri sets its own icon in development
+                RunEvent::Exit => stop(app),
+                _ => {}
+            }
         });
 }
