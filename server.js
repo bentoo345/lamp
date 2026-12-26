@@ -60,7 +60,8 @@ function start(dbFile, base = 8000) {
   const pdfjsFile = n => { for (const d of [path.join(__dirname, 'node_modules'), ...(require.resolve.paths('pdfjs-dist') || [])]) { const f = path.join(d, 'pdfjs-dist', 'build', n); if (fs.existsSync(f)) return f; } return null; };
   // Background that applies right now: slide > presentation > song override > global default ('none' = no background)
   const bgOf = id => id && id !== 'none' ? db.mediaGet(+id) || null : null;
-  const view = () => ({ ...state, metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), main: mainCfg(), fontsV: fonts.v, bg: effBg(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(s => ({ ...s, im: bgOf(s.img) })) } });
+  const view = () => ({ ...state, metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), main: mainCfg(), fontsV: fonts.v, bg: effBg(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
+  const withPic = s => ({ ...s, im: bgOf(s.img) });
   const presFiles = p => { const o = {}; for (const s of p.slides) for (const id of [s.bgi, ...(s.els || []).map(e => e.img || e.fimg)]) { const m = id && bgOf(id); if (m) o[id] = m.file; } return o; };   // media id -> file, for designed slides
   const styleNow = () => {
     const st = db.setGet('styles', {});
@@ -103,6 +104,13 @@ function start(dbFile, base = 8000) {
   const remoteCfg = () => ({ on: false, pin: '', ...db.setGet('remote', {}) }), tries = new Map();
   const salt = randomBytes(16).toString('hex');   // lets a phone with the PIN load slide pictures; changes with the PIN
   const mediaKey = () => createHash('sha256').update(salt + remoteCfg().pin).digest('hex').slice(0, 24);
+  // A message on the chosen screens, from the desktop or a phone
+  const setMsg = b => {
+    const text = String(b.text || '').slice(0, 200), secs = Math.max(0, Math.min(600, +b.secs || 0));
+    clearTimeout(msgTimer); state.msg = text ? { text, to: (Array.isArray(b.to) ? b.to : []).map(String) } : null;
+    if (text && secs) msgTimer = setTimeout(() => { state.msg = null; bcast(); }, secs * 1000);   // auto clear
+    bcast();
+  };
   const remote = async (req, res, b) => {
     const c = remoteCfg(), ip = req.socket.remoteAddress, t = tries.get(ip) || { n: 0, until: 0 };
     if (!c.on) return json(res, 200, { denied: true, error: 'The phone remote is switched off in LAMP, under Settings, Connections.' });
@@ -110,15 +118,21 @@ function start(dbFile, base = 8000) {
     if (String(b.pin) !== c.pin) { if (++t.n >= 10) { t.n = 0; t.until = Date.now() + 300000; } tries.set(ip, t); return json(res, 200, { denied: true, error: 'Wrong PIN.' }); }
     tries.delete(ip);
     if (b.do === 'search') return json(res, 200, { songs: db.search(String(b.q || '').slice(0, 100), { all: true }) });
-    if (b.do === 'preslist') return json(res, 200, { list: db.presList() });
-    if (b.do === 'preslive' && db.presGet(+b.id)) go({ presId: +b.id });
+    const shown = p => ({ slides: p.slides.map(withPic), files: presFiles(p) });
+    if (b.do === 'preslist') return json(res, 200, { k: mediaKey(), list: db.presList().map(x => { const p = db.presGet(x.id), f = p && p.slides[0]; return { ...x, ...(f ? shown({ slides: [f] }) : {}) }; }) });
+    if (b.do === 'presget') { const p = db.presGet(+b.id); return json(res, 200, p ? { k: mediaKey(), ...shown(p) } : { error: 'That presentation has gone.' }); }
+    if (b.do === 'msg' || b.do === 'msginfo') {
+      if (b.do === 'msg') setMsg(b);
+      return json(res, 200, { msg: state.msg, screens: screens().map(({ id, name }) => ({ id, name })) });
+    }
+    if (b.do === 'preslive' && db.presGet(+b.id)) { go({ presId: +b.id }); if (Number.isInteger(b.slide) && b.slide > 0) go({ slide: b.slide }); }
     const askBible = (p, q, sent, method = 'GET') => new Promise(ok => bible.route(db, { method }, p, new URL('http://x' + p + '?' + q), async () => sent, (code, o) => ok(o), true));
     if (b.do === 'bible') { const q = String(b.q || '').slice(0, 100); return json(res, 200, q ? await askBible('/api/bible/search', 'q=' + encodeURIComponent(q), {}) : await askBible('/api/bible/status', '', {})); }
     if (b.do === 'biblelive') { const r = await askBible('/api/bible/passage', '', { ver: b.ver, bookId: b.bookId, verses: Array.isArray(b.verses) ? b.verses : [] }, 'POST'); if (r.id) go({ presId: r.id }); }
     if (b.do === 'live' && db.get(+b.id)) go({ songId: +b.id });
     if (b.do === 'go') { const m = {}; if (Number.isInteger(b.slide) && b.slide >= 0) m.slide = b.slide; if (Number.isInteger(b.step) && b.step >= 0) m.step = b.step; if (typeof b.blank === 'boolean') m.blank = b.blank; go(m); }
     const { song, pres, media, slide, step, blank, lps } = state;
-    return json(res, 200, { slide, step, blank, lps, k: mediaKey(), title: (song || pres || {}).title || (media || {}).name || '', song: song && { body: song.body }, pres: pres && { slides: pres.slides, files: view().pres.files } });
+    return json(res, 200, { slide, step, blank, lps, k: mediaKey(), title: (song || pres || {}).title || (media || {}).name || '', song: song && { body: song.body }, pres: pres && { slides: pres.slides.map(withPic), files: presFiles(pres) } });   // with pictures, or image slides are blank
   };
 
   const drive = makeDrive({ db, dir: path.dirname(dbFile), MEDIA, FONTS, port: () => server.address().port,
@@ -171,12 +185,7 @@ function start(dbFile, base = 8000) {
           return json(res, 200, drive.status());
         }
         if (p === '/api/msg' && req.method === 'GET') return json(res, 200, { msg: state.msg, screens: screens().map(({ id, name, type }) => ({ id, name, type })) });
-        if (p === '/api/msg' && req.method === 'POST') {
-          const b = await body(req), text = String(b.text || '').slice(0, 200), secs = Math.max(0, Math.min(600, +b.secs || 0));
-          clearTimeout(msgTimer); state.msg = text ? { text, to: (Array.isArray(b.to) ? b.to : []).map(String) } : null;
-          if (text && secs) msgTimer = setTimeout(() => { state.msg = null; bcast(); }, secs * 1000);   // auto clear
-          bcast(); return json(res, 200, { msg: state.msg });
-        }
+        if (p === '/api/msg' && req.method === 'POST') { setMsg(await body(req)); return json(res, 200, { msg: state.msg }); }
         if (p === '/api/remote/setup') {
           const c = remoteCfg();
           if (req.method === 'POST') { const b = await body(req); if ('on' in b) c.on = !!b.on; if (b.newPin || (c.on && !c.pin)) c.pin = String(randomInt(100000, 1000000)); db.setSet('remote', c); }

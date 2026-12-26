@@ -197,6 +197,10 @@ Run `npx tauri signer generate -w ~/.tauri/lamp.key`. Add repository secrets `TA
 
 Ask the assistant for a song. If it cannot read a chart itself, it opens a search in your browser; paste the chart or its address back into the chat.
 
+## Phone remote
+
+Switch it on under Settings, Connections. From a phone on the same Wi-Fi you can run slides, pick songs, Bible verses and presentations, and send messages to chosen screens.
+
 ## Releasing (maintainer)
 
 Double-click `mac-release.command`. It publishes the version in `package.json` (GitHub then builds Windows and Linux) and builds the Mac downloads on your Mac.

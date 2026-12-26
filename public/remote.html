@@ -12,22 +12,29 @@ footer div{display:flex;gap:6px;margin-top:6px}footer button{flex:1;padding:10px
 .th>img,.th>video{width:100%;height:100%;object-fit:contain}
 .rs{position:relative;overflow:hidden;container-type:size}.re{position:absolute;box-sizing:border-box}.re p{margin:0}
 [hidden]{display:none!important}
+.pick{display:flex;gap:6px;margin:6px 0;align-items:center}.pick>*{flex:1;min-width:0}
+select,textarea{font:inherit;padding:10px;width:100%;box-sizing:border-box;border-radius:8px;background:var(--bg);color:inherit;border:1px solid var(--m)}label select{width:auto}#mto label{display:flex;gap:10px;padding:8px 0}#mto input{width:22px;height:22px}
+.sub{margin:0 0 10px 18px}#plist .row{display:grid;grid-template-columns:112px 1fr;column-gap:12px;align-items:center;text-align:left}#plist .row>.th{grid-column:1;grid-row:1/span 2;width:112px}#plist .row>small{grid-column:2}#plist .th>div{font-size:8cqw}
 </style></head><body>
 <div id="login"><p>Enter the PIN shown in LAMP under Settings › Connections.</p><input id="pin" inputmode="numeric" maxlength="6" placeholder="PIN"><button id="ok" class="row">Connect</button><button class="row" onclick="location.href='/stage.html'">Chords only (no PIN)</button></div>
 <div id="app" hidden>
 <main id="v_live"><h3 id="title"></h3><small id="clicks"></small><div id="slides"></div></main>
 <main id="v_songs" hidden><input id="sq" type="search" placeholder="Search songs"><div id="slist"></div></main>
-<main id="v_bible" hidden><input id="bq" type="search" placeholder="John 3:16, Psalm 23 or a word"><div id="blist"></div></main>
+<main id="v_bible" hidden><div class="pick"><select id="bk" aria-label="Book"></select><select id="bc" aria-label="Chapter"></select></div><div class="pick"><label>From <select id="bf"></select></label><label>to <select id="bt"></select></label></div><button id="bshow" class="row on">Show these verses</button><input id="bq" type="search" placeholder="Or search: John 3:16 or a word"><div id="blist"></div></main>
+<main id="v_msg" hidden><textarea id="mt" rows="3" maxlength="200" placeholder="Message"></textarea><div class="pick" id="mq"></div><label>Clear after <select id="ms"><option value="5">5 seconds</option><option value="10" selected>10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="0">Never</option></select></label><h4>Send to</h4><div id="mto"></div><div class="pick"><button id="msend" class="row on">Send</button><button id="mclear" class="row">Clear</button></div><small id="mnow"></small></main>
 <main id="v_pres" hidden><input id="pq" type="search" placeholder="Search presentations"><div id="plist"></div></main>
 <footer><div id="ctl"><button id="prev">◀ Prev</button><button id="black">Black</button><button id="next">Next ▶</button></div>
-<div id="menu"><button data-v="live" class="on">Remote</button><button data-v="songs">Songs</button><button data-v="bible">Bible</button><button data-v="pres">Slides</button><button id="chords">Chords</button></div></footer></div>
+<div id="menu"><button data-v="live" class="on">Remote</button><button data-v="songs">Songs</button><button data-v="bible">Bible</button><button data-v="pres">Slides</button><button data-v="msg">Message</button><button id="chords">Chords</button></div></footer></div>
 <p id="err" role="alert"></p>
 <script src="/chords.js"></script><script>
 const $=id=>document.getElementById(id);
-let pin='',st={},n=0,drawn='',pres=[],books=null;try{pin=localStorage.getItem('lpin')||''}catch{}
+let pin='',st={},n=0,drawn='',pres=[],pk='',books=null;try{pin=localStorage.getItem('lpin')||''}catch{}
 async function call(o){try{const r=await(await fetch('/api/remote',{method:'POST',body:JSON.stringify({...o,pin})})).json();$('err').textContent=r.error||'';if(r.denied){$('app').hidden=true;$('login').hidden=false;pin=''}return r}catch{$('err').textContent='Cannot reach LAMP. Check the Wi-Fi.';return{error:1}}}
 function el(tag,text,cls,fn){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;if(fn)e.onclick=fn;return e}
 function row(box,text,sub,fn){const b=el('button',text,'row',fn);if(sub)b.prepend(el('small',sub));$(box).append(b);return b}
+function thumb(s,url,fl){const t=document.createElement('div');t.className='th';
+  t.innerHTML=s.els?Chords.richBox(Chords.reveal(s),fl,16/9):s.im?(s.im.type==='video'?`<video src="${url(s.im.file)}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${url(s.im.file)}" loading="lazy">`):`<div>${Chords.textHtml(s)}</div>`;return t}
+const thumbOf=(s,r)=>{const url=f=>'/media/'+f+'?k='+r.k,files=r.files||{};return thumb(s,url,id=>files[id]?url(files[id]):'')};
 function draw(r){
   if(r.error)return;st=r;Chords.lps=r.lps||0;
   const files=(r.pres&&r.pres.files)||{},url=f=>'/media/'+f+'?k='+r.k,fl=id=>files[id]?url(files[id]):'';
@@ -37,34 +44,56 @@ function draw(r){
   if(key!==drawn){drawn=key;$('slides').textContent='';let last;list.forEach((s,i)=>{
     const c=s.name&&r.song?Chords.color(s.name):'';if(c&&s.name!==last){const h=el('h4',s.name);h.style.setProperty('--s',c);$('slides').append(h)}last=s.name;
     const b=row('slides',r.song?s.text:'','',()=>go({slide:i}));b.classList.add('sl');if(c)b.style.setProperty('--s',c);
-    if(r.pres){const t=document.createElement('div');t.className='th';
-      t.innerHTML=s.els?Chords.richBox(Chords.reveal(s),fl,16/9):s.im?(s.im.type==='video'?`<video src="${url(s.im.file)}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${url(s.im.file)}">`):`<div>${Chords.textHtml(s)}</div>`;
-      b.append(el('small','Slide '+(i+1)),t)}})}
+    if(r.pres){b.append(el('small','Slide '+(i+1)),thumb(s,url,fl))}})}
   const k=r.pres&&list[r.slide]?Chords.steps(list[r.slide]):0;
   $('clicks').textContent=k?'Click '+Math.min(r.step,k)+' of '+k+' (Next plays it)':'';
   $('slides').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===r.slide));
 }
 const clicks=()=>st.pres&&st.pres.slides[st.slide]?Chords.steps(st.pres.slides[st.slide]):0;
 const go=async o=>draw(await call({do:'go',...o}));
-function view(v){for(const k of['live','songs','bible','pres'])$('v_'+k).hidden=k!==v;$('ctl').hidden=v!=='live';for(const b of $('menu').children)b.classList.toggle('on',b.dataset.v===v);scrollTo(0,0);if(v==='songs')songs();if(v==='bible')bible();if(v==='pres')loadPres()}
+function view(v){for(const k of['live','songs','bible','pres','msg'])$('v_'+k).hidden=k!==v;$('ctl').hidden=v!=='live';for(const b of $('menu').children)b.classList.toggle('on',b.dataset.v===v);scrollTo(0,0);if(v==='songs')songs();if(v==='bible')bible();if(v==='pres')loadPres();if(v==='msg')loadMsg()}
 $('chords').onclick=()=>{location.href='/stage.html'};
 $('menu').onclick=e=>{if(e.target.dataset.v)view(e.target.dataset.v)};
 async function show(o){const r=await call(o);if(!r.error){draw(r);view('live')}}
 let seq=0;
 async function songs(){const k=++seq,r=await call({do:'search',q:$('sq').value.trim()});if(k!==seq||r.error)return;$('slist').textContent='';$('slist').append(el('small',r.songs.length+' songs'));for(const s of r.songs)row('slist',s.title,[s.author,s.key].filter(Boolean).join(' · '),()=>show({do:'live',id:s.id}))}
-function drawPres(){const q=$('pq').value.toLowerCase();$('plist').textContent='';for(const p of pres.filter(p=>p.title.toLowerCase().includes(q)))row('plist',p.title,p.n+' slides',()=>show({do:'preslive',id:p.id}));if(!$('plist').children.length)$('plist').append(el('small','No presentations found'))}
-async function loadPres(){const r=await call({do:'preslist'});if(r.error)return;pres=r.list;drawPres()}
+function drawPres(){const q=$('pq').value.toLowerCase();$('plist').textContent='';for(const p of pres.filter(p=>p.title.toLowerCase().includes(q))){
+  const b=row('plist',p.title,p.n+' slides',()=>openPres(p.id,sub));if(p.slides&&p.slides[0])b.append(thumbOf(p.slides[0],{k:pk,files:p.files}));
+  const sub=el('div','','sub');$('plist').append(sub)}
+  if(!$('plist').children.length)$('plist').append(el('small','No presentations found'))}
+// tap a presentation to see its slides, tap a slide to show it
+async function openPres(id,box){if(box.children.length){box.textContent='';return}const r=await call({do:'presget',id});if(r.error)return;box.textContent='';
+  r.slides.forEach((s,i)=>{const b=el('button','','row sl',()=>show({do:'preslive',id,slide:i}));b.append(el('small','Slide '+(i+1)),thumbOf(s,r));box.append(b)})}
+async function loadPres(){const r=await call({do:'preslist'});if(r.error)return;pres=r.list;pk=r.k;drawPres()}
 let bseq=0;
+const opts=(id,list)=>{$(id).textContent='';for(const [v,t] of list){const o=el('option',t);o.value=v;$(id).append(o)}};
+const count=n=>Array.from({length:n},(_,i)=>[i+1,i+1]);
+let passage=null;
+async function chapters(){const r=await call({do:'bible',q:$('bk').value});if(r.error||!r.chapters)return;opts('bc',count(r.chapters));verses()}
+async function verses(){passage=null;const r=await call({do:'bible',q:$('bk').value+' '+$('bc').value});if(r.error||r.kind!=='passage')return;passage=r;
+  const l=r.verses.map(v=>[v.verse,v.verse]);opts('bf',l);opts('bt',l)}
+const sendVerses=(r,vs)=>show({do:'biblelive',ver:r.ver,bookId:r.bookId,verses:vs.map(v=>[v.chapter,v.verse])});
+$('bshow').onclick=()=>{if(!passage)return;const a=+$('bf').value,z=Math.max(a,+$('bt').value);sendVerses(passage,passage.verses.filter(v=>v.verse>=a&&v.verse<=z))};
 async function bible(){
   const q=$('bq').value.trim(),k=++bseq,r=await call({do:'bible',q});if(k!==bseq||r.error)return;const box=$('blist');box.textContent='';
-  const ask=t=>{$('bq').value=t;bible();scrollTo(0,0)};
-  if(r.books&&!q){for(const b of r.books)row('blist',b.name,'',()=>ask(b.name));return}
-  if(r.kind==='passage'){const send=vs=>show({do:'biblelive',ver:r.ver,bookId:r.bookId,verses:vs.map(v=>[v.chapter,v.verse])});box.append(el('h4',r.ref));row('blist','Show this whole passage','',()=>send(r.verses)).classList.add('on');for(const v of r.verses)row('blist',v.verse+'  '+v.text,'',()=>send([v]))}
+  if(!q){if(r.books&&!$('bk').children.length){opts('bk',r.books.map(b=>[b.name,b.name]));chapters()}else if(!r.books)box.append(el('small','No Bible has been imported into LAMP yet.'));return}
+  const ask=t=>{$('bq').value=t;bible()};
+  if(r.kind==='passage'){box.append(el('h4',r.ref));row('blist','Show this whole passage','',()=>sendVerses(r,r.verses)).classList.add('on');for(const v of r.verses)row('blist',v.verse+'  '+v.text,'',()=>sendVerses(r,[v]))}
   else if(r.kind==='book')for(let c=1;c<=r.chapters;c++)row('blist',r.book+' '+c,'',()=>ask(r.book+' '+c));
   else if(r.kind==='text'){for(const b of r.books)row('blist',b.name,'Book',()=>ask(b.q));for(const x of r.results)row('blist',x.text,x.book+' '+x.chapter+':'+x.verse,()=>ask(x.book+' '+x.chapter+':'+x.verse))}
-  if(!box.children.length)box.append(el('small',r.kind==='empty'?'No Bible has been imported into LAMP yet.':r.msg||'Nothing found'));
+  if(!box.children.length)box.append(el('small',r.msg||'Nothing found'));
 }
+// Messages
+let picked={};try{picked=JSON.parse(localStorage.lmsgto||'{}')}catch{}
+function showSent(r){$('mnow').textContent=r.msg?'On screen: '+r.msg.text:''}
+async function loadMsg(){const r=await call({do:'msginfo'});if(r.error)return;$('mto').textContent='';for(const x of r.screens){const l=el('label'),c=el('input');c.type='checkbox';c.value=x.id;c.checked=!!picked[x.id];
+  c.onchange=()=>{picked[x.id]=c.checked;try{localStorage.lmsgto=JSON.stringify(picked)}catch{}};l.append(c,x.name);$('mto').append(l)}showSent(r)}
+async function sendMsg(text){const to=[...$('mto').querySelectorAll('input:checked')].map(c=>c.value);if(text&&!to.length){$('mnow').textContent='Tick at least one screen under Send to.';return}
+  const r=await call({do:'msg',text,to,secs:+$('ms').value});if(!r.error)showSent(r)}
+for(const t of['Repeat chorus','Last time','Go to bridge','Wrap up'])$('mq').append(el('button',t,'row',()=>{$('mt').value=t}));
+$('msend').onclick=()=>sendMsg($('mt').value.trim());$('mclear').onclick=()=>{$('mt').value='';sendMsg('')};
 let t;const later=fn=>()=>{clearTimeout(t);t=setTimeout(fn,300)};
+$('bk').onchange=chapters;$('bc').onchange=verses;$('bf').onchange=()=>{$('bt').value=$('bf').value};
 $('sq').oninput=later(songs);$('bq').oninput=later(bible);$('pq').oninput=drawPres;
 async function login(){const r=await call({do:'state'});if(r.error)return;try{localStorage.setItem('lpin',pin)}catch{}$('login').hidden=true;$('app').hidden=false;draw(r)}
 $('ok').onclick=()=>{pin=$('pin').value.trim();login()};

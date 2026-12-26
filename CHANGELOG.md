@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.9.0 - 2026-12-26
+- Phone remote: choose Bible book, chapter and verses from drop-down lists
+- Phone remote: slide pictures now appear, with thumbnails in the Slides tab
+- Phone remote: new Message tab for sending messages to chosen screens
+
 ## v1.8.5 - 2026-12-25
 - Imported words no longer contain web codes such as &rsquo;
 - Headings such as [Bridge Tag] are read as section headings

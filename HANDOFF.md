@@ -1,6 +1,9 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.8.5** (2026-12-25).
+**Current version: v1.9.0** (2026-12-26).
+- Phone remote: remote() gained presget, msg, msginfo; setMsg() shared with /api/msg. Blank slides were caused by slides sent without `im`.
+
+Previous (v1.8.5):
 - UG import works on the real site (Ben); Essential Worship returns 403 to the app. Do not try to get round site blocks: copy and paste is the route.
 
 Previous (v1.8.4):
