@@ -1,8 +1,8 @@
 {
   "name": "lamp",
   "productName": "LAMP",
-  "version": "1.9.2",
-  "description": "LAMP (Lights, Audio, Media & Presentation): worship presentation for macOS, Windows and Linux with live chords on phones",
+  "version": "2.0.0",
+  "description": "LAMP (Lights, Audio, Media and Projection): worship presentation for macOS, Windows and Linux with live chords on phones",
   "scripts": {
     "test": "node test/smoke.js",
     "start": "node start.js",

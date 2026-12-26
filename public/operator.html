@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><title>LAMP</title>
+<!doctype html><meta charset="utf-8"><title>LAMP</title><link rel="icon" href="/logo.svg">
 <link rel="stylesheet" id="fcss" href="/fonts.css">
 <style>
 :root{--bg:#14161a;--p:#1d2026;--b:#2c313a;--t:#e8eaed;--m:#8b93a1;--a:#e0a63a;--s1:#262a32;--s2:#21252c;--s3:#2a2f38;--b2:#4a5160;--l1:#1f2a40;--l2:#2d3a52;--l3:#2a2618;color-scheme:dark}
@@ -95,7 +95,7 @@ textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button
 #sc_menu{left:0;right:0;position:static}#sc_view{position:sticky;top:0}
 #std[open]{display:flex;flex-direction:column;height:min(640px,90vh)}#std>h3,#std>.tabs,#std>.foot{flex:none}#std>div[id^="st_"]:not(#st_tabs){flex:1;min-height:0;overflow-y:auto;padding-right:6px}
 </style>
-<header><h1>LAMP</h1><span class="m">Click = preview · Double-click = send live · Right-click a song for more · Cmd/Ctrl+R = reload</span><span id="bat" hidden><i><b></b></i><span></span></span><b id="clk"></b></header>
+<header><svg viewBox="0 0 66 64" width="26" height="26" aria-hidden="true" style="flex:none;margin-right:-4px"><g transform="translate(-1 1)"><g fill="currentColor"><path d="M10 43c0-5 9-7 18-7 6 0 10 1.500 13 3.500l10-3c3-1 5 1 4 4-3 8-13 13.500-27 13.500-11 0-18-5-18-11z"/><rect x="19" y="55.500" width="18" height="3" rx="1.500"/></g><path d="M11 40C2 36 1 49 12 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="43" y="22" width="3.400" height="8" rx="1.700" fill="#e8890c"/><rect x="47.5" y="14" width="3.400" height="19" rx="1.700" fill="#e8890c"/><rect x="52" y="3" width="3.400" height="31" rx="1.700" fill="#e8890c"/><rect x="56.5" y="12" width="3.400" height="21" rx="1.700" fill="#e8890c"/><rect x="61" y="21" width="3.400" height="9" rx="1.700" fill="#e8890c"/></g></svg><h1>LAMP</h1><span class="m">Click = preview · Double-click = send live · Right-click a song for more · Cmd/Ctrl+R = reload</span><span id="bat" hidden><i><b></b></i><span></span></span><b id="clk"></b></header>
 <main>
 <nav id="rail"><button class="on" data-v="songs"><i>♪</i>Songs</button><button data-v="serv"><i>☰</i>Service</button><button data-v="bible"><i>✝</i>Bible</button><button data-v="pres"><i>▭</i>Presentations</button><button data-v="bg"><i>▨</i>Backgrounds</button><button data-v="media"><i>▶</i>Media</button><button data-v="settings" class="bot"><i>⚙</i>Settings</button></nav>
 <style>
@@ -141,7 +141,7 @@ new MutationObserver(move).observe(r,{subtree:true,attributes:true,attributeFilt
 <div class="btnrow"><button id="b_go" class="on">Import</button><button id="b_cancel">Cancel</button></div><div id="b_msg" class="m" style="min-height:18px"></div></div>
 <div id="bmain" hidden>
 <div id="bhead"><div class="btnrow"><span class="m">Version</span><select id="bver" title="Bible version" style="flex:1"></select><button id="b_more" title="Import a Bible from CSV files">Import…</button></div>
-<input id="bq" placeholder="John 3:16 · Ps 23 · 1 Cor 13:4-7 · or any words" autocomplete="off" spellcheck="false">
+<input id="bq" placeholder="Search" aria-label="Search the Bible" autocomplete="off" spellcheck="false">
 <div id="bact" class="bbar" hidden><span id="bcount" class="m"></span><span class="grow"></span><label class="m">Per slide <select id="bper"><option value="auto">Auto</option><option value="1">1 verse</option><option value="2">2 verses</option><option value="3">3 verses</option></select></label><label class="m"><input type="checkbox" id="bnum"> Verse numbers</label><button id="b_pv">Preview</button><button id="b_live" class="on">Send live</button><button id="b_add">+ Service</button></div>
 </div>
 <div id="bres"></div>

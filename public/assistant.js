@@ -86,7 +86,7 @@ function askYesNo(text) {
       const i = Math.round(a.position) - 1; if (!(i >= 0 && i < n)) return bad('Position must be between 1 and ' + n + '.');
       const gone = svc[i]; keepAt(() => svc.splice(i, 1)); return ok({ removed: gone.title });
     }
-    if (name === 'service_clear') { if (!n) return ok({ cleared: 0 }); if (!confirm('Let the assistant empty the service order (' + n + ' items)?')) return bad('The operator said no.'); svc = []; svcAt = -1; renderLive(); return ok({ cleared: n }); }
+    if (name === 'service_clear') { if (!n) return ok({ cleared: 0 }); if (!await askYesNo('Let the assistant empty the service order (' + n + ' items)?')) return bad('The operator said no.'); svc = []; svcAt = -1; renderLive(); return ok({ cleared: n }); }
     return bad('Unknown tool ' + name);
   }
   async function mkBg(a) {   // SVG from the model -> 1920x1080 PNG -> the Backgrounds tab
@@ -111,7 +111,7 @@ function askYesNo(text) {
       if (fc.name.startsWith('service_')) res = await svcTool(fc.name, a);
       else if (fc.name === 'make_background') res = await mkBg(a);
       else if (/^web_(add|import)_song$/.test(fc.name) && !webOk && !(webOk = await askYesNo('Add songs from the web?\n\nLyrics and chords are usually copyrighted. Use this for songs your church licence (for example CCLI) covers, and for public-domain hymns. You can check each song in the library afterwards.\n\nContinue?'))) res = bad('The operator chose not to add songs from the web.');
-      else if (/^lamp_(save|transpose)_song$/.test(fc.name) && a.id && !confirm('Let the assistant change “' + ((songs.find(s => s.id === +a.id) || {}).title || 'song ' + a.id) + '”?')) res = bad('The operator said no.');
+      else if (/^lamp_(save|transpose)_song$/.test(fc.name) && a.id && !await askYesNo('Let the assistant change “' + ((songs.find(s => s.id === +a.id) || {}).title || 'song ' + a.id) + '”?')) res = bad('The operator said no.');
       else { res = await post('/api/gemini/tool', { name: fc.name, args: a }); if (res.result && /save_song|transpose_song|create_presentation|web_(add|import)_song/.test(fc.name)) { load(); loadPres(); } }
     } catch (e) { res = bad(String(e.message || e)); }
     chip.textContent = (res.error ? '✗ ' : '✓ ') + (LABEL[fc.name] || fc.name) + (res.error ? ': ' + res.error : ''); chip.classList.toggle('bad', !!res.error);
@@ -166,7 +166,7 @@ function askYesNo(text) {
   }
   window.gmUsage = gmUsage;
   $('#gm_ur').onclick = gmUsage;
-  $('#gm_u0').onclick = async () => { if (!confirm('Reset LAMP’s usage counters? This does not change Google’s own counts.')) return; await post('/api/gemini/usage', { reset: true }); gmUsage(); };
+  $('#gm_u0').onclick = async () => { if (!await askYesNo('Reset LAMP’s usage counters? This does not change Google’s own counts.')) return; await post('/api/gemini/usage', { reset: true }); gmUsage(); };
 
   // ---- Settings, AI: Apple's model
   let appleOn = false;
@@ -185,7 +185,7 @@ function askYesNo(text) {
     try { cfg = await fetch('/api/gemini').then(r => r.json()); } catch { cfg = null; }
     if (!cfg) { $('#gm_state').textContent = 'Could not reach LAMP.'; return; }
     $('#gm_state').innerHTML = cfg.hasKey ? '<b style="color:#5fd08a">Key saved</b> (ends …' + A(cfg.keyTail) + ') <button id="gm_rm">Remove key</button>' : 'No key yet.';
-    if (cfg.hasKey) $('#gm_rm').onclick = async () => { if (!confirm('Remove the Gemini key from LAMP?')) return; cfg = await post('/api/gemini', { key: '' }); gmShow(); };
+    if (cfg.hasKey) $('#gm_rm').onclick = async () => { if (!await askYesNo('Remove the Gemini key from LAMP?')) return; cfg = await post('/api/gemini', { key: '' }); gmShow(); };
     $('#gm_live').checked = !!cfg.live;
     const sel = $('#gm_model'); if (![...sel.options].some(o => o.value === cfg.model)) sel.innerHTML = `<option>${A(cfg.model)}</option>`; sel.value = cfg.model;
   }

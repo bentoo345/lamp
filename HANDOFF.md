@@ -1,6 +1,13 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v1.9.2** (2026-12-26).
+**Current version: v2.0.0** (2026-12-26).
+- LAMP = Lights, Audio, Media and **Projection**. Vision: one hub (presentation now; AI sound engineer and lighting later, not built).
+- Logo: biblical oil lamp, 4 options in design/logo/ (options.png). Applied: A (flame levels), AWAITING Ben's choice. make_logos.py (needs Python + Playwright) writes all files; to switch, change `a` in its "default" lines, the `mark('a'` calls, and the inline SVG in operator.html (header) and remote.html (sign-in).
+- Logo files: public/logo.svg (favicon, follows system), docs/images/logo-{light,dark}.svg (README), src-tauri/icon.png (app icon, one dark tile: it cannot follow the system). In-app marks use currentColor, so they follow the app theme.
+- assistant.js: the last four native confirm() calls now use askYesNo (not tested in the desktop app).
+- Open: README still has two phone remote sections; full bug sweep of server.js and operator.html not done for 2.0.
+
+Previous (v1.9.2):
 - Phone Bible mirrors desktop bBooks() (no import). Keep the two in step.
 
 Previous (v1.9.1):

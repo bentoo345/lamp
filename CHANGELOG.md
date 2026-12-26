@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.0.0 - 2026-12-26
+- LAMP 2.0: a new oil lamp logo for the app and GitHub, in light and dark
+- LAMP now stands for Lights, Audio, Media and Projection
+- The Bible search box says just "Search", on the computer and the phone remote
+- Fix the assistant's remaining confirmation boxes, which could fail in the desktop app
+- README rewritten at the top, with clearer set-up steps
+
 ## v1.9.2 - 2026-12-26
 - Phone remote: the Bible tab matches the desktop, with version choice and testament headings
 - Phone remote: ready-made messages send as soon as they are tapped

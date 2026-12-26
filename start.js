@@ -1,4 +1,4 @@
-// Starts Electron and hides a harmless macOS message that would otherwise fill the Terminal
+// Starts the desktop app, or the browser version if Rust is not installed
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
 

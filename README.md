@@ -1,14 +1,21 @@
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg"><img src="docs/images/logo-light.svg" width="140" alt="LAMP logo: an oil lamp whose flame is a set of sound levels"></picture></p>
+
 # LAMP
 
-**Lights, Audio, Media & Presentation**
+**Lights, Audio, Media and Projection**
 
-A worship presentation app for macOS: songs, slides and media on the projector, with live chords on every musician's phone.
+*“Your word is a lamp to my feet and a light to my path.” (Psalm 119:105)*
 
-![version](https://img.shields.io/badge/version-1.3.2-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS-555) ![built with](https://img.shields.io/badge/built%20with-Electron-47848f)
+A free, open-source worship presentation app for Mac, Windows and Linux: songs, Bible, slides and media on the projector, with live chords on every musician's phone.
 
-**[Download the latest release](../../releases/latest)** · [Changelog](CHANGELOG.md)
+![version](https://img.shields.io/badge/version-2.0.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-555) ![built with](https://img.shields.io/badge/built%20with-Tauri%20%2B%20Node.js-24c8db) [![licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+
+**[Download the latest release](../../releases/latest)** · [Run from source](#run-from-source) · [How to use](#using-lamp) · [Changelog](CHANGELOG.md)
 
 ![LAMP operator window](docs/images/operator.png)
+
+## The idea
+One hub for running a service. Projection and media are here today; sound mixing assisted by AI and lighting control are planned and **not built yet**.
 
 ## Features
 
@@ -28,8 +35,6 @@ A worship presentation app for macOS: songs, slides and media on the projector, 
 - **Presentations:** import PowerPoint (editable, including embedded fonts), PDF or pictures, bring in Canva designs, and edit slides in the app.
 - **Transitions and animation:** cross-fade, push, wipe, zoom or cut between slides, PowerPoint click animations within a slide (appear, fade, fly, wipe, zoom, blinds, chequerboard, box, circle, diamond, split, wheel, wedge, strips and more), and animated Canva slides.
 - **Media and backgrounds:** pictures, video and looping backgrounds.
-
-Lighting and audio control are not built yet.
 
 ## Without a router: your own network for the band
 Phones need to reach the Mac over Wi-Fi. On busy networks (churches, schools, hotels, guest Wi-Fi) that often fails: many have *client isolation* or a firewall, so devices can reach the internet but not each other, and LAMP cannot get past it. The cure is a network only you control. Open **Settings › Connections** for the Mac's addresses, a QR code, the phones connected, and a check of the Mac's firewall (a *Block all incoming connections* setting stops every phone).
@@ -182,8 +187,11 @@ Get the latest version from the [Releases page](https://github.com/bentoo345/lam
 LAMP is free, open-source software and is not code-signed, hence the first-launch warnings. Windows and Linux builds have had little testing. LAMP uses the system's web view (WebKit on Mac and Linux, WebView2 on Windows).
 
 ## Run from source
+1. Install [Node.js](https://nodejs.org) 22 or newer.
+2. Clone or download this repository.
+3. Mac: double-click `start.command`. Windows: double-click `start.bat`. Or, in a terminal, run `npm install && npm start`.
 
-Install [Node.js](https://nodejs.org) 22 or newer, download this repository, then double-click `start.command` (Mac) or `start.bat` (Windows), or run `npm install && npm start`. With [Rust](https://rustup.rs) installed this opens the desktop app; without it LAMP opens in your browser. `npm run dist` builds an installer.
+`npm install` fetches `better-sqlite3`, `pdfjs-dist`, `qrcode`, `ws` and the Tauri command-line tool. With [Rust](https://rustup.rs) installed (on macOS, also run `xcode-select --install`), `npm start` opens the desktop app; without it, LAMP opens in the browser. LAMP no longer uses Electron. If macOS will not open `start.command`, right-click it and choose **Open**.
 
 ## One-click Google sign-in (maintainer, once)
 
