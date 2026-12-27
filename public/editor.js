@@ -19,7 +19,7 @@ const buttons = () => { $('#sdun').disabled = !sd.undo.length; $('#sdre').disabl
 
 function openSd(i) {
   Object.assign(sd, { slides: copy(pe.slides), i, sel: [], edit: -1, undo: [], redo: [], tag: '', caret: null });
-  sd.orig = JSON.stringify(sd.slides); sdd.showModal(); render();
+  sd.orig = JSON.stringify(sd.slides); $('#sdname').textContent = $('#p_title').value || 'Untitled presentation'; sd.zoom = 1; $('#sdzoom').value = 100; sdd.showModal(); sdTab('home'); render();
   fetch('/api/fonts').then(r => r.json()).then(f => { sd.fonts = f; context(); }).catch(() => {});
 }
 function done() { endEdit(); sd.slides.forEach(s => { if (s.els) s.text = Chords.richText(s); }); pe.slides = sd.slides; sdd.close(); renderPe(); }
@@ -28,12 +28,12 @@ async function cancel() { endEdit(); if (JSON.stringify(sd.slides) !== sd.orig &
 // ---- drawing
 function fit() {
   const s = slide(), a = $('#sdarea'); if (!s) return;
-  const ar = (s.w || 960) / (s.h || 540), w = Math.max(100, Math.min(a.clientWidth - 60, (a.clientHeight - 70) * ar));
+  const ar = (s.w || 960) / (s.h || 540), w = Math.max(100, Math.min(a.clientWidth - 60, (a.clientHeight - 70) * ar)) * (sd.zoom || 1);
   $('#sdwrap').style.width = w + 'px'; $('#sdwrap').style.height = w / ar + 'px';
 }
 new ResizeObserver(() => sdd.open && fit()).observe($('#sdarea'));
 function canvas() {
-  const s = slide(); sd.edit = -1;
+  const s = slide(); sd.edit = -1; stopPlay();
   if (s && s.els) $('#sdc').innerHTML = Chords.richBox(s, idFile(), s.w / s.h, true);
   else $('#sdc').innerHTML = s ? `<div style="position:relative">${slideMon(s, pe)}${(mById(s.img) || {}).type === 'video' ? '' : '<button id="sdconv" class="on" style="position:absolute;left:50%;bottom:16px;transform:translateX(-50%)">Make this slide editable</button>'}</div>` : '<p class="m">No slides. Add one on the left.</p>';
   overlay();
@@ -42,15 +42,23 @@ function overlay() {
   const L = els();
   $('#sdov').innerHTML = sd.sel.map(i => { const e = L[i]; if (!e) return '';
     const hs = sd.sel.length > 1 || sd.edit >= 0 ? '' : [[-1, -1, 'nwse'], [0, -1, 'ns'], [1, -1, 'nesw'], [-1, 0, 'ew'], [1, 0, 'ew'], [-1, 1, 'nesw'], [0, 1, 'ns'], [1, 1, 'nwse']].map(([x, y, c]) => `<i data-h="${x},${y}" style="left:${(x + 1) * 50}%;top:${(y + 1) * 50}%;cursor:${c}-resize"></i>`).join('') + '<i class="rot" data-h="rot" title="Rotate"></i>';
-    return `<div class="sdsel" style="left:${e.x}%;top:${e.y}%;width:${e.w}%;height:${e.h}%;transform:rotate(${e.rot || 0}deg)">${hs}</div>`; }).join('');
+    return `<div class="sdsel" style="left:${e.x}%;top:${e.y}%;width:${e.w}%;height:${e.h}%;transform:rotate(${e.rot || 0}deg)">${hs}</div>`; }).join('') + (sd.tab === 'an' ? L.map(e => e.an && e.an.length ? `<span class="sdk" style="left:${e.x}%;top:${e.y}%">${[...new Set(e.an.map(a => a.k))].join(' ')}</span>` : '').join('') : '');
 }
+const thumbHtml = (s, i) => `<b>${i + 1}${s.tr || Chords.steps(s) ? '<br>★' : ''}</b>${slideMon(s, pe)}`;
+// only thumbnails that changed are redrawn, so pictures and videos do not flash
 function strip() {
-  $('#sdstrip').innerHTML = sd.slides.map((s, i) => `<div class="sdth${i === sd.i ? ' on' : ''}" draggable="true" data-n="${i}"><b>${i + 1}</b>${slideMon(s, pe)}</div>`).join('') + '<button id="sdadd" style="width:100%">+ New slide</button>';
+  const box = $('#sdstrip'); let add = $('#sdadd');
+  if (!add) { box.innerHTML = '<button id="sdadd" style="width:100%">+ New slide</button>'; add = $('#sdadd'); }
+  while (box.children.length - 1 > sd.slides.length) add.previousElementSibling.remove();
+  while (box.children.length - 1 < sd.slides.length) add.insertAdjacentHTML('beforebegin', '<div class="sdth" draggable="true"></div>');
+  sd.slides.forEach((s, i) => { const t = box.children[i]; t.dataset.n = i; t.classList.toggle('on', i === sd.i); setHtml(t, thumbHtml(s, i)); });
 }
-const thumbNow = () => { const t = $(`.sdth[data-n="${sd.i}"]`); if (t) t.innerHTML = `<b>${sd.i + 1}</b>${slideMon(slide(), pe)}`; };
+let thumbDue = 0;
+const thumbNow = () => { thumbDue ||= requestAnimationFrame(() => { thumbDue = 0; const t = $(`.sdth[data-n="${sd.i}"]`); if (t && slide()) setHtml(t, thumbHtml(slide(), sd.i)); }); };
 function render() {
   const s = slide(); strip(); fit(); canvas(); context(); buttons();
   $('#sdbg').value = hex6(s && !/gradient/.test(s.bgc || '') ? s.bgc : ''); $('#sdbgx').hidden = !(s && s.bgi);
+  $('#sdtr').innerHTML = trOpts(s && s.tr, 'Same as presentation'); $('#sdtrd').value = (s && s.trd) || .7;
 }
 const refresh = () => { const i = sd.edit; canvas(); context(); thumbNow(); if (i >= 0) startEdit(i); };
 
@@ -199,7 +207,12 @@ async function convert() {
 // ---- mouse: select, move (with snapping), resize, rotate, box-select
 const slideRect = () => $('#sdwrap').getBoundingClientRect();
 const place = i => { const e = els()[i], n = $(`#sdc .re[data-i="${i}"]`); if (n) Object.assign(n.style, { left: e.x + '%', top: e.y + '%', width: e.w + '%', height: e.h + '%', transform: `rotate(${e.rot || 0}deg)` }); };
-function sd_track(move, up) { const u = ev => { removeEventListener('pointermove', move); removeEventListener('pointerup', u); up && up(ev); }; addEventListener('pointermove', move); addEventListener('pointerup', u); }
+// at most one move per screen frame, and a cancelled pointer never leaves a drag stuck
+function sd_track(move, up) {
+  let raf = 0, last; const m = ev => { last = ev; raf ||= requestAnimationFrame(() => { raf = 0; move(last); }); };
+  const u = ev => { removeEventListener('pointermove', m); removeEventListener('pointerup', u); removeEventListener('pointercancel', u); if (raf) { cancelAnimationFrame(raf); raf = 0; move(last); } up && up(ev); };
+  addEventListener('pointermove', m); addEventListener('pointerup', u); addEventListener('pointercancel', u);
+}
 $('#sdarea').onpointerdown = ev => {
   if (ev.button !== 0 || ev.target.id === 'sdconv' || !slide() || !slide().els) return;
   $('#sdm').hidden = true;
@@ -355,3 +368,40 @@ document.addEventListener('paste', ev => {
   else if (file) addPicture(file);
   else if (text.trim()) { const b = newBox(slide().w, slide().h, newColour()), r = b.paras[0].runs[0]; b.paras = text.split(/\r?\n/).map(t => ({ al: 'c', runs: [{ ...r, t }] })); add(b); }
 });
+
+// ---- ribbon tabs, zoom, transitions and animations (layout after DeckCraft, MIT; see THIRD-PARTY.md)
+let playing = 0;
+function stopPlay() { if (!playing) return; playing = 0; $('#sdwrap').classList.remove('play'); $$('#sdwrap > .ghost').forEach(g => g.remove()); }
+function sdTab(t) { sd.tab = t; $$('#sdtabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); $$('#sd [data-pane]').forEach(p => p.hidden = p.dataset.pane !== t); if (slide()) overlay(); }
+$('#sdtabs').onclick = ev => { const t = ev.target.dataset.tab; if (t) sdTab(t); };
+$$('#sd [data-pane="ins"] button:not(#sdfont)').forEach(b => b.addEventListener('click', () => sdTab('home')));
+$('#sdnew').onclick = () => newSlide();
+$('#sdzoom').oninput = ev => { sd.zoom = ev.target.value / 100; fit(); };
+$('#sdbgall').onclick = () => { if (!editable()) return; endEdit(); mark(); const { bgc, bgi, bgo } = slide(); sd.slides.forEach(s => { if (s.els) Object.assign(s, { bgc, bgi, bgo }); }); render(); };
+$('#sdtr').onchange = ev => { if (!slide()) return; mark(); slide().tr = ev.target.value; thumbNow(); };
+$('#sdtrd').onchange = ev => { if (!slide()) return; mark(); slide().trd = Math.max(.1, Math.min(5, +ev.target.value || .7)); };
+$('#sdtrall').onclick = () => { if (!slide()) return; mark(); const { tr, trd } = slide(); sd.slides.forEach(s => Object.assign(s, { tr, trd })); strip(); };
+$('#sdtrplay').onclick = () => {
+  if (!slide()) return; endEdit(); canvas(); const layer = $('#sdc'), prev = sd.slides[sd.i - 1];
+  layer.innerHTML = prev && prev.els ? Chords.richBox(prev, idFile(), prev.w / prev.h) : '';
+  const old = Chords.ghost(layer); canvas(); playing = 1; $('#sdwrap').classList.add('play');
+  const sec = slide().trd || .7; Chords.animate(old, layer, Chords.trans(slide(), pe) || 'fade', sec); setTimeout(stopPlay, sec * 1000 + 50);
+};
+$('#sdfx').innerHTML = [['appear', 'Appear'], ['fade', 'Fade'], ['fly', 'Fly in'], ['wipe', 'Wipe'], ['zoom', 'Zoom'], ['up', 'Float up']].map(([v, t]) => `<button data-fx="${v}">${t}</button> `).join('');
+// "Points on click" becomes ordinary animations before they are edited
+const unrv = () => { if (!slide().rv) return; sd.slides[sd.i] = copy(Chords.reveal(slide())); delete sd.slides[sd.i].rv; };
+function renum() { const all = els().flatMap(e => e.an || []), ks = [...new Set(all.map(a => a.k).filter(k => k > 0))].sort((a, b) => a - b); all.forEach(a => { if (a.k > 0) a.k = ks.indexOf(a.k) + 1; }); }
+$('#sdfx').onclick = ev => {
+  const fx = ev.target.dataset.fx; if (!fx || !editable()) return; if (!sd.sel.length) return alert('Click a text box, shape or picture first.');
+  endEdit(); if (!sd.sel.length) return; mark(); unrv(); let k = Chords.steps(slide());
+  const next = () => $('#sdawith').checked ? k : ++k, d = fx === 'appear' ? 0 : .5;
+  sd.sel.forEach(i => { const e = els()[i];
+    e.an = $('#sdaline').checked && e.paras && e.paras.length > 1 ? e.paras.map((p, n) => p.runs.some(r => r.t.trim()) ? { k: next(), fx, d, p: [n, n] } : null).filter(Boolean) : [{ k: next(), fx, d }]; });
+  renum(); canvas(); thumbNow();
+};
+$('#sdanx').onclick = () => { if (!editable()) return; endEdit(); mark(); unrv(); (sd.sel.length ? sd.sel.map(i => els()[i]) : els()).forEach(e => delete e.an); renum(); canvas(); thumbNow(); };
+$('#sdanplay').onclick = () => {
+  if (!editable()) return; endEdit(); canvas(); const s = slide(), n = Chords.steps(s), tok = playing = Date.now(); $('#sdwrap').classList.add('play');
+  const go = k => { if (playing !== tok) return; if (k > n) return canvas(); Chords.build($('#sdc'), s, k, true); setTimeout(() => go(k + 1), 900); }; go(0);
+};
+sdd.addEventListener('close', stopPlay);

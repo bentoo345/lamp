@@ -16,6 +16,7 @@ A free, open-source worship presentation app for Mac, Windows and Linux: songs, 
 One hub for running a service. Projection and media are here today; sound mixing assisted by AI and lighting control are planned and **not built yet**.
 
 ## Features
+- **Slide editor:** Home, Insert, Design, Transitions and Animations tabs, numbered slide list and zoom. Add click animations (whole box or one line at a time) and preview them. Open it with **Edit slide…**, or click a slide in a presentation's preview.
 - **Drive mirrors your library:** songs are kept in one library file; deleted media and backgrounds are removed from Drive at the next sync (the visible folder’s copies go to the Drive bin).
 - **Type:** Inter for the interface and lyrics, with Plus Jakarta Sans headings, JetBrains Mono clocks, Geist in the dark console, Roboto on the phone remote and SF Pro on Apple control bars. Song and slide fonts can still be changed.
 - **Coloured messages:** send band messages in yellow (default), red or blue.
@@ -89,7 +90,7 @@ Assistants can search the library, read a song, list presentations and media, lo
 - **Remote:** the live item with coloured section headings; tap a slide, or use Prev, Next and Black.
 - **Songs:** the whole library, with search.
 - **Bible:** browse books and chapters, or search a reference or word; show a verse or a passage.
-- **Slides:** all presentations, with search. Live slides show as pictures, and Next plays animation clicks.
+- **Slides:** all presentations, with search. Live slides show as pictures. An animated slide has one card before clicking and one per click, so you can see what Next will bring; tap any card to jump there.
 - **Chords:** switches to the musician view. Its **Remote** button switches back (PIN needed).
 
 The remote is off by default and **New PIN** replaces the old one. The connection is not encrypted, so use a network you trust.
@@ -224,6 +225,9 @@ cd lamp && ./mac-release.command
 
 
 Double-click `mac-release.command`. It publishes the version in `package.json` (GitHub then builds Windows and Linux) and builds the Mac downloads on your Mac.
+
+## Credits
+The slide editor's layout is based on [DeckCraft](https://github.com/storytold/deckcraft) by the ArtCraft Team (MIT). See [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ## Licence
 

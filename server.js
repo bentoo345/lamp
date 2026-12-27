@@ -125,7 +125,7 @@ function start(dbFile, base = 8000) {
       if (b.do === 'msg') setMsg(b);
       return json(res, 200, { msg: state.msg, screens: [{ id: 'main', name: 'Main screen' }, { id: 'phones', name: 'Musicians’ phones', def: true }, ...screens().map(x => ({ id: x.id, name: x.name, def: x.type === 'stage' }))] });
     }
-    if (b.do === 'preslive' && db.presGet(+b.id)) { go({ presId: +b.id }); if (Number.isInteger(b.slide) && b.slide > 0) go({ slide: b.slide }); }
+    if (b.do === 'preslive' && db.presGet(+b.id)) { go({ presId: +b.id }); if (Number.isInteger(b.slide) && b.slide > 0) go({ slide: b.slide }); if (Number.isInteger(b.step) && b.step > 0) go({ step: b.step }); }
     const askBible = (p, q, sent, method = 'GET') => new Promise(ok => bible.route(db, { method }, p, new URL('http://x' + p + '?' + q), async () => sent, (code, o) => ok(o), true));
     if (b.do === 'bible') { const q = String(b.q || '').slice(0, 100); const ver = 'ver=' + encodeURIComponent(String(b.ver || '').slice(0, 40)); return json(res, 200, q ? await askBible('/api/bible/search', ver + '&q=' + encodeURIComponent(q), {}) : await askBible('/api/bible/status', ver, {})); }
     if (b.do === 'biblelive') { const r = await askBible('/api/bible/passage', '', { ver: b.ver, bookId: b.bookId, verses: Array.isArray(b.verses) ? b.verses : [] }, 'POST'); if (r.id) go({ presId: r.id }); }

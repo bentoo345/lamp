@@ -1,6 +1,13 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v2.1.4** (2026-12-27).
+**Current version: v2.2.0** (2026-12-27).
+- Ben asked to integrate DeckCraft's UI. It is Rust/egui, so no code was copied: the layout was rebuilt in operator.html (#sd) + editor.js. Credit: THIRD-PARTY.md, README, editor status bar. Its names/logos are not used.
+- Ribbon panes are `[data-pane]`; `sdTab()`. New: Transitions (slide tr/trd), Animations (writes e.an; turns rv into an), zoom, rAF drag, keyed thumbnails.
+- remote.html `cards()`: one card per click state; server preslive takes `step`.
+- Tested in headless Chromium with a mocked server; NOT in the Mac app (WebKit) or on a real phone.
+- Not done from DeckCraft: format side pane, notes, sections, slide sorter, tables, charts. Ask Ben which he wants, and what still feels unsmooth during projection (projector playback code unchanged).
+
+Previous (v2.1.4):
 - Drive now mirrors deletions: drive.js prune() bins media not in db.mediaNames() and older duplicate copies; only when not 'newer'/'conflict' and Drive already had core.json. Visible mode trashes; hidden mode deletes. Fonts are never removed. Supersedes older "nothing is deleted" notes.
 - Songs have no separate Drive files; they are inside the library JSON. Tested with a fake Drive only, not real Google.
 
@@ -214,6 +221,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - public/screens.js: shared by server, screen.html, stage.html and operator: screen and phone settings (`BASE`, `PRESETS`, `clean`, `phone`) and metronome maths and click (`beat`, `bpmOf`, `beatsOf`, `click`)
 - public/screen.html: renderer for added screens (`?id=`; `preview=1` hides the sound button; `edit=1` takes a draft by postMessage and shows sample words)
 - public/screens-ui.js: operator's Screens column additions (thumbnails, editor dialog #scd, open/link/delete, metronome controls); exposes only `window.ScreensUI`
+- THIRD-PARTY.md: credits (DeckCraft)
 - public/editor.js: slide editor (loaded after operator.html's script and shares its globals, so top-level names must not clash)
 - test/smoke.js: `npm test`, no-install checks of the importers, PDF clean-up, merging and Bible parsing. Run it before every release.
 - bible.js: Bible CSV import, reference/abbreviation parsing, search route, passage-to-slides. db.js holds the tables (bible_books, bible_verses, bible_fts).

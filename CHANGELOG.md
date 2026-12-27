@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.2.0 - 2026-12-27
+- New slide editor layout with ribbon tabs, after DeckCraft (credited)
+- Add transitions and click animations in the editor, with previews
+- Smoother dragging and no flashing thumbnails; zoom; click a preview to edit that slide
+- The phone remote shows each animation click as its own card
+
 ## v2.1.4 - 2026-12-27
 - Media and backgrounds you delete are now removed from Google Drive at the next sync
 - Older duplicate copies in the Drive folder are cleared out too
