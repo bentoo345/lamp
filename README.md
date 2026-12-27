@@ -1,14 +1,12 @@
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg"><img src="docs/images/logo-light.svg" width="140" alt="LAMP logo: an oil lamp whose flame is a set of sound levels"></picture></p>
 
-# LAMP
-
-**Lights, Audio, Media and Projection**
+<h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/wordmark-dark.svg"><img src="docs/images/wordmark-light.svg" width="360" alt="LAMP: Lights, Audio, Media and Projection"></picture></h1>
 
 *“Your word is a lamp to my feet and a light to my path.” (Psalm 119:105)*
 
 A free, open-source worship presentation app for Mac, Windows and Linux: songs, Bible, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-2.1.0-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-555) ![built with](https://img.shields.io/badge/built%20with-Tauri%20%2B%20Node.js-24c8db) [![licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+![version](https://img.shields.io/badge/version-2.1.1-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-555) ![built with](https://img.shields.io/badge/built%20with-Tauri%20%2B%20Node.js-24c8db) [![licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 **[Download the latest release](../../releases/latest)** · [Run from source](#run-from-source) · [How to use](#using-lamp) · [Changelog](CHANGELOG.md)
 
@@ -211,6 +209,16 @@ Ask the assistant for a song. If it cannot read a chart itself, it opens a searc
 Switch it on under Settings, Connections. From a phone on the same Wi-Fi you can run slides, pick songs, Bible verses and presentations, and send messages to chosen screens.
 
 ## Releasing (maintainer)
+Releases are published to GitHub immediately. To apply a new version zip (replace `X.Y.Z`) and release it in one go:
+
+```
+cd ~/Downloads/LAMP_Project
+rm -rf /tmp/lamp-update
+unzip -q ~/Downloads/lamp-vX.Y.Z.zip -d /tmp/lamp-update
+rsync -a --delete --exclude .git --exclude node_modules --exclude package-lock.json /tmp/lamp-update/lamp/ lamp/
+cd lamp && ./mac-release.command
+```
+
 
 Double-click `mac-release.command`. It publishes the version in `package.json` (GitHub then builds Windows and Linux) and builds the Mac downloads on your Mac.
 

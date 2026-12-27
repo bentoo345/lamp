@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.1.1 - 2026-12-27
+- Sharper LAMP lettering on the main screen, musician view, assistant panel and README
+- The loading window shows the new lettering with "Lights, Audio, Media, Projection"
+
 ## v2.1.0 - 2026-12-27
 - A loading window with the lamp and new LAMP lettering shows while the app opens
 - The Mac Dock icon now follows light and dark mode while LAMP is open

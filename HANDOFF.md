@@ -1,6 +1,9 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v2.1.0** (2026-12-27).
+**Current version: v2.1.1** (2026-12-27).
+- Wordmark: traced from design/logo/wordmark-source.png by trace_wordmark.py; replaces the v2.1.0 lettering. Rule: wherever LAMP is shown as a brand, use it (operator header, musician view, assistant panel, README). Loading window adds the traced tagline. Plain sentences and window titles stay text.
+
+Previous (v2.1.0):
 - Logo A confirmed by Ben. Wordmark: hand-drawn SVG paths copied from his Gemini image (not a font file), in the accent colour; in operator.html header and loading/index.html.
 - Splash: window "splash" (loading/index.html) for at least 4 s; main window is built hidden, then shown (main.rs).
 - Dock icon: main.rs dock_icon() swaps icon.png / icon-light.png via objc2 while running. The closed app keeps the dark bundle icon (Tauri has no light/dark bundle icon). Ben said "menu bar"; there is no menu bar item, so taken as the Dock.
@@ -163,9 +166,9 @@ cd ~/Downloads/LAMP_Project
 rm -rf /tmp/lamp-update
 unzip -q ~/Downloads/lamp-vX.Y.Z.zip -d /tmp/lamp-update
 rsync -a --delete --exclude .git --exclude node_modules --exclude package-lock.json /tmp/lamp-update/lamp/ lamp/
-cd lamp && npm install && ./fix-electron.sh && npm start
+cd lamp && ./mac-release.command
 ```
-Publishing (v0.13): LAMP itself saves to GitHub and creates the Release for the current version when it starts (`autopublish.sh`). `./publish.command` does the same by hand (commit, tag, push, Release) and says "already released" if LAMP got there first. Ben approved pushing in v0.6.1, replacing the older "does not push" rule. No "Push origin" or manual `gh release create`.
+Release immediately (Ben, v2.1.1): no separate test step. mac-release.command runs publish.command (commit, tag, push, GitHub Release), then builds the Mac downloads from that tag. So a build error leaves a release without Mac files: fix it in the next version.
 
 The name is LAMP everywhere, overriding any older instruction that says gideon.
 
