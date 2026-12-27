@@ -25,12 +25,13 @@ function namesOf(file) {
         const t = read(dir.readUInt32BE(i * 16 + 8), dir.readUInt32BE(i * 16 + 12)), so = t.readUInt16BE(4), out = {};
         for (let r = 0; r < t.readUInt16BE(2); r++) {
           const o = 6 + r * 12, pf = t.readUInt16BE(o), lang = t.readUInt16BE(o + 4), id = t.readUInt16BE(o + 6);
-          if (![1, 2, 4].includes(id) || !(pf === 1 || pf === 3)) continue;
+          if (![1, 2, 4, 16].includes(id) || !(pf === 1 || pf === 3)) continue;
           const raw = t.subarray(so + t.readUInt16BE(o + 10), so + t.readUInt16BE(o + 10) + t.readUInt16BE(o + 8));
           const s = pf === 3 ? Buffer.from(raw).swap16().toString('utf16le') : raw.toString('latin1');
           if (!out[id] || (pf === 3 && lang === 0x409)) out[id] = s;
         }
-        return out[1] ? { family: out[1], style: out[2] || '', full: out[4] || '' } : null;
+        const tags = Array.from({ length: n }, (_, k) => dir.toString('latin1', k * 16, k * 16 + 4));
+        return out[1] ? { family: out[1], style: out[2] || '', full: out[4] || '', typo: out[16] || '', at: start, variable: tags.includes('fvar') } : null;
       }
       return null;
     }).filter(Boolean);
@@ -46,7 +47,7 @@ module.exports = own => {
     for (const dir of [...HIDDEN, own]) for (const file of walk(dir)) {   // own folder last, so its fonts win
       if (/\.ttc$/i.test(file)) { for (const n of namesOf(file)) all.push({ file, ...n }); continue; }
       const m = path.basename(file).match(/^pptx~(.+)~(\w+)\.\w+$/);   // taken from a PowerPoint: known by the name the slides use
-      for (const n of m ? [{ family: decodeURIComponent(m[1]), style: m[2], pptx: true }] : namesOf(file)) { served.push({ file, ...n }); all.push({ file, ...n }); families.add(n.family); }
+      for (const n of m ? [{ family: decodeURIComponent(m[1]), style: m[2], pptx: true, at: 0 }] : namesOf(file)) { served.push({ file, ...n }); all.push({ file, ...n }); families.add(n.family); }
     }
     for (const dir of INSTALLED) for (const file of walk(dir)) for (const n of namesOf(file)) if (!n.family.startsWith('.')) { families.add(n.family); all.push({ file, ...n }); if (!/\.ttc$/i.test(file)) served.push({ file, ...n, sys: true }); }   // sys: only other devices need these sent
     return (cache = { served, all, families: [...families].sort((a, b) => a.localeCompare(b)) });
@@ -55,9 +56,8 @@ module.exports = own => {
   return {
     get v() { return v; },
     list: () => scan().families,
-    // font files for these family names, for the slide editor (at most 40 files, 60 MB)
-    filesFor: names => { const want = new Set((names || []).map(n => String(n).toLowerCase())); let size = 0;
-      return [...new Set(scan().all.filter(f => want.has(String(f.family).toLowerCase()) || want.has(String(f.full).toLowerCase())).map(f => f.file))].filter(f => (size += fs.statSync(f).size) < 6e7).slice(0, 40); },
+    // the fonts the slide editor needs for these names (see deckfonts.js)
+    forEditor: (names, text) => require('./deckfonts').pick(scan().all, names, text),
     missing: used => { const have = new Set(scan().families.map(f => f.toLowerCase())); return used.filter(f => !have.has(String(f).toLowerCase())); },
     css: only => { const all = scan().served, bold = f => /bold/i.test(f.style), ital = f => /italic|oblique/i.test(f.style);
       return all.map((f, i) => {

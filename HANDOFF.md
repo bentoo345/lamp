@@ -1,6 +1,14 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v2.4.0** (2026-12-27).
+**Current version: v2.4.1** (2026-12-27).
+- The real DeckCraft 0.21.0 DOES download here (node scripts/deckcraft.js) and runs in headless Chromium with `--use-angle=swiftshader`. Always test editor changes against it. Not tested: Mac WKWebView.
+- Font bug: DeckCraft matches family names only. deckfonts.js renames faces to the requested name and instances variable fonts (subset-font).
+- The editor iframe is preloaded and kept (`#dkd:not([open])` stays laid out but hidden); reloaded after Cancel with changes. Fonts added once per load.
+- Video slides are exported as a poster (`slide.poster`) + off-slide LAMP-KEEP marker.
+- Verified here: pptx import → edit (typing) → Done → reopen; tables stay in the file (not projected). Editing slides outside the editor drops `pres.deck`, so a rebuild would lose tables.
+- Open: Ben's Canva black screen may be a Canva .pptx rather than video; need the file if it persists.
+
+Previous (v2.4.0):
 - Ben: DeckCraft must open for every presentation, directly from Edit, without its name in LAMP's UI, with correct fonts. (Credits stay in README/THIRD-PARTY.)
 - editPres → openDeck(). deckmake.js builds a .pptx from LAMP slides when there is no up-to-date `pres.deck`. POST /api/pres drops `deck` if slides changed. Video slides are exported as a `LAMP-KEEP-id` text slide and restored on save.
 - Fonts: fonts.filesFor() → /api/deckfonts, /api/deckfont → `font.add`. Done uses `file.saveBytes {format:'pptx'}`.
@@ -243,6 +251,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - public/screens-ui.js: operator's Screens column additions (thumbnails, editor dialog #scd, open/link/delete, metronome controls); exposes only `window.ScreensUI`
 - THIRD-PARTY.md: credits (DeckCraft)
 - deckmake.js: LAMP slides → .pptx
+- deckfonts.js: fonts handed to the slide editor
 - public/deckhost.js, scripts/deckcraft.js, public/blank-deck.dat: embedded DeckCraft
 - public/editor.js: slide editor (loaded after operator.html's script and shares its globals, so top-level names must not clash)
 - test/smoke.js: `npm test`, no-install checks of the importers, PDF clean-up, merging and Bible parsing. Run it before every release.

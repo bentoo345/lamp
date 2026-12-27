@@ -3,6 +3,32 @@
 const dkd = $('#dkd'), dkf = $('#dkf'), dkSay = t => $('#dks').textContent = t;
 let dkDirty = false, dkTitle = '', dkBusy = false;
 const deckCall = (cmd, params) => dkf.contentWindow.deckcraft.execute(cmd, params);
+// The editor is large, so it is loaded once and then kept: later presentations open straight away
+let dkReady = null, dkReadyOk = null;
+const dkFonts = new Set();
+function dkLoad() {
+  if (!dkReady) { dkFonts.clear(); dkReady = new Promise(ok => dkReadyOk = ok); dkf.src = '/deckcraft/index.html?host=parent&presenter=false&blank'; }
+  return dkReady;
+}
+const dkReload = () => { dkReady = null; dkLoad(); };
+setTimeout(() => fetch('/deckcraft/index.html', { method: 'HEAD' }).then(r => r.ok && dkLoad(), () => {}), 2500);
+// the last frame of a video, as a picture for the editor
+function dkFrame(src) {
+  return new Promise((ok, no) => {
+    const v = document.createElement('video'), fail = setTimeout(no, 8000); v.muted = v.playsInline = true; v.preload = 'auto';
+    v.onloadedmetadata = () => { v.currentTime = Math.max(0, v.duration - .05); };
+    v.onseeked = () => setTimeout(() => { const c = document.createElement('canvas'); c.width = v.videoWidth || 1280; c.height = v.videoHeight || 720; c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); clearTimeout(fail); v.removeAttribute('src'); v.load(); c.toBlob(b => b ? ok(b) : no(), 'image/jpeg', .9); }, 60);
+    v.onerror = no; v.src = src;
+  });
+}
+async function dkPosters() {
+  let changed = false;
+  for (const s of pe.slides || []) {
+    const m = s.img && mById(s.img); if (!m || m.type !== 'video' || s.poster) continue;
+    try { s.poster = await putAsset(await dkFrame('/media/' + m.file), 'still.jpg', 'pres'); changed = true; } catch (e) { console.warn('still', e); }
+  }
+  if (changed && pe.id) await api('/api/pres', { method: 'POST', body: JSON.stringify(pe) });
+}
 async function openDeck() {
   if (dkd.open) return;
   if (!(await fetch('/deckcraft/index.html', { method: 'HEAD' }).then(r => r.ok, () => false))) return alert('The slide editor has not been downloaded yet. Connect to the internet, run “npm run deckcraft” in the LAMP folder, then start LAMP again.');
@@ -11,7 +37,7 @@ async function openDeck() {
     const r = await api('/api/pres', { method: 'POST', body: JSON.stringify(pe) });
     psaved = true; pd.close(); pe = await api('/api/pres/' + (pe.id || r.id));
   }
-  dkDirty = false; dkTitle = pe.title || ''; $('#dkt').value = dkTitle; dkSay('Opening…'); $('#dkok').disabled = true; dkd.showModal(); dkf.src = '/deckcraft/index.html?host=parent&presenter=false';
+  dkDirty = false; dkTitle = pe.title || ''; $('#dkt').value = dkTitle; dkSay('Opening…'); $('#dkok').disabled = true; dkf.style.visibility = 'hidden'; dkd.showModal(); dkLoad().then(() => dkd.open && dkStart());
 }
 async function dkStore(bytes) {
   dkSay('Saving…');
@@ -23,31 +49,39 @@ async function dkStore(bytes) {
   await Promise.all([loadPres(), loadMedia()]);
   return true;
 }
+let dkTurn = 0;   // a newer open cancels an older one that is still loading
 async function dkStart() {
+  const turn = ++dkTurn;
   try {
     // the editor cannot see the computer's fonts, so it is given the ones these slides use
-    const used = (pe.slides || []).flatMap(s => (s.els || []).flatMap(e => (e.paras || []).flatMap(p => p.runs.map(r => r.f))));
-    const names = [...new Set([...used, 'Arial', 'Calibri'].filter(Boolean))];
-    const found = await api('/api/deckfonts', { method: 'POST', body: JSON.stringify(names) });
-    for (let i = 0; i < found; i++) {
-      dkSay(`Loading fonts ${i + 1} of ${found}…`);
-      const data = await (await fetch('/api/deckfont?i=' + i)).text();
-      await deckCall('font.add', { data }).catch(() => {});   // one unreadable font must not stop the rest
+    const runs = (pe.slides || []).flatMap(x => (x.els || []).flatMap(e => (e.paras || []).flatMap(p => p.runs)));
+    const names = [...new Set([...runs.map(r => r.f), 'Arial', 'Calibri'].filter(Boolean))];
+    const keys = await api('/api/deckfonts', { method: 'POST', body: JSON.stringify({ names, text: [...new Set(runs.map(r => r.t).join(''))].join('') }) });
+    for (let i = 0; i < keys.length; i++) {
+      if (dkFonts.has(keys[i])) continue;
+      dkSay(`Loading fonts ${i + 1} of ${keys.length}…`);
+      const res = await fetch('/api/deckfont?i=' + i); if (!res.ok) continue;
+      await deckCall('font.add', { data: await res.text() }).then(() => dkFonts.add(keys[i]), e => console.warn('font', e));   // one unreadable font must not stop the rest
     }
   } catch (e) { console.warn('fonts', e); }
-  const res = await fetch(pe.id ? '/api/deck?pres=' + pe.id : '/blank-deck.dat');
-  if (!res.ok) return dkSay('This presentation could not be opened.');
-  const bytes = await res.arrayBuffer();
-  dkf.contentWindow.postMessage({ type: 'deckcraft:open', name: (pe.title || 'Presentation').replace(/[\\/:]/g, '-') + '.pptx', bytes }, location.origin, [bytes]);
-  dkSay(''); $('#dkok').disabled = false; dkf.focus();
+  try {
+    dkSay('Opening…'); if (!pe.deck) await dkPosters();
+    const res = await fetch(pe.id ? '/api/deck?pres=' + pe.id : '/blank-deck.dat');
+    if (!res.ok) throw new Error('the file could not be read');
+    const bytes = await res.arrayBuffer(); if (turn !== dkTurn || !dkd.open) return;
+    const name = (pe.title || 'Presentation').replace(/[\\/:]/g, '-') + '.pptx';
+    dkf.contentWindow.postMessage({ type: 'deckcraft:open', name, bytes }, location.origin, [bytes]);
+    await new Promise(ok => setTimeout(ok, 500));
+    dkDirty = false; dkSay(''); dkf.style.visibility = ''; $('#dkok').disabled = false; dkf.focus();
+  } catch (e) { dkSay('This presentation could not be opened: ' + e.message); }
 }
-function dkClose() { dkd.close(); dkf.src = 'about:blank'; if (pe.id && isK(pv, 'pres', pe.id)) previewPres(pe.id); }
+function dkClose() { dkTurn++; dkd.close(); if (dkDirty) { dkDirty = false; dkReload(); } if (pe.id && isK(pv, 'pres', pe.id)) previewPres(pe.id); }
 addEventListener('message', async e => {
   if (e.origin !== location.origin || e.source !== dkf.contentWindow || !e.data) return;
   const d = e.data;
-  if (d.type === 'deckcraft:ready') dkStart();
+  if (d.type === 'deckcraft:ready') dkReadyOk && dkReadyOk();
   else if (d.type === 'deckcraft:dirty') { dkDirty = d.dirty; if (d.dirty) dkSay(''); }
-  else if (d.type === 'deckcraft:failed') dkSay('The editor could not start: ' + d.error);
+  else if (d.type === 'deckcraft:failed') { dkReady = null; dkSay('The editor could not start: ' + d.error); }
   else if (d.type === 'deckcraft:save') {   // ⌘S, or an export from the File menu
     if (/\.pptx$/i.test(d.name)) return dkStore(d.bytes);
     if (/\.deckcraft$/i.test(d.name)) return dkSay('Press Done to save into LAMP.');

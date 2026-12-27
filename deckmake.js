@@ -61,7 +61,9 @@ function make(pres, picture, template) {
     const embed = id => { const m = picture(id); if (!m || m.video) return null; const name = `lamp${id}.${m.ext}`; files['ppt/media/' + name] = media[name] ||= m.data; exts.add(m.ext); const rid = 'rId' + (rels.length + 1); rels.push(`<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${name}"/>`); return rid; };
     const video = s.img && (picture(s.img) || {}).video;
     let els = s.els, bgc = s.bgc, bgi = s.bgi;
-    if (video) { els = [textBox([`LAMP-KEEP-${s.keep}`, 'Animated slide: you can move it, but not change it'], W, H, 24, 'c')]; bgc = '#000000'; bgi = null; }
+    if (video) {   // a video cannot be edited as objects: its last frame is shown, with a marker just off the slide
+      const mark = { ...textBox([`LAMP-KEEP-${s.keep}`], W, H, 8, 'c'), x: 102, y: 0, w: 20, h: 6 };
+      els = [s.poster ? { t: 'img', img: s.poster, x: 0, y: 0, w: 100, h: 100 } : textBox(['Video slide'], W, H, 32, 'c'), mark]; bgc = '#000000'; bgi = null; }
     else if (!els) { els = s.img ? [{ t: 'img', img: s.img, x: 0, y: 0, w: 100, h: 100 }] : [textBox(String(s.text || '').split('\n'), W, H, Math.round(H * .08), 'c')]; bgc = '#000000'; }
     const anims = [];
     const shapes = els.map((e, n) => {

@@ -69,7 +69,7 @@ function start(dbFile, base = 8000) {
   // this presentation now owns its pictures and PowerPoint file; ones it no longer uses are removed
   const claim = (b, id) => {
     const ref = new Set(b.deck ? [+b.deck] : []);
-    for (const sl of b.slides || []) { for (const x of [sl.img, sl.bgi, ...(sl.els || []).map(e => e.img || e.fimg)]) if (x) ref.add(+x); if (sl.bg && sl.bg !== 'none') ref.add(+sl.bg); }
+    for (const sl of b.slides || []) { for (const x of [sl.img, sl.bgi, sl.poster, ...(sl.els || []).map(e => e.img || e.fimg)]) if (x) ref.add(+x); if (sl.bg && sl.bg !== 'none') ref.add(+sl.bg); }
     for (const x of ref) { const r = db.mediaGet(x); if (r && r.scope === 'pres' && (r.owner == null || r.owner === id)) db.mediaSetOwner(x, id); }
     dropMedia(db.mediaOwned(id).filter(r => !ref.has(r.id)).map(r => r.id));
   };
@@ -329,8 +329,9 @@ function start(dbFile, base = 8000) {
           const picture = id => { const f = at(id); if (!f) return null; const ext = path.extname(f).slice(1).toLowerCase().replace('jpeg', 'jpg'), video = db.mediaGet(+id).type === 'video'; return { video, ext, data: video ? null : fs.readFileSync(f) }; };
           return res.end(require('./deckmake').make(pr, picture, fs.readFileSync(path.join(__dirname, 'public', 'blank-deck.dat'))));
         }
-        if (p === '/api/deckfonts' && req.method === 'POST') { deckFonts = fonts.filesFor(await body(req)); return json(res, 200, deckFonts.length); }
-        if (p === '/api/deckfont' && req.method === 'GET') { const f = deckFonts[+u.searchParams.get('i')]; res.writeHead(f ? 200 : 404, { 'Content-Type': 'text/plain' }); return res.end(f ? fs.readFileSync(f).toString('base64') : ''); }
+        if (p === '/api/deckfonts' && req.method === 'POST') { const b = await body(req); deckFonts = fonts.forEditor(b.names, b.text); return json(res, 200, deckFonts.map(f => f.key)); }
+        if (p === '/api/deckfont' && req.method === 'GET') { const f = deckFonts[+u.searchParams.get('i')], data = f && await f.data().catch(e => { console.warn('Font:', e.message); return null; });
+          res.writeHead(data ? 200 : 404, { 'Content-Type': 'text/plain' }); return res.end(data ? Buffer.from(data).toString('base64') : ''); }
         if (p === '/api/deck' && req.method === 'GET') {   // the PowerPoint file behind a presentation, for DeckCraft
           const m = db.mediaGet(+u.searchParams.get('m')), f = m && path.join(MEDIA, path.basename(m.file));
           if (!f || !f.endsWith('.pptx') || !isFile(f)) { res.writeHead(404); return res.end('Not found'); }
@@ -340,7 +341,9 @@ function start(dbFile, base = 8000) {
           const buf = await raw(req), old = db.presGet(+u.searchParams.get('id')) || {}, title = old.title || u.searchParams.get('name') || 'Presentation';
           try {
             const d = readDeck(buf, title), keep = new Map((old.slides || []).filter(s => s.keep).map(s => [s.keep, s]));
-            const slides = d.slides.map(s => { const m = /LAMP-KEEP-(\w+)/.exec(s.text || JSON.stringify(s.els || [])); return (m && keep.get(m[1])) || s; });   // animated video slides come back unchanged
+            const slides = d.slides.map(s => { const m = /LAMP-KEEP-(\w+)/.exec(s.text || JSON.stringify(s.els || [])); const old = m && keep.get(m[1]); if (!old) return s;
+              if ((s.els || []).length <= 2) return old;   // untouched: the video comes back; otherwise what was added is kept, on its still picture
+              return { ...s, els: s.els.filter(e => !JSON.stringify(e).includes('LAMP-KEEP-')) }; });   // animated video slides come back unchanged
             const b = { id: old.id, title, bg: old.bg, tr: old.tr, slides, deck: d.deck }, id = db.presSave(b);
             claim(b, id);
             if (state.pres && state.pres.id === id) { state.pres = db.presGet(id); state.slide = Math.max(0, Math.min(state.slide, state.pres.slides.length - 1)); state.step = 0; bcast(); }
@@ -397,7 +400,7 @@ function start(dbFile, base = 8000) {
       }
       const f = path.join(PUB, p === '/' ? (local ? 'operator.html' : 'stage.html') : p);
       if (!f.startsWith(PUB) || !isFile(f)) { res.writeHead(404); return res.end('Not found'); }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', ...(/^\/deckcraft\/.+-[0-9a-f]{16}/.test(p) ? { 'Cache-Control': 'max-age=31536000, immutable' } : {}) });
       send(res, f);
     } catch (e) { json(res, 500, { error: String(e) }); }
   });

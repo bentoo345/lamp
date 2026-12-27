@@ -1,5 +1,8 @@
 # Third-party credits
 
+## subset-font / HarfBuzz
+Used to cut a variable font to the weight a slide asks for. [subset-font](https://github.com/papandreou/subset-font) (BSD-3-Clause), [harfbuzzjs](https://github.com/harfbuzz/harfbuzzjs) (MIT).
+
 ## DeckCraft
 From v2.3.0 LAMP also ships DeckCraft's official browser build (version 0.21.0, unchanged, with its own licence files), downloaded from its GitHub release by `scripts/deckcraft.js` and checked against the published SHA-256.
 

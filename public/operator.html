@@ -108,6 +108,7 @@ button svg{pointer-events:none}
 #sd #sdctx button.big{height:58px;min-width:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px}.big i{font-style:normal;font-size:22px;line-height:1}
 #sdmain.sorter #sdarea{display:none}#sdmain.sorter #sdstrip{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;align-content:start}
 #sdwrap.grid #sdov{background-image:linear-gradient(#8886 1px,transparent 1px),linear-gradient(90deg,#8886 1px,transparent 1px);background-size:10% 10%}#sdnote{flex:none;margin:0 8px 6px}
+#dkd:not([open]){display:block;visibility:hidden;pointer-events:none;z-index:-1}
 .sdk{position:absolute;transform:translate(-50%,-50%);background:var(--a);color:#14161a;font:600 11px sans-serif;border-radius:4px;padding:1px 6px}
 </style><link rel="stylesheet" href="/type.css"><style>
 header,header button{font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif}
@@ -817,9 +818,9 @@ let importNotes=[];
 async function importPptx(f){pst('Importing '+f.name+'…');const j=await fetch('/api/pptx?name='+encodeURIComponent(f.name),{method:'POST',body:f}).then(r=>r.json());if(j.error)throw new Error(j.error);if(j.fontsAdded)$('#fcss').href='/fonts.css?'+Date.now();
   j.slides.forEach(s=>[s.bgi,...(s.els||[]).map(e=>e.img||e.fimg)].forEach(x=>x&&pdraft.add(x)));
   const sk=Object.entries(j.skipped||{}).map(([k,v])=>v+' × '+k);if(sk.length)importNotes.push(f.name+': not imported: '+sk.join(', '));
-  if((j.missingFonts||[]).length)importNotes.push(f.name+': fonts not on this Mac: '+j.missingFonts.join(', ')+' (add the files with + Font in the slide editor)');
+  if((j.missingFonts||[]).length)importNotes.push(f.name+': fonts not on this Mac: '+j.missingFonts.join(', ')+' (install them with Font Book, then open the editor again)');
   const an=j.slides.filter(s=>Chords.steps(s)).length;
-  importNotes.push(f.name+(an?': click animations on '+an+' slide(s)':': no click animations found in this file. To reveal points one by one, tick “Points on click” under a slide'));
+  importNotes.push(f.name+(an?': click animations on '+an+' slide(s)':': no click animations found in this file. To reveal points one by one, right-click the presentation, choose “Slide order and backgrounds…” and tick “Points on click”'));
   pdraft.add(j.deck);
   return{title:j.title,bg:null,slides:j.slides,deck:j.deck}}
 async function importImages(fs,title){const ids=[];for(let i=0;i<fs.length;i++){pst('Adding picture '+(i+1)+' of '+fs.length+'…');ids.push(await putAsset(fs[i],fs[i].name,'pres'))}return{title,bg:null,slides:ids.map(id=>({text:'',img:id,bg:null}))}}

@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.4.1 - 2026-12-27
+- Fonts such as “Poppins Bold” and “Imbue Ultra-Bold” now display correctly in the slide editor
+- The editor stays loaded, so presentations open much faster
+- Video (Canva animation) slides show a still picture instead of a black slide
+
 ## v2.4.0 - 2026-12-27
 - Edit now opens the slide editor straight away, for every presentation, old or new
 - The editor is given your computer's fonts, so layouts match
