@@ -61,7 +61,30 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
       for (const f of files) await call(`/drive/v3/files/${f.id}?addParents=${dir.id}&removeParents=${root}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     }
   }
-  const list = async () => { const m = {}; let pg = '', where = visible() ? 'q=' + encodeURIComponent(`(${[await ensureFolder(), ...await subfolders()].map(id => `'${id}' in parents`).join(' or ')}) and trashed=false`) : 'spaces=appDataFolder'; do { const r = await (await call('/drive/v3/files?' + where + '&pageSize=1000&fields=nextPageToken,files(id,name,appProperties)' + pg)).json(); r.files.forEach(f => m[(f.appProperties || {}).key || f.name] = f); pg = r.nextPageToken ? '&pageToken=' + r.nextPageToken : ''; } while (pg); return m; };
+  let extras = [];   // older copies of a file that has a newer one
+  const list = async () => {
+    const m = {}, all = []; let pg = '', where = visible() ? 'q=' + encodeURIComponent(`(${[await ensureFolder(), ...await subfolders()].map(id => `'${id}' in parents`).join(' or ')}) and trashed=false`) : 'spaces=appDataFolder';
+    do { const r = await (await call('/drive/v3/files?' + where + '&pageSize=1000&fields=nextPageToken,files(id,name,modifiedTime,mimeType,appProperties)' + pg)).json(); all.push(...r.files); pg = r.nextPageToken ? '&pageToken=' + r.nextPageToken : ''; } while (pg);
+    extras = [];
+    all.sort((a, b) => String(a.modifiedTime || '').localeCompare(String(b.modifiedTime || '')));
+    for (const f of all) { if (f.mimeType === FOLDER) continue; const k = (f.appProperties || {}).key || f.name; if (m[k] && /^(core\.json|bible\.json|media:|font:)/.test(k)) extras.push(m[k]); m[k] = f; }
+    return m;
+  };
+  // Visible folder: to the Drive bin (kept 30 days). The hidden app folder has no bin, so there it is deleted.
+  const bin = f => visible()
+    ? call(`/drive/v3/files/${f.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) })
+    : call(`/drive/v3/files/${f.id}`, { method: 'DELETE' });
+  async function prune(files) {
+    const keep = db.mediaNames();
+    const gone = Object.entries(files).filter(([k]) => k.startsWith('media:') && !(k.slice(6) in keep)).map(([, f]) => f);
+    for (const f of [...gone, ...extras]) await bin(f);
+    if (!visible()) return;
+    const root = await ensureFolder();
+    for (const id of await subfolders()) {   // slide-set folders that are now empty
+      const q = encodeURIComponent(`'${id}' in parents and trashed=false`);
+      if (id !== root && !(await (await call(`/drive/v3/files?q=${q}&pageSize=1&fields=files(id)`)).json()).files.length) await bin({ id });
+    }
+  }
   async function upload(key, body, size, props, old) {
     props = { ...props, key };   // the key is what LAMP syncs by; the Drive name is only a readable label
     const meta = old ? { appProperties: props } : { name: label(key), parents: [visible() ? cfg.folderId : 'appDataFolder'], appProperties: props };
@@ -104,7 +127,8 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
         for (const P of PARTS) if (plan[P] === 'push') { const lib = db.exportLib(P); await putJson(P + '.json', lib, { hash: hash(lib) }, files[P + '.json']); }
         for (const P of PARTS) if (plan[P] !== 'conflict' && !(plan[P] === 'pull' && status.state === 'newer')) cfg.last[P] = hash(db.exportLib(P));
         save();
-        // media and fonts: add what is missing on either side; nothing is ever deleted
+        // media and fonts: add what is missing on either side; media removed from the library leaves Drive too
+        names = db.mediaNames();   // again: a pull may have changed the library
         for (const [k, f] of Object.entries(files)) {   // older files get readable names once
           if ((f.appProperties || {}).key || !/^(core\.json|bible\.json|media:|font:)/.test(k)) continue;
           try { await call(`/drive/v3/files/${f.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: label(k), appProperties: { key: k } }) }); f.appProperties = { ...f.appProperties, key: k }; } catch {}
@@ -113,7 +137,7 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
         for (const [dirp, pre] of [[MEDIA, 'media:'], [FONTS, 'font:']]) {
           fs.mkdirSync(dirp, { recursive: true });
           const have = fs.readdirSync(dirp).filter(f => !f.endsWith('.part') && !f.startsWith('.'));
-          for (const f of have) if (!files[pre + f]) jobs.push(['up', dirp, pre, f]);
+          for (const f of have) if (!files[pre + f] && (pre === 'font:' || want.has(f))) jobs.push(['up', dirp, pre, f]);
           for (const n of Object.keys(files)) if (n.startsWith(pre) && !have.includes(n.slice(pre.length)) && (pre === 'font:' || want.has(n.slice(pre.length)))) jobs.push(['down', dirp, pre, n.slice(pre.length)]);
         }
         let i = 0;
@@ -122,6 +146,7 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
           if (d === 'up') { const p = path.join(dirp, f); await upload(pre + f, fs.createReadStream(p), fs.statSync(p).size, {}); }
           else await getFile(files[pre + f], path.join(dirp, path.basename(f)));
         }
+        if (status.state !== 'newer' && files['core.json']) await prune(files).catch(e => console.error('Drive clean-up:', e.message));
         await tidy().catch(e => console.error('Drive tidy:', e.message));
         if (status.state !== 'newer') set('ok', 'Up to date');
         status.last = Date.now();

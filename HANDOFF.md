@@ -1,6 +1,10 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v2.1.3** (2026-12-27).
+**Current version: v2.1.4** (2026-12-27).
+- Drive now mirrors deletions: drive.js prune() bins media not in db.mediaNames() and older duplicate copies; only when not 'newer'/'conflict' and Drive already had core.json. Visible mode trashes; hidden mode deletes. Fonts are never removed. Supersedes older "nothing is deleted" notes.
+- Songs have no separate Drive files; they are inside the library JSON. Tested with a fake Drive only, not real Google.
+
+Previous (v2.1.3):
 - Media/background delete: real cause was `(await api()).json()` in bulkDelete (api() already returns JSON). The v2.1.2 SVG explanation was wrong. Checked in a browser with a mocked server.
 - Message colour: public/swatch.js shows the select as coloured boxes.
 - Lesson: reproduce a reported bug in a browser before saying it is fixed.

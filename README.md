@@ -6,7 +6,7 @@
 
 A free, open-source worship presentation app for Mac, Windows and Linux: songs, Bible, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-2.1.3-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-555) ![built with](https://img.shields.io/badge/built%20with-Tauri%20%2B%20Node.js-24c8db) [![licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+![version](https://img.shields.io/badge/version-2.1.4-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-555) ![built with](https://img.shields.io/badge/built%20with-Tauri%20%2B%20Node.js-24c8db) [![licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 **[Download the latest release](../../releases/latest)** · [Run from source](#run-from-source) · [How to use](#using-lamp) · [Changelog](CHANGELOG.md)
 
@@ -16,6 +16,7 @@ A free, open-source worship presentation app for Mac, Windows and Linux: songs, 
 One hub for running a service. Projection and media are here today; sound mixing assisted by AI and lighting control are planned and **not built yet**.
 
 ## Features
+- **Drive mirrors your library:** songs are kept in one library file; deleted media and backgrounds are removed from Drive at the next sync (the visible folder’s copies go to the Drive bin).
 - **Type:** Inter for the interface and lyrics, with Plus Jakarta Sans headings, JetBrains Mono clocks, Geist in the dark console, Roboto on the phone remote and SF Pro on Apple control bars. Song and slide fonts can still be changed.
 - **Coloured messages:** send band messages in yellow (default), red or blue.
 - **Look:** a short loading window on start-up, and on macOS a Dock icon that follows light and dark mode while LAMP is open.

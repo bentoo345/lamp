@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.1.4 - 2026-12-27
+- Media and backgrounds you delete are now removed from Google Drive at the next sync
+- Older duplicate copies in the Drive folder are cleared out too
+
 ## v2.1.3 - 2026-12-27
 - Fix deleting backgrounds and media (the real cause this time)
 - Message colours are now picked from boxes filled with the colour
