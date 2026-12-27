@@ -1,0 +1,9 @@
+/* LAMP type system. Font files come from the @fontsource packages (server.js, /webfonts). Work Sans is left out on purpose. */
+@font-face{font-family:'Inter';src:url(/webfonts/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Plus Jakarta Sans';src:url(/webfonts/plus-jakarta-sans.woff2) format('woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url(/webfonts/jetbrains-mono.woff2) format('woff2');font-weight:100 800;font-display:swap}
+@font-face{font-family:'Geist';src:url(/webfonts/geist.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Roboto';src:url(/webfonts/roboto.woff2) format('woff2');font-weight:100 900;font-display:swap}
+body,button,input,select,textarea{font-family:Inter,system-ui,sans-serif}
+h1,h2,h3,h4,#plist .row b{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif}
+#clk,input[type=number],input[type=time],kbd,#gh_log{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}

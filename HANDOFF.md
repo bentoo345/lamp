@@ -1,6 +1,12 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v2.1.1** (2026-12-27).
+**Current version: v2.1.2** (2026-12-27; Ben wrote "1.2.2").
+- Fonts: public/type.css (+ per-page overrides after it); files from @fontsource-variable packages via /webfonts in server.js. No Work Sans (Ben wants fonts changeable). IBM Plex Sans is for audio routing: add when that exists. SF Pro = -apple-system.
+- UNTESTED: font files (no npm network here); if missing, system fonts show.
+- Delete bug cause: clicks landed on the SVG inside buttons; fixed with `button svg{pointer-events:none}` in operator.html.
+- Messages: color yellow|red|blue in state.msg. Network guide removed from Settings.
+
+Previous (v2.1.1):
 - Wordmark: traced from design/logo/wordmark-source.png by trace_wordmark.py; replaces the v2.1.0 lettering. Rule: wherever LAMP is shown as a brand, use it (operator header, musician view, assistant panel, README). Loading window adds the traced tagline. Plain sentences and window titles stay text.
 
 Previous (v2.1.0):

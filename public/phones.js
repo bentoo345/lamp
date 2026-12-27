@@ -6,6 +6,7 @@
   box.innerHTML = `<textarea id="mg_t" rows="3" maxlength="200" style="width:100%;box-sizing:border-box" placeholder="Type a message (Enter sends)"></textarea>
     <p><button id="mg_send" class="on">Send</button> <button id="mg_clr">Clear</button></p><p class="m" id="mg_now"></p>
     <p>${['Repeat chorus', 'Last time', 'Go to bridge', 'Wrap up'].map(x => `<button class="mg_q">${x}</button>`).join(' ')}</p>
+    <p><label>Colour <select id="mg_col"><option value="yellow">Yellow</option><option value="red">Red</option><option value="blue">Blue</option></select></label></p>
     <p><label>Clear after <select id="mg_secs">${[[5, '5 seconds'], [10, '10 seconds'], [30, '30 seconds'], [60, '1 minute'], [0, 'Never']].map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label></p>
     <h4>Send to</h4><div id="mg_to"></div>`;
   const rm = document.createElement('div');   // lives under Settings > Connections
@@ -16,6 +17,8 @@
   const post = async (url, o) => (await fetch(url, { method: 'POST', body: JSON.stringify(o) })).json();
   let picked = {}; try { picked = JSON.parse(localStorage.gmsgto || '{}'); } catch {}
   q('#mg_secs').value = localStorage.gmsgs || '10';
+  q('#mg_col').value = localStorage.gmsgc || 'yellow';
+  q('#mg_col').onchange = e => { localStorage.gmsgc = e.target.value; };
   q('#mg_secs').onchange = e => { localStorage.gmsgs = e.target.value; };
   const targets = async () => {
     const { screens } = await (await fetch('/api/msg')).json();
@@ -33,7 +36,7 @@
     await targets();   // screens may have been added or removed
     const to = [...q('#mg_to').querySelectorAll('input:checked')].map(c => c.value), secs = +q('#mg_secs').value;
     if (text && !to.length) { q('#mg_now').textContent = 'Tick at least one screen under Send to.'; return; }
-    const r = await post('/api/msg', { text, to, secs });
+    const r = await post('/api/msg', { text, to, secs, color: q('#mg_col').value });
     clearTimeout(timer); q('#mg_now').textContent = r.msg ? 'On screen: ' + r.msg.text : '';
     if (r.msg && secs) timer = setTimeout(() => { q('#mg_now').textContent = ''; }, secs * 1000);
   };

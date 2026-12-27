@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.1.2 - 2026-12-27
+- Fix deleting backgrounds and media: clicking the bin icon now works
+- New fonts for the interface, headings, clocks and phone remote, also selectable for songs
+- Messages can be yellow, red or blue
+- Removed the "make your own network" guide from Settings
+
 ## v2.1.1 - 2026-12-27
 - Sharper LAMP lettering on the main screen, musician view, assistant panel and README
 - The loading window shows the new lettering with "Lights, Audio, Media, Projection"

@@ -109,8 +109,9 @@ window.ScreensUI = (() => {
     isMain = !!main; dlgS.classList.toggle('main', isMain);
     draft = Screens.clean(JSON.parse(JSON.stringify(fresh || list.find(s => s.id === id))));
     const fonts = await api('/api/fonts'), fn = fonts.map(x => x.family || x.name || x);
+    for (const n of ['Inter', 'Plus Jakarta Sans', 'Roboto', 'Geist', 'JetBrains Mono']) if (!fn.includes(n)) fn.push(n);
     if (draft.font && !fn.includes(draft.font)) fn.push(draft.font);
-    q('[data-k=font]').innerHTML = '<option value="">Standard (system)</option>' + fn.map(n => `<option value="${E(n)}">${E(n)}</option>`).join('');
+    q('[data-k=font]').innerHTML = '<option value="">Standard (Inter)</option>' + fn.map(n => `<option value="${E(n)}">${E(n)}</option>`).join('');
     mode = 'song'; fill(); q('#sc_title').textContent = isMain ? 'Main screen' : fresh ? 'New screen' : 'Edit screen'; q('#sc_del').hidden = !!fresh;
     frame.src = 'screen.html?preview=1&edit=1'; dlgS.showModal();
   }

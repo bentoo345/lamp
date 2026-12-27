@@ -3,7 +3,7 @@
 const sdd = $('#sd'), sd = { slides: [], i: 0, sel: [], edit: -1, undo: [], redo: [], tag: '', at: 0, caret: null, orig: '', fonts: [] };
 const copy = o => JSON.parse(JSON.stringify(o));
 const slide = () => sd.slides[sd.i], els = () => (slide() && slide().els) || [], one = () => sd.sel.length === 1 ? els()[sd.sel[0]] : null;
-const FONTS = ['Arial', 'Helvetica Neue', 'Georgia', 'Times New Roman', 'Verdana', 'Trebuchet MS', 'Avenir Next', 'Futura', 'Gill Sans', 'Impact'];
+const FONTS = ['Inter', 'Plus Jakarta Sans', 'Roboto', 'Geist', 'JetBrains Mono', 'Arial', 'Helvetica Neue', 'Georgia', 'Times New Roman', 'Verdana', 'Trebuchet MS', 'Avenir Next', 'Futura', 'Gill Sans', 'Impact'];
 
 // ---- undo: call before a change; changes with the same tag in quick succession share one step
 function mark(tag) {

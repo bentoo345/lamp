@@ -107,7 +107,7 @@ function start(dbFile, base = 8000) {
   // A message on the chosen screens, from the desktop or a phone
   const setMsg = b => {
     const text = String(b.text || '').slice(0, 200), secs = Math.max(0, Math.min(600, +b.secs || 0));
-    clearTimeout(msgTimer); state.msg = text ? { text, to: (Array.isArray(b.to) ? b.to : []).map(String) } : null;
+    clearTimeout(msgTimer); state.msg = text ? { text, color: ['red', 'blue'].includes(b.color) ? b.color : 'yellow', to: (Array.isArray(b.to) ? b.to : []).map(String) } : null;
     if (text && secs) msgTimer = setTimeout(() => { state.msg = null; bcast(); }, secs * 1000);   // auto clear
     bcast();
   };
@@ -326,6 +326,12 @@ function start(dbFile, base = 8000) {
         try { await canva.callback(u.searchParams); } catch (e) { msg = String(e.message || e); }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         return res.end('<!doctype html><meta charset="utf-8"><body style="font:18px system-ui;padding:40px">' + msg.replace(/[<>&]/g, ''));
+      }
+      const wf = p.match(/^\/webfonts\/(inter|plus-jakarta-sans|jetbrains-mono|geist|roboto)\.woff2$/);
+      if (wf) {
+        const file = path.join(__dirname, 'node_modules', '@fontsource-variable', wf[1], 'files', wf[1] + '-latin-wght-normal.woff2');
+        if (!fs.existsSync(file)) { res.writeHead(404); return res.end(); }
+        res.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'max-age=86400' }); return fs.createReadStream(file).pipe(res);
       }
       if (p === '/fonts.css') { res.writeHead(200, { 'Content-Type': 'text/css', 'Cache-Control': 'no-store' }); return res.end(fonts.css(local ? null : liveFonts())); }
       const fm = p.match(/^\/fonts\/(\d+)$/);
