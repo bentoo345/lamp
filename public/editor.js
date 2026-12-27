@@ -18,6 +18,7 @@ function step(from, to) {
 const buttons = () => { $('#sdun').disabled = !sd.undo.length; $('#sdre').disabled = !sd.redo.length; };
 
 function openSd(i) {
+  if (pe.deck) return openDeck();   // DeckCraft owns presentations that have a PowerPoint file
   Object.assign(sd, { slides: copy(pe.slides), i, sel: [], edit: -1, undo: [], redo: [], tag: '', caret: null });
   sd.orig = JSON.stringify(sd.slides); $('#sdname').textContent = $('#p_title').value || 'Untitled presentation'; sd.zoom = 1; $('#sdzoom').value = 100; sdd.showModal(); sdTab('home'); render();
   fetch('/api/fonts').then(r => r.json()).then(f => { sd.fonts = f; context(); }).catch(() => {});
@@ -370,7 +371,11 @@ $('#sdstrip').ondragover = ev => ev.preventDefault();
 $('#sdstrip').ondrop = ev => { ev.preventDefault(); const t = ev.target.closest('.sdth'); if (!t || dragN == null) return; endEdit(); mark(); const to = +t.dataset.n, [s] = sd.slides.splice(dragN, 1); sd.slides.splice(to, 0, s); dragN = null; go2(to); };
 
 // ---- keyboard and clipboard
-const typingInBar = () => /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+// only real text fields swallow shortcuts; a menu or slider that was just used must not
+const typingInBar = () => { const a = document.activeElement; return a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|number|search)$/.test(a.type)); };
+sdd.addEventListener('change', ev => { if (ev.target.matches('select,input[type=range],input[type=checkbox],input[type=color]')) ev.target.blur(); });
+let slideClip = null, vTimer = 0;
+function pasteOwn() { if (!slideClip) return duplicate(clip); endEdit(); mark(); sd.slides.splice(sd.i + 1, 0, copy(slideClip)); go2(sd.i + 1); }
 document.addEventListener('keydown', ev => {   // on document: after a click on the canvas the focus is often on <body>
   if (!sdd.open) return;
   const k = ev.key.toLowerCase(), cmd = ev.metaKey || ev.ctrlKey;
@@ -380,6 +385,14 @@ document.addEventListener('keydown', ev => {   // on document: after a click on 
   if (cmd && k === 'y') { ev.preventDefault(); return step(sd.redo, sd.undo); }
   if (cmd && 'biu'.includes(k) && k.length === 1) { ev.preventDefault(); return toggle(k); }
   if (sd.edit >= 0) return;
+  if (cmd && (k === 'c' || k === 'x')) {   // with nothing selected, the whole slide
+    ev.preventDefault(); if (!slide()) return;
+    if (sd.sel.length) { clip = picked(); slideClip = null; if (k === 'x') remove(); }
+    else { slideClip = copy(slide()); if (k === 'x' && sd.slides.length > 1) slideAct('del'); }
+    navigator.clipboard && navigator.clipboard.writeText(slideClip ? 'lamp-slide' : 'lamp-els:' + JSON.stringify(clip)).catch(() => {});
+    return context();
+  }
+  if (cmd && k === 'v') { clearTimeout(vTimer); vTimer = setTimeout(pasteOwn, 150); return; }   // a system paste, if one arrives, takes over
   if (cmd && k === 'd') { ev.preventDefault(); duplicate(); }
   else if (cmd && k === 'a') { ev.preventDefault(); doAct('all'); }
   else if (cmd && (k === ']' || k === '[')) { ev.preventDefault(); order(k === ']' ? 'up' : 'down'); }
@@ -396,7 +409,10 @@ document.addEventListener('copy', ev => copyOut(ev)); document.addEventListener(
 document.addEventListener('paste', ev => {
   if (!sdd.open || typingInBar()) return;
   const text = ev.clipboardData.getData('text/plain'), file = [...ev.clipboardData.files].find(f => f.type.startsWith('image/'));
+  if (!text && !file && sd.edit < 0) return;   // nothing on the system clipboard: our own copy is pasted
+  clearTimeout(vTimer);
   if (sd.edit >= 0) { ev.preventDefault(); if (text && !text.startsWith('lamp-els:')) document.execCommand('insertText', false, text); return; }
+  if (text === 'lamp-slide' && slideClip) { ev.preventDefault(); return pasteOwn(); }
   if (!slide() || !slide().els) return; ev.preventDefault();
   if (text.startsWith('lamp-els:')) try { duplicate(JSON.parse(text.slice(9))); } catch {}
   else if (file) addPicture(file);

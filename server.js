@@ -10,7 +10,7 @@ const makeFonts = require('./fonts'), makeCanva = require('./canva');
 const { randomInt, randomBytes, createHash } = require('crypto');
 const { execFile } = require('child_process');
 const PUB = path.join(__dirname, 'public');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mjs': 'text/javascript; charset=utf-8' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.json': 'application/json', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
 const IMG = /^\.(png|jpe?g|gif|webp|svg)$/i, VID = /^\.(mp4|m4v|mov|webm)$/i;
 const isLocal = a => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(a);
 // The operator is this Mac addressed as this Mac: a website that points its own name at 127.0.0.1 does not count
@@ -57,6 +57,22 @@ function start(dbFile, base = 8000) {
   const dropMedia = ids => { let hit = false; for (const id of ids) { const r = db.mediaGet(+id); if (!r) continue; fs.unlink(path.join(MEDIA, r.file), () => {}); db.mediaRemove(r.id); if (state.media && state.media.id === r.id) { state.media = null; hit = true; } } if (hit) bcast(); };
   db.mediaOrphans().forEach(r => dropMedia([r.id]));   // pictures of presentation drafts that were never saved
   const removePres = id => { dropMedia(db.mediaOwned(id).map(r => r.id)); db.presRemove(id); if (state.pres && state.pres.id === id) { state.pres = null; bcast(); } };
+  const raw = async req => { const c = []; for await (const x of req) c.push(x); return Buffer.concat(c); };
+  // Reads a .pptx into slides and keeps the file itself so DeckCraft can edit it again
+  const readDeck = (buf, name) => {
+    let n = 0;
+    const save = (ext, data, label, type) => { const file = Date.now() + '-' + (n++) + '-' + Math.random().toString(36).slice(2, 6) + '.' + ext; fs.writeFileSync(path.join(MEDIA, file), data); return db.mediaAdd(label, type, file, 'pres'); };
+    const deck = require('./pptx').parse(buf, (ext, data, fname) => save(ext, data, name + ' – ' + fname, 'image'));
+    let added = 0; for (const f of deck.embedded) if (fonts.addEmbedded(f.family, f.style, f.data)) added++; if (added) bcast();
+    return { title: name, deck: save('pptx', buf, name + ' – PowerPoint', 'file'), slides: deck.slides.map(sl => ({ text: sl.text, img: null, bg: null, w: sl.w, h: sl.h, bgc: sl.bgc, bgi: sl.bgi || null, bgo: sl.bgo, els: sl.els, tr: sl.tr, trd: sl.trd })), skipped: deck.skipped, missingFonts: fonts.missing(deck.fonts), fontsAdded: added };
+  };
+  // this presentation now owns its pictures and PowerPoint file; ones it no longer uses are removed
+  const claim = (b, id) => {
+    const ref = new Set(b.deck ? [+b.deck] : []);
+    for (const sl of b.slides || []) { for (const x of [sl.img, sl.bgi, ...(sl.els || []).map(e => e.img || e.fimg)]) if (x) ref.add(+x); if (sl.bg && sl.bg !== 'none') ref.add(+sl.bg); }
+    for (const x of ref) { const r = db.mediaGet(x); if (r && r.scope === 'pres' && (r.owner == null || r.owner === id)) db.mediaSetOwner(x, id); }
+    dropMedia(db.mediaOwned(id).filter(r => !ref.has(r.id)).map(r => r.id));
+  };
   const pdfjsFile = n => { for (const d of [path.join(__dirname, 'node_modules'), ...(require.resolve.paths('pdfjs-dist') || [])]) { const f = path.join(d, 'pdfjs-dist', 'build', n); if (fs.existsSync(f)) return f; } return null; };
   // Background that applies right now: slide > presentation > song override > global default ('none' = no background)
   const bgOf = id => id && id !== 'none' ? db.mediaGet(+id) || null : null;
@@ -287,21 +303,29 @@ function start(dbFile, base = 8000) {
         // ---- presentations
         if (p === '/api/pres' && req.method === 'GET') return json(res, 200, db.presList());
         if (p === '/api/pres' && req.method === 'POST') {
-          const b = await body(req), id = db.presSave(b), ref = new Set();
-          for (const sl of b.slides || []) { for (const x of [sl.img, sl.bgi, ...(sl.els || []).map(e => e.img || e.fimg)]) if (x) ref.add(+x); if (sl.bg && sl.bg !== 'none') ref.add(+sl.bg); }
-          for (const x of ref) { const r = db.mediaGet(x); if (r && r.scope === 'pres' && (r.owner == null || r.owner === id)) db.mediaSetOwner(x, id); }   // this presentation now owns its pictures
-          dropMedia(db.mediaOwned(id).filter(r => !ref.has(r.id)).map(r => r.id));
+          const b = await body(req), id = db.presSave(b);
+          claim(b, id);
           if (state.pres && state.pres.id === id) { state.pres = db.presGet(id); state.slide = Math.max(0, Math.min(state.slide, state.pres.slides.length - 1)); state.step = 0; bcast(); }   // edits to the live item show at once
           return json(res, 200, { id });
         }
         if (p === '/api/pres/delete' && req.method === 'POST') { for (const id of ((await body(req)).ids || []).map(Number)) removePres(id); return json(res, 200, { ok: 1 }); }
         if (p === '/api/pptx' && req.method === 'POST') {   // native import: editable slides; pictures become presentation assets, nothing is saved until the editor's Save
-          const chunks = []; for await (const c of req) chunks.push(c); const buf = Buffer.concat(chunks);
+          const buf = await raw(req);
+          try { const name = (u.searchParams.get('name') || 'Presentation').replace(/\.pptx$/i, ''); return json(res, 200, readDeck(buf, name)); }
+          catch (e) { return json(res, 200, { error: String(e.message || e) }); }
+        }
+        if (p === '/api/deck' && req.method === 'GET') {   // the PowerPoint file behind a presentation, for DeckCraft
+          const m = db.mediaGet(+u.searchParams.get('m')), f = m && path.join(MEDIA, path.basename(m.file));
+          if (!f || !f.endsWith('.pptx') || !isFile(f)) { res.writeHead(404); return res.end('Not found'); }
+          res.writeHead(200, { 'Content-Type': 'application/octet-stream' }); return send(res, f);
+        }
+        if (p === '/api/deck' && req.method === 'POST') {   // DeckCraft saved: keep the file and read its slides
+          const buf = await raw(req), old = db.presGet(+u.searchParams.get('id')) || {}, title = old.title || u.searchParams.get('name') || 'Presentation';
           try {
-            const name = (u.searchParams.get('name') || 'Presentation').replace(/\.pptx$/i, ''); let n = 0;
-            const deck = require('./pptx').parse(buf, (ext, data, fname) => { const file = Date.now() + '-' + (n++) + '-' + Math.random().toString(36).slice(2, 6) + '.' + ext; fs.writeFileSync(path.join(MEDIA, file), data); return db.mediaAdd(name + ' – ' + fname, 'image', file, 'pres'); });
-            let added = 0; for (const f of deck.embedded) if (fonts.addEmbedded(f.family, f.style, f.data)) added++; if (added) bcast();
-            return json(res, 200, { title: name, slides: deck.slides.map(sl => ({ text: sl.text, img: null, bg: null, w: sl.w, h: sl.h, bgc: sl.bgc, bgi: sl.bgi || null, bgo: sl.bgo, els: sl.els, tr: sl.tr, trd: sl.trd })), skipped: deck.skipped, missingFonts: fonts.missing(deck.fonts), fontsAdded: added });
+            const d = readDeck(buf, title), b = { id: old.id, title, bg: old.bg, tr: old.tr, slides: d.slides, deck: d.deck }, id = db.presSave(b);
+            claim(b, id);
+            if (state.pres && state.pres.id === id) { state.pres = db.presGet(id); state.slide = Math.max(0, Math.min(state.slide, state.pres.slides.length - 1)); state.step = 0; bcast(); }
+            return json(res, 200, { id, skipped: d.skipped });
           } catch (e) { return json(res, 200, { error: String(e.message || e) }); }
         }
         const pm = p.match(/^\/api\/pres\/(\d+)$/);

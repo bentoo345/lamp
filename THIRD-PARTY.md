@@ -1,6 +1,8 @@
 # Third-party credits
 
 ## DeckCraft
+From v2.3.0 LAMP also ships DeckCraft's official browser build (version 0.21.0, unchanged, with its own licence files), downloaded from its GitHub release by `scripts/deckcraft.js` and checked against the published SHA-256.
+
 The layout of LAMP's slide editor (ribbon tabs, numbered slide list, canvas, status bar with zoom) follows [DeckCraft](https://github.com/storytold/deckcraft) by the ArtCraft Team and contributors. DeckCraft is written in Rust; LAMP's version is rewritten in HTML and JavaScript. No DeckCraft names, logos or artwork are used. LAMP uses DeckCraft under its MIT licence option:
 
 ```

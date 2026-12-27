@@ -1,6 +1,13 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v2.2.1** (2026-12-27).
+**Current version: v2.3.0** (2026-12-27).
+- Ben asked for the entire DeckCraft. scripts/deckcraft.js downloads deckcraft-web-0.21.0 (git-ignored public/deckcraft/); run by start.js and prepare.js. public/deckhost.js embeds it (`?host=parent`, protocol in DeckCraft's packaging/web/README.md).
+- The .pptx is the master for decks with `pres.deck` (media row, scope pres). /api/deck GET/POST; public/blank-deck.dat is the empty 16:9 starter. Old editor remains for presentations without a file; decide with Ben when to remove it.
+- NEVER RUN with the real DeckCraft (no network here): tested with a stand-in page against the real server (stubbed sqlite, ws, qrcode). Check: download and unzip layout, WebGL in the Mac app, ⌘C/V/Z inside the frame, ⌘S.
+- Projector still uses pptx.js, so tables, charts, SmartArt, freeforms do not show. Likely next step: render slides with DeckCraft (window.deckcraft export) or add them to pptx.js.
+- Shortcut fix: a focused select swallowed ⌘Z; ⌘C/X/V now handled on keydown.
+
+Previous (v2.2.1):
 - Ben likes DeckCraft's PowerPoint-like buttons and asked for "what is in Deckcraft". context() now draws the whole Home ribbon (greyed when not applicable). New run keys st, vs, sp, hl; shape geoms triangle/diamond/rightArrow/star5; e.shd; slide.note.
 - Still missing vs DeckCraft: tables, charts, SmartArt, merge shapes, connectors, drawing, comments, sections, audio/video on slides, Record/Review/Slide Show tabs, PPTX export. Ask which he needs. Alternative offered: embed DeckCraft's own web build (needs Rust build; .pptx round trip).
 - Remote: video slides' cards are canvas frames at `stops` (phones showed one frame for all). Cause inferred; not tried on Ben's phone. If both frames still match, check the stored stops.
@@ -227,6 +234,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - public/screen.html: renderer for added screens (`?id=`; `preview=1` hides the sound button; `edit=1` takes a draft by postMessage and shows sample words)
 - public/screens-ui.js: operator's Screens column additions (thumbnails, editor dialog #scd, open/link/delete, metronome controls); exposes only `window.ScreensUI`
 - THIRD-PARTY.md: credits (DeckCraft)
+- public/deckhost.js, scripts/deckcraft.js, public/blank-deck.dat: embedded DeckCraft
 - public/editor.js: slide editor (loaded after operator.html's script and shares its globals, so top-level names must not clash)
 - test/smoke.js: `npm test`, no-install checks of the importers, PDF clean-up, merging and Bible parsing. Run it before every release.
 - bible.js: Bible CSV import, reference/abbreviation parsing, search route, passage-to-slides. db.js holds the tables (bible_books, bible_verses, bible_fts).

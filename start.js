@@ -14,6 +14,9 @@ const fs = require('fs'), path = require('path');
   } catch {}
 })();
 
+// DeckCraft (the presentation editor) is downloaded once; LAMP still starts if that fails
+try { require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'scripts/deckcraft.js')], { stdio: 'inherit' }); } catch {}
+
 // With Rust installed this opens the desktop app; without it, LAMP opens in the browser
 let rust = true; try { require('child_process').execSync('cargo --version', { stdio: 'ignore' }); } catch { rust = false; }
 const app = spawn(rust ? 'npm run icons && npx tauri dev' : 'node web.js', { cwd: __dirname, stdio: 'inherit', shell: true });

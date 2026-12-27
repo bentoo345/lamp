@@ -1,11 +1,12 @@
 {
   "name": "lamp",
   "productName": "LAMP",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "description": "LAMP (Lights, Audio, Media and Projection): worship presentation for macOS, Windows and Linux with live chords on phones",
   "scripts": {
     "test": "node test/smoke.js",
     "start": "node start.js",
+    "deckcraft": "node scripts/deckcraft.js",
     "web": "node web.js",
     "dist": "npm run icons && tauri build",
     "icons": "tauri icon src-tauri/icon.png"

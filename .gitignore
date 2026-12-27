@@ -43,3 +43,6 @@ src-tauri/payload/
 src-tauri/gen/
 src-tauri/icons/
 src-tauri/updater.json
+
+# DeckCraft browser build, downloaded by scripts/deckcraft.js
+public/deckcraft/

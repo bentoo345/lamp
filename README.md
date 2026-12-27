@@ -16,6 +16,7 @@ A free, open-source worship presentation app for Mac, Windows and Linux: songs, 
 One hub for running a service. Projection and media are here today; sound mixing assisted by AI and lighting control are planned and **not built yet**.
 
 ## Features
+- **DeckCraft built in:** press **Edit in DeckCraft** on a presentation for the full editor, then ⌘S (Ctrl+S) to save back into LAMP. It works for new presentations and for PowerPoint files imported from v2.3.0 onwards. Tables, charts and other items LAMP cannot draw stay in the file but do not show on the projector. DeckCraft is downloaded automatically when LAMP is first started or built (internet needed once; `npm run deckcraft` repeats it).
 - **Slide editor:** a PowerPoint-style ribbon (Home, Insert, Design, Transitions, Animations, View) with layouts, text and paragraph tools, shapes, themes, slide sorter, gridlines and notes (notes also appear on the phone remote). Add click animations (whole box or one line at a time) and preview them. Open it with **Edit slide…**, or click a slide in a presentation's preview.
 - **Drive mirrors your library:** songs are kept in one library file; deleted media and backgrounds are removed from Drive at the next sync (the visible folder’s copies go to the Drive bin).
 - **Type:** Inter for the interface and lyrics, with Plus Jakarta Sans headings, JetBrains Mono clocks, Geist in the dark console, Roboto on the phone remote and SF Pro on Apple control bars. Song and slide fonts can still be changed.
@@ -227,7 +228,7 @@ cd lamp && ./mac-release.command
 Double-click `mac-release.command`. It publishes the version in `package.json` (GitHub then builds Windows and Linux) and builds the Mac downloads on your Mac.
 
 ## Credits
-The slide editor's layout is based on [DeckCraft](https://github.com/storytold/deckcraft) by the ArtCraft Team (MIT). See [THIRD-PARTY.md](THIRD-PARTY.md).
+The presentation editor is [DeckCraft](https://github.com/storytold/deckcraft) by the ArtCraft Team (MIT OR Apache-2.0), and LAMP's own slide editor follows its layout. See [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ## Licence
 

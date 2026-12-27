@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.3.0 - 2026-12-27
+- The full DeckCraft editor is built into LAMP ("Edit in DeckCraft")
+- DeckCraft saves straight back into the presentation as PowerPoint
+- Copy, cut, paste and undo now work in LAMP's own slide editor, including whole slides
+
 ## v2.2.1 - 2026-12-27
 - PowerPoint-style Home ribbon: clipboard, layouts, more text, paragraph and shape tools
 - Themes, slide sorter, gridlines and slide notes

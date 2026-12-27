@@ -293,10 +293,11 @@ new MutationObserver(move).observe(r,{subtree:true,attributes:true,attributeFilt
 <div id="sdmain"><div id="sdstrip"></div><div id="sdarea"><div id="sdwrap"><div id="sdc"></div><div id="sdov"></div></div></div></div>
 <textarea id="sdnote" rows="2" hidden placeholder="Notes for this slide (also shown on the phone remote)"></textarea>
 <div id="sdstat"><div id="sdfoot"></div><span class="m" title="github.com/storytold/deckcraft">Layout inspired by DeckCraft</span><span class="m">Zoom</span><input id="sdzoom" type="range" min="50" max="200" value="100"></div><div id="sdm" hidden></div><input id="sdpic" type="file" hidden accept="image/*"><input id="sdff" type="file" hidden multiple accept=".ttf,.otf"></dialog>
+<dialog id="dkd" style="width:100vw;height:100vh;max-width:100vw;max-height:100vh;padding:0;border:0;border-radius:0"><div style="display:flex;align-items:center;gap:12px;padding:6px 10px;height:44px;box-sizing:border-box"><b>DeckCraft</b><span id="dks" class="m" style="flex:1"></span><button id="dkx">Close</button></div><iframe id="dkf" title="DeckCraft editor" style="display:block;border:0;width:100%;height:calc(100% - 44px)"></iframe></dialog>
 <dialog id="pd"><div class="top1"><input id="p_title" class="t" placeholder="Presentation title"><span class="keyg"><span class="m">Background</span><select id="p_bg"></select></span><span class="keyg"><span class="m">Transition</span><select id="p_tr" title="How every slide in this presentation comes on screen"></select></span></div>
 <div class="ed"><div id="psl" style="max-height:56vh;overflow:auto;padding-right:6px"></div><div><b class="m">Preview</b><div id="ppv" class="pth" style="max-height:56vh;overflow:auto;margin-top:6px"></div></div></div>
 <p><button id="padd">+ Text slide</button> <button id="paddd">+ Designed slide</button> <button id="paddi">+ Picture slides…</button><input id="ppic" type="file" hidden accept="image/*"><input id="ppics" type="file" multiple hidden accept="image/*"></p>
-<div class="foot"><button id="pdel">Delete</button><span class="grow"></span><button id="psave" class="on">Save</button><button onclick="pd.close()">Cancel</button></div></dialog>
+<div class="foot"><button id="pdel">Delete</button><button id="pdeck" class="on">Edit in DeckCraft</button><span class="grow"></span><button id="psave" class="on">Save</button><button onclick="pd.close()">Cancel</button></div></dialog>
 <dialog id="pf" style="width:600px"><p class="m">Paste a full chart (chords above lyrics, ChordPro, or plain lyrics). Lines like “Verse 1” or “Chorus” become separate sections.</p>
 <textarea id="pft" style="height:300px"></textarea><p><button id="pfok" class="on">Split into sections</button> <button onclick="pf.close()">Cancel</button></p></dialog>
 <dialog id="qrd" style="width:340px;text-align:center"><select id="qrsel" style="width:100%;margin-bottom:8px"></select><div id="qrimg"></div><p id="qrurl" class="m"></p><button onclick="qrd.close()">Close</button></dialog>
@@ -819,7 +820,8 @@ async function importPptx(f){pst('Importing '+f.name+'…');const j=await fetch(
   if((j.missingFonts||[]).length)importNotes.push(f.name+': fonts not on this Mac: '+j.missingFonts.join(', ')+' (add the files with + Font in the slide editor)');
   const an=j.slides.filter(s=>Chords.steps(s)).length;
   importNotes.push(f.name+(an?': click animations on '+an+' slide(s)':': no click animations found in this file. To reveal points one by one, tick “Points on click” under a slide'));
-  return{title:j.title,bg:null,slides:j.slides}}
+  pdraft.add(j.deck);
+  return{title:j.title,bg:null,slides:j.slides,deck:j.deck}}
 async function importImages(fs,title){const ids=[];for(let i=0;i<fs.length;i++){pst('Adding picture '+(i+1)+' of '+fs.length+'…');ids.push(await putAsset(fs[i],fs[i].name,'pres'))}return{title,bg:null,slides:ids.map(id=>({text:'',img:id,bg:null}))}}
 // One presentation per PowerPoint or PDF; all the pictures in a selection or folder together make one slideshow
 async function importFiles(files,folder){const all=natural(files),pick=r=>all.filter(f=>r.test(f.name)),decks=[],bad=[];pdraft=new Set();importNotes=[];
@@ -978,6 +980,7 @@ $('#b_go').onclick=async()=>{const b=$('#b_books').files[0],v=$('#b_verses').fil
   catch(e){m.textContent='Import failed: '+e.message}$('#b_go').disabled=false};
 </script>
 <script src="editor.js"></script>
+<script src="deckhost.js"></script>
 <script src="screens-ui.js"></script>
 <script src="assistant.js"></script>
 <script src="/swatch.js"></script><script src="/phones.js"></script>
