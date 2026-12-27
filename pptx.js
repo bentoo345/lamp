@@ -151,6 +151,7 @@ function animationsOf(slide, skip) {
   return out;
 }
 // ---- the reader
+module.exports.unzip = unzip;
 module.exports.parse = function parse(buf, store) {
   const z = unzip(buf); if (!z['ppt/presentation.xml']) throw new Error('This does not look like a PowerPoint (.pptx) file. Old .ppt files must be saved as .pptx first.');
   const pres = load(z, 'ppt/presentation.xml'), pr = rels(z, 'ppt/_rels/presentation.xml.rels'), sz = kid(pres, 'p:sldSz');
@@ -214,7 +215,8 @@ module.exports.parse = function parse(buf, store) {
           const run = { t: text, sz: size }, col = (fc && solid(fc, ctx)) || ctxStyle.fontClr || (first(rp, x => kid(x, 'a:solidFill')) && solid(first(rp, x => kid(x, 'a:solidFill')), ctx)) || '#000000';
           run.c = col; const f = lat && fontOf(lat.a.typeface); run.f = f || fontOf('+mn-lt');
           if (ra('b') === '1') run.b = 1; if (ra('i') === '1') run.i = 1; if (ra('u') && ra('u') !== 'none') run.u = 1;
-          if (ra('cap') === 'all') run.up = 1; if (nv(ra('spc'), 0)) run.sp = +(nv(ra('spc'), 0) / 100 * scale).toFixed(2);
+          if (ra('cap') === 'all') run.up = 1; if (/Strike/.test(ra('strike') || '')) run.st = 1; if (nv(ra('baseline'), 0)) run.vs = nv(ra('baseline'), 0) > 0 ? 1 : -1;
+          const hl = first(rp, x => kid(x, 'a:highlight')), hlc = hl && solid(hl, ctx); if (hlc) run.hl = hlc; if (nv(ra('spc'), 0)) run.sp = +(nv(ra('spc'), 0) / 100 * scale).toFixed(2);
           if (first(rp, x => at(x, 'a:effectLst', 'a:outerShdw'))) run.sh = 1;
           fontsUsed.add(run.f); runs.push(run);
         };
@@ -279,7 +281,8 @@ module.exports.parse = function parse(buf, store) {
           if (lc === undefined && lnRef && nv(lnRef.a.idx, 0) > 0) { const c = solid(lnRef, ctx); if (c) lc = { css: c }; if (lw === undefined) lw = 1; }
           const body = sp.n === 'p:sp' ? paras(sp, ph, [lp, mpx].filter(Boolean), { fontClr }) : null;
           const hasText = body && body.paras.some(p => p.runs.some(r => r.t.trim()));
-          el.t = 'box'; if (prst === 'ellipse' || prst === 'roundRect') el.geom = prst;
+          el.t = 'box'; if (['ellipse', 'roundRect', 'triangle', 'diamond', 'rightArrow', 'star5'].includes(prst)) el.geom = prst;
+          if (at(spPr, 'a:effectLst', 'a:outerShdw')) el.shd = 1;
           if (fill && fill !== 'none' && prst !== 'line') { if (fill.css) el.fill = fill.css; else if (fill.pic) { const id = asset(part, fill.pic); if (id) { el.fimg = id; picProps(el, kid(spPr, 'a:blipFill')); } } }
           if (lc && lc !== 'none' && lc.css && (lw === undefined || lw > 0)) el.ln = { c: lc.css, w: +(lw || 1).toFixed(2) };
           if (prst === 'line' || sp.n === 'p:cxnSp') { if (!el.ln) return; const thin = Math.min(g.cx, g.cy) < 12700 * 3; if (!thin) { skip('diagonal lines'); return; } const th = el.ln.w; el.fill = el.ln.c; delete el.ln;   // a thin line becomes a thin filled bar

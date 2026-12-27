@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.4.0 - 2026-12-27
+- Edit now opens the slide editor straight away, for every presentation, old or new
+- The editor is given your computer's fonts, so layouts match
+- Done saves for you; no editor name or extra steps
+
 ## v2.3.0 - 2026-12-27
 - The full DeckCraft editor is built into LAMP ("Edit in DeckCraft")
 - DeckCraft saves straight back into the presentation as PowerPoint

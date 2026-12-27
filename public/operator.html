@@ -293,11 +293,11 @@ new MutationObserver(move).observe(r,{subtree:true,attributes:true,attributeFilt
 <div id="sdmain"><div id="sdstrip"></div><div id="sdarea"><div id="sdwrap"><div id="sdc"></div><div id="sdov"></div></div></div></div>
 <textarea id="sdnote" rows="2" hidden placeholder="Notes for this slide (also shown on the phone remote)"></textarea>
 <div id="sdstat"><div id="sdfoot"></div><span class="m" title="github.com/storytold/deckcraft">Layout inspired by DeckCraft</span><span class="m">Zoom</span><input id="sdzoom" type="range" min="50" max="200" value="100"></div><div id="sdm" hidden></div><input id="sdpic" type="file" hidden accept="image/*"><input id="sdff" type="file" hidden multiple accept=".ttf,.otf"></dialog>
-<dialog id="dkd" style="width:100vw;height:100vh;max-width:100vw;max-height:100vh;padding:0;border:0;border-radius:0"><div style="display:flex;align-items:center;gap:12px;padding:6px 10px;height:44px;box-sizing:border-box"><b>DeckCraft</b><span id="dks" class="m" style="flex:1"></span><button id="dkx">Close</button></div><iframe id="dkf" title="DeckCraft editor" style="display:block;border:0;width:100%;height:calc(100% - 44px)"></iframe></dialog>
+<dialog id="dkd" style="width:100vw;height:100vh;max-width:100vw;max-height:100vh;padding:0;border:0;border-radius:0"><div style="display:flex;align-items:center;gap:12px;padding:6px 10px;height:48px;box-sizing:border-box"><input id="dkt" type="text" placeholder="Presentation title" style="width:280px"><span id="dks" class="m" style="flex:1"></span><button id="dkx">Cancel</button><button id="dkok" class="on">Done</button></div><iframe id="dkf" title="Slide editor" style="display:block;border:0;width:100%;height:calc(100% - 48px)"></iframe></dialog>
 <dialog id="pd"><div class="top1"><input id="p_title" class="t" placeholder="Presentation title"><span class="keyg"><span class="m">Background</span><select id="p_bg"></select></span><span class="keyg"><span class="m">Transition</span><select id="p_tr" title="How every slide in this presentation comes on screen"></select></span></div>
 <div class="ed"><div id="psl" style="max-height:56vh;overflow:auto;padding-right:6px"></div><div><b class="m">Preview</b><div id="ppv" class="pth" style="max-height:56vh;overflow:auto;margin-top:6px"></div></div></div>
 <p><button id="padd">+ Text slide</button> <button id="paddd">+ Designed slide</button> <button id="paddi">+ Picture slides…</button><input id="ppic" type="file" hidden accept="image/*"><input id="ppics" type="file" multiple hidden accept="image/*"></p>
-<div class="foot"><button id="pdel">Delete</button><button id="pdeck" class="on">Edit in DeckCraft</button><span class="grow"></span><button id="psave" class="on">Save</button><button onclick="pd.close()">Cancel</button></div></dialog>
+<div class="foot"><button id="pdel">Delete</button><button id="pdeck" class="on">Edit slides</button><span class="grow"></span><button id="psave" class="on">Save</button><button onclick="pd.close()">Cancel</button></div></dialog>
 <dialog id="pf" style="width:600px"><p class="m">Paste a full chart (chords above lyrics, ChordPro, or plain lyrics). Lines like “Verse 1” or “Chorus” become separate sections.</p>
 <textarea id="pft" style="height:300px"></textarea><p><button id="pfok" class="on">Split into sections</button> <button onclick="pf.close()">Cancel</button></p></dialog>
 <dialog id="qrd" style="width:340px;text-align:center"><select id="qrsel" style="width:100%;margin-bottom:8px"></select><div id="qrimg"></div><p id="qrurl" class="m"></p><button onclick="qrd.close()">Close</button></dialog>
@@ -749,12 +749,12 @@ async function renameMedia(id){const m=mById(id),n=m&&await ask('Rename',m.name)
 function selMenu(k,e){const c=e.target.closest(GR[k].item);if(!c)return;e.preventDefault();const id=+c.dataset.id,s=S[k];if(!s.set.has(id)){s.set=new Set([id]);s.a=id;paintSel(k)}
   const ids=[...s.set],n=ids.length,cm=$('#cm');
   const items=n>1?[[`Delete ${n} items…`,'d'],...(k==='bg'?[]:[[`Add ${n} to service`,'a']]),['Clear selection','c']]
-    :[['Preview','p'],...(k==='bg'?[['Use as default background','b']]:[['Send live','l'],['Add to service','a']]),[k==='pres'?'Edit…':'Rename…','r'],['Delete…','d']];
+    :[['Preview','p'],...(k==='bg'?[['Use as default background','b']]:[['Send live','l'],['Add to service','a']]),[k==='pres'?'Edit…':'Rename…','r'],...(k==='pres'?[['Slide order and backgrounds…','s']]:[]),['Delete…','d']];
   cm.innerHTML=items.map(([t,a])=>`<button data-a="${a}"${a==='d'?' class="danger"':''}>${a==='d'?TRASH+' ':''}${t}</button>`).join('');
   cm.hidden=false;cm.style.left=Math.min(e.clientX,innerWidth-210)+'px';cm.style.top=Math.min(e.clientY,innerHeight-40-items.length*34)+'px';
   cm.onclick=async ev=>{const a=ev.target.dataset.a;cm.hidden=true;if(!a)return;
     if(a==='d')bulkDelete(k,ids);else if(a==='c'){s.set.clear();paintSel(k)}else if(a==='a'){ids.forEach(x=>addSvc(k,x,1));toast(n+' items added to the service')}
-    else if(a==='p')k==='pres'?previewPres(id):previewMedia(id);else if(a==='l')k==='pres'?livePres(id):liveMedia(id);else if(a==='b')setBg(id);else if(a==='r')k==='pres'?editPres(id):renameMedia(id)}}
+    else if(a==='p')k==='pres'?previewPres(id):previewMedia(id);else if(a==='l')k==='pres'?livePres(id):liveMedia(id);else if(a==='b')setBg(id);else if(a==='s')api('/api/pres/'+id).then(p=>{pdraft=new Set();pe=p;openEditor()});else if(a==='r')k==='pres'?editPres(id):renameMedia(id)}}
 addEventListener('keydown',e=>{const k=activeScope();if(!k||/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName||'')||'')||document.querySelector('dialog[open]'))return;
   if(e.key==='Escape'){S[k].set.clear();paintSel(k)}
   else if((e.key==='Delete'||e.key==='Backspace')&&S[k].set.size){e.preventDefault();bulkDelete(k,[...S[k].set])}
@@ -803,7 +803,7 @@ $('#plist').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const id=+
 const pd=$('#pd'),pst=t=>$('#pst').textContent=t||'',stem=n=>n.replace(/\.[^.]+$/,'');let pdraft=new Set(),psaved=false,pickIdx=-1;
 const trOpts=(sel,none)=>`<option value="">${none}</option>`+Chords.TRANS.map(([v,t])=>`<option value="${v}"${sel===v?' selected':''}>${t}</option>`).join('');
 function openEditor(){$('#p_tr').innerHTML=trOpts(pe.tr,'Standard (Fade box)');$('#p_title').value=pe.title||'';$('#p_bg').innerHTML=bgOpts(pe.bg,'pres');$('#pdel').hidden=!pe.id;psaved=false;renderPe();pd.showModal();findClicks(pe.slides).then(()=>{if(pd.open)renderPe()})}
-async function editPres(id){pdraft=new Set();pe=id?await api('/api/pres/'+id):{title:'',bg:null,slides:[{text:'',img:null,bg:null}]};if(!pe.slides)return;openEditor()}
+async function editPres(id){pdraft=new Set();pe=id?await api('/api/pres/'+id):{title:'',bg:null,slides:[{text:'',img:null,bg:null}]};if(!pe.slides)return;if(pe.bible)return openEditor();psaved=true;openDeck()}
 pd.addEventListener('close',async()=>{if(psaved){psaved=false;pdraft.clear();return}   // cancelled: throw away pictures uploaded for this draft
   if(pdraft.size){const ids=[...pdraft];pdraft.clear();await api('/api/assets/discard',{method:'POST',body:JSON.stringify({ids})});await loadMedia()}});
 async function renderPdf(buf,title,label){const pdfjs=await import('/vendor/pdfjs/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.mjs';

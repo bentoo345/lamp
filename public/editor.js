@@ -18,7 +18,7 @@ function step(from, to) {
 const buttons = () => { $('#sdun').disabled = !sd.undo.length; $('#sdre').disabled = !sd.redo.length; };
 
 function openSd(i) {
-  if (pe.deck) return openDeck();   // DeckCraft owns presentations that have a PowerPoint file
+  return openDeck();   // all slide editing happens in the slide editor (the code below is no longer reached)
   Object.assign(sd, { slides: copy(pe.slides), i, sel: [], edit: -1, undo: [], redo: [], tag: '', caret: null });
   sd.orig = JSON.stringify(sd.slides); $('#sdname').textContent = $('#p_title').value || 'Untitled presentation'; sd.zoom = 1; $('#sdzoom').value = 100; sdd.showModal(); sdTab('home'); render();
   fetch('/api/fonts').then(r => r.json()).then(f => { sd.fonts = f; context(); }).catch(() => {});

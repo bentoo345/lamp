@@ -73,6 +73,7 @@ function start(dbFile, base = 8000) {
     for (const x of ref) { const r = db.mediaGet(x); if (r && r.scope === 'pres' && (r.owner == null || r.owner === id)) db.mediaSetOwner(x, id); }
     dropMedia(db.mediaOwned(id).filter(r => !ref.has(r.id)).map(r => r.id));
   };
+  let deckFonts = [];   // the font files for the presentation being edited
   const pdfjsFile = n => { for (const d of [path.join(__dirname, 'node_modules'), ...(require.resolve.paths('pdfjs-dist') || [])]) { const f = path.join(d, 'pdfjs-dist', 'build', n); if (fs.existsSync(f)) return f; } return null; };
   // Background that applies right now: slide > presentation > song override > global default ('none' = no background)
   const bgOf = id => id && id !== 'none' ? db.mediaGet(+id) || null : null;
@@ -303,7 +304,11 @@ function start(dbFile, base = 8000) {
         // ---- presentations
         if (p === '/api/pres' && req.method === 'GET') return json(res, 200, db.presList());
         if (p === '/api/pres' && req.method === 'POST') {
-          const b = await body(req), id = db.presSave(b);
+          const b = await body(req);
+          // slides changed outside the slide editor make its saved file out of date: it is rebuilt next time
+          const was = b.id && db.presGet(b.id);
+          if (b.deck && (!db.mediaGet(+b.deck) || (was && JSON.stringify(was.slides) !== JSON.stringify(b.slides)))) delete b.deck;
+          const id = db.presSave(b);
           claim(b, id);
           if (state.pres && state.pres.id === id) { state.pres = db.presGet(id); state.slide = Math.max(0, Math.min(state.slide, state.pres.slides.length - 1)); state.step = 0; bcast(); }   // edits to the live item show at once
           return json(res, 200, { id });
@@ -314,6 +319,18 @@ function start(dbFile, base = 8000) {
           try { const name = (u.searchParams.get('name') || 'Presentation').replace(/\.pptx$/i, ''); return json(res, 200, readDeck(buf, name)); }
           catch (e) { return json(res, 200, { error: String(e.message || e) }); }
         }
+        if (p === '/api/deck' && req.method === 'GET' && u.searchParams.get('pres')) {   // the file the slide editor opens
+          const pr = db.presGet(+u.searchParams.get('pres')); if (!pr) { res.writeHead(404); return res.end('Not found'); }
+          const at = id => { const m = db.mediaGet(+id), f = m && path.join(MEDIA, path.basename(m.file)); return f && isFile(f) ? f : null; };
+          res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+          const kept = pr.deck && at(pr.deck); if (kept) return res.end(fs.readFileSync(kept));
+          let changed = false; for (const s of pr.slides) if (!s.keep && s.img) { s.keep = Math.random().toString(36).slice(2, 8); changed = true; }
+          if (changed) db.presSave(pr);
+          const picture = id => { const f = at(id); if (!f) return null; const ext = path.extname(f).slice(1).toLowerCase().replace('jpeg', 'jpg'), video = db.mediaGet(+id).type === 'video'; return { video, ext, data: video ? null : fs.readFileSync(f) }; };
+          return res.end(require('./deckmake').make(pr, picture, fs.readFileSync(path.join(__dirname, 'public', 'blank-deck.dat'))));
+        }
+        if (p === '/api/deckfonts' && req.method === 'POST') { deckFonts = fonts.filesFor(await body(req)); return json(res, 200, deckFonts.length); }
+        if (p === '/api/deckfont' && req.method === 'GET') { const f = deckFonts[+u.searchParams.get('i')]; res.writeHead(f ? 200 : 404, { 'Content-Type': 'text/plain' }); return res.end(f ? fs.readFileSync(f).toString('base64') : ''); }
         if (p === '/api/deck' && req.method === 'GET') {   // the PowerPoint file behind a presentation, for DeckCraft
           const m = db.mediaGet(+u.searchParams.get('m')), f = m && path.join(MEDIA, path.basename(m.file));
           if (!f || !f.endsWith('.pptx') || !isFile(f)) { res.writeHead(404); return res.end('Not found'); }
@@ -322,7 +339,9 @@ function start(dbFile, base = 8000) {
         if (p === '/api/deck' && req.method === 'POST') {   // DeckCraft saved: keep the file and read its slides
           const buf = await raw(req), old = db.presGet(+u.searchParams.get('id')) || {}, title = old.title || u.searchParams.get('name') || 'Presentation';
           try {
-            const d = readDeck(buf, title), b = { id: old.id, title, bg: old.bg, tr: old.tr, slides: d.slides, deck: d.deck }, id = db.presSave(b);
+            const d = readDeck(buf, title), keep = new Map((old.slides || []).filter(s => s.keep).map(s => [s.keep, s]));
+            const slides = d.slides.map(s => { const m = /LAMP-KEEP-(\w+)/.exec(s.text || JSON.stringify(s.els || [])); return (m && keep.get(m[1])) || s; });   // animated video slides come back unchanged
+            const b = { id: old.id, title, bg: old.bg, tr: old.tr, slides, deck: d.deck }, id = db.presSave(b);
             claim(b, id);
             if (state.pres && state.pres.id === id) { state.pres = db.presGet(id); state.slide = Math.max(0, Math.min(state.slide, state.pres.slides.length - 1)); state.step = 0; bcast(); }
             return json(res, 200, { id, skipped: d.skipped });

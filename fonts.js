@@ -42,19 +42,22 @@ module.exports = own => {
   let cache = null, v = 1;
   const scan = () => {
     if (cache) return cache;
-    const served = [], families = new Set();
+    const served = [], all = [], families = new Set();
     for (const dir of [...HIDDEN, own]) for (const file of walk(dir)) {   // own folder last, so its fonts win
-      if (/\.ttc$/i.test(file)) continue;
+      if (/\.ttc$/i.test(file)) { for (const n of namesOf(file)) all.push({ file, ...n }); continue; }
       const m = path.basename(file).match(/^pptx~(.+)~(\w+)\.\w+$/);   // taken from a PowerPoint: known by the name the slides use
-      for (const n of m ? [{ family: decodeURIComponent(m[1]), style: m[2], pptx: true }] : namesOf(file)) { served.push({ file, ...n }); families.add(n.family); }
+      for (const n of m ? [{ family: decodeURIComponent(m[1]), style: m[2], pptx: true }] : namesOf(file)) { served.push({ file, ...n }); all.push({ file, ...n }); families.add(n.family); }
     }
-    for (const dir of INSTALLED) for (const file of walk(dir)) for (const n of namesOf(file)) if (!n.family.startsWith('.')) { families.add(n.family); if (!/\.ttc$/i.test(file)) served.push({ file, ...n, sys: true }); }   // sys: only other devices need these sent
-    return (cache = { served, families: [...families].sort((a, b) => a.localeCompare(b)) });
+    for (const dir of INSTALLED) for (const file of walk(dir)) for (const n of namesOf(file)) if (!n.family.startsWith('.')) { families.add(n.family); all.push({ file, ...n }); if (!/\.ttc$/i.test(file)) served.push({ file, ...n, sys: true }); }   // sys: only other devices need these sent
+    return (cache = { served, all, families: [...families].sort((a, b) => a.localeCompare(b)) });
   };
   const q = s => s.replace(/['\\\n]/g, '');
   return {
     get v() { return v; },
     list: () => scan().families,
+    // font files for these family names, for the slide editor (at most 40 files, 60 MB)
+    filesFor: names => { const want = new Set((names || []).map(n => String(n).toLowerCase())); let size = 0;
+      return [...new Set(scan().all.filter(f => want.has(String(f.family).toLowerCase()) || want.has(String(f.full).toLowerCase())).map(f => f.file))].filter(f => (size += fs.statSync(f).size) < 6e7).slice(0, 40); },
     missing: used => { const have = new Set(scan().families.map(f => f.toLowerCase())); return used.filter(f => !have.has(String(f).toLowerCase())); },
     css: only => { const all = scan().served, bold = f => /bold/i.test(f.style), ital = f => /italic|oblique/i.test(f.style);
       return all.map((f, i) => {

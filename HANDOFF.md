@@ -1,6 +1,14 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v2.3.0** (2026-12-27).
+**Current version: v2.4.0** (2026-12-27).
+- Ben: DeckCraft must open for every presentation, directly from Edit, without its name in LAMP's UI, with correct fonts. (Credits stay in README/THIRD-PARTY.)
+- editPres → openDeck(). deckmake.js builds a .pptx from LAMP slides when there is no up-to-date `pres.deck`. POST /api/pres drops `deck` if slides changed. Video slides are exported as a `LAMP-KEEP-id` text slide and restored on save.
+- Fonts: fonts.filesFor() → /api/deckfonts, /api/deckfont → `font.add`. Done uses `file.saveBytes {format:'pptx'}`.
+- Old slide presentation dialog is now right-click "Slide order and backgrounds…" (also used to review imports). public/editor.js's editor is unreachable: remove once Ben confirms.
+- Still not run with the real DeckCraft (no download here; stand-in page only). Check font.add, saveBytes result shape, and that DeckCraft opens deckmake output.
+- Known gaps: per-slide `bg`/`loop` are lost when an edited presentation is saved; fonts that exist only inside an original PowerPoint under another internal name may still substitute; tables/charts not projected.
+
+Previous (v2.3.0):
 - Ben asked for the entire DeckCraft. scripts/deckcraft.js downloads deckcraft-web-0.21.0 (git-ignored public/deckcraft/); run by start.js and prepare.js. public/deckhost.js embeds it (`?host=parent`, protocol in DeckCraft's packaging/web/README.md).
 - The .pptx is the master for decks with `pres.deck` (media row, scope pres). /api/deck GET/POST; public/blank-deck.dat is the empty 16:9 starter. Old editor remains for presentations without a file; decide with Ben when to remove it.
 - NEVER RUN with the real DeckCraft (no network here): tested with a stand-in page against the real server (stubbed sqlite, ws, qrcode). Check: download and unzip layout, WebGL in the Mac app, ⌘C/V/Z inside the frame, ⌘S.
@@ -234,6 +242,7 @@ British spelling. Keep code structure stable (no big rewrites). Each iteration: 
 - public/screen.html: renderer for added screens (`?id=`; `preview=1` hides the sound button; `edit=1` takes a draft by postMessage and shows sample words)
 - public/screens-ui.js: operator's Screens column additions (thumbnails, editor dialog #scd, open/link/delete, metronome controls); exposes only `window.ScreensUI`
 - THIRD-PARTY.md: credits (DeckCraft)
+- deckmake.js: LAMP slides → .pptx
 - public/deckhost.js, scripts/deckcraft.js, public/blank-deck.dat: embedded DeckCraft
 - public/editor.js: slide editor (loaded after operator.html's script and shares its globals, so top-level names must not clash)
 - test/smoke.js: `npm test`, no-install checks of the importers, PDF clean-up, merging and Bible parsing. Run it before every release.
