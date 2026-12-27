@@ -1,6 +1,14 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v2.4.1** (2026-12-27).
+**Current version: v2.5.0** (2026-12-27).
+- Canva import `type: 'pptx'` → readDeck. Canva API limits PPTX to Canva Presentations. Not tested with a real Canva account.
+- Emphasis/path animations: `an` entries with `em:1` (spin, size, pulse, teeter, dim, path). Tested with real editor output for spin, teeter, grow; path via deckmake round trip.
+- Editor: nothing is stored until Done (⌘S only marks changed). Theme via `view.dark {on}`.
+- Look: theme.js `data-look=coffee` (operator only; screens, stage and phones unchanged).
+- Installed size at v2.4.1 (Apple Silicon): 299 MB = Node 113, libraries 87, editor 83, rest 16; dmg 100.5 MB. Trimming `node_modules` is the obvious next saving.
+- v2.3.0–2.4.1 releases had no Windows .exe; likely Git tar in scripts/deckcraft.js, now uses System32 tar. Check the v2.5.0 release has it.
+
+Previous (v2.4.1):
 - The real DeckCraft 0.21.0 DOES download here (node scripts/deckcraft.js) and runs in headless Chromium with `--use-angle=swiftshader`. Always test editor changes against it. Not tested: Mac WKWebView.
 - Font bug: DeckCraft matches family names only. deckfonts.js renames faces to the requested name and instances variable fonts (subset-font).
 - The editor iframe is preloaded and kept (`#dkd:not([open])` stays laid out but hidden); reloaded after Cancel with changes. Fonts added once per load.

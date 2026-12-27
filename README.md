@@ -16,7 +16,9 @@ A free, open-source worship presentation app for Mac, Windows and Linux: songs, 
 One hub for running a service. Projection and media are here today; sound mixing assisted by AI and lighting control are planned and **not built yet**.
 
 ## Features
-- **Slide editor:** press ✎ on any presentation to edit it in a full PowerPoint-style editor (DeckCraft), then **Done**. Your fonts are loaded for you, and PowerPoint animations and transitions are kept. Tables, charts and a few other items stay in the file but do not show on the projector. Right-click a presentation for slide order, backgrounds and video-slide settings. The editor is downloaded once, on first start or build (`npm run deckcraft` repeats it).
+- **Slide editor:** press ✎ on any presentation to edit it in a full PowerPoint-style editor (DeckCraft), then **Done**. Your fonts are loaded for you, and PowerPoint animations and transitions are kept. Tables, charts and a few other items stay in the file but do not show on the projector. Right-click a presentation for slide order, backgrounds and video-slide settings. The editor is downloaded once, on first start or build (`npm run deckcraft` repeats it). **Done** saves and **Cancel** discards. The editor follows LAMP's light or dark setting.
+- **Appearance:** Settings > Display offers the default colours or Sunday Coffee (off-white and deep brown).
+- **Canva:** import a presentation as editable slides, still pictures or animated videos (only editable slides can be changed, and they do not bring Canva's animations).
 - **Drive mirrors your library:** songs are kept in one library file; deleted media and backgrounds are removed from Drive at the next sync (the visible folder’s copies go to the Drive bin).
 - **Type:** Inter for the interface and lyrics, with Plus Jakarta Sans headings, JetBrains Mono clocks, Geist in the dark console, Roboto on the phone remote and SF Pro on Apple control bars. Song and slide fonts can still be changed.
 - **Coloured messages:** send band messages in yellow (default), red or blue.

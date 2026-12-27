@@ -58,8 +58,9 @@
   for (const x of ['#rail [data-v="settings"]', '#st_tabs [data-t="nw"]', '#st_tabs [data-t="si"]']) document.querySelector(x).addEventListener('click', () => remote());
   // Appearance (Settings > Display)
   const ap = document.createElement('div'); ap.className = 'stc'; ap.style.marginBottom = '10px';
-  ap.innerHTML = `<h4>Appearance</h4><label>Theme <select id="ap_t"><option value="system">Follow the system</option><option value="dark">Dark</option><option value="light">Light</option></select></label><p class="m" style="margin:8px 0 0">Screens stay black. On a musician’s phone, use the Light or Dark button to switch that phone.</p>`;
-  document.querySelector('#st_dp').prepend(ap); ap.querySelector('#ap_t').value = localStorage.gtheme || 'system'; ap.querySelector('#ap_t').onchange = e => window.setTheme(e.target.value);
+  ap.innerHTML = `<h4>Appearance</h4><label>Colours <select id="ap_l"><option value="">LAMP (default)</option><option value="coffee">Sunday Coffee</option></select></label> <label>Theme <select id="ap_t"><option value="system">Follow the system</option><option value="dark">Dark</option><option value="light">Light</option></select></label><p class="m" style="margin:8px 0 0">Screens stay black. On a musician’s phone, use the Light or Dark button to switch that phone.</p>`;
+  document.querySelector('#st_dp').prepend(ap); ap.querySelector('#ap_l').value = localStorage.glook || ''; ap.querySelector('#ap_l').onchange = e => window.setLook(e.target.value);
+  document.querySelector('#st_dp') && (ap.querySelector('#ap_t').value = localStorage.gtheme || 'system'); ap.querySelector('#ap_t').onchange = e => window.setTheme(e.target.value);
   // Help: quick fixes and answers (Settings > Help)
   const hp = document.querySelector('#st_hp'), qa = [
     ['Phones cannot connect', 'The Mac and the phone must be on the same Wi-Fi. When macOS asks, allow incoming connections for LAMP. Open Settings › Connections for the address and QR code.'],

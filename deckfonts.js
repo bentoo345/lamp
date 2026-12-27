@@ -57,4 +57,4 @@ function pick(all, wanted, text) {
   }
   return [...out.values()].slice(0, 60);
 }
-module.exports = { pick, rename };
+module.exports = { pick, rename, norm, WEIGHT };

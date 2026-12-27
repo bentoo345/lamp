@@ -52,7 +52,7 @@ function start(dbFile, base = 8000) {
   const phoneCfg = () => Screens.phone(db.setGet('phone', null));
   const setMetro = on => { if (on && !db.setGet('metroOn', true)) state.metro.t0 = Date.now(); db.setSet('metroOn', on); };   // starting begins on beat one
   // the only fonts other devices may fetch: those on the live presentation and on added screens
-  const liveFonts = () => new Set([...(state.pres ? state.pres.slides.flatMap(s => (s.els || []).flatMap(e => (e.paras || []).flatMap(p => p.runs.map(r => r.f)))) : []), ...screens().flatMap(s => [s.font, s.pres && s.pres.font])].filter(Boolean));
+  const liveFonts = () => new Set([...(state.pres ? state.pres.slides.flatMap(s => (s.els || []).flatMap(e => (e.paras || []).flatMap(p => p.runs.map(r => r.f)))) : []), ...screens().flatMap(s => [s.font, s.pres && s.pres.font]), ...sent].filter(Boolean));
   // Remove media rows and their files; clears the live item if it was one of them
   const dropMedia = ids => { let hit = false; for (const id of ids) { const r = db.mediaGet(+id); if (!r) continue; fs.unlink(path.join(MEDIA, r.file), () => {}); db.mediaRemove(r.id); if (state.media && state.media.id === r.id) { state.media = null; hit = true; } } if (hit) bcast(); };
   db.mediaOrphans().forEach(r => dropMedia([r.id]));   // pictures of presentation drafts that were never saved
@@ -78,7 +78,8 @@ function start(dbFile, base = 8000) {
   // Background that applies right now: slide > presentation > song override > global default ('none' = no background)
   const bgOf = id => id && id !== 'none' ? db.mediaGet(+id) || null : null;
   const view = () => ({ ...state, metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), main: mainCfg(), fontsV: fonts.v, bg: effBg(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
-  const withPic = s => ({ ...s, im: bgOf(s.img) });
+  const sent = new Set();   // fonts of slides that phones and screens have been shown
+  const withPic = s => { for (const e of s.els || []) for (const p of e.paras || []) for (const r of p.runs) if (r.f) sent.add(r.f); return { ...s, im: bgOf(s.img) }; };
   const presFiles = p => { const o = {}; for (const s of p.slides) for (const id of [s.bgi, ...(s.els || []).map(e => e.img || e.fimg)]) { const m = id && bgOf(id); if (m) o[id] = m.file; } return o; };   // media id -> file, for designed slides
   const styleNow = () => {
     const st = db.setGet('styles', {});
@@ -254,6 +255,7 @@ function start(dbFile, base = 8000) {
             if (what === 'login') { const url = canva.login(); openOS(url); return json(res, 200, { url, opened: true }); }   // sign in happens in the normal browser
             if (what === 'import') {
               const title = String(b.title || 'Canva design').slice(0, 120), files = await canva.export(String(b.id), b.type, +b.page || 0);
+              if (b.type === 'pptx') return json(res, 200, readDeck(files[0].data, title));   // editable text, shapes and pictures
               if (b.type === 'mp4') { files.forEach((f, i) => addAsset(title + (files.length > 1 ? ' ' + (i + 1) : ''), f.ext, f.data, 'media')); return json(res, 200, { videos: files.length }); }
               return json(res, 200, { title, slides: files.map((f, i) => ({ text: '', bg: null, img: addAsset(title + ' – ' + (+b.page || i + 1), f.ext, f.data, 'pres'), ...(b.type === 'anim' ? { hold: true } : {}) })) });
             }
@@ -381,7 +383,7 @@ function start(dbFile, base = 8000) {
       }
       if (p === '/fonts.css') { res.writeHead(200, { 'Content-Type': 'text/css', 'Cache-Control': 'no-store' }); return res.end(fonts.css(local ? null : liveFonts())); }
       const fm = p.match(/^\/fonts\/(\d+)$/);
-      if (fm) { const f = fonts.file(+fm[1]); if (f && !local && !liveFonts().has(fonts.familyOf(+fm[1]))) { res.writeHead(403); return res.end(); } if (!f) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'font/ttf' }); return send(res, f); }
+      if (fm) { const f = fonts.file(+fm[1]); if (f && !local && !liveFonts().has(fonts.familyOf(+fm[1])) && !fonts.aliased(+fm[1])) { res.writeHead(403); return res.end(); } if (!f) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'font/ttf' }); return send(res, f); }
       if (p.startsWith('/vendor/pdfjs/')) {   // PDF reader for the browser (used to draw PDF and converted PowerPoint pages)
         const f = /^pdf(\.worker)?\.min\.mjs$/.test(path.basename(p)) && pdfjsFile(path.basename(p));
         if (!f) { res.writeHead(404); return res.end('pdfjs-dist not installed'); }

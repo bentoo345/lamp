@@ -53,19 +53,30 @@ module.exports = own => {
     return (cache = { served, all, families: [...families].sort((a, b) => a.localeCompare(b)) });
   };
   const q = s => s.replace(/['\\\n]/g, '');
+  const named = new Set();   // files handed to phones under another name
   return {
     get v() { return v; },
     list: () => scan().families,
     // the fonts the slide editor needs for these names (see deckfonts.js)
     forEditor: (names, text) => require('./deckfonts').pick(scan().all, names, text),
     missing: used => { const have = new Set(scan().families.map(f => f.toLowerCase())); return used.filter(f => !have.has(String(f).toLowerCase())); },
+    aliased: i => named.has(i),
     css: only => { const all = scan().served, bold = f => /bold/i.test(f.style), ital = f => /italic|oblique/i.test(f.style);
-      return all.map((f, i) => {
+      // slides often name one weight ("Poppins Bold"): phones need that name pointed at the right file
+      const { norm, WEIGHT } = require('./deckfonts'), have = new Set(all.map(f => f.family)), extra = [];
+      for (const n of only || []) {
+        if (have.has(n)) continue;
+        let i = all.findIndex(f => norm(f.full) === norm(n) || norm(f.family + f.style) === norm(n)), vary = '';
+        const m = n.match(/^(.*?)[\s-]+(thin|(?:extra|ultra)[\s-]?light|light|medium|(?:semi|demi)[\s-]?bold|(?:extra|ultra)[\s-]?bold|bold|black|heavy)$/i);
+        if (i < 0 && m) { i = all.findIndex(f => f.variable && !ital(f) && norm(f.typo || f.family) === norm(m[1])); vary = `font-variation-settings:'wght' ${WEIGHT[m[2].toLowerCase().replace(/[\s-]/g, '')]};`; }
+        if (i >= 0) { named.add(i); extra.push(`@font-face{font-family:'${q(n)}';src:url('/fonts/${i}?v=${v}');font-weight:1 1000;${vary}}`); }
+      }
+      return extra.concat(all.map((f, i) => {
         if (only ? !only.has(f.family) : f.sys) return '';
         // an embedded face with no bold partner covers every weight, so "Imbue Bold" marked bold is not thickened twice
         const alone = f.pptx && !bold(f) && !all.some(o => o.pptx && o.family === f.family && bold(o) && ital(o) === ital(f));
         return `@font-face{font-family:'${q(f.family)}';src:url('/fonts/${i}?v=${v}');font-weight:${alone ? '1 1000' : bold(f) ? 700 : 400};font-style:${ital(f) ? 'italic' : 'normal'}}`;
-      }).filter(Boolean).join('\n'); },
+      })).filter(Boolean).join('\n'); },
     // keeps a font found inside a PowerPoint; installed fonts are never replaced, and of two copies the fuller (larger) one stays
     addEmbedded(family, style, data) {
       const file = path.join(own, `pptx~${encodeURIComponent(family)}~${style}.${data.toString('latin1', 0, 4) === 'OTTO' ? 'otf' : 'ttf'}`);

@@ -432,6 +432,11 @@
     return [{ opacity: 0 }, { opacity: 1 }];
   }
   // Show a slide as it looks after `step` clicks; `run` plays the animations belonging to that click
+  // emphasis and motion paths: how they play, and how the shape is left afterwards
+  const at = ([x, y]) => `${x * 100}cqw ${y * 100}cqh`;
+  const emFrames = a => a.fx === 'path' ? (a.path || []).map(p => ({ translate: at(p) })) : a.fx === 'spin' ? [{ rotate: '0deg' }, { rotate: a.by + 'deg' }]
+    : a.fx === 'size' ? [{ scale: '1 1' }, { scale: a.sx + ' ' + a.sy }] : a.fx === 'teeter' ? [0, -4, 4, -4, 4, 0].map(d => ({ rotate: d + 'deg' })) : a.fx === 'dim' ? [{ filter: 'opacity(1)' }, { filter: 'opacity(.5)' }] : [{ scale: '1' }, { scale: '1.08' }, { scale: '1' }];
+  const emRest = a => a.fx === 'path' && (a.path || []).length ? { translate: at(a.path[a.path.length - 1]) } : a.fx === 'spin' ? { rotate: (a.by % 360) + 'deg' } : a.fx === 'size' ? { scale: a.sx + ' ' + a.sy } : a.fx === 'dim' ? { filter: 'opacity(.5)' } : {};
   function build(root, s, step, run, wait) {
     const v = s && s.hold && root.querySelector('video');
     if (v) {   // `stops` are the times where the video rests; click k plays from stop k-1 to stop k
@@ -458,8 +463,15 @@
       for (const a of e.an) for (const n of a.p ? [...box.querySelectorAll('[data-p]')].filter(x => +x.dataset.p >= a.p[0] && +x.dataset.p <= a.p[1]) : [box]) (targets.get(n) || targets.set(n, []).get(n)).push(a);
       targets.forEach((list, n) => {
         n.getAnimations().forEach(x => x.cancel());
-        const done = list.filter(a => a.k <= step), last = done[done.length - 1], shown = last ? !last.out : !!list[0].out;
+        const done = list.filter(a => a.k <= step), seen = done.filter(a => !a.em), last = seen[seen.length - 1], first = list.find(a => !a.em), shown = last ? !last.out : !first || !!first.out;
         n.style.visibility = shown ? '' : 'hidden';
+        if (list.some(a => a.em)) {
+          n.style.rotate = n.style.scale = n.style.translate = n.style.filter = '';
+          for (const a of done) if (a.em) {
+            if (!run || a.k !== step) Object.assign(n.style, emRest(a));
+            else if (emFrames(a).length > 1) n.animate(emFrames(a), { duration: Math.max(1, (a.d || 1) * 1000), delay: ((wait || 0) + (a.dl || 0)) * 1000, easing: 'ease-in-out', fill: 'both' }).onfinish = function () { Object.assign(n.style, emRest(a)); this.cancel(); };
+          }
+        }
         if (!run || !last || last.k !== step) return;
         const f = frames(last), o = { duration: Math.max(1, (last.d || 0) * 1000), delay: ((wait || 0) + (last.dl || 0)) * 1000, easing: 'ease-out', fill: 'both' };
         if (!last.out) n.animate(f, o).onfinish = function () { this.cancel(); };

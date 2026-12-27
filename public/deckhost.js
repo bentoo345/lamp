@@ -1,7 +1,10 @@
 // The slide editor: DeckCraft (public/deckcraft/) driven through its ?host=parent messages and window.deckcraft calls.
 // LAMP gives it a .pptx plus the fonts that file uses, and reads the .pptx back into slides on Done.
 const dkd = $('#dkd'), dkf = $('#dkf'), dkSay = t => $('#dks').textContent = t;
-let dkDirty = false, dkTitle = '', dkBusy = false;
+let dkDirty = false, dkTitle = '', dkBusy = false;   // dkDirty: something was changed since this presentation was opened
+// the editor is light or dark as LAMP is (Settings > Display)
+const dkTheme = () => { const dark = document.documentElement.dataset.theme === 'dark'; dkf.contentWindow && dkf.contentWindow.deckcraft && deckCall('view.dark', { on: dark, value: dark }).catch(() => {}); };
+new MutationObserver(dkTheme).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 const deckCall = (cmd, params) => dkf.contentWindow.deckcraft.execute(cmd, params);
 // The editor is large, so it is loaded once and then kept: later presentations open straight away
 let dkReady = null, dkReadyOk = null;
@@ -65,7 +68,7 @@ async function dkStart() {
     }
   } catch (e) { console.warn('fonts', e); }
   try {
-    dkSay('Opening…'); if (!pe.deck) await dkPosters();
+    dkTheme(); dkSay('Opening…'); if (!pe.deck) await dkPosters();
     const res = await fetch(pe.id ? '/api/deck?pres=' + pe.id : '/blank-deck.dat');
     if (!res.ok) throw new Error('the file could not be read');
     const bytes = await res.arrayBuffer(); if (turn !== dkTurn || !dkd.open) return;
@@ -80,11 +83,10 @@ addEventListener('message', async e => {
   if (e.origin !== location.origin || e.source !== dkf.contentWindow || !e.data) return;
   const d = e.data;
   if (d.type === 'deckcraft:ready') dkReadyOk && dkReadyOk();
-  else if (d.type === 'deckcraft:dirty') { dkDirty = d.dirty; if (d.dirty) dkSay(''); }
+  else if (d.type === 'deckcraft:dirty') { if (d.dirty) { dkDirty = true; dkSay(''); } }
   else if (d.type === 'deckcraft:failed') { dkReady = null; dkSay('The editor could not start: ' + d.error); }
   else if (d.type === 'deckcraft:save') {   // ⌘S, or an export from the File menu
-    if (/\.pptx$/i.test(d.name)) return dkStore(d.bytes);
-    if (/\.deckcraft$/i.test(d.name)) return dkSay('Press Done to save into LAMP.');
+    if (/\.(pptx|deckcraft)$/i.test(d.name)) { dkDirty = true; return dkSay('Press Done to save into LAMP, or Cancel to discard.'); }   // nothing is kept until Done
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d.bytes])); a.download = d.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
 });
@@ -92,7 +94,8 @@ $('#dkok').onclick = async () => {
   if (dkBusy) return; dkBusy = true;
   try {
     const renamed = $('#dkt').value.trim() !== dkTitle;
-    if (dkDirty || renamed) {
+    const info = await dkf.contentWindow.deckcraft.docInspect().catch(() => ({}));
+    if (dkDirty || renamed || info.dirty) {
       const r = await deckCall('file.saveBytes', { format: 'pptx' });
       const bin = atob((r.data || r.result.data)), bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
       if (renamed && pe.id) await api('/api/pres', { method: 'POST', body: JSON.stringify({ ...pe, title: $('#dkt').value.trim() || 'Untitled' }) });
@@ -102,6 +105,6 @@ $('#dkok').onclick = async () => {
   } catch (e) { dkSay('Not saved: ' + e.message); }
   finally { dkBusy = false; }
 };
-$('#dkx').onclick = async () => { if (dkDirty && !await askYesNo('Discard your changes?')) return; dkClose(); };
+$('#dkx').onclick = () => { if (!dkBusy) dkClose(); };   // Cancel: nothing is saved
 dkd.addEventListener('cancel', e => e.preventDefault());
 $('#pdeck').onclick = openDeck;

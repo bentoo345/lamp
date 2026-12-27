@@ -81,12 +81,12 @@ module.exports = (db, getPort) => {
     // type: 'png' (one picture per page), 'mp4' (whole design as one video) or 'anim' (one video of one page). Returns [{data, ext}]
     async export(designId, type, page) {
       const video = type === 'mp4' || type === 'anim';
-      const format = video ? { type: 'mp4', quality: 'horizontal_1080p', ...(type === 'anim' ? { pages: [page || 1] } : {}) } : { type: 'png' };
+      const format = type === 'pptx' ? { type: 'pptx' } : video ? { type: 'mp4', quality: 'horizontal_1080p', ...(type === 'anim' ? { pages: [page || 1] } : {}) } : { type: 'png' };
       let job = (await call('/exports', { method: 'POST', body: JSON.stringify({ design_id: designId, format }) })).job;
       for (let i = 0; job.status === 'in_progress' && i < 200; i++) { await new Promise(r => setTimeout(r, 1500)); job = (await call('/exports/' + encodeURIComponent(job.id))).job; }
       if (job.status !== 'success') throw new Error('Canva could not export this design' + (job.error ? ': ' + job.error.message : ' (timed out)'));
       const out = [];
-      for (const u of job.urls) { const r = await http(u); if (!r.ok) throw new Error('Download from Canva failed (' + r.status + ')'); out.push({ data: Buffer.from(await r.arrayBuffer()), ext: video ? 'mp4' : 'png' }); }
+      for (const u of job.urls) { const r = await http(u); if (!r.ok) throw new Error('Download from Canva failed (' + r.status + ')'); out.push({ data: Buffer.from(await r.arrayBuffer()), ext: video ? 'mp4' : type === 'pptx' ? 'pptx' : 'png' }); }
       return out;
     }
   };

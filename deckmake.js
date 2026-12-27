@@ -44,6 +44,14 @@ function timing(list) {   // click animations: [{id, k, fx, out, dir, p, dl, d}]
   const ks = [...new Set(list.map(a => a.k))].sort((a, b) => a - b);
   const groups = ks.map(k => node('fill="hold"', k ? 'indefinite' : 0, node('fill="hold"', 0, list.filter(a => a.k === k).map((a, i) => {
     const tgt = `<p:tgtEl><p:spTgt spid="${a.id}">${a.p ? `<p:txEl><p:pRg st="${a.p[0]}" end="${a.p[1]}"/></p:txEl>` : ''}</p:spTgt></p:tgtEl>`, dur = Math.max(1, n0((a.d || 0) * 1000));
+    if (a.em) {
+      const b = (extra = '') => `<p:cBhvr><p:cTn id="${++id}" dur="${dur}" fill="hold"/>${tgt}${extra}</p:cBhvr>`;
+      const beh = a.fx === 'path' ? `<p:animMotion origin="layout" path="${(a.path || []).map((p, j) => (j ? 'L ' : 'M ') + p[0].toFixed(4) + ' ' + p[1].toFixed(4)).join(' ')} E" pathEditMode="relative">${b('<p:attrNameLst><p:attrName>ppt_x</p:attrName><p:attrName>ppt_y</p:attrName></p:attrNameLst>')}</p:animMotion>`
+        : a.fx === 'spin' || a.fx === 'teeter' ? `<p:animRot by="${n0((a.fx === 'spin' ? a.by : 5) * 60000)}">${b('<p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst>')}</p:animRot>`
+        : a.fx === 'dim' ? `<p:set>${b('<p:attrNameLst><p:attrName>style.opacity</p:attrName></p:attrNameLst>')}<p:to><p:strVal val="0.5"/></p:to></p:set>`
+        : `<p:animScale>${b()}<p:by x="${n0((a.sx || 1.05) * 1e5)}" y="${n0((a.sy || 1.05) * 1e5)}"/></p:animScale>`;
+      return node(`presetID="${({ path: 0, spin: 8, size: 6, pulse: 26, teeter: 32, dim: 9 })[a.fx] ?? 26}" presetClass="${a.fx === 'path' ? 'path' : 'emph'}" presetSubtype="0" fill="hold" nodeType="${i || !k ? 'withEffect' : 'clickEffect'}"`, n0((a.dl || 0) * 1000), beh);
+    }
     const set = `<p:set><p:cBhvr><p:cTn id="${++id}" dur="1" fill="hold"/>${tgt}<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="${a.out ? 'hidden' : 'visible'}"/></p:to></p:set>`;
     const move = a.fx === 'appear' ? '' : `<p:animEffect transition="${a.out ? 'out' : 'in'}" filter="fade"><p:cBhvr><p:cTn id="${++id}" dur="${dur}"/>${tgt}</p:cBhvr></p:animEffect>`;
     return node(`presetID="${PRESET[a.fx] || 10}" presetClass="${a.out ? 'exit' : 'entr'}" presetSubtype="${a.dir || 0}" fill="hold" nodeType="${i || !k ? 'withEffect' : 'clickEffect'}"`, n0((a.dl || 0) * 1000), set + move);

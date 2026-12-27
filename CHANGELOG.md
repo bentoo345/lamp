@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.5.0 - 2026-12-27
+- Canva presentations can be imported as editable slides
+- Spin, Grow, Pulse, Teeter, transparency and motion-path animations now play
+- Sunday Coffee colour scheme; the slide editor follows light or dark mode
+- Done saves the presentation; Cancel discards
+- Phone remote uses the slides' own fonts; Windows installer build fixed
+
 ## v2.4.1 - 2026-12-27
 - Fonts such as “Poppins Bold” and “Imbue Ultra-Bold” now display correctly in the slide editor
 - The editor stays loaded, so presentations open much faster

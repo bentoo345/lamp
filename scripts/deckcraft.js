@@ -11,7 +11,7 @@ const get = async f => { const r = await fetch(BASE + f); if (!r.ok) throw new E
   if (crypto.createHash('sha256').update(zip).digest('hex') !== want) throw new Error('DeckCraft download does not match its checksum');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-')), file = path.join(tmp, NAME);
   fs.writeFileSync(file, zip);
-  if (process.platform === 'linux') execFileSync('unzip', ['-q', file, '-d', tmp]); else execFileSync('tar', ['-xf', file, '-C', tmp]);
+  if (process.platform === 'linux') execFileSync('unzip', ['-q', file, '-d', tmp]); else execFileSync(process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar', ['-xf', file, '-C', tmp]);   // Git's tar cannot read a zip or a C: path
   const inner = path.join(tmp, `deckcraft-web-${VER}`);
   fs.rmSync(dest, { recursive: true, force: true });
   fs.cpSync(fs.existsSync(inner) ? inner : tmp, dest, { recursive: true });

@@ -126,6 +126,29 @@ function* deep(n) { for (const c of (n && n.c) || []) { if (c.n === 'mc:Fallback
 const find = (n, f) => { for (const x of deep(n)) if (f(x)) return x; return null; }, all = (n, f) => [...deep(n)].filter(f);
 const FX = { 1: 'appear', 2: 'fly', 7: 'fly', 12: 'fly', 26: 'fly', 10: 'fade', 22: 'wipe', 23: 'zoom', 53: 'zoom', 37: 'up', 42: 'up', 47: 'down',
   3: 'blinds', 14: 'blinds', 5: 'checker', 4: 'box', 13: 'box', 6: 'circle', 8: 'diamond', 9: 'fade', 16: 'split', 18: 'strips', 20: 'wedge', 21: 'wheel', 17: 'stretch', 31: 'grow' };   // PowerPoint preset numbers -> our effects
+// an animation path ("M 0 0 L 0.25 0 C ... E", in slide widths and heights) -> points
+function pathPoints(str) {
+  const t = String(str || '').match(/[MLCZE]|-?(\d+\.?\d*|\.\d+)(e-?\d+)?/gi) || [], pts = [[0, 0]]; let cmd = 'L', i = 0, at = [0, 0];
+  const next = rel => [0, 1].map(j => +t[i++] + (rel ? at[j] : 0));
+  while (i < t.length) {
+    if (/^[a-z]$/i.test(t[i])) { cmd = t[i++]; if (/[ze]/i.test(cmd)) { if (/z/i.test(cmd)) pts.push(pts[0]); continue; } }
+    const rel = cmd !== cmd.toUpperCase();
+    if (/c/i.test(cmd)) { const p = at, a = next(rel), b = next(rel), c = next(rel); for (let s = 1; s <= 8; s++) { const u = s / 8, v = 1 - u; pts.push([0, 1].map(j => v * v * v * p[j] + 3 * v * v * u * a[j] + 3 * v * u * u * b[j] + u * u * u * c[j])); } at = c; }
+    else { at = next(rel); pts.push(at); }
+  }
+  return pts.filter(p => p.every(Number.isFinite));
+}
+// emphasis and motion paths: what the shape does while it stays on the slide
+function emphasis(e, a) {
+  const id = +e.a.presetID, rot = find(e, n => n.n === 'p:animRot'), sc = find(e, n => n.n === 'p:animScale'), mo = find(e, n => n.n === 'p:animMotion');
+  a.em = 1;
+  if (mo) { a.fx = 'path'; a.path = pathPoints(mo.a.path); }
+  else if (id === 32) a.fx = 'teeter';
+  else if (id === 26) a.fx = 'pulse';
+  else if (rot) { a.fx = 'spin'; a.by = nv(rot.a.by, 21600000) / 60000; }
+  else if (sc) { const by = kid(sc, 'p:by') || kid(sc, 'p:to'); a.fx = 'size'; a.sx = nv(by && by.a.x, 150000) / 1e5; a.sy = nv(by && by.a.y, 150000) / 1e5; }
+  else a.fx = id === 9 ? 'dim' : 'pulse';
+}
 function animationsOf(slide, skip) {
   const seq = find(slide, n => n.n === 'p:cTn' && n.a.nodeType === 'mainSeq'), out = []; let click = 0;
   const list = kid(seq, 'p:childTnLst');
@@ -137,13 +160,14 @@ function animationsOf(slide, skip) {
       if (e.a.nodeType === 'afterEffect') start = end;
       const cond = at(e, 'p:stCondLst', 'p:cond'), delay = nv(cond && cond.a.delay, 0) / 1000, dur = Math.max(0, ...all(e, n => n.n === 'p:cTn').map(n => nv(n.a.dur, 0))) / 1000;
       end = Math.max(end, start + delay + dur);
-      if (e.a.presetClass !== 'entr' && e.a.presetClass !== 'exit') { skip('emphasis or motion-path animations (not played)'); continue; }
+      if (!['entr', 'exit', 'emph', 'path'].includes(e.a.presetClass)) { skip('animations of an unknown kind (not played)'); continue; }
       const seen = new Set();
       for (const t of all(e, n => n.n === 'p:spTgt')) {
         const rg = find(t, n => n.n === 'p:pRg'), key = t.a.spid + ':' + (rg ? rg.a.st + '-' + rg.a.end : ''); if (seen.has(key)) continue; seen.add(key);
         const a = { k, fx: FX[+e.a.presetID] || 'fade', dl: +(start + delay).toFixed(2), d: dur > .002 ? +dur.toFixed(2) : 0 };
         if (e.a.presetClass === 'exit') a.out = 1;
         if (['fly', 'wipe', 'blinds', 'split'].includes(a.fx)) a.dir = nv(e.a.presetSubtype, 0);
+        if (e.a.presetClass === 'emph' || e.a.presetClass === 'path') emphasis(e, a);
         out.push({ spid: t.a.spid, pr: rg ? [+rg.a.st, +rg.a.end] : null, a });
       }
     }
