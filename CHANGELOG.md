@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.2.1 - 2026-12-27
+- PowerPoint-style Home ribbon: clipboard, layouts, more text, paragraph and shape tools
+- Themes, slide sorter, gridlines and slide notes
+- Phone remote: animated video slides now show the picture each click ends on, and new items are outlined
+
 ## v2.2.0 - 2026-12-27
 - New slide editor layout with ribbon tabs, after DeckCraft (credited)
 - Add transitions and click animations in the editor, with previews

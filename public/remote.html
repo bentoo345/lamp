@@ -43,7 +43,19 @@ function row(box,text,sub,fn){const b=el('button',text,'row',fn);if(sub)b.prepen
 function thumb(s,url,fl){const t=document.createElement('div');t.className='th';
   t.innerHTML=s.els?Chords.richBox(Chords.reveal(s),fl,16/9):s.im?(s.im.type==='video'?`<video src="${url(s.im.file)}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${url(s.im.file)}" loading="lazy">`):`<div>${Chords.textHtml(s)}</div>`;return t}
 // one card for the slide as it arrives and one for each click, so an animation is never hidden behind the card before it
-function cards(s,pic,fn,name){const n=Chords.steps(s);return Array.from({length:n+1},(_,k)=>{const b=el('button','','row sl',()=>fn(k)),t=pic();if(n)Chords.build(t,s,k,false);b.append(el('small',name+(n?(k?', click '+k+' of '+n:', before clicking'):'')),t);b.dataset.k=k;return b})}
+// frames of an animated (video) slide are taken as pictures: phones often show the same first frame for every <video>
+const shots=new Map();let queue=Promise.resolve();
+function grab(url,t){return new Promise((ok,no)=>{const v=document.createElement('video'),fail=setTimeout(no,8000);v.muted=v.playsInline=true;v.preload='auto';
+  v.onloadedmetadata=()=>{v.currentTime=t<0?Math.max(0,v.duration-.05):Math.max(.001,t)};
+  v.onseeked=()=>setTimeout(()=>{const c=document.createElement('canvas');c.width=480;c.height=Math.round(480*v.videoHeight/v.videoWidth)||270;c.getContext('2d').drawImage(v,0,0,c.width,c.height);v.onseeked=null;v.pause();clearTimeout(fail);ok(c.toDataURL('image/jpeg',.8));v.removeAttribute('src');v.load()},80);
+  v.src=url;v.play().then(()=>v.pause()).catch(()=>{})})}
+function still(url,t){const k=url+'@'+t;if(!shots.has(k))shots.set(k,queue=queue.then(()=>grab(url,t)).catch(()=>{shots.delete(k);return''}));return shots.get(k)}
+// mark in orange what this click brings on
+function marks(t,s,k){(Chords.reveal(s).els||[]).forEach((e,i)=>{const box=t.querySelector(`.re[data-e="${i}"]`);if(!box)return;for(const a of e.an||[])if(a.k===k)for(const n of a.p?[...box.querySelectorAll('[data-p]')].filter(x=>+x.dataset.p>=a.p[0]&&+x.dataset.p<=a.p[1]):[box])n.style.outline='2px solid #e0a63a'})}
+function cards(s,pic,fn,name,url){const n=Chords.steps(s);return Array.from({length:n+1},(_,k)=>{const b=el('button','','row sl',()=>fn(k));let t=pic();
+  if(n&&s.im&&s.im.type==='video'){t.innerHTML='<img alt="">';still(url(s.im.file),s.hold?Chords.stopAt(s,k):.1).then(src=>{if(src)t.firstChild.src=src})}
+  else if(n){Chords.build(t,s,k,false);if(k&&s.els)marks(t,s,k)}
+  b.append(el('small',name+(n?(k?', click '+k+' of '+n:', before clicking'):'')),t);if(s.note&&!k)b.append(el('small',s.note));b.dataset.k=k;return b})}
 const thumbOf=(s,r)=>{const url=f=>'/media/'+f+'?k='+r.k,files=r.files||{};return thumb(s,url,id=>files[id]?url(files[id]):'')};
 function draw(r){
   if(r.error)return;st=r;Chords.lps=r.lps||0;
@@ -53,7 +65,7 @@ function draw(r){
   const key=JSON.stringify([r.title,list]);
   if(key!==drawn){drawn=key;$('slides').textContent='';let last;list.forEach((s,i)=>{
     const c=s.name&&r.song?Chords.color(s.name):'';if(c&&s.name!==last){const h=el('h4',s.name);h.style.setProperty('--s',c);$('slides').append(h)}last=s.name;
-    const made=r.pres?cards(s,()=>thumb(s,url,fl),k=>go({slide:i,step:k}),'Slide '+(i+1)):[el('button',s.text,'row sl',()=>go({slide:i}))];
+    const made=r.pres?cards(s,()=>thumb(s,url,fl),k=>go({slide:i,step:k}),'Slide '+(i+1),url):[el('button',s.text,'row sl',()=>go({slide:i}))];
     for(const b of made){b.dataset.i=i;if(c)b.style.setProperty('--s',c);$('slides').append(b)}});at=''}
   const k=r.pres&&list[r.slide]?Chords.steps(list[r.slide]):0;
   $('clicks').textContent=k?'Click '+Math.min(r.step,k)+' of '+k+' (Next plays it)':'';
@@ -75,7 +87,7 @@ function drawPres(){const q=$('pq').value.toLowerCase();$('plist').textContent='
   if(!$('plist').children.length)$('plist').append(el('small','No presentations found'))}
 // tap a presentation to see its slides, tap a slide to show it
 async function openPres(id,box){if(box.children.length){box.textContent='';return}const r=await call({do:'presget',id});if(r.error)return;box.textContent='';
-  r.slides.forEach((s,i)=>box.append(...cards(s,()=>thumbOf(s,r),k=>show({do:'preslive',id,slide:i,step:k}),'Slide '+(i+1))))}
+  r.slides.forEach((s,i)=>box.append(...cards(s,()=>thumbOf(s,r),k=>show({do:'preslive',id,slide:i,step:k}),'Slide '+(i+1),f=>'/media/'+f+'?k='+r.k)))}
 async function loadPres(){const r=await call({do:'preslist'});if(r.error)return;pres=r.list;pk=r.k;drawPres()}
 let bseq=0;
 const sendVerses=(r,vs)=>show({do:'biblelive',ver:r.ver,bookId:r.bookId,verses:vs.map(v=>[v.chapter,v.verse])});

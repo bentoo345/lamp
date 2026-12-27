@@ -278,7 +278,9 @@
   // Slide CSS shared by the renderer and the in-place text editor (public/editor.js). q(pt) converts points to cqh.
   const url = f => `url('${esc(f).replace(/'/g, '%27')}')`;   // single quotes: this sits inside style="..."
   const ptq = H => pt => (pt / H * 100).toFixed(3) + 'cqh';
-  const runCss = (r, q) => `font-size:${q(r.sz)};color:${okc(r.c) || '#000'};${r.f ? `font-family:'${fam(r.f)}',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;` : ''}font-weight:${r.b ? 700 : 400};font-style:${r.i ? 'italic' : 'normal'};${r.u ? 'text-decoration:underline;' : ''}${r.up ? 'text-transform:uppercase;' : ''}${r.sp ? `letter-spacing:${q(r.sp)};` : ''}${r.sh ? `text-shadow:${q(r.sz * .04)} ${q(r.sz * .04)} ${q(r.sz * .08)} rgba(0,0,0,.6);` : ''}`;
+  const runCss = (r, q) => runBase(r, q) + (r.st ? `text-decoration:${r.u ? 'underline ' : ''}line-through;` : '') + (r.vs ? `vertical-align:${r.vs > 0 ? 'super' : 'sub'};font-size:${q(r.sz * .65)};` : '') + (r.sp ? `letter-spacing:${q(r.sp)};` : '') + (okc(r.hl) ? `background-color:${okc(r.hl)};` : '');
+  const POLY = { triangle: '50% 0,100% 100%,0 100%', diamond: '50% 0,100% 50%,50% 100%,0 50%', rightArrow: '0 28%,60% 28%,60% 0,100% 50%,60% 100%,60% 72%,0 72%', star5: '50% 0,62% 36%,100% 38%,69% 61%,80% 98%,50% 76%,20% 98%,31% 61%,0 38%,38% 36%' };
+  const runBase = (r, q) => `font-size:${q(r.sz)};color:${okc(r.c) || '#000'};${r.f ? `font-family:'${fam(r.f)}',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;` : ''}font-weight:${r.b ? 700 : 400};font-style:${r.i ? 'italic' : 'normal'};${r.u ? 'text-decoration:underline;' : ''}${r.up ? 'text-transform:uppercase;' : ''}${r.sp ? `letter-spacing:${q(r.sp)};` : ''}${r.sh ? `text-shadow:${q(r.sz * .04)} ${q(r.sz * .04)} ${q(r.sz * .08)} rgba(0,0,0,.6);` : ''}`;
   const paraCss = (p, q, nw) => {
     const r0 = p.runs[0] || { sz: 18 };
     return `margin:0;text-align:${({ c: 'center', r: 'right', j: 'justify' })[p.al] || 'left'};font-size:${q(r0.sz)};line-height:${p.lh ? q(p.lh) : ((p.ls || 1) * 1.2).toFixed(3)};white-space:${nw ? 'pre' : 'pre-wrap'};${p.sb ? `margin-top:${q(p.sb)};` : ''}${p.sa ? `margin-bottom:${q(p.sa)};` : ''}${p.ml ? `padding-left:${q(p.ml)};` : ''}${p.ind ? `text-indent:${q(p.ind)};` : ''}`;
@@ -301,6 +303,8 @@
       let st = pos + (e.fill && okg(e.fill) ? `background-image:${e.fill};` : e.fill && okc(e.fill) ? `background-color:${e.fill};` : '');
       if (e.ln) st += `border:${q(e.ln.w)} solid ${okc(e.ln.c) || '#000'};`;
       if (e.geom === 'ellipse') st += 'border-radius:50%;'; else if (e.geom === 'roundRect') st += `border-radius:${q(Math.min(wpt, hpt) * .1667)};`;
+      else if (POLY[e.geom]) st += `clip-path:polygon(${POLY[e.geom]});`;
+      if (e.shd) st += 'box-shadow:0 .9cqh 2.2cqh #0008;';
       st += `display:flex;flex-direction:column;justify-content:${({ t: 'flex-start', m: 'center', b: 'flex-end' })[e.va] || 'flex-start'};padding:${q(ins[1])} ${q(ins[2])} ${q(ins[3])} ${q(ins[0])};`;
       const pic = e.fimg && file(e.fimg) ? `<div style="position:absolute;inset:0;overflow:hidden;border-radius:inherit">${imgIn(file(e.fimg), e.crop, e.op)}</div>` : '';
       let n = 0, pi = 0, body = '';

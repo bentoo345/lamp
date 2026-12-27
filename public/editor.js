@@ -58,30 +58,38 @@ const thumbNow = () => { thumbDue ||= requestAnimationFrame(() => { thumbDue = 0
 function render() {
   const s = slide(); strip(); fit(); canvas(); context(); buttons();
   $('#sdbg').value = hex6(s && !/gradient/.test(s.bgc || '') ? s.bgc : ''); $('#sdbgx').hidden = !(s && s.bgi);
-  $('#sdtr').innerHTML = trOpts(s && s.tr, 'Same as presentation'); $('#sdtrd').value = (s && s.trd) || .7;
+  $('#sdnote').value = (s && s.note) || ''; $('#sdtr').innerHTML = trOpts(s && s.tr, 'Same as presentation'); $('#sdtrd').value = (s && s.trd) || .7;
 }
 const refresh = () => { const i = sd.edit; canvas(); context(); thumbNow(); if (i >= 0) startEdit(i); };
 
 // ---- contextual toolbar and position bar
+const btn = (attr, face, title, on, off) => `<button ${attr} title="${title}"${on ? ' class="on"' : ''}${off ? ' disabled' : ''}>${face}</button>`;
+const big = (attr, icon, label, off) => `<button ${attr} class="big"${off ? ' disabled' : ''}><i>${icon}</i>${label}</button>`;
+const grp = (label, html) => `<span class="rg"><span>${html}</span><small>${label}</small></span>`;
+const rows = (a, b) => `<span class="rows"><span>${a}</span><span>${b}</span></span>`;
+const opts = list => list.map(([v, t, on]) => `<option value="${v}"${on ? ' selected' : ''}>${E(t)}</option>`).join('');
+// paragraph alignment icons: x = where the short lines start, w = extra length
+const bars = (x, w) => `<svg width="14" height="12" stroke="currentColor" stroke-width="1.5"><path d="M0 1h14M${x} 4.5h${9 + w}M0 8h14M${x} 11.5h${9 + w}"/></svg>`;
+const SHAPES = [['rect', 'Rectangle'], ['roundRect', 'Rounded'], ['ellipse', 'Circle'], ['triangle', 'Triangle'], ['diamond', 'Diamond'], ['rightArrow', 'Arrow'], ['star5', 'Star']];
+// the whole Home ribbon is always there, as in PowerPoint; what cannot apply is greyed out
 function context() {
-  const e = one(), P = $('#sdctx'), F = $('#sdfoot'), n = sd.sel.length;
-  const arrange = '<span class="sep"></span><button data-z="front" title="Bring to front">⤒ Front</button><button data-z="back" title="Send to back">⤓ Back</button><button data-act="dup">Duplicate</button><button data-act="del" class="danger">' + TRASH + ' Delete</button>';
-  const align = '<span class="sep"></span><span class="m">Align</span><button data-pos="l" title="Left">⇤</button><button data-pos="cx" title="Centre horizontally">↔</button><button data-pos="r" title="Right">⇥</button><button data-pos="t" title="Top">⤒</button><button data-pos="cy" title="Centre vertically">↕</button><button data-pos="b" title="Bottom">⤓</button>';
-  if (!n) P.innerHTML = '<span class="m">Click to select · click again to type · drag to move · shift-click or drag a box around several · drop or paste pictures · right-click for more</span>';
-  else if (n > 1) P.innerHTML = `<span class="m">${n} selected</span>` + align + arrange;
-  else if (e.t === 'img') P.innerHTML = `<button data-act="replace">Replace picture…</button><button data-act="full">Fill the slide</button><button data-act="asbg">Set as background</button><span class="m">Opacity</span><input id="sdop" type="range" min="5" max="100" value="${Math.round((e.op == null ? 1 : e.op) * 100)}">` + align + arrange;
-  else {
-    const p = (e.paras || [])[0] || { al: 'c', runs: [] }, r = p.runs[0] || { sz: r1(slide().h * .08), c: darkBg(slide().bgc) ? '#ffffff' : '#000000', f: 'Arial' };
-    const fonts = [...new Set([r.f, ...FONTS, ...sd.fonts].filter(Boolean))], on = v => v ? ' class="on"' : '';
-    P.innerHTML = `<select id="sdf" style="width:170px">${fonts.map(f => `<option${f === r.f ? ' selected' : ''}>${E(f)}</option>`).join('')}</select>
-      <button data-size="-2" title="Smaller">A−</button><input id="sdsz" type="text" inputmode="decimal" value="${r1(r.sz)}" style="width:52px;text-align:center"><button data-size="2" title="Bigger">A+</button>
-      <button data-fmt="b"${on(r.b)} title="Bold (${/Mac/.test(navigator.platform)?'⌘':'Ctrl+'}B)"><b>B</b></button><button data-fmt="i"${on(r.i)} title="Italic (${/Mac/.test(navigator.platform)?'⌘':'Ctrl+'}I)"><i>I</i></button><button data-fmt="u"${on(r.u)} title="Underline (${/Mac/.test(navigator.platform)?'⌘':'Ctrl+'}U)"><u>U</u></button><button data-fmt="sh"${on(r.sh)} title="Text shadow">Shadow</button><input type="color" id="sdcol" value="${hex6(r.c)}" title="Text colour">
-      <span class="sep"></span>${[['l', 'Left'], ['c', 'Centre'], ['r', 'Right']].map(([v, t]) => `<button data-al="${v}"${on(p.al === v)}>${t}</button>`).join('')}
-      <select id="sdva" title="Vertical alignment">${[['t', 'Top'], ['m', 'Middle'], ['b', 'Bottom']].map(([v, t]) => `<option value="${v}"${(e.va || 't') === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
-      <select id="sdls" title="Line spacing">${[...new Set([p.ls || 1, .8, .9, 1, 1.15, 1.5, 2])].map(v => `<option value="${v}"${(p.ls || 1) === v ? ' selected' : ''}>↕ ${v}</option>`).join('')}</select>
-      <span class="sep"></span><span class="m">Fill</span><input type="color" id="sdfill" value="${hex6(e.fill)}"><button data-act="nofill">No fill</button>` + align + arrange;
-  }
-  F.innerHTML = e ? ['x', 'y', 'w', 'h', 'rot'].map(k => `${({ x: 'X %', y: 'Y %', w: 'Width %', h: 'Height %', rot: 'Angle °' })[k]} <input data-k="${k}" value="${r1(e[k] || 0)}">`).join(' ') : `Slide ${sd.i + 1} of ${sd.slides.length} · arrows nudge (shift = more) · ⌘C ⌘V ⌘D ⌘Z · Esc`;
+  const e = one(), n = sd.sel.length, s = slide(), box = !!e && e.t === 'box', T = !box, none = !n;
+  const p = (box && (e.paras || [])[0]) || { al: 'c', runs: [] }, r = p.runs[0] || { sz: r1((s ? s.h : 540) * .08), c: s && darkBg(s.bgc) ? '#ffffff' : '#000000', f: 'Arial' };
+  const fonts = [...new Set([r.f, ...FONTS, ...sd.fonts].filter(Boolean))], dis = off => off ? ' disabled' : '';
+  const fmtB = (k, face, t) => btn(`data-fmt="${k}"`, face, t, box && r[k], T), al = (v, face, t) => btn(`data-al="${v}"`, face, t, box && p.al === v, T), tx = (k, face, t, on) => btn(`data-tx="${k}"`, face, t, on, T);
+  $('#sdctx').innerHTML =
+    grp('Clipboard', big('data-act="paste"', '📋', 'Paste', !clip.length) + rows(btn('data-act="cut"', '✂', 'Cut', 0, none) + btn('data-act="copy"', '⧉', 'Copy', 0, none), btn('data-tx="painter"', '🖌', 'Copy this formatting to the next box you click', sd.paint, T))) +
+    grp('Slides', big('data-act="new"', '＋', 'New slide') + rows(`<select id="sdlay" title="Layout" style="width:96px">${opts([['', 'Layout'], ['title', 'Title'], ['content', 'Title and content']])}</select>`, btn('data-act="sdup"', 'Duplicate', 'Duplicate slide') + btn('data-act="sdel"', TRASH, 'Delete slide'))) +
+    grp('Font', rows(`<select id="sdf" style="width:118px"${dis(T)}>${opts(fonts.map(f => [E(f), f, f === r.f]))}</select><input id="sdsz" type="text" inputmode="decimal" value="${r1(r.sz)}" style="width:46px"${dis(T)}>` + btn('data-size="2"', 'A▲', 'Bigger', 0, T) + btn('data-size="-2"', 'A▼', 'Smaller', 0, T) + tx('clear', 'A⌫', 'Clear formatting'),
+      fmtB('b', '<b>B</b>', 'Bold') + fmtB('i', '<i>I</i>', 'Italic') + fmtB('u', '<u>U</u>', 'Underline') + fmtB('st', '<s>ab</s>', 'Strikethrough') + fmtB('sh', 'S', 'Text shadow') + tx('sup', 'x²', 'Superscript', r.vs === 1) + tx('sub', 'x₂', 'Subscript', r.vs === -1) + fmtB('up', 'AA', 'All capitals') +
+      `<select id="sdsp" title="Character spacing" style="width:58px"${dis(T)}>${opts([[0, 'AV'], [-1, 'Tight'], [2, 'Loose'], [6, 'Very loose']].map(([v, t]) => [v, t, (r.sp || 0) === v]))}</select><input type="color" id="sdhl" title="Highlight" value="${hex6(r.hl) === '#000000' ? '#ffff00' : hex6(r.hl)}"${dis(T)}><input type="color" id="sdcol" title="Text colour" value="${hex6(r.c)}"${dis(T)}>`)) +
+    grp('Paragraph', rows(tx('bul', '• ≡', 'Bullets', p.bu && p.bu !== '#') + tx('num', '1. ≡', 'Numbering', p.bu === '#') + tx('out', '⇤', 'Less indent') + tx('in', '⇥', 'More indent') + `<select id="sdls" title="Line spacing"${dis(T)}>${opts([...new Set([p.ls || 1, .8, .9, 1, 1.15, 1.5, 2])].map(v => [v, '↕ ' + v, (p.ls || 1) === v]))}</select>`,
+      al('l', bars(0, 0), 'Align left') + al('c', bars(2.5, 0), 'Centre') + al('r', bars(5, 0), 'Align right') + al('j', bars(0, 5), 'Justify') + `<select id="sdva" title="Vertical alignment"${dis(T)}>${opts([['t', 'Top'], ['m', 'Middle'], ['b', 'Bottom']].map(([v, t]) => [v, t, box && (e.va || 't') === v]))}</select>`)) +
+    grp('Drawing', big('data-act="addpic"', '🖼', 'Picture') + big('data-act="addtext"', '🅰', 'Text box') + rows(`<select id="sdshp" style="width:80px">${opts([['', 'Shapes'], ...SHAPES])}</select><select id="sdarr" style="width:86px"${dis(none)}>${opts([['', 'Arrange'], ['front', 'Bring to front'], ['up', 'Bring forward'], ['down', 'Send backward'], ['back', 'Send to back'], ['l', 'Align left'], ['cx', 'Align centre'], ['r', 'Align right'], ['t', 'Align top'], ['cy', 'Align middle'], ['b', 'Align bottom']])}</select>`,
+      `Fill <input type="color" id="sdfill" value="${hex6(e && e.fill)}"${dis(T)}>` + btn('data-act="nofill"', '∅', 'No fill', 0, T) + ` Line <input type="color" id="sdln" value="${hex6(e && e.ln && e.ln.c)}"${dis(T)}>` + btn('data-tx="noln"', '∅', 'No outline', 0, T) + btn('data-tx="shd"', 'Shadow', 'Shape shadow', box && e.shd, T))) +
+    (e && e.t === 'img' ? grp('Picture', rows(btn('data-act="replace"', 'Replace…', 'Replace picture') + btn('data-act="full"', 'Fill slide', 'Fill the slide') + btn('data-act="asbg"', 'As background', 'Set as background'), `Opacity <input id="sdop" type="range" min="5" max="100" value="${Math.round((e.op == null ? 1 : e.op) * 100)}">`)) : '');
+  $('#sdfoot').innerHTML = e ? ['x', 'y', 'w', 'h', 'rot'].map(k => `${({ x: 'X %', y: 'Y %', w: 'Width %', h: 'Height %', rot: 'Angle °' })[k]} <input data-k="${k}" value="${r1(e[k] || 0)}">`).join(' ') : `Slide ${sd.i + 1} of ${sd.slides.length}`;
+  if (sd.paint && box && e !== sd.paint.from) { const { run } = sd.paint; sd.paint = null; setTimeout(() => style(x => Object.assign(x, run))); }
 }
 
 // ---- in-place text editing (the model stays the source of truth; every keystroke is read back from the page)
@@ -293,29 +301,55 @@ $('#sdm').onclick = ev => { const b = ev.target.closest('button'); if (!b) retur
 
 // ---- toolbars (buttons must not take the cursor away from the text being edited)
 $('#sdctx').onmousedown = ev => { if (ev.target.closest('button')) ev.preventDefault(); };
+function textAct(a) {
+  const e = one(); if (!e || e.t !== 'box') return;
+  if (a === 'painter') { sd.paint = { from: e, run: styleOf(runsSelected()) }; return context(); }
+  if (a === 'clear') return style(r => ['b', 'i', 'u', 'st', 'vs', 'sp', 'hl', 'sh', 'up'].forEach(k => delete r[k]));
+  if (a === 'sup' || a === 'sub') { const v = a === 'sup' ? 1 : -1, on = runsSelected().vs !== v; style(r => on ? r.vs = v : delete r.vs); }
+  else if (a === 'bul' || a === 'num') { const v = a === 'num' ? '#' : '•', first = (e.paras || [])[0] || {}, on = first.bu !== v; paraStyle(p => on ? p.bu = v : delete p.bu); }
+  else if (a === 'in' || a === 'out') paraStyle(p => p.ml = Math.max(0, (p.ml || 0) + (a === 'in' ? 24 : -24)));
+  else { endEdit(); mark(); if (a === 'noln') delete e.ln; else e.shd = e.shd ? undefined : 1; refresh(); }
+  context();
+}
+function addShape(geom) { if (!editable()) return; const s = slide(), w = ['ellipse', 'star5', 'diamond'].includes(geom) ? r1(30 * s.h / s.w) : 30; add({ t: 'box', x: r1((100 - w) / 2), y: 35, w, h: 30, fill: '#f0b429', va: 'm', geom: geom === 'rect' ? undefined : geom }); }
+// places the first two text boxes as a title and body, adding any that are missing; no words are lost
+function layout(kind) {
+  if (!kind || !editable()) return; endEdit(); mark(); const s = slide();
+  const spots = kind === 'title' ? [[10, 28, 80, 24, 'b', .1], [15, 56, 70, 14, 't', .05]] : [[7, 7, 86, 16, 'm', .08], [7, 27, 86, 64, 't', .055]];
+  const have = s.els.filter(e => e.paras);
+  spots.forEach(([x, y, w, h, va, size], i) => { let b = have[i]; if (!b) { b = newBox(s.w, s.h, newColour()); b.paras[0].runs[0].t = i ? 'Text' : 'Title'; s.els.push(b); } Object.assign(b, { x, y, w, h, va, rot: 0 }); b.paras.forEach(p => p.runs.forEach(r => r.sz = r1(s.h * size))); });
+  sd.sel = []; refresh();
+}
 $('#sdctx').onclick = ev => {
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.fmt) toggle(d.fmt); else if (d.size) { style(r => r.sz = Math.max(4, r1(r.sz + +d.size)), 'size'); $('#sdsz').value = r1(runsSelected().sz || 0); }
-  else if (d.al) { paraStyle(p => p.al = d.al); context(); } else if (d.pos) { endEdit(); alignTo(d.pos); } else if (d.z) { endEdit(); order(d.z); } else if (d.act) { endEdit(); doAct(d.act); }
+  if (d.fmt) { toggle(d.fmt); context(); } else if (d.size) { style(r => r.sz = Math.max(4, r1(r.sz + +d.size)), 'size'); $('#sdsz').value = r1(runsSelected().sz || 0); }
+  else if (d.al) { paraStyle(p => p.al = d.al); context(); } else if (d.tx) textAct(d.tx);
+  else if (d.act === 'new') newSlide(); else if (d.act === 'sdup') slideAct('dup'); else if (d.act === 'sdel') slideAct('del');
+  else if (d.act === 'addpic') $('#sdi').click(); else if (d.act === 'addtext') $('#sdt').click();
+  else if (d.act) { endEdit(); doAct(d.act); context(); }
 };
 $('#sdctx').oninput = ev => {
   const t = ev.target;
   if (t.id === 'sdcol') style(r => r.c = t.value, 'colour');
-  else if (t.id === 'sdfill') { mark('fill'); if (sd.edit >= 0) endEdit(); one().fill = t.value; canvas(); thumbNow(); }
-  else if (t.id === 'sdop') { mark('opacity'); one().op = t.value / 100; canvas(); thumbNow(); }
+  else if (t.id === 'sdhl') style(r => r.hl = t.value, 'hl');
+  else if (t.id === 'sdfill' || t.id === 'sdln' || t.id === 'sdop') { const e = one(); if (!e) return; mark(t.id); if (sd.edit >= 0) endEdit(); if (t.id === 'sdfill') e.fill = t.value; else if (t.id === 'sdln') e.ln = { w: (e.ln && e.ln.w) || 3, c: t.value }; else e.op = t.value / 100; canvas(); thumbNow(); }
 };
 $('#sdctx').onchange = ev => {
-  const t = ev.target;
-  if (t.id === 'sdf') { style(r => r.f = t.value); t.blur(); restore(sd.caret); }
-  else if (t.id === 'sdsz') { const v = parseFloat(t.value); if (v > 0) style(r => r.sz = Math.max(4, Math.min(600, v))); }
-  else if (t.id === 'sdva') { mark(); const e = one(); e.va = t.value; refresh(); }
-  else if (t.id === 'sdls') paraStyle(p => { p.ls = +t.value; delete p.lh; });
+  const t = ev.target, v = t.value;
+  if (t.id === 'sdf') { style(r => r.f = v); t.blur(); restore(sd.caret); }
+  else if (t.id === 'sdsz') { const x = parseFloat(v); if (x > 0) style(r => r.sz = Math.max(4, Math.min(600, x))); }
+  else if (t.id === 'sdsp') style(r => +v ? r.sp = +v : delete r.sp);
+  else if (t.id === 'sdva') { mark(); one().va = v; refresh(); }
+  else if (t.id === 'sdls') paraStyle(p => { p.ls = +v; delete p.lh; });
+  else if (t.id === 'sdshp') { if (v) addShape(v); }
+  else if (t.id === 'sdlay') layout(v);
+  else if (t.id === 'sdarr' && v) { endEdit(); if (['front', 'back', 'up', 'down'].includes(v)) order(v); else alignTo(v); }
 };
 $('#sdfoot').onchange = ev => { const k = ev.target.dataset.k, e = one(); if (!k || !e) return; mark(); const v = parseFloat(ev.target.value) || 0; e[k] = k === 'w' || k === 'h' ? Math.max(1, v) : v; refresh(); };
 $('#sdun').onclick = () => step(sd.undo, sd.redo); $('#sdre').onclick = () => step(sd.redo, sd.undo);
 const editable = () => { if (!slide()) return false; if (!slide().els) { alert('Press “Make this slide editable” first.'); return false; } return true; };
 $('#sdt').onclick = () => { if (!editable()) return; add(newBox(slide().w, slide().h, newColour())); startEdit(sd.sel[0]); document.execCommand('selectAll'); };
-$$('#sd [data-shape]').forEach(b => b.onclick = () => { if (!editable()) return; const s = slide(), w = b.dataset.shape === 'ellipse' ? r1(30 * s.h / s.w) : 30; add({ t: 'box', x: r1((100 - w) / 2), y: 35, w, h: 30, fill: '#f0b429', va: 'm', geom: b.dataset.shape === 'ellipse' ? 'ellipse' : undefined }); });
+$$('#sd [data-shape]').forEach(b => b.onclick = () => addShape(b.dataset.shape));
 $('#sdi').onclick = () => { if (editable()) pickFile(f => addPicture(f)); };
 $('#sdbg').oninput = e => { if (!editable()) return; endEdit(); mark('bg'); slide().bgc = e.target.value; canvas(); thumbNow(); };
 $('#sdbgx').onclick = () => { endEdit(); mark(); slide().bgi = null; render(); };
@@ -375,7 +409,6 @@ function stopPlay() { if (!playing) return; playing = 0; $('#sdwrap').classList.
 function sdTab(t) { sd.tab = t; $$('#sdtabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); $$('#sd [data-pane]').forEach(p => p.hidden = p.dataset.pane !== t); if (slide()) overlay(); }
 $('#sdtabs').onclick = ev => { const t = ev.target.dataset.tab; if (t) sdTab(t); };
 $$('#sd [data-pane="ins"] button:not(#sdfont)').forEach(b => b.addEventListener('click', () => sdTab('home')));
-$('#sdnew').onclick = () => newSlide();
 $('#sdzoom').oninput = ev => { sd.zoom = ev.target.value / 100; fit(); };
 $('#sdbgall').onclick = () => { if (!editable()) return; endEdit(); mark(); const { bgc, bgi, bgo } = slide(); sd.slides.forEach(s => { if (s.els) Object.assign(s, { bgc, bgi, bgo }); }); render(); };
 $('#sdtr').onchange = ev => { if (!slide()) return; mark(); slide().tr = ev.target.value; thumbNow(); };
@@ -405,3 +438,13 @@ $('#sdanplay').onclick = () => {
   const go = k => { if (playing !== tok) return; if (k > n) return canvas(); Chords.build($('#sdc'), s, k, true); setTimeout(() => go(k + 1), 900); }; go(0);
 };
 sdd.addEventListener('close', stopPlay);
+
+// ---- themes and the View tab
+const THEMES = [['Midnight', '#101828', '#ffffff'], ['Daylight', '#ffffff', '#111111'], ['Wine', '#3b0d18', '#fdf2e9'], ['Forest', '#0f2e22', '#eef7ee'], ['Sunrise', 'linear-gradient(135deg,#ea580c,#6d28d9)', '#ffffff']];
+$('#sdthemes').innerHTML = THEMES.map(([n, b, c], i) => `<button data-th="${i}" style="background:${b};color:${c}">${n}</button> `).join('');
+$('#sdthemes').onclick = ev => { const th = THEMES[ev.target.dataset.th]; if (!th || !editable()) return; endEdit(); mark(); sd.slides.forEach(s => { if (!s.els) return; s.bgc = th[1]; s.bgi = null; s.els.forEach(e => (e.paras || []).forEach(p => p.runs.forEach(r => r.c = th[2]))); }); render(); };
+$('#sdsort').onclick = () => { endEdit(); $('#sdsort').classList.toggle('on', $('#sdmain').classList.toggle('sorter')); };
+$('#sdstrip').ondblclick = () => { $('#sdmain').classList.remove('sorter'); $('#sdsort').classList.remove('on'); };
+$('#sdgrid').onclick = () => $('#sdgrid').classList.toggle('on', $('#sdwrap').classList.toggle('grid'));
+$('#sdnotes').onclick = () => $('#sdnotes').classList.toggle('on', !($('#sdnote').hidden = !$('#sdnote').hidden));
+$('#sdnote').oninput = ev => { if (!slide()) return; mark('note'); slide().note = ev.target.value; };

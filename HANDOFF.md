@@ -1,6 +1,11 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v2.2.0** (2026-12-27).
+**Current version: v2.2.1** (2026-12-27).
+- Ben likes DeckCraft's PowerPoint-like buttons and asked for "what is in Deckcraft". context() now draws the whole Home ribbon (greyed when not applicable). New run keys st, vs, sp, hl; shape geoms triangle/diamond/rightArrow/star5; e.shd; slide.note.
+- Still missing vs DeckCraft: tables, charts, SmartArt, merge shapes, connectors, drawing, comments, sections, audio/video on slides, Record/Review/Slide Show tabs, PPTX export. Ask which he needs. Alternative offered: embed DeckCraft's own web build (needs Rust build; .pptx round trip).
+- Remote: video slides' cards are canvas frames at `stops` (phones showed one frame for all). Cause inferred; not tried on Ben's phone. If both frames still match, check the stored stops.
+
+Previous (v2.2.0):
 - Ben asked to integrate DeckCraft's UI. It is Rust/egui, so no code was copied: the layout was rebuilt in operator.html (#sd) + editor.js. Credit: THIRD-PARTY.md, README, editor status bar. Its names/logos are not used.
 - Ribbon panes are `[data-pane]`; `sdTab()`. New: Transitions (slide tr/trd), Animations (writes e.an; turns rv into an), zoom, rAF drag, keyed thumbnails.
 - remote.html `cards()`: one card per click state; server preslive takes `step`.
