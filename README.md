@@ -6,7 +6,7 @@
 
 A free, open-source worship presentation app for Mac, Windows and Linux: songs, Bible, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-2.1.2-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-555) ![built with](https://img.shields.io/badge/built%20with-Tauri%20%2B%20Node.js-24c8db) [![licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+![version](https://img.shields.io/badge/version-2.1.3-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-555) ![built with](https://img.shields.io/badge/built%20with-Tauri%20%2B%20Node.js-24c8db) [![licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 **[Download the latest release](../../releases/latest)** · [Run from source](#run-from-source) · [How to use](#using-lamp) · [Changelog](CHANGELOG.md)
 

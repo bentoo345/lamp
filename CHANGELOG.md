@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.1.3 - 2026-12-27
+- Fix deleting backgrounds and media (the real cause this time)
+- Message colours are now picked from boxes filled with the colour
+
 ## v2.1.2 - 2026-12-27
 - Fix deleting backgrounds and media: clicking the bin icon now works
 - New fonts for the interface, headings, clocks and phone remote, also selectable for songs

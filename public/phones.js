@@ -19,6 +19,7 @@
   q('#mg_secs').value = localStorage.gmsgs || '10';
   q('#mg_col').value = localStorage.gmsgc || 'yellow';
   q('#mg_col').onchange = e => { localStorage.gmsgc = e.target.value; };
+  swatches(q('#mg_col'));
   q('#mg_secs').onchange = e => { localStorage.gmsgs = e.target.value; };
   const targets = async () => {
     const { screens } = await (await fetch('/api/msg')).json();

@@ -34,7 +34,7 @@ body,button,input,select,textarea{font-family:Roboto,Inter,system-ui,sans-serif}
 <footer><div id="ctl"><button id="prev">◀ Prev</button><button id="black">Black</button><button id="next">Next ▶</button></div>
 <div id="menu"><button data-v="live" class="on">Remote</button><button data-v="songs">Songs</button><button data-v="bible">Bible</button><button data-v="pres">Slides</button><button data-v="msg">Message</button><button id="chords">Chords</button></div></footer></div>
 <p id="err" role="alert"></p>
-<script src="/chords.js"></script><script>
+<script src="/chords.js"></script><script src="/swatch.js"></script><script>
 const $=id=>document.getElementById(id);
 let pin='',st={},n=0,drawn='',pres=[],pk='',books=null;try{pin=localStorage.getItem('lpin')||''}catch{}
 async function call(o){try{const r=await(await fetch('/api/remote',{method:'POST',body:JSON.stringify({...o,pin})})).json();$('err').textContent=r.error||'';if(r.denied){$('app').hidden=true;$('login').hidden=false;pin=''}return r}catch{$('err').textContent='Cannot reach LAMP. Check the Wi-Fi.';return{error:1}}}
@@ -115,4 +115,5 @@ $('ok').onclick=()=>{pin=$('pin').value.trim();login()};
 $('prev').onclick=()=>{if(st.step>0&&clicks())go({step:st.step-1});else if(st.slide>0)go({slide:st.slide-1})};$('next').onclick=()=>{if(st.step<clicks())go({step:st.step+1});else if(st.slide<n-1)go({slide:st.slide+1})};$('black').onclick=()=>go({blank:!st.blank});
 setInterval(async()=>{if(!$('app').hidden&&!document.hidden)draw(await call({do:'state'}))},1500);
 if(pin)login();
+swatches($('mc'));
 </script></body></html>

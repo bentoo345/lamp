@@ -1,6 +1,11 @@
 # LAMP HANDOFF (source of truth)
 
-**Current version: v2.1.2** (2026-12-27; Ben wrote "1.2.2").
+**Current version: v2.1.3** (2026-12-27).
+- Media/background delete: real cause was `(await api()).json()` in bulkDelete (api() already returns JSON). The v2.1.2 SVG explanation was wrong. Checked in a browser with a mocked server.
+- Message colour: public/swatch.js shows the select as coloured boxes.
+- Lesson: reproduce a reported bug in a browser before saying it is fixed.
+
+Previous (v2.1.2):
 - Fonts: public/type.css (+ per-page overrides after it); files from @fontsource-variable packages via /webfonts in server.js. No Work Sans (Ben wants fonts changeable). IBM Plex Sans is for audio routing: add when that exists. SF Pro = -apple-system.
 - UNTESTED: font files (no npm network here); if missing, system fonts show.
 - Delete bug cause: clicks landed on the SVG inside buttons; fixed with `button svg{pointer-events:none}` in operator.html.

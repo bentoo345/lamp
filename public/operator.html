@@ -716,7 +716,7 @@ const activeScope=()=>['media','bg','pres'].find(k=>!$('#v_'+k).hidden&&!(k==='p
 async function bulkDelete(k,ids){const n=ids.length,one=n===1?(k==='pres'?pres:allm).find(x=>x.id===ids[0]):null;
   if(!n)return;
   let warn='';
-  if(k!=='pres'){const u=await(await api('/api/media/used',{method:'POST',body:JSON.stringify({ids})})).json().catch(()=>({})),t=u.titles||[];
+  if(k!=='pres'){const u=await api('/api/media/used',{method:'POST',body:JSON.stringify({ids})}).catch(()=>({})),t=u.titles||[];
     if(t.length)warn='\n\nStill used in: '+t.join(', ')+'. Those slides will be left blank.'}
   if(!await askYesNo((one?'Delete “'+(one.title||one.name)+'”? This cannot be undone.':'Delete '+n+' '+(k==='pres'?'presentations':'items')+'? This cannot be undone.')+warn))return;
   if(k==='pres'){await api('/api/pres/delete',{method:'POST',body:JSON.stringify({ids})});svc=svc.filter(s=>!(s.t==='pres'&&ids.includes(s.id)));if(pv&&kind(pv)==='pres'&&ids.includes(pv.id)){pv=null;renderPv()}S.pres.set.clear();await Promise.all([loadPres(),loadMedia()])}
@@ -958,7 +958,7 @@ $('#b_go').onclick=async()=>{const b=$('#b_books').files[0],v=$('#b_verses').fil
 <script src="editor.js"></script>
 <script src="screens-ui.js"></script>
 <script src="assistant.js"></script>
-<script src="/phones.js"></script>
+<script src="/swatch.js"></script><script src="/phones.js"></script>
 <script>
 document.getElementById('st_tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)document.getElementById('st_up').hidden=b.dataset.t!=='up'});
 fetch('/api/info').then(r=>r.json()).then(i=>document.getElementById('up_ver').textContent='You have LAMP '+i.version+'.').catch(()=>{});
