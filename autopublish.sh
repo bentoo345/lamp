@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs by itself each time LAMP starts (from start.js), and from Settings > GitHub.
+# Runs by itself each time LAMP starts (from start.js). What happened is in autopublish.log.
 # 1. Commits any changes and pushes the branch.
 # 2. If this version (package.json) has no GitHub Release yet, tags it and creates the Release from the top CHANGELOG entry.
 # It never overwrites anything on GitHub and never force-pushes.
@@ -42,7 +42,7 @@ case "$HEAD1" in "## $T "*) NOTES=$(awk '/^---/{exit} /^## /{n++; next} n==1 && 
 git add -A
 # safety net: personal data must never be committed, even if .gitignore is edited by mistake
 BAD=$(git diff --cached --name-only | grep -Ei '(\.(db|db-wal|db-shm|pdf|pptx?|potx|mp4|m4v|mov|webm|zip|pem|key|fntdata)$|(^|/)\.env|-media/|-fonts/)')
-if [ -n "$BAD" ]; then git reset -q; say "Refused: personal files would be published:"; echo "$BAD"; tell "Auto-publish stopped: personal files were about to be committed. See Settings, GitHub."; exit 0; fi
+if [ -n "$BAD" ]; then git reset -q; say "Refused: personal files would be published:"; echo "$BAD"; tell "Auto-publish stopped: personal files were about to be committed. See autopublish.log."; exit 0; fi
 
 if ! git diff --cached --quiet; then
   N=$(git diff --cached --name-only | wc -l | tr -d ' ')
@@ -53,7 +53,7 @@ fi
 
 AHEAD=$(git rev-list --count "origin/$BRANCH..HEAD" 2>/dev/null || echo 1)
 if [ "$AHEAD" != "0" ]; then
-  if gpush -q origin "$BRANCH"; then say "Published to GitHub ($BRANCH)."; else say "Push failed (see above). Is this Mac signed in to GitHub? Run: gh auth login"; tell "Could not publish to GitHub. See Settings, GitHub."; exit 0; fi
+  if gpush -q origin "$BRANCH"; then say "Published to GitHub ($BRANCH)."; else say "Push failed (see above). Is this Mac signed in to GitHub? Run: gh auth login"; tell "Could not publish to GitHub. See autopublish.log."; exit 0; fi
 else say "Already up to date on GitHub."; fi
 
 # ---- the Release for this version
@@ -65,5 +65,5 @@ if ! git rev-parse -q --verify "refs/tags/$T" >/dev/null; then
   git tag -a "$T" -m "$NOTES" -m "To install: download 'Source code (zip)' below, unzip it and double-click start.command (needs Node.js 20 or newer)." || { say "Could not create the tag $T."; exit 0; }
 fi
 gpush -q origin "refs/tags/$T" || { say "Could not push the tag $T (see above)."; exit 0; }
-if gh release create "$T" --title "$T" --notes-from-tag --latest --verify-tag; then say "Released $T on GitHub."; tell "$T is released on GitHub."; else say "The release was not created (see above). It will be tried again next start."; tell "GitHub release failed. See Settings, GitHub."; fi
+if gh release create "$T" --title "$T" --notes-from-tag --latest --verify-tag; then say "Released $T on GitHub."; tell "$T is released on GitHub."; else say "The release was not created (see above). It will be tried again next start."; tell "GitHub release failed. See autopublish.log."; fi
 exit 0

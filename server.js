@@ -19,6 +19,7 @@ const isOperator = req => isLocal(req.socket.remoteAddress) && /^(127\.0\.0\.1|l
 const sameOrigin = req => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };
 const makeDrive = require('./drive');
 const net = require('./net');
+const deckTheme = require('./decktheme');
 const gemini = require('./gemini');   // v0.14 in-app assistant
 const llm = require('./localllm');   // v0.17 local model (Ollama)
 const lanIps = net.addresses;   // the Mac's own Wi-Fi (Internet Sharing) first, then the others
@@ -45,12 +46,16 @@ function start(dbFile, base = 8000) {
   let msgTimer;
   let state = { msg: null, song: null, pres: null, media: null, slide: 0, step: 0, blank: false, clear: false, fade: 0, lps: 2, vid: { play: true, loop: false, mute: false, rs: 0, pos: 0, since: Date.now() }, metro: { bpm: 0, beats: 0, sig: '', src: '', t0: 0 } };
   // The metronome belongs to the live song: it needs both a tempo and a time signature. Start/Stop is remembered
-  const songTempo = (s, restart) => { if (!s) return; const src = s.tempo + '|' + s.timesig; if (restart || src !== state.metro.src) { const bpm = Screens.bpmOf(s.tempo, 0), beats = Screens.beatsOf(s.timesig, 0); state.metro = { bpm, beats, sig: beats ? String(s.timesig) : '', src, t0: Date.now() }; } };
+  const LEAD = 200;   // ms before beat one, so that every screen and phone hears of a new song in time to play its first click
+  const songTempo = (s, restart) => { if (!s) return; const src = s.tempo + '|' + s.timesig; if (restart || src !== state.metro.src) { const bpm = Screens.bpmOf(s.tempo, 0), beats = Screens.beatsOf(s.timesig, 0); state.metro = { bpm, beats, sig: beats ? String(s.timesig) : '', src, t0: Date.now() + LEAD }; } };
   const metroNow = () => { const m = state.metro, ready = !!(state.song && m.bpm && m.beats), armed = db.setGet('metroOn', true); return { ...m, ready, armed, on: ready && armed }; };
   const screens = () => db.setGet('screens', []).map(Screens.clean);
   const mainCfg = () => Screens.clean(db.setGet('main', null) || { ...Screens.PRESETS.audience, id: 'main', name: 'Main screen' });
+  // Settings > General: the language, the clock and the metronome's sound
+  const LANGS = ['', 'zh-Hans', 'zh-Hant', 'ms', 'id', 'ta', 'vi', 'km'];
+  const genCfg = () => { const g = db.setGet('general', null) || {}; return { lang: LANGS.includes(g.lang) ? g.lang : '', clock: ['12', '24'].includes(g.clock) ? g.clock : '', click: Screens.clickCfg(g.click) }; };
   const phoneCfg = () => Screens.phone(db.setGet('phone', null));
-  const setMetro = on => { if (on && !db.setGet('metroOn', true)) state.metro.t0 = Date.now(); db.setSet('metroOn', on); };   // starting begins on beat one
+  const setMetro = on => { if (on && !db.setGet('metroOn', true)) state.metro.t0 = Date.now() + LEAD; db.setSet('metroOn', on); };   // starting begins on beat one
   // the only fonts other devices may fetch: those on the live presentation and on added screens
   const liveFonts = () => new Set([...(state.pres ? state.pres.slides.flatMap(s => (s.els || []).flatMap(e => (e.paras || []).flatMap(p => p.runs.map(r => r.f)))) : []), ...screens().flatMap(s => [s.font, s.pres && s.pres.font]), ...sent].filter(Boolean));
   // Remove media rows and their files; clears the live item if it was one of them
@@ -73,11 +78,12 @@ function start(dbFile, base = 8000) {
     for (const x of ref) { const r = db.mediaGet(x); if (r && r.scope === 'pres' && (r.owner == null || r.owner === id)) db.mediaSetOwner(x, id); }
     dropMedia(db.mediaOwned(id).filter(r => !ref.has(r.id)).map(r => r.id));
   };
+  const slidesKey = l => JSON.stringify((l || []).map(s => s.els ? { ...s, els: s.els.map(e => e.fr != null ? { fr: e.fr } : e) } : s));   // drawing a table or chart is not a change to the slides
   let deckFonts = [];   // the font files for the presentation being edited
   const pdfjsFile = n => { for (const d of [path.join(__dirname, 'node_modules'), ...(require.resolve.paths('pdfjs-dist') || [])]) { const f = path.join(d, 'pdfjs-dist', 'build', n); if (fs.existsSync(f)) return f; } return null; };
   // Background that applies right now: slide > presentation > song override > global default ('none' = no background)
   const bgOf = id => id && id !== 'none' ? db.mediaGet(+id) || null : null;
-  const view = () => ({ ...state, metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), main: mainCfg(), fontsV: fonts.v, bg: effBg(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
+  const view = () => ({ ...state, metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), gen: genCfg(), main: mainCfg(), fontsV: fonts.v, bg: effBg(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
   const sent = new Set();   // fonts of slides that phones and screens have been shown
   const withPic = s => { for (const e of s.els || []) for (const p of e.paras || []) for (const r of p.runs) if (r.f) sent.add(r.f); return { ...s, im: bgOf(s.img) }; };
   const presFiles = p => { const o = {}; for (const s of p.slides) for (const id of [s.bgi, ...(s.els || []).map(e => e.img || e.fimg)]) { const m = id && bgOf(id); if (m) o[id] = m.file; } return o; };   // media id -> file, for designed slides
@@ -86,6 +92,9 @@ function start(dbFile, base = 8000) {
     if (state.song) { const own = (st.songs || {})[state.song.id]; return own && own.on !== false ? { ...st.song, ...own } : st.song || {}; }
     return state.pres && state.pres.bible ? st.bible || {} : null;
   };
+  const songSlides = () => state.song ? require('./pdf').C.live(state.song.body, state.lps) : [];
+  // the live song was edited: the same slide stays, also when its empty first slide comes or goes
+  const songAgain = () => { const led = () => +!!(songSlides()[0] || {}).empty, was = led(); state.song = db.get(state.song.id); if (state.slide) state.slide += led() - was; state.slide = Math.max(0, Math.min(state.slide, songSlides().length - 1)); songTempo(state.song); bcast(); };
   const effBg = () => {
     const set = db.setGet('bg', null), sb = db.setGet('songBg', {});
     const pick = (...c) => { for (const x of c) if (x != null) return bgOf(x); return bgOf(set); };
@@ -156,7 +165,7 @@ function start(dbFile, base = 8000) {
     if (b.do === 'live' && db.get(+b.id)) go({ songId: +b.id });
     if (b.do === 'go') { const m = {}; if (Number.isInteger(b.slide) && b.slide >= 0) m.slide = b.slide; if (Number.isInteger(b.step) && b.step >= 0) m.step = b.step; if (typeof b.blank === 'boolean') m.blank = b.blank; go(m); }
     const { song, pres, media, slide, step, blank, lps } = state;
-    return json(res, 200, { slide, step, blank, lps, k: mediaKey(), title: (song || pres || {}).title || (media || {}).name || '', song: song && { body: song.body }, pres: pres && { slides: pres.slides.map(withPic), files: presFiles(pres) } });   // with pictures, or image slides are blank
+    return json(res, 200, { lang: genCfg().lang, slide, step, blank, lps, k: mediaKey(), title: (song || pres || {}).title || (media || {}).name || '', song: song && { body: song.body }, pres: pres && { slides: pres.slides.map(withPic), files: presFiles(pres) } });   // with pictures, or image slides are blank
   };
 
   const drive = makeDrive({ db, dir: path.dirname(dbFile), MEDIA, FONTS, port: () => server.address().port,
@@ -177,12 +186,6 @@ function start(dbFile, base = 8000) {
         if (p === '/api/battery') return json(res, 200, await require('./platform').battery());
         if (p === '/api/ai' && req.method === 'GET') return json(res, 200, { ...ai(), connect: aiConnect() });
         if (p === '/api/ai' && req.method === 'POST') { const b = await body(req), a = ai(); if ('on' in b) a.on = !!b.on; if ('edit' in b) a.edit = !!b.edit; db.setSet('ai', a); return json(res, 200, { ...ai(), connect: aiConnect() }); }
-        if (p === '/api/publish') {   // Settings, GitHub: the last auto-publish result, and a button to run it now
-          const sh = path.join(__dirname, 'autopublish.sh'), logf = path.join(__dirname, 'autopublish.log'), git = fs.existsSync(path.join(__dirname, '.git')) && fs.existsSync(sh);
-          const read = () => { try { return fs.readFileSync(logf, 'utf8').slice(-4000); } catch { return ''; } };
-          if (req.method === 'POST' && git) return execFile('bash', [sh], { cwd: __dirname, timeout: 120000 }, (e, out, err) => { try { fs.writeFileSync(logf, out + err); } catch {} json(res, 200, { git, log: read() }); });
-          return json(res, 200, { git, log: read() });
-        }
         if (p === '/api/gemini' && req.method === 'GET') return json(res, 200, gemini.publicCfg(db));
         if (p === '/api/gemini' && req.method === 'POST') return json(res, 200, gemini.save(db, await body(req)));
         if (p === '/api/llm' && req.method === 'GET') return json(res, 200, { ...llm.cfg(db), status: await llm.status(db) });
@@ -222,6 +225,7 @@ function start(dbFile, base = 8000) {
         }
         if (p === '/api/live' && req.method === 'GET') return json(res, 200, liveNow());
         if (p === '/api/go' && req.method === 'POST') { go(await body(req)); return json(res, 200, liveNow()); }
+        if (p === '/api/net/own' && req.method === 'POST') return json(res, 200, await net.ownSet((await body(req)).do));   // asks for the Mac's password
         if (p === '/api/net') return json(res, 200, await net.report(server.address().port, [...wss.clients].filter(c => !c.local).map(c => c._socket.remoteAddress), u.searchParams.get('quick') === '1'));   // addresses, internet test and the phones connected
         if (p.startsWith('/api/youtube/')) {
           const b = req.method === 'POST' ? await body(req) : {}, key = db.setGet('ytKey', '');
@@ -260,6 +264,7 @@ function start(dbFile, base = 8000) {
             if (what === 'designs') return json(res, 200, await canva.designs(u.searchParams.get('q'), u.searchParams.get('next')));
             if (req.method !== 'POST') return json(res, 404, {});
             const b = await body(req);
+            if (what === 'open') { openOS(await canva.link(String(b.id))); return json(res, 200, {}); }
             if (what === 'pages') return json(res, 200, { pages: await canva.pages(String(b.id)) });
             if (what === 'config') { canva.config(b.id, b.secret); return json(res, 200, canva.status()); }
             if (what === 'logout') { canva.logout(); return json(res, 200, canva.status()); }
@@ -271,7 +276,7 @@ function start(dbFile, base = 8000) {
               return json(res, 200, { title, slides: files.map((f, i) => ({ text: '', bg: null, img: addAsset(title + ' – ' + (+b.page || i + 1), f.ext, f.data, 'pres'), ...(b.type === 'anim' ? { hold: true } : {}) })) });
             }
             return json(res, 404, {});
-          } catch (e) { return json(res, 200, { error: String(e.message || e) }); }
+          } catch (e) { return json(res, 200, { error: String(e.message || e), code: e.canva }); }
         }
         // ---- media library (scope: media | bg | pres)
         if (p === '/api/media' && req.method === 'GET') return json(res, 200, db.mediaList());
@@ -307,6 +312,7 @@ function start(dbFile, base = 8000) {
           }
           bcast(); return json(res, 200, { ok: 1 });
         }
+        if (p === '/api/general') { if (req.method === 'POST') { db.setSet('general', { ...genCfg(), ...(await body(req)) }); db.setSet('general', genCfg()); bcast(); } return json(res, 200, genCfg()); }
         if (p === '/api/phone' && req.method === 'POST') { db.setSet('phone', Screens.phone(await body(req))); bcast(); return json(res, 200, { ok: 1 }); }
         if (p === '/api/main' && req.method === 'POST') { const c = Screens.clean({ ...(await body(req)), type: 'audience', id: 'main', name: 'Main screen' }); c.boxes.words.on = true; if (c.pres) c.pres.boxes.words.on = true; db.setSet('main', c); bcast(); return json(res, 200, { ok: 1 }); }
         if (p === '/api/screens' && req.method === 'POST') {
@@ -320,7 +326,7 @@ function start(dbFile, base = 8000) {
           const b = await body(req);
           // slides changed outside the slide editor make its saved file out of date: it is rebuilt next time
           const was = b.id && db.presGet(b.id);
-          if (b.deck && (!db.mediaGet(+b.deck) || (was && JSON.stringify(was.slides) !== JSON.stringify(b.slides)))) delete b.deck;
+          if (b.deck && (!db.mediaGet(+b.deck) || (was && slidesKey(was.slides) !== slidesKey(b.slides)))) delete b.deck;
           const id = db.presSave(b);
           claim(b, id);
           if (state.pres && state.pres.id === id) { state.pres = db.presGet(id); state.slide = Math.max(0, Math.min(state.slide, state.pres.slides.length - 1)); state.step = 0; bcast(); }   // edits to the live item show at once
@@ -345,6 +351,10 @@ function start(dbFile, base = 8000) {
         if (p === '/api/deckfonts' && req.method === 'POST') { const b = await body(req); deckFonts = fonts.forEditor(b.names, b.text); return json(res, 200, deckFonts.map(f => f.key)); }
         if (p === '/api/deckfont' && req.method === 'GET') { const f = deckFonts[+u.searchParams.get('i')], data = f && await f.data().catch(e => { console.warn('Font:', e.message); return null; });
           res.writeHead(data ? 200 : 404, { 'Content-Type': 'text/plain' }); return res.end(data ? Buffer.from(data).toString('base64') : ''); }
+        if (p === '/api/deck/frames' && req.method === 'GET') {   // only the n-th table or chart of every slide, for the editor to draw
+          const m = db.mediaGet(+u.searchParams.get('m')), f = m && path.join(MEDIA, path.basename(m.file)); if (!f || !f.endsWith('.pptx') || !isFile(f)) { res.writeHead(404); return res.end('Not found'); }
+          res.writeHead(200, { 'Content-Type': 'application/octet-stream' }); return res.end(require('./deckmake').frames(fs.readFileSync(f), +u.searchParams.get('n') || 0));
+        }
         if (p === '/api/deck' && req.method === 'GET') {   // the PowerPoint file behind a presentation, for DeckCraft
           const m = db.mediaGet(+u.searchParams.get('m')), f = m && path.join(MEDIA, path.basename(m.file));
           if (!f || !f.endsWith('.pptx') || !isFile(f)) { res.writeHead(404); return res.end('Not found'); }
@@ -377,7 +387,7 @@ function start(dbFile, base = 8000) {
           if (what === 'export') { try { const r = await require('./export').save(ids.map(db.get).filter(Boolean), b.format, { chords: b.chords !== false }); exported = r.folder; return json(res, 200, r); } catch (e) { return json(res, 200, { error: String(e.message || e) }); } }
           if (what === 'bulk') {
             const n = db.bulk(ids, b.set || {}, b.add, b.drop);
-            if (state.song && ids.includes(state.song.id)) { state.song = db.get(state.song.id); songTempo(state.song); bcast(); }
+            if (state.song && ids.includes(state.song.id)) songAgain();
             return json(res, 200, { n });
           }
           ids.forEach(db.remove); if (state.song && ids.includes(state.song.id)) { state.song = null; bcast(); }
@@ -385,7 +395,7 @@ function start(dbFile, base = 8000) {
         }
         if (p === '/api/songs' && req.method === 'POST') {
           const b = await body(req), id = Array.isArray(b) ? db.saveMany(b) : db.save(b);
-          if (!Array.isArray(b) && state.song && state.song.id === +id) { state.song = db.get(+id); songTempo(state.song); bcast(); }   // edits to the live song show at once
+          if (!Array.isArray(b) && state.song && state.song.id === +id) songAgain();   // edits to the live song show at once
           return json(res, 200, { id });
         }
         if (m && req.method === 'GET') return json(res, 200, db.get(+m[1]) || {});
@@ -425,6 +435,16 @@ function start(dbFile, base = 8000) {
       }
       const f = path.join(PUB, p === '/' ? (local ? 'operator.html' : 'stage.html') : p);
       if (!f.startsWith(PUB) || !isFile(f)) { res.writeHead(404); return res.end('Not found'); }
+      if (p.startsWith('/deckcraft/') && u.searchParams.get('look') && ['GET', 'HEAD'].includes(req.method)) {   // the slide editor in the colours of the main window
+        const look = u.searchParams.get('look');
+        if (p.endsWith('.html')) { res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' }); return res.end(deckTheme.page(fs.readFileSync(f, 'utf8'), look)); }
+        const t = p.endsWith('.wasm') && deckTheme.patch(f, look);
+        if (t) {
+          res.writeHead(200, { 'Content-Type': 'application/wasm', 'Content-Length': t.size, 'Cache-Control': 'max-age=31536000, immutable' }); if (req.method === 'HEAD') return res.end();
+          const cut = o => fs.createReadStream(f, o).on('error', () => res.destroy());
+          return cut({ end: t.from - 1 }).on('end', () => { res.write(t.bytes); cut({ start: t.from + t.bytes.length }).pipe(res); }).pipe(res, { end: false });
+        }
+      }
       res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', ...(/^\/deckcraft\/.+-[0-9a-f]{16}/.test(p) ? { 'Cache-Control': 'max-age=31536000, immutable' } : {}) });
       send(res, f);
     } catch (e) { if (res.headersSent) res.destroy(); else json(res, 500, { error: String(e) }); }   // a reply already begun can only be cut off
@@ -433,6 +453,8 @@ function start(dbFile, base = 8000) {
   const wss = new WebSocketServer({ server, maxPayload: 1e6, verifyClient: ({ req }) => sameOrigin(req) });
   wss.on('error', () => {});
   const bcast = () => { const m = JSON.stringify({ type: 'state', ...view() }); wss.clients.forEach(c => c.readyState === 1 && c.send(m)); };
+  // the Mac joined another network, or its own Wi-Fi started: the main window shows the new address at once
+  let at = lanIps().join(); setInterval(() => { const now = lanIps().join(); if (now === at) return; at = now; const m = JSON.stringify({ type: 'net', ips: lanIps() }); wss.clients.forEach(c => c.local && c.readyState === 1 && c.send(m)); }, 2000).unref();
   const sendPhones = () => { const n = [...wss.clients].filter(c => !c.local).length, m = JSON.stringify({ type: 'phones', n }); wss.clients.forEach(c => c.readyState === 1 && c.send(m)); };
   // Everything that changes what is live: the operator (WebSocket) and, since v0.13, assistants (POST /api/go)
   const go = m => {
@@ -452,13 +474,13 @@ function start(dbFile, base = 8000) {
     if (m.metro && typeof m.metro === 'object') {
       const c = m.metro, now = Date.now();
       let o = state.metro;
-      if (o.bpm && /^([1-9]|1[0-6])\/(2|4|8|16)$/.test(c.sig) && c.sig !== o.sig) o = state.metro = { ...o, sig: c.sig, beats: Screens.beatsOf(c.sig, o.beats), t0: now };   // a new bar starts
+      if (o.bpm && /^([1-9]|1[0-6])\/(2|4|8|16)$/.test(c.sig) && c.sig !== o.sig) o = state.metro = { ...o, sig: c.sig, beats: Screens.beatsOf(c.sig, o.beats), t0: now + LEAD };   // a new bar starts
       if (c.on !== undefined) setMetro(!!c.on);
       const bpm = o.bpm && Screens.bpmOf(c.bpm, o.bpm);
       if (bpm !== o.bpm) state.metro = { ...o, bpm, t0: now - (now - o.t0) * o.bpm / bpm };   // carries on from the same point in the bar
     }
     if (m.lps !== undefined) state.lps = Math.max(0, Math.min(8, Math.round(+m.lps) || 0));
-    if (m.slide !== undefined) { const n = state.song ? require('./pdf').C.slides(state.song.body, state.lps).length : state.pres ? state.pres.slides.length : 1; state.slide = Math.max(0, Math.min(n - 1, Math.round(+state.slide) || 0)); }   // only slides that exist
+    if (m.slide !== undefined) { const n = state.song ? songSlides().length : state.pres ? state.pres.slides.length : 1; state.slide = Math.max(0, Math.min(n - 1, Math.round(+state.slide) || 0)); }   // only slides that exist
     bcast();
   };
   wss.on('connection', (ws, req) => {

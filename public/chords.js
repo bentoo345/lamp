@@ -105,6 +105,9 @@
     }
     flush(); return out;
   }
+  // The slides as shown live. A song starts on an empty slide (its background, no words), unless it opens with an intro (or with chords alone, which show no words)
+  const live = (text, n) => { const sl = slides(text, n), all = slides(text, 0)[0];
+    return all && !/\bintro/i.test(all.name) && all.lines.some(l => parseLine(l).some(x => x.t.trim())) ? [{ name: 'Empty slide', lines: [], empty: true }, ...sl] : sl; };
   // "[BRIDGE] [x3]" is one heading; some sites also run a line of chords straight into its words
   const tidyChart = t => t.replace(/^[ \t]*\[([^\]\n]+)\][ \t]*\[(x ?\d+)\][ \t]*$/gim, '[$1 $2]')
     .replace(/^([ \t]*(?:[A-G][#b]?(?:m|maj|sus|add|dim|aug)?\d*(?:\/[A-G][#b]?)?[ \t]+){3,})((?![A-G][#b]?(?:m|maj|sus|add|dim|aug)?\d*(?:[ \t\/]|$))[A-Z][a-z’']*[ ,]+[A-Za-z’']+.*)$/gm, (m, chords, words) => chords.trimEnd() + '\n' + words)
@@ -168,7 +171,7 @@
   const matchSlide = (body, q) => {
     const w = norm(q).split(/\s+/).filter(Boolean); if (!w.length) return 0;
     let best = 0, bs = -1;
-    slides(body).forEach((s, i) => { const t = norm(s.lines.map(l => parseLine(l).map(x => x.t).join('')).join(' ')), sc = w.filter(x => t.includes(x)).length; if (sc > bs) { bs = sc; best = i; } });
+    live(body).forEach((s, i) => { const t = norm(s.lines.map(l => parseLine(l).map(x => x.t).join('')).join(' ')), sc = w.filter(x => t.includes(x)).length; if (sc > bs) { bs = sc; best = i; } });
     return best;
   };
 
@@ -570,5 +573,5 @@
     });
   }
   const richText = s => (s.els || []).filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
-  r.Chords = { HEADING, toWhole, fromWhole, ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { live, HEADING, toWhole, fromWhole, ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

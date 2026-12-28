@@ -9,7 +9,7 @@ process.env.HOME = process.env.USERPROFILE = home;   // nothing touches the real
 (async () => {
   if (!fs.existsSync(path.join(__dirname, '../public/deckcraft/index.html'))) throw new Error('Run `npm run deckcraft` first');
   const port = await require('../server').start(path.join(home, 'lamp.db'));
-  const engine = process.env.BROWSER || 'webkit';
+  const engine = process.env.BROWSER || 'webkit', B = `http://127.0.0.1:${port}`;
   const browser = await pw[engine].launch(engine === 'chromium' ? { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : {});
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } }), errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -37,8 +37,17 @@ process.env.HOME = process.env.USERPROFILE = home;   // nothing touches the real
   await page.waitForTimeout(4000);
   f = await open(); await f.evaluate(() => deckcraft.execute('slide.new', {})); await page.waitForTimeout(500);
   await page.click('#dkok'); await page.waitForFunction(() => !dkd.open, null, { timeout: 60000 }); check('Done saves', await saved() === 2);
-  await page.evaluate(() => { openSettings(); document.querySelector('[data-t=dp]').click(); });
+  await page.waitForTimeout(1000); f = await open(); await f.evaluate(async () => { await deckcraft.execute('insert.table', { rows: 3, cols: 3 }); await deckcraft.execute('insert.chart', {}); });
+  await page.click('#dkok'); await page.waitForFunction(() => !dkd.open, null, { timeout: 60000 });
+  const frames = () => page.evaluate(async () => (await api('/api/pres/' + pres[0].id)).slides.flatMap(s => s.els || []).filter(e => e.fr != null)); let fr = await frames();
+  check('a table and a chart are drawn for the projector', fr.length === 2 && fr.every(e => e.img && e.w > 10 && e.h > 5));
+  f = await open(); await page.waitForTimeout(500); await page.click('#dkok'); await page.waitForFunction(() => !dkd.open, null, { timeout: 60000 }); fr = await frames(); check('they are still there after a second save', fr.length === 2 && fr.every(e => e.img));
+  await page.evaluate(() => { openSettings(); document.querySelector('#st_tabs [data-t=ge]').click(); });
   await page.click('[data-look-id=coffee]'); check('colour scheme applies', await page.evaluate(() => document.documentElement.dataset.look === 'coffee'));
+  await page.evaluate(() => std.close()); await page.waitForTimeout(2500); f = await open();   // the editor takes the new colours, and still works
+  check('the slide editor has the colours too', await page.evaluate(() => dkf.src.includes(LOOKS.find(l => l.id === 'coffee').light[5].slice(1)))); await f.evaluate(() => deckcraft.execute('slide.new', {})); await page.click('#dkx');
+  { const q = await page.evaluate(() => dkLook()), html = await (await fetch(B + '/deckcraft/index.html?look=' + q)).text(), w = await fetch(B + '/deckcraft/' + /module_or_path: '\.\/([^']+)/.exec(html)[1]), b = Buffer.from(await w.arrayBuffer());
+    check('its file is whole and holds those colours', b.length === +w.headers.get('content-length') && b.includes('"accent.solid":"#' + q.split('-')[5]) && WebAssembly.validate(b)); }
   check('no page errors', !errors.length); errors.forEach(e => console.log('      ' + e));
   await browser.close(); fs.rmSync(home, { recursive: true, force: true }); process.exit();
 })().catch(e => { console.error(e.message); process.exit(1); });

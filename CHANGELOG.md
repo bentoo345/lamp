@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.7.1 - 2026-12-28
+- LAMP in seven more languages, a steadier metronome with its own sounds, the Mac's own Wi-Fi at one button, a guided tour, and a slide editor in your colours
+- Metronome: no more missed beats. Clicks are now booked ahead of time, so a busy computer or phone cannot swallow one
+- Metronome: choose the sound, pitch and loudness of the first beat and of the others, listen to it, and play it on this computer
+- Metronome: changing songs starts the new song on beat one at its own tempo
+- Songs: a song without an intro now goes live on its background with no words, until you press Next. The musicians' phones show the first words, dimmed
+- Canva: when a design has Canva Pro parts that are not paid for, LAMP says so, names the pages, brings in the rest, and can open the design in Canva
+- No router: Settings > Connections has one button that starts and stops the Mac's own Wi-Fi (experimental). You choose its name and password once in the Mac's settings
+- When the network changes, the address, the QR codes and the phone remote's link now update by themselves
+- Slide editor: it now has the colour scheme of the rest of LAMP, light and dark
+- Help: a guided tour of the window, and short step-by-step guides
+- Settings is tidier: six tabs. Updates and the display settings moved, the GitHub tab is gone, and long parts fold away
+- Google Drive sync shows whose account is signed in, with the name and photo
+- LAMP can be shown in Vietnamese, Khmer, Simplified or Traditional Chinese, Malay, Indonesian or Tamil, on the computer and on the phones. Songs, slides, Bible text and names stay as typed; the slide editor stays in English
+- Tables and charts in a presentation now show on the projector, both from a PowerPoint and from the slide editor
+- The clock can show 12 or 24 hours
+- Narrow windows: buttons and addresses in the Screens column no longer spill over the edge
+
 ## v2.6.1 - 2026-12-28
 - Songs: edit a whole song as one text, change many songs at once, export to PDF, OpenLP or CSV, and a new filter
 - Song editor: switch between "By section" and "Whole song"; "Paste a song" now opens the whole-song view

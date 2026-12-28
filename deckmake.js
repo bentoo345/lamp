@@ -95,4 +95,20 @@ function make(pres, picture, template) {
   edit('[Content_Types].xml', s => s.replace(/<Override [^>]*PartName="\/ppt\/slides\/[^>]*\/>/g, '').replace('</Types>', [...exts].filter(x => !s.includes(`Extension="${x}"`)).map(x => `<Default Extension="${x}" ContentType="image/${x === 'jpg' ? 'jpeg' : x === 'svg' ? 'svg+xml' : x}"/>`).join('') + slides.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join('') + '</Types>'));
   return zip(files);
 }
-module.exports = { make };
+// A copy of a .pptx in which every slide holds only its n-th table, chart or SmartArt, at its own place: the editor draws it alone.
+function frames(buf, n) {
+  const z = unzip(buf), files = {}; for (const [k, f] of Object.entries(z)) files[k] = f();
+  const slides = require('./pptx').parse(buf, () => 1).slides, names = Object.keys(files).filter(k => /^ppt\/slides\/slide\d+\.xml$/.test(k));
+  const order = [...String(files['ppt/presentation.xml']).matchAll(/<p:sldId\b[^>]*r:id="([^"]+)"/g)].map(m => { const t = new RegExp(`<Relationship\\b[^>]*Id="${m[1]}"[^>]*>`).exec(String(files['ppt/_rels/presentation.xml.rels'])), f = t && /Target="([^"]+)"/.exec(t[0]); return f && 'ppt/' + f[1].replace(/^\/ppt\//, ''); });
+  for (const name of names) {
+    let x = String(files[name]), i = order.indexOf(name);
+    x = x.replace(/<mc:AlternateContent\b[\s\S]*?<\/mc:AlternateContent>/g, a => { const fb = /<mc:Fallback\b[^>]*>([\s\S]*?)<\/mc:Fallback>/.exec(a); return fb ? fb[1] : a.replace(/<\/?mc:(AlternateContent|Choice)\b[^>]*>/g, ''); });
+    const e = ((slides[i] || {}).els || []).find(e => e.fr === n), one = e && (x.match(/<p:graphicFrame\b[\s\S]*?<\/p:graphicFrame>/g) || [])[n];
+    const size = /<p:sldSz\b[^>]*>/.exec(String(files['ppt/presentation.xml']))[0], W = +/cx="(\d+)"/.exec(size)[1], H = +/cy="(\d+)"/.exec(size)[1], px = (v, d) => Math.round(v / 100 * d);
+    const body = one ? one.replace(/<p:xfrm\b[\s\S]*?<\/p:xfrm>/, `<p:xfrm><a:off x="${px(e.x, W)}" y="${px(e.y, H)}"/><a:ext cx="${px(e.w, W)}" cy="${px(e.h, H)}"/></p:xfrm>`) : '';
+    x = x.replace(/<p:spTree>[\s\S]*<\/p:spTree>/, () => `<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${body}</p:spTree>`).replace(/<p:bg>[\s\S]*?<\/p:bg>/, '').replace(/<p:timing\b[\s\S]*<\/p:timing>/, '').replace(/<p:sld\b(?![^>]*showMasterSp)/, '<p:sld showMasterSp="0"');
+    files[name] = Buffer.from(x);
+  }
+  return zip(files);
+}
+module.exports = { make, frames };

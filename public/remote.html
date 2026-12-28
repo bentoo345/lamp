@@ -38,7 +38,7 @@ body,button,input,select,textarea{font-family:Roboto,Inter,system-ui,sans-serif}
 <footer><div id="ctl"><button id="prev">◀ Prev</button><button id="black">Black</button><button id="next">Next ▶</button></div>
 <div id="menu"><button data-v="live" class="on">Remote</button><button data-v="songs">Songs</button><button data-v="bible">Bible</button><button data-v="pres">Slides</button><button data-v="msg">Message</button><button id="chords">Chords</button></div></footer></div>
 <p id="err" role="alert"></p>
-<script src="/chords.js"></script><script src="/swatch.js"></script><script>
+<script src="/i18n.js"></script><script src="/chords.js"></script><script src="/swatch.js"></script><script>
 const $=id=>document.getElementById(id);
 let at='',pin='',st={},n=0,drawn='',pres=[],pk='',books=null;try{pin=localStorage.getItem('lpin')||''}catch{}
 async function call(o){try{const r=await(await fetch('/api/remote',{method:'POST',body:JSON.stringify({...o,pin})})).json();$('err').textContent=r.error||'';if(r.denied){$('app').hidden=true;$('login').hidden=false;pin=''}return r}catch{$('err').textContent='Cannot reach LAMP. Check the Wi-Fi.';return{error:1}}}
@@ -64,14 +64,14 @@ function cards(s,pic,fn,name,url){const n=Chords.steps(s);return Array.from({len
 let fk='';const fontsFor=k=>{if(k!==fk){fk=k;$('fcss').href='/fonts.css?k='+encodeURIComponent(k)}};
 const thumbOf=(s,r)=>{const url=f=>'/media/'+f+'?k='+r.k,files=r.files||{};return thumb(s,url,id=>files[id]?url(files[id]):'')};
 function draw(r){
-  if(r.error)return;st=r;Chords.lps=r.lps||0;
+  if(r.error)return;st=r;I18N.set(r.lang||'');Chords.lps=r.lps||0;
   const files=(r.pres&&r.pres.files)||{},url=f=>'/media/'+f+'?k='+r.k,fl=id=>files[id]?url(files[id]):'';
-  const list=r.song?Chords.slides(r.song.body).map(s=>({name:s.name,text:s.lines.map(l=>l.replace(/\[[^\]]*\]/g,'')).join('\n')})):r.pres?r.pres.slides:[];
-  n=list.length;$('title').textContent=r.title||'Nothing is live';$('black').classList.toggle('on',!!r.blank);
+  const list=r.song?Chords.live(r.song.body).map(s=>({name:s.name,text:s.empty?I18N.t(s.name):s.lines.map(l=>l.replace(/\[[^\]]*\]/g,'')).join('\n')})):r.pres?r.pres.slides:[];
+  n=list.length;$('title').textContent=r.title||I18N.t('Nothing is live');$('black').classList.toggle('on',!!r.blank);
   fontsFor(r.title+list.length);
   const key=JSON.stringify([r.title,list]);
   if(key!==drawn){drawn=key;$('slides').textContent='';let last;list.forEach((s,i)=>{
-    const c=s.name&&r.song?Chords.color(s.name):'';if(c&&s.name!==last){const h=el('h4',s.name);h.style.setProperty('--s',c);$('slides').append(h)}last=s.name;
+    const c=s.name&&r.song?Chords.color(s.name):'';if(c&&s.name!==last&&!(i===0&&s.name==='Empty slide')){const h=el('h4',s.name);h.style.setProperty('--s',c);$('slides').append(h)}last=s.name;
     const made=r.pres?cards(s,()=>thumb(s,url,fl),k=>go({slide:i,step:k}),'Slide '+(i+1),url):[el('button',s.text,'row sl',()=>go({slide:i}))];
     for(const b of made){b.dataset.i=i;if(c)b.style.setProperty('--s',c);$('slides').append(b)}});at=''}
   const k=r.pres&&list[r.slide]?Chords.steps(list[r.slide]):0;

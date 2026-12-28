@@ -21,6 +21,18 @@ t('"(N.C. b65)" keeps its chords', () => {
   const d = C.dropNotes('15 b75 4/6 (N.C. b65)');
   assert.ok(C.isChordLine(d, true) && !/[()]/.test(d), d);
 });
+t('a song without an intro starts on an empty slide', () => {
+  const n = (b, l = 0) => C.live(b, l).map(s => s.empty ? '-' : s.name);
+  assert.deepStrictEqual(n('{c: Verse 1}\na\nb', 1), ['-', 'Verse 1', 'Verse 1']); assert.deepStrictEqual(n('{c: Intro 1}\n[G] [C]\n{c: Verse 1}\na'), ['Intro 1', 'Verse 1']);
+  assert.deepStrictEqual(n('{c: Intro}\n\n{c: Verse 1}\na'), ['-', 'Verse 1']);   // an intro with nothing in it is no intro
+  for (const l of [0, 1, 2]) assert.ok(!C.live('{c: Instrumental}\n[G] [C]\n[D]\n{c: Verse 1}\na', l)[0].empty);   // chords alone show no words already
+  assert.deepStrictEqual(C.live('', 2), []); assert.strictEqual(C.matchSlide('{c: Verse 1}\na\n\n{c: Chorus}\nholy', 'holy'), 2);
+});
+t('Canva: the reason for a refusal is passed on, and only a canva.com link is opened', async () => {
+  const was = global.fetch, make = require('../canva.js'), db = { setGet: () => ({ id: 'i', secret: 's', refresh: 'r', access: 'a', expires: 9e15 }), setSet() {} };
+  let edit = 'https://www.canva.com/design/x/edit'; global.fetch = async u => ({ ok: true, status: 200, json: async () => /exports/.test(u) ? { job: { id: '1', status: 'failed', error: { code: 'license_required', message: 'No' } } } : { design: { urls: { edit_url: edit } } } });
+  try { const c = make(db, () => 1); await assert.rejects(c.export('d', 'pptx'), e => e.canva === 'license_required'); assert.strictEqual(await c.link('d'), edit); edit = 'file:///x'; await assert.rejects(c.link('d')); } finally { global.fetch = was; }
+});
 t('lines per slide are exact', () => assert.deepStrictEqual(C.slides('{c: V}\na\nb\nc\nd\ne', 2).map(s => s.lines.length), [2, 2, 1]));
 t('split words are joined', () => assert.strictEqual(C.joinHyphens('And the angels cry Ho -          ly'), 'And the angels cry Holy'));
 
@@ -93,6 +105,27 @@ t('metronome counts beats and accents from a shared start time', () => {
   assert.deepStrictEqual([S.bpmOf('72 bpm', 90), S.bpmOf('', 90), S.beatsOf('3/4', 4), S.beatsOf('', 4)], [72, 90, 3, 4]);
 });
 
+t('metronome: beat one is still to come before the start time, and click sounds are kept safe', () => {
+  const S = require('../public/screens.js'), b = S.beat({ bpm: 120, beats: 4, t0: 1000 }, 850); assert.deepStrictEqual([b.i, b.wait], [-1, 150]);
+  const c = S.clickCfg({ s1: 'drum', p1: 99999, v1: -5, s2: '<b>', x: 1 }); assert.deepStrictEqual([c.s1, c.p1, c.v1, c.s2, c.x], ['drum', 3000, 0, 'beep', undefined]);
+});
+t('own Wi-Fi: only the entry called LAMP network is added or removed, and one step switches sharing', () => {
+  const { ownScript, natScript } = require('../net.js'); assert.ok(/-createnetworkservice 'LAMP network' lo0 && .*-setmanual 'LAMP network' 10\.10\.10\.1 .* && echo \S+ \| \S+base64 -D/.test(ownScript('on', false, 'en0')));
+  assert.ok(!/create/.test(ownScript('on', true, 'en0'))); assert.ok(/^\S+ -removenetworkservice 'LAMP network'$/.test(ownScript('remove', true))); assert.ok(!/networksetup/.test(ownScript('off', true, 'en0')));
+  assert.ok(/on = true;/.test(natScript(true, 'en1')) && /\['en1'\]/.test(natScript(true, 'en1')) && /\['en0'\]/.test(natScript(true, "x'; bad")) && /on = false;/.test(natScript(false, 'en0')));
+  for (const w of ['on', 'off', 'remove']) assert.ok(!/["\\]/.test(ownScript(w, false, 'en0')));   // it is put inside an AppleScript text
+});
+t('slide editor: every colour scheme gives a readable theme that fits in its place', () => {
+  const fs = require('fs'), os = require('os'), path = require('path'), D = require('../decktheme.js'), src = fs.readFileSync(path.join(__dirname, '..', 'public', 'theme.js'), 'utf8'), looks = eval(/const LOOKS = (\[[\s\S]*?\n  \]);/.exec(src)[1]);
+  const file = path.join(os.tmpdir(), 'lamp-wasm-' + process.pid), old = '{\n  "id": "craft.artcraft",\n' + ' '.repeat(6000) + '\n}\n'; fs.writeFileSync(file, 'HEAD' + old + 'TAIL');
+  for (const l of looks) { const q = [...l.light, ...l.dark].map(c => c.slice(1)).join('-'), p = D.patch(file, q), th = JSON.parse(p.bytes); assert.deepStrictEqual([p.from, p.bytes.length], [4, old.length - 1]);
+    for (const s of ['light', 'dark']) { const x = th[s]; assert.ok(D.contrast(x['text.normal'], x['surface.panel']) > 7 && D.contrast(x['text.muted'], x['surface.chrome']) > 4.5 && D.contrast(x['text.on_accent'], x['accent.solid']) > 3.4, l.id + ' ' + s); } }
+  assert.strictEqual(D.patch(file, 'red'), null); fs.writeFileSync(file + 'b', 'another version'); assert.strictEqual(D.patch(file + 'b', Array(12).fill('ffffff').join('-')), null); fs.unlinkSync(file); fs.unlinkSync(file + 'b');
+});
+t('every language has the same texts, with the same gaps for numbers and names', () => {
+  const fs = require('fs'), dir = require('path').join(__dirname, '..', 'public', 'lang'), all = fs.readdirSync(dir).map(f => [f, JSON.parse(fs.readFileSync(dir + '/' + f, 'utf8'))]), keys = Object.keys(all[0][1]); assert.strictEqual(all.length, 7);
+  for (const [f, w] of all) { assert.deepStrictEqual(Object.keys(w), keys, f); for (const k of keys) assert.ok(w[k] && (w[k].match(/\{\d?\}/g) || []).length === (k.match(/\{\}/g) || []).length, f + ': ' + k); }
+});
 t('import pattern: a split word is joined wherever the chord sits', () => {
   const cases = { 'all a [C]- lone': 'all a[C]lone', 'all a -[C] lone': 'all a[C]lone', 'all a - [C]lone': 'all a[C]lone', 'for - - ever': 'forever',
     'for [Gsus]- ever [G]- more': 'for[Gsus]ever[G]more', 'a life-giving word': 'a life-giving word', 'El - Shaddai': 'El - Shaddai', 'the [G]Lord': 'the [G]Lord' };

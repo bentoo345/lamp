@@ -38,13 +38,46 @@
   const phone = s => ({ ...Object.fromEntries(PHONE.map(k => [k, s && s[k] !== undefined ? !!s[k] : true])), metroFlash: !!(s && s.metroFlash) });   // metroFlash (edge flashes on the beat) is off until chosen
   // the click-sound button: a speaker, with a red cross over it while the sound is off
   const speaker = on => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>${on ? '' : '<path d="M5 5l14 14M19 5 5 19" stroke="#e5484d" stroke-width="3"/>'}</svg>`;
-  // books one click for the beat after `b`, allowing for the speaker's delay
-  function click(ac, m, b, frame) {
-    const at = ac.currentTime + (b.wait + frame) / 1000 - (ac.outputLatency || ac.baseLatency || 0);
-    if (at <= ac.currentTime) return;
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.frequency.value = (b.i + 1) % m.beats === 0 ? 1500 : 1000; g.gain.setValueAtTime(.5, at); g.gain.exponentialRampToValueAtTime(.001, at + .05);
-    o.connect(g).connect(ac.destination); o.start(at); o.stop(at + .06);
+  // The clicks. Beats are booked up to AHEAD seconds early on the sound hardware's own clock, so a busy or sleeping page cannot swallow one.
+  // get() -> { ac, m, now, snd } while the sound is on, else nothing. Returns a function to call when something has changed.
+  const AHEAD = 2.5; let booked = [];
+  const hush = () => { for (const x of booked) if (x.at > x.ac.currentTime) x.out.disconnect(); booked = []; };   // forgets the clicks that are booked but not yet heard
+  function clicks(get) {
+    let key = '', zero = 0, last = -1, heard = -1;   // zero: when beat 0 falls on the sound clock; last: the last beat booked
+    const pump = () => {
+      const o = get(), m = o && o.m;
+      if (!m || !m.on) { if (key) hush(); key = ''; return; }
+      const { ac } = o; if (ac.state !== 'running') { if (ac.state !== 'closed') ac.resume().catch(() => {}); if (key) hush(); key = ''; return; }
+      const len = 60 / m.bpm, t = ac.currentTime, z = t - (o.now - m.t0) / 1000 - (ac.outputLatency || ac.baseLatency || 0), k = [m.t0, m.bpm, m.beats, JSON.stringify(o.snd || '')].join();
+      if (k !== key || Math.abs(z - zero) > .04) {   // another song, tempo or sound; or the clock or the speaker's delay has moved: book again
+        const same = k === key; heard = Math.max(-1, ...booked.filter(x => x.at <= t).map(x => x.at), heard > t ? -1 : heard); hush(); key = k; zero = z;
+        last = Math.ceil((t - zero) / len - .15) - 1; if (last < -1) last = -1; if (same && zero + (last + 1) * len - heard < len / 2) last++;   // a beat only just missed still sounds, but never twice
+      } else zero += (z - zero) * .05;   // small wobbles of the page's clock are smoothed out
+      const c = clickCfg(o.snd);
+      for (let n = last + 1; zero + n * len < t + AHEAD; n++) {
+        last = n; const at = zero + n * len, i = n % m.beats, mid = i && m.beats > 3 && m.beats % 3 === 0 && i % 3 === 0;   // 6/8, 9/8 and 12/8 also lean on beats 4, 7 and 10
+        if (at < t - .1) continue;
+        const a = Math.max(at, t + .002); booked.push({ at: a, ac, out: tone(ac, a, i ? c.s2 : c.s1, i ? c.p2 * (mid ? 1.25 : 1) : c.p1, i ? c.v2 : c.v1) });
+      }
+      booked = booked.filter(x => x.at > t - 2);
+    };
+    setInterval(pump, 100); return pump;
+  }
+  // the sound of a click: what it is, its pitch in Hz and its loudness, for the first beat (1) and for the others (2)
+  const SOUNDS = ['beep', 'wood', 'tick', 'bell', 'cowbell', 'drum'], CLICK = { s1: 'beep', p1: 1500, v1: 100, s2: 'beep', p2: 1000, v2: 100 };
+  const clickCfg = c => { c = c && typeof c === 'object' ? c : {}; const o = {}; for (const [k, d] of Object.entries(CLICK)) o[k] = k[0] === 's' ? (SOUNDS.includes(c[k]) ? c[k] : d) : k[0] === 'p' ? Math.round(num(c[k], 100, 3000, d)) : Math.round(num(c[k], 0, 100, d)); return o; };
+  function tone(ac, at, kind, hz, vol) {
+    const out = ac.createGain(); out.gain.value = vol / 100; out.connect(ac.destination);
+    const part = (type, f, peak, len, to) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); if (to) o.frequency.exponentialRampToValueAtTime(to, at + len);
+      g.gain.setValueAtTime(peak, at); g.gain.exponentialRampToValueAtTime(.001, at + len); o.connect(g).connect(out); o.start(at); o.stop(at + len + .01); };
+    if (kind === 'wood') { part('sine', hz * 1.2, .7, .045, hz * .8); part('triangle', hz * 2.4, .2, .018); }
+    else if (kind === 'bell') { part('sine', hz, .4, .35); part('sine', hz * 2.76, .16, .18); part('sine', hz * 5.4, .06, .08); }
+    else if (kind === 'cowbell') { part('square', hz * .54, .16, .16); part('square', hz * .8, .16, .16); }
+    else if (kind === 'drum') { part('sine', hz * .22, .95, .16, Math.max(30, hz * .05)); part('triangle', hz * .9, .2, .02); }
+    else if (kind === 'tick') { const n = ac.createBufferSource(), buf = ac.createBuffer(1, Math.ceil(ac.sampleRate * .02), ac.sampleRate), d = buf.getChannelData(0), f = ac.createBiquadFilter(), g = ac.createGain(); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      n.buffer = buf; f.type = 'bandpass'; f.frequency.value = hz * 1.6; f.Q.value = 1.5; g.gain.setValueAtTime(1, at); g.gain.exponentialRampToValueAtTime(.001, at + .02); n.connect(f).connect(g).connect(out); n.start(at); }
+    else part('sine', hz, .5, .05);
+    return out;
   }
   // whatever arrives, the result has every setting with a safe value
   function clean(s) {
@@ -71,9 +104,10 @@
   const beatsOf = (sig, d) => { const n = parseInt(sig, 10); return n >= 1 && n <= 16 ? n : d; };
   // where the metronome is at server time `now`: beat number in the bar, its accent and the time left to the next beat
   function beat(m, now) {
-    const len = 60000 / m.bpm, t = Math.max(0, now - m.t0), n = Math.floor(t / len), i = n % m.beats;
+    const len = 60000 / m.bpm; if (now < m.t0) return { n: -1, i: -1, accent: 0, wait: m.t0 - now, len };   // just started: beat one is on its way
+    const t = now - m.t0, n = Math.floor(t / len), i = n % m.beats;
     return { n, i, accent: i === 0 ? 2 : m.beats > 3 && m.beats % 3 === 0 && i % 3 === 0 ? 1 : 0, wait: len - (t % len), len };
   }
-  const api = { BASE, PRESETS, clean, beat, bpmOf, beatsOf, phone, click, speaker };
+  const api = { BASE, PRESETS, clean, beat, bpmOf, beatsOf, phone, clicks, tone, clickCfg, SOUNDS, speaker };
   if (typeof module === 'object' && module.exports) module.exports = api; else window.Screens = api;
 })();

@@ -283,7 +283,11 @@ module.exports.parse = function parse(buf, store) {
           if (o && e && co && ce && +ce.a.cx && +ce.a.cy) { const kx = e.a.cx / ce.a.cx, ky = e.a.cy / ce.a.cy;
             walk(sp, part, { ox: tr.ox + tr.sx * (+o.a.x - co.a.x * kx), oy: tr.oy + tr.sy * (+o.a.y - co.a.y * ky), sx: tr.sx * kx, sy: tr.sy * ky }, own, layerShapes); }
           else walk(sp, part, tr, own, layerShapes);
-        } else if (sp.n === 'p:graphicFrame') skip('tables, charts or SmartArt');
+        } else if (sp.n === 'p:graphicFrame') {   // a table, chart or SmartArt: its place is kept, and the slide editor draws the picture (deckhost.js)
+          const g = xf(sp); if (!own || !g) return;
+          const faces = new Set(), words = []; (function dig(n) { if (typeof n.t === 'string') words.push(n.t); if (n.n === 'a:latin' && n.a.typeface) faces.add(/^\+/.test(n.a.typeface) ? '' : n.a.typeface); (n.c || []).forEach(dig); })(sp);
+          layerShapes.push({ t: 'img', img: null, fr: frames++, x: +((tr.ox + tr.sx * g.x) / SW * 100).toFixed(3), y: +((tr.oy + tr.sy * g.y) / SH * 100).toFixed(3), w: +(tr.sx * g.cx / SW * 100).toFixed(3), h: +(tr.sy * g.cy / SH * 100).toFixed(3), ff: [...faces].filter(Boolean), ft: [...new Set(words.join(''))].join('') });
+        }
         else if (sp.n === 'p:sp' || sp.n === 'p:cxnSp' || sp.n === 'p:pic') {
           const ph = sp.n === 'p:cxnSp' ? null : phKey(sp); if (!own && ph) return;   // layout/master placeholders are only guides
           const lp = ph ? matchPh(lTree, ph) : null, mpx = ph ? matchPh(mTree, ph) : null;
@@ -322,6 +326,7 @@ module.exports.parse = function parse(buf, store) {
     const id0 = { ox: 0, oy: 0, sx: 1, sy: 1 };
     const showM = !(L && L.xml && L.xml.a.showMasterSp === '0') && sx.a.showMasterSp !== '0', showL = sx.a.showMasterSp !== '0';
     if (mTree && showM && showL) walk(mTree, mp, id0, false, els);
+    let frames = 0;
     if (lTree && showL) walk(lTree, lay, id0, false, els);
     walk(sTree, spath, id0, true, els);
     // --- background: slide > layout > master

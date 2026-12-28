@@ -8,6 +8,10 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 setTimeout(() => { console.error('FAIL  the server checks took too long'); process.exit(1); }, 60000).unref();
 let n = 0;
 (async () => {
+  // a stand-in for Google, and a sign-in that is already there
+  const google = http.createServer((q, r) => { r.setHeader('content-type', 'application/json'); r.end(JSON.stringify(/token/.test(q.url) ? { access_token: 'x', expires_in: 3600 } : /about/.test(q.url) ? { user: { displayName: 'Test Person', emailAddress: 'person@example.com', photoLink: 'javascript:x' } } : { files: [] })); });
+  await new Promise(r => google.listen(0, '127.0.0.1', r)); process.env.LAMP_DRIVE_API = 'http://127.0.0.1:' + google.address().port; process.env.LAMP_DRIVE_TOKEN = process.env.LAMP_DRIVE_API + '/token';
+  fs.writeFileSync(path.join(home, 'lamp-drive.json'), JSON.stringify({ refresh: 'r', clientId: 'c', clientSecret: 's' }));
   const port = await require('../server').start(file, 8600), B = 'http://127.0.0.1:' + port;
   const api = async (u, b, method) => (await fetch(B + u, b === undefined && !method ? {} : { method: method || 'POST', body: b === undefined ? undefined : JSON.stringify(b) })).json();
   const upload = async (name, scope) => (await (await fetch(`${B}/api/media?scope=${scope}&name=${name}`, { method: 'POST', body: PNG })).json()).id;
@@ -56,7 +60,7 @@ let n = 0;
   });
   await t('only slides that exist can go live, and a cut-off upload leaves no file', async () => {
     const songId = (await api('/api/songs', { title: 'S', body: '{c: Verse 1}\na\nb\nc\n\nd' })).id; await api('/api/go', { songId, lps: 2 });
-    assert.strictEqual((await api('/api/go', { slide: 99 })).slide, 2); assert.strictEqual((await api('/api/go', { slide: -4 })).slide, 0); assert.strictEqual((await api('/api/go', { slide: 'x' })).slide, 0);
+    assert.strictEqual((await api('/api/go', { slide: 99 })).slide, 3); assert.strictEqual((await api('/api/go', { slide: -4 })).slide, 0); assert.strictEqual((await api('/api/go', { slide: 'x' })).slide, 0);
     const dir = path.join(home, 'lamp-media'), before = fs.readdirSync(dir).length;
     await new Promise(ok => { const q = http.request({ port, path: '/api/media?name=cut.mp4', method: 'POST', headers: { 'Content-Length': 5000 } }); q.on('error', () => {}); q.write(Buffer.alloc(1000)); setTimeout(() => { q.destroy(); setTimeout(ok, 200); }, 150); });
     assert.strictEqual(fs.readdirSync(dir).length, before); await alive();
@@ -90,6 +94,28 @@ let n = 0;
     await api('/api/go', { songId: a }); await api('/api/songs/' + b, undefined, 'DELETE'); assert.strictEqual((await live()).id, a);
     for (const m of [{ songId: b }, { presId: 9999 }, { mediaId: 9999 }]) { await api('/api/go', m); assert.strictEqual((await live()).id, a); }
     await api('/api/songs/' + a, undefined, 'DELETE'); assert.strictEqual(await live(), null);
+  });
+  await t('general settings are kept, checked and sent to the screens and phones', async () => {
+    const r = await api('/api/general', { lang: 'vi', clock: '24', click: { s1: 'bell' } }); assert.deepStrictEqual([r.lang, r.clock, r.click.s1, r.click.s2], ['vi', '24', 'bell', 'beep']);
+    assert.strictEqual((await state()).gen.lang, 'vi'); assert.strictEqual((await api('/api/general', { lang: '../x', clock: 'x' })).lang, ''); assert.strictEqual((await fetch(B + '/lang/vi.json')).status, 200);
+    await api('/api/general', { click: null });
+  });
+  await t('the empty first slide has the background, and editing the live song keeps the slide', async () => {
+    const bg = await upload('bg.png', 'bg'), body = '{c: Verse 1}\na\n\n{c: Chorus}\nb', id = (await api('/api/songs', { title: 'E', body })).id; await api('/api/settings', { bg });
+    await api('/api/go', { songId: id }); let s = await state(); assert.deepStrictEqual([s.slide, s.bg && s.bg.id], [0, bg]);
+    await api('/api/go', { slide: 2 }); s = await state(); assert.ok(s.bg && s.bg.id === bg, 'background'); const save = b => api('/api/songs', { id, title: 'E', body: b });
+    await save('{c: Intro}\n[G]\n\n' + body); assert.strictEqual((await state()).slide, 1); await save(body); assert.strictEqual((await state()).slide, 2); await save('{c: Verse 1}\na'); assert.strictEqual((await state()).slide, 1);
+    await api('/api/settings', { bg: null });
+  });
+  await t('a new song starts the metronome on beat one, a moment after it goes live', async () => {
+    const a = (await api('/api/songs', { title: 'M1', body: 'a', tempo: '60', timesig: '4/4' })).id, b = (await api('/api/songs', { title: 'M2', body: 'b', tempo: '120', timesig: '3/4' })).id;
+    await api('/api/go', { songId: a }); await new Promise(r => setTimeout(r, 400)); const at = Date.now(); await api('/api/go', { songId: b }); const m = (await state()).metro;
+    assert.deepStrictEqual([m.bpm, m.beats], [120, 3]); assert.ok(m.t0 - at >= 200 && m.t0 - at < 600, String(m.t0 - at));
+  });
+  await t('Google sign-in shows whose account it is, and Disconnect forgets it', async () => {
+    api('/api/drive/sync', {}); let u; for (let i = 0; i < 40 && !u; i++) { await wait(100); u = (await api('/api/drive')).user; }
+    assert.deepStrictEqual(u, { name: 'Test Person', email: 'person@example.com', photo: '' });
+    await api('/api/drive/disconnect', {}); assert.strictEqual((await api('/api/drive')).user, null); assert.ok(!/person@/.test(fs.readFileSync(path.join(home, 'lamp-drive.json'), 'utf8')));
   });
   console.log(n + ' server checks passed' + (process.exitCode ? ' (with failures)' : ''));
   try { fs.rmSync(home, { recursive: true, force: true }); } catch {}   // Windows keeps the open library locked

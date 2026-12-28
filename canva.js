@@ -54,7 +54,7 @@ module.exports = (db, getPort) => {
       await new Promise(ok => setTimeout(ok, 15000));   // Canva limits exports per minute (animated import asks once per page)
     }
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error('Canva: ' + (j.message || r.status));
+    if (!r.ok) throw Object.assign(new Error('Canva: ' + (j.message || r.status)), r.status !== 401 && r.status !== 429 ? { canva: j.code || 'refused' } : {});
     return j;
   }
   return {
@@ -77,6 +77,8 @@ module.exports = (db, getPort) => {
       const j = await call('/designs?' + u);
       return { items: (j.items || []).map(d => ({ id: d.id, title: d.title || 'Untitled design', pages: d.page_count, thumb: d.thumbnail && d.thumbnail.url })), next: j.continuation || null };
     },
+    // the page where this design is edited, for the web browser
+    async link(id) { const u = ((await call('/designs/' + encodeURIComponent(id))).design.urls || {}).edit_url; if (!/^https:\/\/www\.canva\.com\//.test(u || '')) throw new Error('Canva gave no link to this design.'); return u; },
     pages: async id => (await call('/designs/' + encodeURIComponent(id))).design.page_count || 1,
     // type: 'png' (one picture per page), 'mp4' (whole design as one video) or 'anim' (one video of one page). Returns [{data, ext}]
     async export(designId, type, page) {
@@ -85,7 +87,8 @@ module.exports = (db, getPort) => {
       const format = type === 'pptx' ? { type: 'pptx', ...only } : video ? { type: 'mp4', quality: 'horizontal_1080p', ...(type === 'anim' ? { pages: [page || 1] } : {}) } : { type: 'png', ...only };
       let job = (await call('/exports', { method: 'POST', body: JSON.stringify({ design_id: designId, format }) })).job;
       for (let i = 0; job.status === 'in_progress' && i < 200; i++) { await new Promise(r => setTimeout(r, 1500)); job = (await call('/exports/' + encodeURIComponent(job.id))).job; }
-      if (job.status !== 'success') throw new Error('Canva could not export this design' + (job.error ? ': ' + job.error.message : ' (timed out)'));
+      // e.canva = Canva's own reason: license_required (Pro parts not paid for), approval_required or internal_failure
+      if (job.status !== 'success') throw Object.assign(new Error('Canva could not export this design' + (job.error ? ': ' + job.error.message : ' (timed out)')), { canva: (job.error || {}).code || 'timeout' });
       const out = [];
       for (const u of job.urls) { const r = await http(u); if (!r.ok) throw new Error('Download from Canva failed (' + r.status + ')'); out.push({ data: Buffer.from(await r.arrayBuffer()), ext: video ? 'mp4' : type === 'pptx' ? 'pptx' : 'png' }); }
       return out;

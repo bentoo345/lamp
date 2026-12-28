@@ -28,6 +28,13 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
     if (!r.ok) throw new Error('Google Drive said ' + r.status + ' ' + (await r.text()).slice(0, 120));
     return r;
   };
+  // whose account this is, to show in Settings. Kept in the sign-in file on this Mac only.
+  let asked = false;
+  async function who() {
+    if (asked) return; asked = true;
+    try { const u = (await (await call('/drive/v3/about?fields=user(displayName,emailAddress,photoLink)')).json()).user || {};
+      cfg.user = { name: String(u.displayName || '').slice(0, 120), email: String(u.emailAddress || '').slice(0, 200), photo: /^https:\/\//.test(u.photoLink || '') ? u.photoLink : '' }; save(); } catch { asked = false; }   // offline: ask again next time
+  }
   // Visible mode keeps the files in a folder called "LAMP Sync" in My Drive. The folder is tracked by id, so moving or
   // renaming it changes nothing; if it is gone, LAMP finds another by name or makes a new one and says so.
   async function ensureFolder() {
@@ -103,7 +110,7 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
   async function run(o = {}) {
     if (!cfg.refresh) return;
     if (busy) { pending = o; return; }
-    busy = true;
+    busy = true; who();
     try {
       set('syncing', 'Checking Google Drive…'); if (status.notice && Date.now() - status.notice.at > 600000) status.notice = null;
       names = db.mediaNames();
@@ -158,7 +165,7 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
   const url = (st, ch) => AUTH + '?' + new URLSearchParams({ client_id: cfg.clientId, redirect_uri: `http://127.0.0.1:${port()}/api/drive/callback`, response_type: 'code', scope: 'https://www.googleapis.com/auth/drive.' + (visible() ? 'file' : 'appdata'), access_type: 'offline', prompt: 'consent', state: st, code_challenge: ch, code_challenge_method: 'S256' });
   let flow = null, spent = {};   // the last code exchanged, so a repeated request shares its result
   return {
-    run, status: () => ({ ...status, connected: !!cfg.refresh, hasClient: !!cfg.clientId, builtin: hasBuiltin, mode: cfg.mode || (hasBuiltin ? 'visible' : 'hidden'), folderUrl: cfg.folderId && visible() ? 'https://drive.google.com/drive/folders/' + cfg.folderId : '', service: db.setGet('service', []) }),
+    run, status: () => ({ ...status, connected: !!cfg.refresh, user: cfg.refresh && cfg.user || null, hasClient: !!cfg.clientId, builtin: hasBuiltin, mode: cfg.mode || (hasBuiltin ? 'visible' : 'hidden'), folderUrl: cfg.folderId && visible() ? 'https://drive.google.com/drive/folders/' + cfg.folderId : '', service: db.setGet('service', []) }),
     connect(id, secret, mode) {
       cfg.mode = mode === 'visible' ? 'visible' : 'hidden'; cfg.folderId = '';
       if (hasBuiltin) { cfg.clientId = builtin.clientId; cfg.clientSecret = builtin.clientSecret; }
@@ -177,7 +184,7 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
       if (!flow || q.get('state') !== flow.state || !q.get('code')) throw new Error('This sign-in link is not valid. Start again from LAMP.');
       const r = await (await fetch(TOKEN, { method: 'POST', body: new URLSearchParams({ client_id: cfg.clientId, client_secret: cfg.clientSecret, code: q.get('code'), code_verifier: flow.verifier, redirect_uri: `http://127.0.0.1:${port()}/api/drive/callback`, grant_type: 'authorization_code' }) })).json();
       flow = null; if (!r.refresh_token) throw new Error('Google refused the sign-in: ' + (r.error || 'no access given') + (r.error_description ? ' (' + r.error_description + ')' : ''));
-      cfg.refresh = r.refresh_token; cfg.scope = r.scope || ''; cfg.last = {}; save(); access = null; set('syncing', 'Connected'); run({});
+      cfg.refresh = r.refresh_token; cfg.scope = r.scope || ''; cfg.last = {}; delete cfg.user; asked = false; save(); access = null; set('syncing', 'Connected'); run({});
     },
     setMode(mode) {
       mode = mode === 'visible' ? 'visible' : 'hidden';
@@ -185,7 +192,7 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
       if (mode === 'hidden' && !(cfg.scope || 'appdata').includes('appdata')) throw new Error('To use the hidden folder, press Disconnect, choose Hidden folder, and connect again.');
       cfg.mode = mode; cfg.folderId = ''; cfg.last = {}; save(); run({});
     },
-    disconnect() { cfg.refresh = ''; cfg.last = {}; save(); access = null; set('off', ''); },
+    disconnect() { cfg.refresh = ''; delete cfg.user; asked = false; cfg.last = {}; save(); access = null; set('off', ''); },
   };
 }
 module.exports = makeDrive;

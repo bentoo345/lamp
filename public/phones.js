@@ -13,7 +13,7 @@
   const rm = document.createElement('div');   // lives under Settings > Connections
   rm.className = 'stc'; rm.style.marginBottom = '10px';
   rm.innerHTML = `<h4>Phone remote</h4><label class="tgl" style="margin:0"><input type="checkbox" id="rm_on"><span><b>Let phones control the slides</b><em>A phone on the same network connects with a PIN.</em></span></label><div id="rm_info"></div>`;
-  document.querySelector('#st_nw').prepend(rm);
+  rm.style.margin = '10px 0 0'; document.querySelector('#nw_net').before(rm);
   const q = s => box.querySelector(s) || rm.querySelector(s);
   const post = async (url, o) => (await fetch(url, { method: 'POST', body: JSON.stringify(o) })).json();
   let picked = {}; try { picked = JSON.parse(localStorage.gmsgto || '{}'); } catch {}
@@ -68,52 +68,57 @@
     if (url) q('#rm_new').onclick = () => remote({ newPin: true });
   };
   q('#rm_on').onchange = e => remote({ on: e.target.checked });
+  addEventListener('lamp-net', () => { if (q('#rm_on').checked) remote(); });   // the network changed: a new link and QR code
   btn.addEventListener('click', targets);
   for (const x of ['#rail [data-v="settings"]', '#st_tabs [data-t="nw"]', '#st_tabs [data-t="si"]']) document.querySelector(x).addEventListener('click', () => remote());
-  // Appearance (Settings > Display)
+  // Appearance (Settings > General)
   const ap = document.createElement('div'); ap.className = 'stc'; ap.style.marginBottom = '10px';
   ap.innerHTML = `<h4>Appearance</h4><label>Theme <select id="ap_t"><option value="system">Follow the system</option><option value="dark">Dark</option><option value="light">Light</option></select></label><p class="m" style="margin:8px 0 0">Screens stay black. On a musician’s phone, use the Light or Dark button to switch that phone.</p>`;
-  document.querySelector('#st_dp').prepend(ap); // colour schemes as pictures: the light side and the dark side of each
+  document.querySelector('#st_ge').append(ap); // colour schemes as pictures: the light side and the dark side of each
   const mini = ([bg, p, b, t, m, a]) => `<span style="flex:1;display:flex;gap:3px;height:52px;padding:4px;background:${bg}"><i style="width:7px;background:${p};border:1px solid ${b}"></i><span style="flex:1;display:flex;flex-direction:column;gap:3px;padding:4px;background:${p};border:1px solid ${b};border-radius:3px"><i style="height:4px;width:75%;background:${t}"></i><i style="height:4px;width:55%;background:${m}"></i><i style="height:9px;width:45%;border-radius:3px;background:${a};margin-top:auto"></i></span></span>`;
   const looks = document.createElement('div'); looks.id = 'ap_looks'; looks.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:0 0 10px';
   const drawLooks = () => { looks.innerHTML = window.LOOKS.map(l => `<button data-look-id="${l.id}" aria-pressed="${(localStorage.glook || '') === l.id}" style="height:auto;padding:6px;text-align:left;white-space:normal;background:none;color:var(--t);border:2px solid ${(localStorage.glook || '') === l.id ? 'var(--a)' : 'var(--b)'}"><span style="display:flex;border-radius:5px;overflow:hidden">${mini(l.light)}${mini(l.dark)}</span><b style="display:block;margin-top:5px">${l.name}</b><span class="m" style="font-size:11px">${l.note}</span></button>`).join(''); };
   looks.onclick = e => { const b = e.target.closest('button'); if (b) { window.setLook(b.dataset.lookId); drawLooks(); } };
   ap.querySelector('h4').after(looks); drawLooks();
-  document.querySelector('#st_dp') && (ap.querySelector('#ap_t').value = localStorage.gtheme || 'system'); ap.querySelector('#ap_t').onchange = e => window.setTheme(e.target.value);
+  document.querySelector('#st_ge') && (ap.querySelector('#ap_t').value = localStorage.gtheme || 'system'); ap.querySelector('#ap_t').onchange = e => window.setTheme(e.target.value);
   // Help: quick fixes and answers (Settings > Help)
   const hp = document.querySelector('#st_hp'), qa = [
     ['Phones cannot connect', 'The Mac and the phone must be on the same Wi-Fi. When macOS asks, allow incoming connections for LAMP. Open Settings › Connections for the address and QR code.'],
+    ['There is no Wi-Fi where we meet', 'Settings › Connections: under “No router?”, let the Mac make its own Wi-Fi.'],
     ['The phone remote says wrong PIN or switched off', 'Settings › Connections: tick the phone remote and read the PIN. Press New PIN if you need a fresh one.'],
     ['Nothing appears on the projector', 'Open Screens, check the display is chosen and switched on, then try Reload LAMP below.'],
     ['A message will not go away', 'Press Clear under Messages, or use Clear messages below.'],
-    ['Google Drive says needs your decision', 'Both this Mac and Drive changed. Settings › Sign in: choose which library to keep. A backup is made first.'],
-    ['Google says the sign-in has expired', 'Settings › Sign in: sign in with Google again. LAMP keeps your library as it is.'],
+    ['Google Drive says needs your decision', 'Both this Mac and Drive changed. Settings › Account: choose which library to keep. A backup is made first.'],
+    ['Google says the sign-in has expired', 'Settings › Account: sign in with Google again. LAMP keeps your library as it is.'],
     ['I deleted something by mistake', 'LAMP keeps a daily copy of the library. Use Open backups folder below and see “Restore” in the README.'],
-    ['Pictures or videos are missing on another laptop', 'Press Sync now under Settings › Sign in on both laptops. Media downloads after the library arrives.'],
+    ['Pictures or videos are missing on another laptop', 'Press Sync now under Settings › Account on both laptops. Media downloads after the library arrives.'],
     ['The screen looks wrong or frozen', 'Press Reload LAMP below (Cmd+R). Your library is not changed.']];
   hp.innerHTML = `<div class="stc" style="margin-bottom:10px"><h4>Quick fixes</h4><p><button class="hf" data-f="reload">Reload LAMP</button> <button class="hf" data-f="sync">Sync Google Drive now</button> <button class="hf" data-f="clear">Clear messages</button> <button class="hf" data-f="bk">Open backups folder</button></p><p class="m" id="hf_msg"></p></div>
     <div class="stc"><h4>Questions</h4>${qa.map(([q, a]) => `<details style="margin:6px 0"><summary>${q}</summary><p class="m" style="margin:6px 0 0">${a}</p></details>`).join('')}<p class="m">LAMP version <span id="hf_v"></span></p></div>`;
   hp.querySelectorAll('.hf').forEach(b => b.onclick = async () => {
     const f = b.dataset.f, say = t => { hp.querySelector('#hf_msg').textContent = t; };
     if (f === 'reload') location.reload();
-    if (f === 'sync') { await drv('/sync', { pull: true }); say('Sync started. See Settings › Sign in.'); }
+    if (f === 'sync') { await drv('/sync', { pull: true }); say('Sync started. See Settings › Account.'); }
     if (f === 'clear') { await post('/api/msg', { text: '' }); say('Messages cleared.'); }
     if (f === 'bk') { await drv('/backups', {}); say('Opening the backups folder…'); }
   });
   fetch('/api/info').then(r => r.json()).then(i => { hp.querySelector('#hf_v').textContent = i.version; });
-  // Google Drive sync card (Settings > Connections)
+  // Google Drive sync card (Settings > Account)
   const gd = document.createElement('div'); gd.className = 'stc'; gd.style.marginBottom = '10px'; document.querySelector('#st_si').append(gd);
   const drv = async (p, o) => (await fetch('/api/drive' + p, o ? { method: 'POST', body: JSON.stringify(o) } : undefined)).json();
   let lastSvc = null, shown = '';
+  // whose Google account this is: photo (or first letter), name and address
+  const face = u => { if (!u || !(u.name || u.email)) return ''; const e = t => String(t).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'), l = e((u.name || u.email).trim()[0].toUpperCase());
+    return `<div id="gd_who" data-raw style="display:flex;gap:12px;align-items:center;margin:2px 0 12px"><span style="position:relative;flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--a);color:var(--p);display:grid;place-items:center;font-size:20px;font-weight:700">${l}${u.photo ? `<img alt="" referrerpolicy="no-referrer" src="${e(u.photo)}" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">` : ''}</span><span style="min-width:0;overflow-wrap:anywhere"><b style="display:block;font-size:15px">${e(u.name || u.email)}</b>${u.name ? `<span class="m">${e(u.email)}</span>` : ''}</span></div>`; };
   const drawDrive = s => {
-    const key = JSON.stringify([s.connected, s.state, s.msg, s.last, s.mode, s.notice]); if (key === shown && gd.contains(document.activeElement)) return; shown = key;
+    const key = JSON.stringify([s.connected, s.user, s.state, s.msg, s.last, s.mode, s.notice]); if (key === shown && gd.contains(document.activeElement)) return; shown = key;
     const when = s.last ? ' · last checked ' + new Date(s.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     const modeSel = `<p class="m" style="margin:6px 0"><label>Keep files in <select id="gd_mode"><option value="visible">A folder called “LAMP Sync” in My Drive</option><option value="hidden">Hidden, not shown in Drive</option></select></label></p>`;
     const btn = (id, t) => `<button id="${id}" style="margin-right:6px">${t}</button>`;
     gd.innerHTML = '<h4>Google Drive sync</h4>' + (!s.connected
       ? `<p class="m">Keeps songs, slides, Bibles, media and the service order the same on every laptop that signs in with the same Google account.${s.builtin ? '' : ' <b>Google sign-in is not set up in this copy of LAMP.</b>'}</p>
          ${s.builtin ? '<details style="margin:0 0 10px"><summary class="m">Options</summary>' + modeSel + '</details>' : modeSel}${btn('gd_go', s.builtin ? 'Sign in with Google' : 'Connect')}<span class="m" id="gd_msg">${s.msg || ''}</span>`
-      : `<p style="margin:4px 0"><b>${{ ok: 'Up to date', syncing: 'Syncing…', newer: 'Newer library on Drive', conflict: 'Needs your decision', error: 'Problem' }[s.state] || 'Connected'}</b></p><p class="m" style="margin:0 0 10px">${(s.msg || '') + when}</p>`
+      : face(s.user) + `<p style="margin:4px 0"><b>${{ ok: 'Up to date', syncing: 'Syncing…', newer: 'Newer library on Drive', conflict: 'Needs your decision', error: 'Problem' }[s.state] || 'Connected'}</b></p><p class="m" style="margin:0 0 10px">${(s.msg || '') + when}</p>`
         + (s.notice ? `<p class="m" style="margin:0 0 8px;color:#e0a63a">${s.notice.text}</p>` : '') + modeSel.replace('<p ', '<p id="gd_where" ') + (s.folderUrl ? `<p class="m" style="margin:0 0 10px"><a href="${s.folderUrl}" target="_blank" rel="noopener">Open the LAMP Sync folder in Google Drive</a></p>` : '')
         + (s.state === 'conflict' ? btn('gd_push', 'Keep this Mac’s library') + btn('gd_pull', 'Use Google Drive’s library')
           : (s.state === 'newer' ? btn('gd_take', 'Use the newer library') : '') + btn('gd_now', 'Sync now')) + btn('gd_off', 'Disconnect'));

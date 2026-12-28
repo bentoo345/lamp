@@ -31,7 +31,7 @@ async function api(path, method = 'GET', body) {
 // ---- what is on screen, in plain words (slide numbers start at 1 for the assistant)
 const plain = l => C.parseLine(l).map(x => x.t).join('');
 function slidesOf(type, d, lps) {
-  if (type === 'song') return C.slides(d.body || '', lps).map(s => ({ section: s.name, text: s.lines.map(plain).join('\n') }));
+  if (type === 'song') return C.live(d.body || '', lps).map(s => ({ section: s.name, text: s.lines.map(plain).join('\n') }));
   if (type === 'presentation') return (d.slides || []).map(s => ({ section: '', text: s.text || (s.els && C.richText(s)) || (s.img ? '[picture]' : '') }));
   return [{ section: '', text: '' }];
 }
@@ -110,7 +110,7 @@ const TOOLS = [
       if (a.show) { const p = await api('/api/bible/passage', 'POST', { ver: r.ver, bookId: r.bookId, verses: r.verses.map(v => [v.chapter, v.verse]), per: 'auto' }); await go({ presId: p.id }); out.live = true; out.slides = p.n; }
       return out;
     } },
-  { name: 'lamp_go_live', description: 'Put a song, presentation or media item on the screens (starting at slide 1, or the slide given).',
+  { name: 'lamp_go_live', description: 'Put a song, presentation or media item on the screens (starting at slide 1, or the slide given). A song without an intro starts on an empty slide.',
     schema: { type: str('What kind of item', { enum: ['song', 'presentation', 'media'] }), id: num('Its id from lamp_search_songs or lamp_list'), slide: num('Slide number to start on (default 1)') }, req: ['type', 'id'],
     run: async a => {
       const id = +a.id, t = a.type;

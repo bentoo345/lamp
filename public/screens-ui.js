@@ -1,6 +1,6 @@
 // Screens column: added screens (thumbnails, editor, open / link / delete) and the metronome. Uses operator.html's helpers.
 window.ScreensUI = (() => {
-  let mode = 'song', isMain = false, mainCfg = null, phoneCfg = null, list = [], metro = null, off = 0, draft = null, open = new Set(), bt = 0, taps = [];
+  let mode = 'song', isMain = false, mainCfg = null, phoneCfg = null, list = [], metro = null, draft = null, open = new Set(), bt = 0, taps = [];
   const q = s => document.querySelector(s), box = q('#tiles'), dlgS = q('#scd'), frame = q('#sc_frame'), ov = q('#sc_ov');
   const save = async next => { const r = await api('/api/screens', { method: 'POST', body: JSON.stringify({ screens: next }) }); if (r.error) toast(r.error); };
   const stored = (k, d) => { try { return JSON.parse(localStorage[k]) || d; } catch { return d; } };
@@ -138,9 +138,14 @@ window.ScreensUI = (() => {
   q('#ph_save').onclick = async () => { const r = await api('/api/phone', { method: 'POST', body: JSON.stringify(picked()) }); if (r.error) return toast(r.error); dlgP.close(); };
   // ---- metronome (state lives on the server so every screen beats together)
   const bpm = q('#mt_bpm'), dots = q('#mt_dots');
+  let snd = null, ac = null;   // the click on this computer's own speakers (Settings > General)
+  const hear = on => { localStorage.gclick = on ? 1 : ''; if (on) { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } pump(); };
+  const pump = Screens.clicks(() => ac && localStorage.gclick && metro && { ac, m: metro, now: Date.now(), snd });
+  addEventListener('pointerdown', () => { if (localStorage.gclick) { if (!ac) hear(true); else if (ac.state === 'suspended') ac.resume(); } }, true);   // sound may only start after a click
   function tick() {
+    pump();
     clearTimeout(bt); if (!metro || !metro.on) { [...dots.children].forEach(d => d.className = ''); return; }
-    const b = Screens.beat(metro, Date.now() + off + 4);
+    const b = Screens.beat(metro, Date.now() + 4);
     [...dots.children].forEach((d, i) => d.className = i === b.i ? (b.accent ? 'on a' : 'on') : '');
     bt = setTimeout(tick, b.wait + 2);
   }
@@ -156,7 +161,7 @@ window.ScreensUI = (() => {
     if (taps.length > 1) set({ bpm: Math.round(60000 * (taps.length - 1) / (now - taps[0])), on: true });
   };
   function state(m) {
-    phoneCfg = m.phone; mainCfg = m.main; off = m.now - Date.now(); list = (m.screens || []).map(Screens.clean); metro = m.metro; tiles();
+    phoneCfg = m.phone; mainCfg = m.main; list = (m.screens || []).map(Screens.clean); metro = m.metro; snd = m.gen && m.gen.click; tiles();
     if (!metro) return;
     if (document.activeElement !== bpm) bpm.value = metro.ready ? metro.bpm : '';
     const sg = q('#mt_sig'), cs = metro.ready ? metro.sig : '';
@@ -175,5 +180,5 @@ window.ScreensUI = (() => {
     for (const s of list) { const b = s.boxes || {}; all[s.id] = { id: s.id, name: s.name, now: s.type !== 'blank' && !!(b.words && b.words.on), next: s.type !== 'blank' && !!(b.next && b.next.on), black: s.black !== false }; }
     return sorted().map(id => all[id]).filter(Boolean);
   };
-  return { state, shows };
+  return { state, shows, hear };
 })();

@@ -1,4 +1,4 @@
-// App theme: follows the system unless set to Dark or Light (Settings > Display). Screens and the musician view are not affected.
+// App theme: follows the system unless set to Dark or Light (Settings > General). Screens and the musician view are not affected.
 // Colour schemes ("looks") each have a light and a dark side. To add one, add a line to LOOKS: nothing else needs changing.
 (() => {
   // [background, panel, border, text, muted text, accent]. 'classic' repeats the colours in operator.html, for the previews only.
