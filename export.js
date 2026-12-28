@@ -72,8 +72,9 @@ async function makeFonts(text) {
   const pick = (c, b) => { const p = c.codePointAt(0), i = [+b || 0, ...all.keys()].find(i => all[i].map.has(p)); return i === undefined ? pick('?', b) : [i, all[i].map.get(p), p]; };
   return { all, pick, missing: left.length };
 }
-async function pdf(songs, chords = true) {
-  const W = 595, H = 842, M = 42, words = t => t.replace(/\[[^\]]+\]/g, '').trim(), body = songs.map(s => ({ s, secs: sections(s).filter(x => chords || words(x.text)).map(x => ({ ...x, label: C.joinLabel(C.splitLabel(x.label)) })) })), fonts = await makeFonts(JSON.stringify(songs).replace(/\\[nrt"]/g, ' ') + songs.map(s => s.title).join('').toUpperCase()), used = fonts.all.map(() => new Map());
+const W = 595, H = 842;   // A4
+// what is drawn with: the width of a text, a text, and a section's coloured label. used: the letters each font needs
+function pen(fonts, used) {
   const wide = (t, size, b) => [...t].reduce((a, c) => { const [f, g] = fonts.pick(c, b); return a + fonts.all[f].width(g); }, 0) * size / 1000;
   const text = (x, y, t, size, b, col = '0.1 0.1 0.1') => {   // runs of letters from the same font
     let out = `BT ${col} rg ${x.toFixed(2)} ${y.toFixed(2)} Td`, cur = -1, hex = '';
@@ -85,6 +86,32 @@ async function pdf(songs, chords = true) {
     const w = wide(name, size, 2) + 14, h = size + 6, r = h / 2, k = r * .5523, b = y - h, n = v => v.toFixed(2), col = C.color(name).match(/\w\w/g).map(v => (parseInt(v, 16) / 255).toFixed(3)).join(' ');
     return `${col} rg ${n(x + r)} ${n(b)} m ${n(x + w - r)} ${n(b)} l ${n(x + w - r + k)} ${n(b)} ${n(x + w)} ${n(b + r - k)} ${n(x + w)} ${n(b + r)} c ${n(x + w)} ${n(b + r + k)} ${n(x + w - r + k)} ${n(y)} ${n(x + w - r)} ${n(y)} c ${n(x + r)} ${n(y)} l ${n(x + r - k)} ${n(y)} ${n(x)} ${n(b + r + k)} ${n(x)} ${n(b + r)} c ${n(x)} ${n(b + r - k)} ${n(x + r - k)} ${n(b)} ${n(x + r)} ${n(b)} c f\n` + text(x + 7, b + h / 2 - size * .35, name, size, 2, '0.08 0.09 0.10');
   };
+  return { wide, text, label };
+}
+// pages of drawing -> a PDF file
+function book(pages, fonts, used) {
+  // the file itself
+  const objs = [], add = o => objs.push(o), stream = (d, extra = '') => { const z = zlib.deflateSync(d); return Buffer.concat([Buffer.from(`<</Filter/FlateDecode/Length ${z.length}${extra}>>\nstream\n`), z, Buffer.from('\nendstream')]); };
+  add('<</Type/Catalog/Pages 2 0 R>>'); add('');
+  const refs = fonts.all.map((f, i) => {
+    const name = `AAAAA${String.fromCharCode(65 + i)}+LAMP${i}`, gs = [...used[i]].sort((a, b) => a[0] - b[0]), hex = n => n.toString(16).padStart(4, '0'), u16 = p => Buffer.from(String.fromCodePoint(p), 'utf16le').swap16().toString('hex');
+    if (!gs.length) return '';
+    const file = add(stream(f.buf, `/Length1 ${f.buf.length}`)), desc = add(`<</Type/FontDescriptor/FontName/${name}/Flags 4/FontBBox[${f.box.join(' ')}]/ItalicAngle 0/Ascent ${f.asc}/Descent ${f.desc}/CapHeight ${f.asc}/StemV 80/FontFile2 ${file} 0 R>>`);
+    const cid = add(`<</Type/Font/Subtype/CIDFontType2/BaseFont/${name}/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor ${desc} 0 R/CIDToGIDMap/Identity/W[${gs.map(([g]) => `${g}[${f.width(g).toFixed(1)}]`).join(' ')}]>>`);
+    let cm = ''; for (let k = 0; k < gs.length; k += 100) { const part = gs.slice(k, k + 100); cm += `${part.length} beginbfchar\n${part.map(([g, p]) => `<${hex(g)}> <${u16(p)}>`).join('\n')}\nendbfchar\n`; }
+    const uni = add(stream(Buffer.from(`/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Adobe-Identity-UCS def /CMapType 2 def\n1 begincodespacerange\n<0000> <ffff>\nendcodespacerange\n${cm}endcmap CMapName currentdict /CMap defineresource pop end end`)));
+    return `/F${i} ${add(`<</Type/Font/Subtype/Type0/BaseFont/${name}/Encoding/Identity-H/DescendantFonts[${cid} 0 R]/ToUnicode ${uni} 0 R>>`)} 0 R`;
+  }).join('');
+  const kids = pages.map(p => { const c = add(stream(Buffer.from(p))); return add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</Font<<${refs}>>>>/Contents ${c} 0 R>>`); });
+  objs[1] = `<</Type/Pages/Count ${kids.length}/Kids[${kids.map(k => k + ' 0 R').join(' ')}]>>`;
+  const out = [Buffer.from('%PDF-1.5\n%\xe2\xe3\xcf\xd3\n', 'latin1')], at = []; let n = out[0].length;
+  objs.forEach((o, i) => { const b = Buffer.concat([Buffer.from(`${i + 1} 0 obj\n`), Buffer.from(o), Buffer.from('\nendobj\n')]); at.push(n); out.push(b); n += b.length; });
+  out.push(Buffer.from(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map(a => String(a).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${objs.length + 1}/Root 1 0 R>>\nstartxref\n${n}\n%%EOF\n`));
+  return Buffer.concat(out);
+}
+async function pdf(songs, chords = true) {
+  const M = 42, words = t => t.replace(/\[[^\]]+\]/g, '').trim(), body = songs.map(s => ({ s, secs: sections(s).filter(x => chords || words(x.text)).map(x => ({ ...x, label: C.joinLabel(C.splitLabel(x.label)) })) })), fonts = await makeFonts(JSON.stringify(songs).replace(/\\[nrt"]/g, ' ') + songs.map(s => s.title).join('').toUpperCase()), used = fonts.all.map(() => new Map());
+  const { wide, text, label } = pen(fonts, used);
   const pages = [];
   for (const { s, secs } of body) {
     // each section becomes rows of {h: height, draw(x, y)}; long lines wrap at a space, chords stay above their words
@@ -129,24 +156,41 @@ async function pdf(songs, chords = true) {
     }
     own.forEach((p, i) => { if (own.length > 1) { const t = `${s.title} – ${i + 1} of ${own.length}`; p.out += text(W - M - wide(t, 8), M - 10, t, 8, false, '0.5 0.5 0.5'); } pages.push(p.out); });
   }
-  // the file itself
-  const objs = [], add = o => objs.push(o), stream = (d, extra = '') => { const z = zlib.deflateSync(d); return Buffer.concat([Buffer.from(`<</Filter/FlateDecode/Length ${z.length}${extra}>>\nstream\n`), z, Buffer.from('\nendstream')]); };
-  add('<</Type/Catalog/Pages 2 0 R>>'); add('');
-  const refs = fonts.all.map((f, i) => {
-    const name = `AAAAA${String.fromCharCode(65 + i)}+LAMP${i}`, gs = [...used[i]].sort((a, b) => a[0] - b[0]), hex = n => n.toString(16).padStart(4, '0'), u16 = p => Buffer.from(String.fromCodePoint(p), 'utf16le').swap16().toString('hex');
-    if (!gs.length) return '';
-    const file = add(stream(f.buf, `/Length1 ${f.buf.length}`)), desc = add(`<</Type/FontDescriptor/FontName/${name}/Flags 4/FontBBox[${f.box.join(' ')}]/ItalicAngle 0/Ascent ${f.asc}/Descent ${f.desc}/CapHeight ${f.asc}/StemV 80/FontFile2 ${file} 0 R>>`);
-    const cid = add(`<</Type/Font/Subtype/CIDFontType2/BaseFont/${name}/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor ${desc} 0 R/CIDToGIDMap/Identity/W[${gs.map(([g]) => `${g}[${f.width(g).toFixed(1)}]`).join(' ')}]>>`);
-    let cm = ''; for (let k = 0; k < gs.length; k += 100) { const part = gs.slice(k, k + 100); cm += `${part.length} beginbfchar\n${part.map(([g, p]) => `<${hex(g)}> <${u16(p)}>`).join('\n')}\nendbfchar\n`; }
-    const uni = add(stream(Buffer.from(`/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Adobe-Identity-UCS def /CMapType 2 def\n1 begincodespacerange\n<0000> <ffff>\nendcodespacerange\n${cm}endcmap CMapName currentdict /CMap defineresource pop end end`)));
-    return `/F${i} ${add(`<</Type/Font/Subtype/Type0/BaseFont/${name}/Encoding/Identity-H/DescendantFonts[${cid} 0 R]/ToUnicode ${uni} 0 R>>`)} 0 R`;
-  }).join('');
-  const kids = pages.map(p => { const c = add(stream(Buffer.from(p))); return add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</Font<<${refs}>>>>/Contents ${c} 0 R>>`); });
-  objs[1] = `<</Type/Pages/Count ${kids.length}/Kids[${kids.map(k => k + ' 0 R').join(' ')}]>>`;
-  const out = [Buffer.from('%PDF-1.5\n%\xe2\xe3\xcf\xd3\n', 'latin1')], at = []; let n = out[0].length;
-  objs.forEach((o, i) => { const b = Buffer.concat([Buffer.from(`${i + 1} 0 obj\n`), Buffer.from(o), Buffer.from('\nendobj\n')]); at.push(n); out.push(b); n += b.length; });
-  out.push(Buffer.from(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map(a => String(a).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${objs.length + 1}/Root 1 0 R>>\nstartxref\n${n}\n%%EOF\n`));
-  return { data: Buffer.concat(out), missing: fonts.missing };
+  return { data: book(pages, fonts, used), missing: fonts.missing };
+}
+
+// ---- run sheet: a service on one page, for the band, the speaker and the sound desk
+// sv = { name, day, items: [{ t, title, key, tempo, order, mins, until, note }] }. It is drawn smaller until it fits; a very long one goes on to another page
+async function sheet(sv) {
+  const rows = sv.items.map(x => ({ ...x, title: String(x.title || '') })), date = sv.day ? new Date(sv.day + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const fonts = await makeFonts(JSON.stringify([sv.name, date, rows]).replace(/\\[nrt"]/g, ' ') + rows.map(x => x.title).join('').toUpperCase()), used = fonts.all.map(() => new Map()), { wide, text } = pen(fonts, used), M = 48, grey = '0.4 0.4 0.45';
+  const cut = (t, size, b, room) => { if (wide(t, size, b) <= room) return t; while (t && wide(t + '…', size, b) > room) t = t.slice(0, -1); return t.trimEnd() + '…'; };
+  const wrap = (t, size, room) => { const out = []; let l = ''; for (const w of t.split(/\s+/)) { if (l && wide(l + ' ' + w, size) > room) { out.push(l); l = w; } else l += (l ? ' ' : '') + w; } if (l) out.push(l); return out.map(x => cut(x, size, false, room)); };
+  const draw = k => {   // k = the scale
+    const pages = [], big = 12.5 * k, small = 9.5 * k, left = M + 26 * k; let y = 0, n = 0;
+    const page = () => { pages.push(''); y = H - M; }, put = t => { pages[pages.length - 1] += t; }, need = h => { if (y - h < M && y < H - M) page(); };
+    page(); put(text(M, y - 20, cut(sv.name, 22, true, W - 2 * M), 22, true)); if (date) put(text(M, y - 36, date, 11, false, grey)); y -= date ? 54 : 38;
+    for (const x of rows) {
+      const notes = x.note ? wrap(String(x.note), small, W - M - left) : [], extra = notes.length * (small + 3.5 * k);
+      if (x.t === 'head') {
+        need(big + 16 * k + extra + 30 * k); y -= 12 * k; put(text(M, y - small, cut(x.title.toUpperCase(), small, true, W - 2 * M), small, true, '0.70 0.35 0.02')); y -= small + 5; put(`0.8 0.8 0.82 RG 0.7 w ${M} ${y.toFixed(2)} m ${W - M} ${y.toFixed(2)} l S\n`);
+      } else {
+        const right = [x.key && 'Key ' + x.key, x.tempo && x.tempo + ' BPM', x.t === 'timer' && 'Countdown ' + (x.until ? 'until ' + x.until : x.mins + ' min')].filter(Boolean).join(' · '), rw = wide(right, small, true), order = x.order ? wrap(x.order, small, W - M - left) : [];
+        need(big + 9 * k + order.length * (small + 3.5 * k) + extra); y -= 7 * k; n++;
+        put(text(M, y - big, String(n), big, false, grey) + text(left, y - big, cut(x.title, big, true, W - M - left - rw - 12), big, true) + (right ? text(W - M - rw, y - big, right, small, true) : '')); y -= big + 2;
+        for (const l of order) { y -= small + 3.5 * k; put(text(left, y, l, small, false, grey)); }
+      }
+      for (const l of notes) { y -= small + 3.5 * k; put(text(x.t === 'head' ? M : left, y, l, small)); }
+      y -= 2 * k;
+    }
+    return pages;
+  };
+  let pages; for (const k of [1, .9, .8, .7, .62]) { used.forEach(m => m.clear()); pages = draw(k); if (pages.length === 1) break; }
+  if (pages.length > 1) { used.forEach(m => m.clear()); pages = draw(.8); pages = pages.map((p, i) => { const t = `${i + 1} of ${pages.length}`; return p + text(W - M - wide(t, 8), M - 18, t, 8, false, grey); }); }
+  return { data: book(pages, fonts, used), missing: fonts.missing, pages: pages.length };
+}
+async function saveSheet(sv, dir = path.join(os.homedir(), 'Downloads')) {
+  const p = await sheet(sv); fs.mkdirSync(dir, { recursive: true }); const f = free(dir, safe('Run sheet ' + sv.name + (sv.day ? ' ' + sv.day : '')), '.pdf'); fs.writeFileSync(f, p.data); return { path: f, folder: dir, missing: p.missing };
 }
 
 // a name that is not taken yet: "LAMP songs 2026-01-04", then "… (2)"
@@ -171,4 +215,4 @@ async function save(songs, format, { chords = true, dir = path.join(os.homedir()
   for (const s of songs) fs.writeFileSync(free(folder, safe(s.title), '.xml'), openLyrics(s));
   return { path: folder, folder };
 }
-module.exports = { save, history, openLyrics, csv, pdf };
+module.exports = { save, saveSheet, sheet, history, openLyrics, csv, pdf };

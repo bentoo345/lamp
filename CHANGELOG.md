@@ -1,5 +1,27 @@
 # Changelog
 
+## v2.9.1 - 2026-12-28
+- Second language: paste a translation, or let LAMP write a draft that fits the tune. This version also brings everything listed under v2.9.0
+- Song editor: with Second language ticked, choose a language and press Translate to fit the tune. The AI is told how many syllables each line has, and lines that are too long or too short are written again. It is a draft: change any line, and ask someone who speaks the language to check it
+- It uses your Gemini key, or Apple's model on a Mac with macOS 27. Apple's model is not used for Tamil, Khmer, Hindi, Thai or Filipino, because it writes them badly
+- Song editor: messages now appear at the bottom, beside Delete. Before, they could be hidden below the sections. Boxes grow with their words, so no line is hidden
+- A new service suggests the next Sunday that has no service yet
+- Fixed on a small MacBook window: Desktop and Chords were cut off, and the metronome was squashed
+- Fixed: on a narrow phone, a long line could run off the edge
+
+## v2.9.0 - 2026-12-28
+- Two languages on one slide, a printable run sheet, the setlist on musicians' phones, service templates, and a lighter LAMP
+- Songs: tick Second language in the song editor and type or paste the other language beside the words. Each line appears smaller, under its match, on the main screen and audience screens. Phones and confidence screens show it only with chords off
+- Bible: with two versions imported, choose a Second version to show both on one slide
+- OpenLP songs that hold two languages now bring both in
+- Service: ⋯ has Run sheet, a one-page PDF with the order, keys, tempos, song sections and notes. It is saved in Downloads and opened, ready to print
+- Service: ⋯ has Save as template. A new service can then start from it, with headings, countdowns and slides in place. Songs and Bible passages are left out, because they change every week
+- Notes on service items now also appear on the run sheet. They still never show on screens or phones
+- Musicians' phones: Setlist shows the open service. Tap a song to practise it on that phone; what is live does not change. You can turn it off under Musicians' phones, Edit
+- Lighter: the slide editor loads when you open Presentations instead of at every start, which saves about 320 MB of memory, and LAMP does less than half the work when nothing is happening
+- LAMP is now under the GPL-3.0 licence: still free for everyone, and anyone who shares a changed version must share its source code too. Versions up to 2.8.2 stay under MIT. The licence now comes inside the app
+- Fixed: a test that stopped the Windows download from being built for v2.8.2
+
 ## v2.8.2 - 2026-12-28
 - A cleaner Service tab, a background for each part of a service, a window that asks which service to add to, whole songs from Spotify, and short section names
 - Service tab: an open service is now one short line for each item. Everything you can do with it is under ⋯, in plain words: Send live, Song order, Background, Note, Move, Duplicate, Remove

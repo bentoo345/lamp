@@ -128,17 +128,26 @@ function splitLong(t) {
   return out;
 }
 
-function slides(bookName, ver, vs, per, nums) {
-  const groups = []; let g = [], len = 0;
+// a long text in exactly n even parts, at a space
+const cutIn = (t, n) => { const w = t.split(' '), out = Array.from({ length: n }, () => []), goal = t.length / n; let at = 0; for (const x of w) { out[Math.min(n - 1, Math.floor((at + x.length / 2) / goal))].push(x); at += x.length + 1; } return out.map(x => x.join(' ')); };
+// second: { ver, vs } = the same verses in another version, shown under the first
+function slides(bookName, ver, vs, per, nums, second) {
+  const groups = [], other = second ? new Map(second.vs.map(v => [v.chapter + ':' + v.verse, v])) : null, twin = v => other && other.get(v.chapter + ':' + v.verse), size = v => v.text.length + (twin(v) || { text: '' }).text.length, room = other ? 360 : 300;
+  let g = [], len = 0;
   for (const v of vs) {
     const n = per === 'auto' ? 0 : Math.max(1, +per || 1);
-    const full = g.length && (v.chapter !== g[g.length - 1].chapter || (n ? g.length >= n : (len + v.text.length > 300 || g.length >= 3)));
+    const full = g.length && (v.chapter !== g[g.length - 1].chapter || (n ? g.length >= n : (len + size(v) > room || g.length >= 3)));
     if (full) { groups.push(g); g = []; len = 0; }
-    g.push(v); len += v.text.length;
+    g.push(v); len += size(v);
   }
   if (g.length) groups.push(g);
-  const multi = vs.length > 1, ref = label(bookName, vs) + ' (' + ver + ')';   // every slide shows the whole selection
-  return groups.flatMap(a => splitLong(a.map(v => (nums && multi ? sup(v.verse) + ' ' : '') + v.text.replace(/\s+/g, ' ').trim()).join(' ')).map(t => ({ text: t + '\n\n— ' + ref })));
+  const multi = vs.length > 1, ref = label(bookName, vs) + ' (' + ver + (second ? ' / ' + second.ver : '') + ')';   // every slide shows the whole selection
+  const say = a => a.map(v => (nums && multi ? sup(v.verse) + ' ' : '') + v.text.replace(/\s+/g, ' ').trim()).join(' ');
+  if (other) return groups.flatMap(a => {
+    const x = say(a), y = say(a.map(twin).filter(Boolean)), n = Math.max(1, Math.ceil((x.length + y.length) / 420)), X = n > 1 ? cutIn(x, n) : [x], Y = !y ? [] : n > 1 && y.includes(' ') ? cutIn(y, n) : n > 1 ? X.map((_, i) => y.slice(Math.round(i * y.length / n), Math.round((i + 1) * y.length / n))) : [y];   // Chinese is written without spaces
+    return X.map((t, i) => ({ text: [t, Y[i]].filter(Boolean).join('\n\n') + '\n\n— ' + ref }));
+  });
+  return groups.flatMap(a => splitLong(say(a)).map(t => ({ text: t + '\n\n— ' + ref })));
 }
 
 // ---- web routes. send(code, object); body() reads the JSON request.
@@ -180,10 +189,10 @@ async function route(db, req, p, u, body, send, local) {
     if (!local) return send(403, {});
     const b = await body(), ver = String(b.ver || ''), bk = db.bibleBooks().find(x => x.id === +b.bookId);
     if (!bk) return send(400, { error: 'Unknown book' });
-    const vs = [];
-    for (const [c, v] of (b.verses || []).slice(0, 400)) { const r = cleanVs(db.bibleRange(ver, bk.id, { c1: +c, v1: +v, c2: +c, v2: +v }))[0]; if (r) vs.push(r); }
+    const read = ver => (b.verses || []).slice(0, 400).map(([c, v]) => cleanVs(db.bibleRange(ver, bk.id, { c1: +c, v1: +v, c2: +c, v2: +v }))[0]).filter(Boolean), vs = read(ver);
+    const ver2 = String(b.ver2 || ''), two = ver2 && ver2 !== ver ? read(ver2) : [], second = two.length ? { ver: ver2, vs: two } : null;
     if (!vs.length) return send(400, { error: 'Nothing selected' });
-    const title = label(bk.name, vs) + ' (' + ver + ')', sl = slides(bk.name, ver, vs, b.per === 'auto' ? 'auto' : +b.per || 'auto', b.nums !== false);
+    const title = label(bk.name, vs) + ' (' + ver + (second ? ' / ' + ver2 : '') + ')', sl = slides(bk.name, ver, vs, b.per === 'auto' ? 'auto' : +b.per || 'auto', b.nums !== false, second);
     return send(200, { id: db.presSave({ id: db.presBibleId(title), title, slides: sl, bible: 1 }), title, n: sl.length });
   }
   return send(404, {});

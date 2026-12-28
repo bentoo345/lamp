@@ -22,6 +22,7 @@ module.exports = file => {
   CREATE TABLE IF NOT EXISTS services(uid TEXT PRIMARY KEY, name TEXT NOT NULL, day TEXT DEFAULT '', items TEXT DEFAULT '[]', updated INTEGER);
   CREATE TABLE IF NOT EXISTS plays(song INTEGER NOT NULL, day TEXT NOT NULL, title TEXT, author TEXT, ccli TEXT, PRIMARY KEY(song, day));
   CREATE TABLE IF NOT EXISTS bin(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, title TEXT, at INTEGER NOT NULL, data TEXT NOT NULL);`);
+  try { db.exec('ALTER TABLE services ADD COLUMN tpl INTEGER'); } catch {}   // v2.9: 1 = a template
   try { db.exec('ALTER TABLE services ADD COLUMN bg TEXT'); } catch {}   // v2.8.1: a media number, 'none' (black), or empty for the default background
   for (const c of ["scope TEXT DEFAULT 'media'", 'owner INTEGER']) { try { db.exec('ALTER TABLE media ADD COLUMN ' + c); } catch {} }   // v0.5.1: scope = media | bg | pres
   db.exec(`
@@ -58,10 +59,10 @@ module.exports = file => {
   const binPres = (id, r = row('pres', id)) => toBin('pres', r, { media: db.prepare("SELECT * FROM media WHERE scope='pres' AND owner=?").all(id) });
   const binMedia = (id, r = row('media', id)) => toBin('media', r, { songs: Object.entries(setGet('songBg', {})).filter(([, m]) => m === id).map(([s]) => s), def: setGet('bg', null) === id });
   // ---- services
-  const svcRow = r => { let items = []; try { items = JSON.parse(r.items); } catch {} return { uid: r.uid, name: r.name, day: r.day || '', items: Array.isArray(items) ? items : [], ...(r.bg ? { bg: r.bg === 'none' ? 'none' : +r.bg } : {}), updated: r.updated }; };
+  const svcRow = r => { let items = []; try { items = JSON.parse(r.items); } catch {} return { uid: r.uid, name: r.name, day: r.day || '', items: Array.isArray(items) ? items : [], ...(r.bg ? { bg: r.bg === 'none' ? 'none' : +r.bg } : {}), ...(r.tpl ? { tpl: true } : {}), updated: r.updated }; };
   const services = () => db.prepare('SELECT * FROM services ORDER BY day DESC, updated DESC').all().map(svcRow);
   const service = uid => { const r = db.prepare('SELECT * FROM services WHERE uid=?').get(String(uid || '')); return r ? svcRow(r) : null; };
-  const putService = s => { db.prepare('INSERT OR REPLACE INTO services(uid,name,day,items,updated,bg) VALUES(?,?,?,?,?,?)').run(s.uid, s.name, s.day, JSON.stringify(s.items), s.updated, s.bg ? String(s.bg) : null); return service(s.uid); };
+  const putService = s => { db.prepare('INSERT OR REPLACE INTO services(uid,name,day,items,updated,bg,tpl) VALUES(?,?,?,?,?,?,?)').run(s.uid, s.name, s.day, JSON.stringify(s.items), s.updated, s.bg ? String(s.bg) : null, s.tpl ? 1 : null); return service(s.uid); };
   const binRestore = db.transaction(id => {
     const b = db.prepare('SELECT * FROM bin WHERE id=?').get(id); if (!b) return null; const { row: r, ...d } = JSON.parse(b.data), t = { song: 'songs', pres: 'pres', media: 'media' }[b.kind];
     if (b.kind === 'service') { putService({ ...r, uid: service(r.uid) ? randomUUID() : r.uid, updated: Date.now() }); }
@@ -82,7 +83,7 @@ module.exports = file => {
     services, service,
     saveService: s => { const was = s.uid && service(s.uid), txt = (v, d, n) => v === undefined ? d : String(v).trim().slice(0, n);
       return putService({ uid: was ? was.uid : /^[\w-]{8,64}$/.test(s.uid || '') ? s.uid : randomUUID(), name: txt(s.name, was ? was.name : '', 120) || 'Service', day: /^(\d{4}-\d\d-\d\d)?$/.test(s.day === undefined ? 'x' : s.day) ? s.day : was ? was.day : '',
-        items: (Array.isArray(s.items) ? s.items : was ? was.items : []).filter(x => x && typeof x === 'object').slice(0, 500).map(x => ({ ...x, k: x.k || randomUUID().slice(0, 8) })), bg: s.bg === undefined ? was && was.bg : s.bg === 'none' || +s.bg > 0 ? s.bg : null, updated: Date.now() }); },
+        items: (Array.isArray(s.items) ? s.items : was ? was.items : []).filter(x => x && typeof x === 'object').slice(0, 500).map(x => ({ ...x, k: x.k || randomUUID().slice(0, 8) })), bg: s.bg === undefined ? was && was.bg : s.bg === 'none' || +s.bg > 0 ? s.bg : null, tpl: s.tpl === undefined ? was && was.tpl : s.tpl, updated: Date.now() }); },
     removeService: uid => { const s = service(uid); if (s) { toBin('service', s); db.prepare('DELETE FROM services WHERE uid=?').run(uid); } return !!s; },
     play: (id, day) => { const s = row('songs', id); if (s) db.prepare('INSERT OR REPLACE INTO plays(song,day,title,author,ccli) VALUES(?,?,?,?,?)').run(id, day, s.title, s.author || '', s.ccli || ''); },
     unplay: (id, day) => db.prepare('DELETE FROM plays WHERE song=? AND day=?').run(id, day).changes,

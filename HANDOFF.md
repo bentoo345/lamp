@@ -1,6 +1,6 @@
 # LAMP handover (source of truth)
 
-**Current version: v2.8.2** (2026-12-28; released together with v2.8.0 and v2.8.1, which had no release of their own). The release before it: v2.7.1. Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
+**Current version: v2.9.1** (2026-12-28, released; it holds v2.9.0 too, which had no release of its own). The release before it: v2.8.2 (**its Windows download is missing**, see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
 
 ## What it is
 Songs, Bible, presentations, media and backgrounds on a projector and extra screens; chords and remote control on phones. Long-term vision: one hub, later with sound and lighting. Desktop shell is **Tauri** (Rust, `src-tauri/`), which starts a bundled Node running the local server; the windows are web pages in the system web view (WebKit on Mac). Without Rust, `npm start` opens the browser version (library then in `~/lamp.db`).
@@ -11,6 +11,11 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 - Text size: global style unless a song has its own; "Split: n lines" caps size; don't shrink more than needed (`SONG_FLOOR` in chords.js). Confidence screen and phone slide behaviour is "perfect": keep it.
 - Bible slides show the whole selected range on every slide.
 - "Release immediately" was his habit. With Claude Code, he tries the change from source first, then releases.
+
+- **Do not overwhelm people** (v2.9): few features on screen at once, and the 10 usability heuristics as the test for every new one. Put a new thing where people already look (⋯, an existing card), hidden until it is useful. In much later versions: a simple mode.
+- **Installer and app together under 500 MB**, and light on CPU, GPU and memory, to leave room for his own AI later.
+
+- **Licence: GPL-3.0-only from v2.9.0** (Ben's decision, 2026-12-28); up to v2.8.2 it was MIT. Before adding a dependency, check that its licence allows this (MIT, BSD, ISC, Apache-2.0, MPL-2.0 and OFL fonts do). `prepare.js` puts `LICENSE` and `THIRD-PARTY.md` in the app. The licences of the 186 Rust parts used only on other systems than the Mac were not checked, as they are not on Ben's Mac.
 
 ## File map
 | File | Role |
@@ -41,6 +46,7 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 | `deckfonts.js`, `fonts.js` | fonts for the editor, screens and phones |
 | `canva.js`, `drive.js`, `youtube.js`, `webimport.js`, `pdf.js`, `bible.js`, `search.js` | imports, sync and search |
 | `export.js` | songs to PDF (own small PDF writer), OpenLP and CSV, saved in Downloads |
+| `translate.js` | Singable translation of a song (v2.9.1): counts syllables, asks Gemini (`gemini.say`) or Apple's model (`localllm.say`), asks once more for lines that do not fit, refuses the wrong script. Apple's model only for the languages in `APPLE` |
 | `gemini.js`, `localllm.js`, `geminiquota.js`, `mcp.js`, `public/assistant.js` | Ask LAMP and MCP |
 | `desktop.js`, `shell.js`, `platform.js`, `web.js`, `start.js` | launchers and desktop bridge |
 | `publish.command`, `mac-release.command`, `autopublish.sh`, `.github/workflows/build.yml` | releasing |
@@ -53,7 +59,7 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 - Changing slides outside the editor (reorder, delete, backgrounds) drops `deck`, so the next edit rebuilds the file and anything LAMP cannot draw (SmartArt) is lost, and tables and charts become pictures.
 - Tables and charts (`graphicFrame`) are read by `pptx.js` as an image with `fr` (its number). `dkFrames` in `deckhost.js` asks DeckCraft to draw each one alone (`deckmake.frames` makes a file with only that one) and stores a PNG. `fv: 1` on a presentation means this was done; older ones are redone when edited and saved.
 - DeckCraft matches fonts by family name only, so `deckfonts.js` renames faces ("Poppins Bold") and cuts variable fonts (`subset-font`).
-- The iframe is preloaded and kept, hidden with `#dkd:not([open])`.
+- The iframe is loaded when the Presentations tab is first opened (v2.9; it takes about 320 MB of memory and is ready in 0.3 s) and then kept, hidden with `#dkd:not([open])`. Emptying it later does not give the memory back (measured in WebKit).
 - Video slides (Canva animations) are a still picture plus a `LAMP-KEEP-id` marker just off the slide; untouched, the video comes back.
 - `dkKeys` in `deckhost.js` works round DeckCraft in a web view: the Mac app sends a key and then a copy, cut or paste event about 25 ms later and DeckCraft acted on both; ⇧⌘Z was not redo; the ribbon Paste never read the clipboard.
 - Embed protocol: DeckCraft's `packaging/web/README.md`; commands via `iframe.contentWindow.deckcraft.execute`.
@@ -70,6 +76,16 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 - `syncCard` puts the live card through the same `Chords.build` clicks as the projector (`Chords.whole` shows other cards complete). `mirror` copies the Screens preview's video on to the live card, so there is one video to keep in time, not two.
 - The projector reports its position (`vpos`) for media and for slide videos that play once; `keepUp` follows it. `bgAt` is when the current background started, and `Chords.joinLoop` joins there.
 - Pictures in the live previews must not have `loading="lazy"`: they are prepared off the page, where lazy pictures never load, so the preview waited 1.5 s.
+
+## Two languages, run sheet, setlist, templates (v2.9)
+- A second language is stored in the song's own text: a line `{tr: words}` goes under the line above it. Older versions of LAMP skip such lines, so nothing breaks on a laptop that is behind. `Chords.weave`/`unweave` turn it into the text beside a section (`secs[i].second`) and back; lines pair up slide by slide (or from the top when the breaks differ), and `-` means none. `giveSecond` shares out a whole pasted song.
+- `Chords.slides` puts it in `slide.two` (one list per line), never in `slide.lines`, so line counts, splitting and chords are unchanged. `Chords.html(…, two)` draws it (`.ln.l2`, size in `type.css`). Phones and added screens pass `!chords`.
+- Song exports (PDF, CSV, OpenLP) do not contain the second language yet; the library, backups and Google sync do.
+- Two Bible versions: `bible.js` `slides(…, second)`; plain text slides, first version, blank line, second, reference. Verses are paired by number, so versions that number verses differently (some Psalms) will not line up.
+- Run sheet: `export.js` `sheet()` tries five sizes until it fits one page. The list comes from `live.setlist(service, true)`. In English for now.
+- Phones: `GET /api/setlist` (and `?k=` for one song) is open to other devices, so it must only ever give the open service, without notes. `pr` in `stage.html` is the song being practised; `draw()` shows it in place of the live state.
+- A template is a row in `services` with `tpl`; `all()` in `routes-service.js` keeps them out of the list. A laptop on v2.8 shows a synced template as an ordinary service without a date.
+- Measured in Playwright's WebKit, main window at rest: memory 740 → 418 MB, CPU 5.8% → 2.7% (an empty page: 330 MB, 1%). `mirror` in `live.js` runs with the screen only while a video shows. GPU use was not measured.
 
 ## Services, song order, timers, history (v2.8)
 - The Service tab has two views: `#sv_home` (the list) and `#sv_flow` (one open service). `Services.add(items)` opens the window that asks which service (`#adp`); `Services.told` says where it went. Adding to a service that is not open goes through `POST /api/services/add`, and does not open it.
@@ -116,6 +132,10 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 ## Status
 Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel, reopen, Spin/Teeter/Grow, themes, clean `npm install`. v2.5.0 and v2.5.1 built all downloads. `npm run test:editor` also passes on Ben's Mac in Playwright's WebKit (not the Mac app itself). Checked by hand in the Mac app (28 Dec 2026, debug build, temporary library): the editor opens, type, ⌘C/X/V/Z, ⌘Y, ⇧⌘Z, ribbon Paste, copying boxes and slides, title, Done, reopen.
 
+**v2.8.2's GitHub build failed on Windows**, so that release has no `.exe` and `latest.json` has no Windows entry. LAMP passed every check there; `test/service.js` then failed to delete its temporary folder, because Windows keeps an open database locked. Fixed in v2.9.0 (all tests now ignore that), but only a real Windows build will prove it.
+
+**Not yet verified (v2.9.1):** translation with a real Gemini key (only a stand-in and Apple's real model were tried); real phones; a real printer; Windows; the new app wording by fluent speakers; GPU use. The Mac app itself was clicked through on 2026-12-28 as a separate `LAMP Test` build (`npx tauri build --debug --bundles app --config '{"identifier":"com.lamp.desktop.test","productName":"LAMP Test"}'`, opened with `open --env HOME=<temporary folder>`), in a window 1249 points wide: check layouts at that size, because 1440 hides faults.
+
 **Not yet verified (v2.8.2):** a release build with the new `server/` folder packed in it; the new translations. Ben ran it from source in the Mac app and Spotify works. (The split server gave the same answers as the old one to 363 requests sent to both.)
 
 **Not yet verified (v2.8.1):** the main window's new files in the Mac app itself (tested in Playwright's WebKit); a real projector beside the Live column.
@@ -135,6 +155,9 @@ Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel
 - A laptop still on v2.7.1 or older does not merge and ignores saved services: update every laptop that shares a library.
 
 ## Backlog (ask Ben for priorities)
+- **v2.10: different views** of the main window, in the style of Churchfront, OpenLP and FreeShow (Ben's plan).
+- Later: his own, stronger AI (an LLM). A useful model is itself 1 to 5 GB, so it cannot be inside the 500 MB: offer it as a separate download, as Ollama is now.
+- Much later: a simple mode.
 1. Have a fluent speaker check each language.
 2. Shrink further: the editor's `.wasm` (79 MB, 15 MB packed) and Node (104 MB, 25 MB packed) are nearly all of it now. The Linux AppImage is large because of its media libraries.
 3. Start-up window and phones following the colour scheme.

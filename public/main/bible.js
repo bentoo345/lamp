@@ -17,17 +17,26 @@ async function bOpen(force) {
   $('#bmain').hidden = !bb.vers.length || !!force;
   $('#b_cancel').hidden = !bb.vers.length;
   $('#bver').innerHTML = bb.vers.map(v => `<option${v===bb.ver?' selected':''}>${E(v)}</option>`).join('');
+  bTwo();
   $('#b_rm').innerHTML = bb.ver ? `<a href="#" id="b_del">Remove ${E(bb.ver)} from LAMP</a>` : '';
   $('#bper').value = localStorage.gbper || 'auto';
   $('#bnum').checked = localStorage.gbnum !== '0';
   if (!$('#bmain').hidden) { $('#bq').focus(); bSearch() }
 }
+// a second version under the first: offered once two Bibles have been added
+const bVer2 = () => { const v = localStorage.gbver2 || ''; return v !== bb.ver && bb.vers.includes(v) ? v : '' };
+function bTwo() {
+  $('#b2row').hidden = bb.vers.length < 2;
+  $('#bver2').innerHTML = `<option value="">${E(I18N.t('None'))}</option>` + bb.vers.filter(v => v !== bb.ver).map(v => `<option value="${E(v)}"${v === bVer2() ? ' selected' : ''}>${E(v)}</option>`).join('')
+}
+$('#bver2').onchange = e => { localStorage.gbver2 = e.target.value; if (bb.sel.size) bMake(r => previewPres(r.id)) };
 let bT;
 $('#bq').oninput = () => { clearTimeout(bT); bT = setTimeout(bSearch, 180) };
 $('#bver').onchange = async e => {
   bb.ver = e.target.value;
   localStorage.gbver = bb.ver;
   await bStatus();
+  bTwo();
   bSearch()
 };
 // the first page: every book, grouped by testament; a book opens to its chapters
@@ -157,7 +166,7 @@ $('#bres').ondblclick = e => {
 };
 async function bMake(then) {
   if (!bb.sel.size || !bb.res) return;
-  const r = await api('/api/bible/passage', { method: 'POST', body: JSON.stringify({ ver: bb.res.ver, bookId: bb.res.bookId, verses: bSelList(), per: $('#bper').value, nums: $('#bnum').checked }) });
+  const r = await api('/api/bible/passage', { method: 'POST', body: JSON.stringify({ ver: bb.res.ver, ver2: bVer2(), bookId: bb.res.bookId, verses: bSelList(), per: $('#bper').value, nums: $('#bnum').checked }) });
   if (!r.id) { toast(r.error || 'Could not make the slides'); return }
   cache.delete('pres:' + r.id);
   then(r)

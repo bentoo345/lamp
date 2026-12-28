@@ -60,7 +60,7 @@ function paint(m){
   {
     if(m.media)h=m.media.type==='youtube'?`<iframe src="https://www.youtube.com/embed/${m.media.file}?enablejsapi=1&autoplay=${m.vid&&m.vid.play&&!m.blank?1:0}&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0${m.vid&&m.vid.loop?'&loop=1&playlist='+m.media.file:''}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`:m.media.type==='video'?`<video src="/media/${m.media.file}" playsinline></video>`:`<img src="/media/${m.media.file}">`;
     else if(m.pres){const s=m.pres.slides[m.slide];if(s)h=Chords.picture(s,Chords.files(m.pres),innerWidth/innerHeight,{sound:true})||`<div class="ln">${Chords.textHtml(s)}</div>`}
-    else if(sl[m.slide]){h=Chords.html(sl[m.slide],0,false);t.classList.add('ly')}
+    else if(sl[m.slide]){h=Chords.html(sl[m.slide],0,false,false,'',true);t.classList.add('ly')}
     if(m.media||(m.pres&&m.pres.slides[m.slide]&&(m.pres.slides[m.slide].im||m.pres.slides[m.slide].els)))t.classList.add('mv')}
   t.innerHTML=h;vs=null;m0=m;presOn=!!m.pres;layout(m);fit();fill();applyVid(m);overlay(m);
   const v=m.pres&&!m.blank&&!((m.pres.slides[m.slide]||{}).hold)&&t.querySelector('video');if(v)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}   // animated slide: plays once and holds its last frame

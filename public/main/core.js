@@ -194,7 +194,7 @@ const secMap = h => {
   return m
 };
 const keyName = k => !k ? '—' : k === '.' ? '.' : k.toUpperCase();
-const card = (s, i, cls, show, lab = true, hk = false) => `<div class="card${cls}${lab?'':' cont'}${s.empty?' mt':''}" data-i="${i}" style="--c:${Chords.color(s.name)}">${lab?`<i class="chip">${E(s.empty?I18N.t(s.name):s.name)}</i>${hk&&tagOf(s.name,hk)?`<b class="hkt2" title="Hotkey">${E(tagOf(s.name,hk))}</b>`:''}`:''}<div class="ly">${Chords.html(s,0,show)}</div></div>`;
+const card = (s, i, cls, show, lab = true, hk = false) => `<div class="card${cls}${lab?'':' cont'}${s.empty?' mt':''}" data-i="${i}" style="--c:${Chords.color(s.name)}">${lab?`<i class="chip">${E(s.empty?I18N.t(s.name):s.name)}</i>${hk&&tagOf(s.name,hk)?`<b class="hkt2" title="Hotkey">${E(tagOf(s.name,hk))}</b>`:''}`:''}<div class="ly">${Chords.html(s,0,show,false,'',true)}</div></div>`;
 
 const url = () => info.ips && info.ips[0] ? `http://${info.ips[0]}:${info.port}` : '';
 // Clock: redraw just after each new second starts (a plain 1 s timer can lag by most of a second)

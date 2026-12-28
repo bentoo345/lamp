@@ -166,7 +166,7 @@ window.ScreensUI = (() => {
     if (document.activeElement !== bpm) bpm.value = metro.ready ? metro.bpm : '';
     const sg = q('#mt_sig'), cs = metro.ready ? metro.sig : '';
     if (sg.dataset.v !== cs) { sg.dataset.v = cs; sg.innerHTML = [...new Set(['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '9/8', '12/8', cs])].filter(Boolean).map(x => `<option>${E(x)}</option>`).join(''); sg.value = cs; }
-    sg.hidden = !metro.ready; q('#mt_on').textContent = metro.armed ? 'Stop' : 'Start'; q('#mt_on').classList.toggle('on', metro.armed);
+    sg.hidden = !metro.ready; q('#mt_on').textContent = metro.armed ? 'Stop' : 'Start'; q('#mt_on').classList.toggle('on', !!(metro.armed && metro.ready));
     for (const x of ['#mt_down', '#mt_up', '#mt_tap', '#mt_bpm']) q(x).disabled = !metro.ready;
     q('#mt_note').textContent = metro.ready ? '' : m.song ? 'Off: add this song’s tempo and time signature in Edit → Details.' : 'Starts with a song that has a tempo and time signature.';
     if (dots.children.length !== (metro.ready ? metro.beats : 0)) dots.innerHTML = metro.ready ? '<i></i>'.repeat(metro.beats) : '';

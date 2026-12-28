@@ -8,7 +8,7 @@ const musicLink = s => {
 
 module.exports = ({ db, live, files, drive, changed, exported }) => {
   const GONE = { error: 'That service is no longer here.' };
-  const all = () => ({ open: db.service(db.setGet('service.open', '')), list: db.services().map(({ items, ...s }) => ({ ...s, n: items.filter(x => x.t !== 'head').length })) });
+  const all = () => { const l = db.services().map(({ items, ...s }) => ({ ...s, n: items.filter(x => x.t !== 'head').length })); return { open: db.service(db.setGet('service.open', '')), list: l.filter(s => !s.tpl), templates: l.filter(s => s.tpl) }; };
   const save = b => { const s = db.saveService(b); if (b.open) db.setSet('service.open', s.uid); if (s.uid === live.state.svc) live.bcast(); return s; };   // the backgrounds of what is live may have changed
   const linkOf = id => { const r = db.mediaGet(+id); return r && r.type === 'link' ? musicLink(r.file) : ''; };
   return {
@@ -16,6 +16,12 @@ module.exports = ({ db, live, files, drive, changed, exported }) => {
     'POST /api/services': async q => save(await q.body()),
     'POST /api/services/open': async q => { const b = await q.body(); if (b.uid && !db.service(b.uid)) return GONE; db.setSet('service.open', b.uid || ''); return all(); },
     'POST /api/services/add': async q => { const b = await q.body(), s = db.service(b.uid); return s && Array.isArray(b.items) ? save({ uid: s.uid, items: [...s.items, ...b.items] }) : GONE; },   // to a service that need not be the one that is open
+    // a template: a service kept to start others from. One with the same name is replaced
+    'POST /api/services/template': async q => { const b = await q.body(), name = String(b.name || '').trim().slice(0, 120), s = db.service(b.uid); if (!s || !name) return GONE; const was = db.services().find(x => x.tpl && x.name === name);
+      db.saveService({ uid: was && was.uid, name, day: '', bg: s.bg || null, items: s.items.filter(x => (x.t || 'song') !== 'song' && !(x.t === 'pres' && x.sub === 'Bible')), tpl: true }); return all(); },
+    'POST /api/services/new': async q => { const b = await q.body(), t = db.service(b.from), s = save({ name: b.name, day: b.day, open: true, ...(t ? { bg: t.bg || null, items: t.items.map(({ k, ...x }) => x) } : { items: [] }) }); return { uid: s.uid }; },
+    // the run sheet: one page, saved in Downloads and opened to be read or printed
+    'POST /api/services/sheet': async q => { const b = await q.body(), s = db.service(b.uid); if (!s) return GONE; try { const r = await require('../export').saveSheet({ ...s, items: live.setlist(s, true) }); if (b.show) openOS(r.path); return r; } catch (e) { return { error: String(e.message || e) }; } },
     'POST /api/services/delete': async q => { db.removeService((await q.body()).uid); drive.run({}); return all(); },
 
     'GET /api/live': () => live.liveNow(),

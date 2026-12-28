@@ -1,7 +1,7 @@
 {
   "name": "lamp",
   "productName": "LAMP",
-  "version": "2.8.2",
+  "version": "2.9.1",
   "description": "LAMP (Lights, Audio, Media and Projection): worship presentation for macOS, Windows and Linux with live chords on phones",
   "scripts": {
     "test": "node test/smoke.js && node test/server.js && node test/service.js",
@@ -32,5 +32,5 @@
   "engines": {
     "node": ">=22"
   },
-  "license": "MIT"
+  "license": "GPL-3.0-only"
 }

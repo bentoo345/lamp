@@ -8,7 +8,7 @@ const arch = process.env.LAMP_ARCH || process.arch;
 const node = path.join(out, process.platform === 'win32' ? 'node.exe' : 'node');
 fs.copyFileSync(process.env.LAMP_NODE || process.execPath, node); fs.chmodSync(node, 0o755);
 const skip = ['start.js', 'web.js'];
-for (const f of fs.readdirSync(root)) if ((f.endsWith('.js') && !skip.includes(f)) || ['package.json', 'package-lock.json', 'google-client.json', 'README.md'].includes(f)) fs.copyFileSync(path.join(root, f), path.join(app, f));
+for (const f of fs.readdirSync(root)) if ((f.endsWith('.js') && !skip.includes(f)) || ['package.json', 'package-lock.json', 'google-client.json', 'README.md', 'LICENSE', 'THIRD-PARTY.md'].includes(f)) fs.copyFileSync(path.join(root, f), path.join(app, f));
 execFileSync(process.execPath, [path.join(__dirname, 'deckcraft.js')], { stdio: 'inherit' });   // packed into the app, so it works offline
 for (const d of ['public', 'server']) fs.cpSync(path.join(root, d), path.join(app, d), { recursive: true });
 execSync(`npm install --omit=dev --ignore-scripts --cpu=${arch}`, { cwd: app, stdio: 'inherit' });   // the database library ships ready-built

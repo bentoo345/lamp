@@ -27,6 +27,7 @@ module.exports = x => {
     const p = url.pathname, id = /\/(\d+)$/.exec(p);
     if (p === '/api/info') return json(res, 200, { port: x.port(), ips: x.addresses(), version: require('../package.json').version });
     if (p === '/api/remote' && req.method === 'POST') return json(res, 200, await x.remote.answer(await body(req), req.socket.remoteAddress));   // phones, with the PIN
+    if (p === '/api/setlist' && req.method === 'GET') return json(res, 200, x.live.phoneList(url.searchParams.get('k')));   // musicians' phones: the open service, to read
     if (!local) return json(res, 403, { error: 'local only' });
     const no = refused(req, p); if (no) return json(res, 403, { error: no });
     const fn = find(req.method, p); if (!fn) return json(res, 404, {});

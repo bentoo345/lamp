@@ -4,11 +4,12 @@ window.Services = (() => {
   const post = (u, b) => api(u, { method: 'POST', body: JSON.stringify(b) }), q = s => document.querySelector(s);
   const key = () => Math.random().toString(36).slice(2, 10), pad = n => String(n).padStart(2, '0'), iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const sunday = () => { const d = new Date(); d.setDate(d.getDate() + (7 - d.getDay()) % 7); return iso(d); };
+  const freeSunday = () => { const d = new Date(sunday() + 'T12:00'); while (list.some(s => s.day === iso(d))) d.setDate(d.getDate() + 7); return iso(d); };   // the next one without a service
   const day = (s, o = { weekday: 'short', day: 'numeric', month: 'short' }) => { if (!s) return ''; const d = new Date(s + 'T12:00'); return d.toLocaleDateString(document.documentElement.lang || 'en-GB', d.getFullYear() === new Date().getFullYear() ? o : { ...o, year: 'numeric' }); };
   const btn = (a, t, more = '') => `<button data-a="${a}"${more}>${t}</button>`;
 
   // ---- which service is open. The page holds its items (svc); every change is saved a moment later
-  let open = null, list = [], saved = '', timer = 0, ready = false, saving = null;
+  let open = null, list = [], templates = [], saved = '', timer = 0, ready = false, saving = null;
   const sig = () => JSON.stringify(svc);
   const told = (what, where) => toast(I18N.t('Added {} to {}').replace('{}', () => what).replace('{}', () => where)), quoted = s => '“' + s.name + (s.day ? ' · ' + day(s.day) : '') + '”';
   const label = plain => { const s = open || { name: I18N.t('New service'), day: open ? '' : sunday() }, x = s.name + (s.day ? ' · ' + day(s.day) : ''); return plain ? x : '“' + x + '”'; };
@@ -24,12 +25,12 @@ window.Services = (() => {
   addEventListener('pagehide', () => { if (localStorage.gsvd && open && sig() !== saved) fetch('/api/services', { method: 'POST', keepalive: true, body: JSON.stringify({ uid: open.uid, items: svc }) }).catch(() => {}); });
   // take what the library has: at the start, after switching, and when another laptop has changed this service
   function take(d, fresh) {
-    list = d.list; if (localStorage.gsvd && !fresh && d.open && open && d.open.uid === open.uid) return head();   // a change here is still on its way
+    list = d.list; templates = d.templates || []; if (localStorage.gsvd && !fresh && d.open && open && d.open.uid === open.uid) return head();   // a change here is still on its way
     open = d.open; if (!open) show(false); const was = svc[svcAt]; if (open || fresh) { svc = open ? open.items : []; svcAt = lvPart ? svcIdx() : was ? svc.findIndex(s => s.k === was.k) : -1; }
     saved = sig(); if (!open) saved = '[]'; head(); renderLive();
   }
   async function start() {
-    const d = await api('/api/services'); list = d.list;
+    const d = await api('/api/services'); list = d.list; templates = d.templates || [];
     if (d.open && localStorage.gsvd) { open = d.open; saved = JSON.stringify(open.items); ready = true; head(); return changed(); }   // LAMP closed before the last change was saved
     ready = true; if (d.open) take(d); else { saved = '[]'; head(); changed(); }   // the first time: the order made in an older LAMP becomes a saved service
   }
@@ -67,7 +68,7 @@ window.Services = (() => {
   q('#adp_l').onclick = e => { const r = e.target.closest('.svr'); if (r) into(r.dataset.u); };
   q('#adp_l').onkeydown = e => { const r = e.target.closest('.svr'), l = [...q('#adp_l').querySelectorAll('.svr')].filter(x => x.offsetParent), d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!r) return;
     if (d) { e.preventDefault(); const n = l[l.indexOf(r) + d]; if (n) n.focus(); } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); into(r.dataset.u); } };
-  q('#adp_n').onclick = () => form('New service', 'Sunday service', sunday(), async o => {
+  q('#adp_n').onclick = () => form('New service', 'Sunday service', freeSunday(), async o => {
     const s = await post('/api/services', { ...o, items: adding, open: !open }), d = await api('/api/services'); if (open) { list = d.list; drawList(); } else take(d, true); q('#adp').close(); told(what(adding), quoted(s)); });
   const enter = async uid => { if (!open || open.uid !== uid) await switchTo(uid); show(true); };
   const tab = v => { if (v === 'serv') { show(false); refresh(); } };
@@ -92,19 +93,25 @@ window.Services = (() => {
     pick(s.title, svcT(s) === 'head' ? 'Behind everything under this heading, up to the next one.' : 'Only for this part of the service.', s.bg, 'Same as the service', under(svc.indexOf(s)), bg => { const me = svc.find(x => x.k === s.k); if (!me) return; if (bg) me.bg = bg; else delete me.bg; renderLive(); renderPv(); });
   }
   let job = null;
-  const form = (title, name, d, fn) => { q('#sve_t').textContent = title; q('#sve_n').value = name; q('#sve_d').value = d; job = fn; q('#sve').showModal(); q('#sve_n').select(); };
-  q('#sve_ok').onclick = once(async () => { const f = job; if (!f) return; await f({ name: q('#sve_n').value.trim() || 'Service', day: q('#sve_d').value }); q('#sve').close(); });
+  // tpl: offer the templates to start from
+  const form = (title, name, d, fn, tpl) => { q('#sve_f').innerHTML = `<option value="">${E(I18N.t('Empty'))}</option>` + templates.map(t => `<option value="${t.uid}">${E(t.name)}</option>`).join(''); q('#sve_fl').hidden = q('#sve_f').hidden = !(tpl && templates.length); q('#sve_x').hidden = true; q('#sve_t').textContent = title; q('#sve_n').value = name; q('#sve_d').value = d; job = fn; q('#sve').showModal(); q('#sve_n').select(); };
+  q('#sve_ok').onclick = once(async () => { const f = job; if (!f) return; await f({ name: q('#sve_n').value.trim() || 'Service', day: q('#sve_d').value, from: q('#sve_f').value }); q('#sve').close(); });
+  q('#sve_f').onchange = e => { const t = templates.find(t => t.uid === e.target.value); q('#sve_x').hidden = !t; if (t) q('#sve_n').value = t.name; };
+  q('#sve_x').onclick = async () => { const t = templates.find(t => t.uid === q('#sve_f').value); if (!t || !await askYesNo(I18N.t('Delete the template “{}”? It stays in Recently deleted for 30 days.').replace('{}', () => t.name))) return; templates = (await post('/api/services/delete', { uid: t.uid })).templates; form('New service', 'Sunday service', q('#sve_d').value, fromNew, true); };
   for (const id of ['#sve_n', '#sve_d']) q(id).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); q('#sve_ok').click(); } };
   const fresh = async o => { await save(); const s = await post('/api/services', o); await switchTo(s.uid); show(true); };
-  q('#sv_new').onclick = () => form('New service', 'Sunday service', sunday(), o => fresh({ ...o, items: [] }));
+  const fromNew = async o => { await save(); const s = await post('/api/services/new', o); await switchTo(s.uid); show(true); };
+  q('#sv_new').onclick = () => form('New service', 'Sunday service', freeSunday(), fromNew, true);
+  async function template(s) { const n = await ask('Save as a template called', s.name); if (!n || !n.trim()) return; await save(); templates = (await post('/api/services/template', { uid: s.uid, name: n.trim() })).templates || templates; toast('Template saved, without the songs and Bible passages. Choose it when you make a new service.'); }
+  async function sheet(s) { await save(); const r = await post('/api/services/sheet', { uid: s.uid, show: true }); toast(r.error || 'Run sheet saved in Downloads', !!r.error); }
   const rename = s => form('Name and date', s.name, s.day, async o => { await save(); const n = await post('/api/services', { uid: s.uid, ...o }); if (open && open.uid === n.uid) open = { ...open, name: n.name, day: n.day }; await refresh(); renderLive(); });
-  const copy = s => form('Copy service', s.name, sunday(), async o => { await save(); const at = open ? open.uid : '', was = await post('/api/services/open', { uid: s.uid }); await post('/api/services/open', { uid: at }); await fresh({ ...o, bg: was.open.bg || null, items: was.open.items.map(x => ({ ...x, k: key() })) }); });
+  const copy = s => form('Copy service', s.name, freeSunday(), async o => { await save(); const at = open ? open.uid : '', was = await post('/api/services/open', { uid: s.uid }); await post('/api/services/open', { uid: at }); await fresh({ ...o, bg: was.open.bg || null, items: was.open.items.map(x => ({ ...x, k: key() })) }); });
   async function del(s) { if (!await askYesNo('Delete the service “' + s.name + '”? The songs and slides stay in the library, and the service stays in Recently deleted for 30 days.')) return;
     if (open && open.uid === s.uid) await save(); const d = await post('/api/services/delete', { uid: s.uid }); if (open && open.uid === s.uid) { svcAt = -1; delete localStorage.gsvd; list = d.list; take(d, true); } list = d.list; head(); show(false); }
   const pop = (e, items, fn) => { const cm = $('#cm'); e.preventDefault(); e.stopPropagation(); menu.hidden = true; cm.innerHTML = items.map(([x, a, now]) => `<button data-a="${a}"${a === 'd' ? ' class="danger"' : ''}><span>${x}</span>${now ? `<small data-raw>${E(now)}</small>` : ''}</button>`).join(''); cm.hidden = false;
     cm.style.left = Math.min(e.clientX, innerWidth - 230) + 'px'; cm.style.top = Math.max(4, Math.min(e.clientY, innerHeight - 40 - items.length * 34)) + 'px'; cm.onclick = ev => { const b = ev.target.closest('button'); cm.hidden = true; if (b) fn(b.dataset.a); }; };
-  const svMenu = (s, e, inside) => pop(e, [...(inside ? [] : [['Open', 'open']]), ['Name and date', 'n'], ...(inside ? [['Background', 'g', bgName(open.bg)]] : []), ['Copy to a new service', 'c'], ...(inside && svc.length ? [['Remove all items', 'x']] : []), ['Delete', 'd']], async a => {
-    if (a === 'open') enter(s.uid); else if (a === 'n') rename(s); else if (a === 'g') serviceBg(); else if (a === 'c') copy(s); else if (a === 'd') del(s); else if (a === 'x' && await askYesNo('Clear the service order?')) { svc = []; svcAt = -1; renderLive(); } });
+  const svMenu = (s, e, inside) => pop(e, [...(inside ? [] : [['Open', 'open']]), ['Name and date', 'n'], ...(inside ? [['Background', 'g', bgName(open.bg)]] : []), ['Run sheet', 'p'], ['Copy to a new service', 'c'], ['Save as template', 'm'], ...(inside && svc.length ? [['Remove all items', 'x']] : []), ['Delete', 'd']], async a => {
+    if (a === 'open') enter(s.uid); else if (a === 'n') rename(s); else if (a === 'g') serviceBg(); else if (a === 'c') copy(s); else if (a === 'p') sheet(s); else if (a === 'm') template(s); else if (a === 'd') del(s); else if (a === 'x' && await askYesNo('Clear the service order?')) { svc = []; svcAt = -1; renderLive(); } });
   q('#sv_more').onclick = async e => { await save(); if (open) svMenu(open, e, true); };
   q('#sv_list').onclick = e => { const x = e.target.closest('.svr'), s = x && list.find(s => s.uid === x.dataset.u); if (!s) return; if (e.target.closest('button')) svMenu(s, e); else enter(s.uid); };
   q('#sv_list').onkeydown = e => { if (e.key === 'Enter' && e.target.matches('.svr')) enter(e.target.dataset.u); };
@@ -122,7 +129,7 @@ window.Services = (() => {
       ...(i ? [['Move up', 'u']] : []), ...(i < svc.length - 1 ? [['Move down', 'w']] : []), ['Duplicate', 'c'], ['Remove', 'd']];
     pop(e, items, async a => { const j = () => svc.findIndex(x => x.k === s.k), me = () => svc[j()];
       if (a === 'o') order(s); else if (a === 'g') pickBg(s); else if (a === 'u' || a === 'w') svcMove(j(), j() + (a === 'u' ? -1 : 1)); else if (a === 'l') goItem(j(), 0); else if (a === 't') timerForm(s);
-      else if (a === 'n') { const v = await ask('Private note: only this window shows it. Leave it empty to remove it.', s.note || ''); if (v === null || !me()) return; if (v.trim()) me().note = v.trim(); else delete me().note; renderLive(); }
+      else if (a === 'n') { const v = await ask('A note for this item. It shows here and on the run sheet, never on the screens or phones. Leave it empty to remove it.', s.note || ''); if (v === null || !me()) return; if (v.trim()) me().note = v.trim(); else delete me().note; renderLive(); }
       else if (a === 'r') { const v = await ask('Heading', s.title); if (v && v.trim() && me()) { me().title = v.trim(); renderLive(); } }
       else if (a === 'c') { const n = j(); svc.splice(n + 1, 0, { ...JSON.parse(JSON.stringify(s)), k: key() }); if (svcAt > n) svcAt++; renderLive(); }
       else if (a === 'd') { const n = j(); if (n < 0) return; svc.splice(n, 1); svcAt = svcAt === n ? -1 : svcAt > n ? svcAt - 1 : svcAt; renderLive(); } });

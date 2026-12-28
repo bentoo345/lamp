@@ -146,5 +146,8 @@ async function turn(db, { system, contents, decls }) {
     (e, out) => ok(e ? { error: 'Apple’s model did not answer. It needs macOS 27, Apple Intelligence turned on, and "sudo fm license" run once in Terminal.' }
       : { content: { role: 'model', parts: [{ text: out.trim() }] }, model: 'Apple on-device' })));
 }
+// one question and its answer (used by translate.js)
+const say = ({ system, text }) => new Promise(ok => require('child_process').execFile('/usr/bin/fm', ['respond', '--model', 'system', '--no-stream', '--guardrails', 'permissive-content-transformations', '--instructions', system, text], { timeout: 90000 },
+  (e, out) => ok(e || !out.trim() ? { error: 'Apple’s model on this Mac could not do this. Try again, or add a free Gemini key in Settings, AI.' } : { text: out.trim(), by: 'Apple’s model' })));
 const status = async () => ({ available: process.platform === 'darwin' && require('fs').existsSync('/usr/bin/fm') });
-module.exports = { cfg, save, status, turn, toMessages, toContent, jsonCalls };
+module.exports = { cfg, save, status, turn, say, toMessages, toContent, jsonCalls };

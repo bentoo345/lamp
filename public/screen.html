@@ -68,7 +68,7 @@ function content(){const c=cfg,live=mode==='pres'?st&&(st.pres||st.media):st&&st
   const o={words:'',next:'',full:'',title:'',key:'',after:null};
   const lab=n=>c.section?`<div class="lab" style="color:${Chords.color(n)}">${E(n)}</div>`:'',band=x=>c.band?`<div class="band">${x}</div>`:`<div>${x}</div>`;
   const lines=t=>t?`<div class="wr">${t.split('\n').map(l=>`<div class="ln">${E(l)||'&nbsp;'}</div>`).join('')}</div>`:'';
-  if(m.song){const s=m.song,sl=Chords.live(s.body),x=sl[m.slide],y=sl[m.slide+1],nk=c.numbers&&s.key?s.key:'',fl=Chords.useFlat(s.key,0),text=z=>Chords.html(z,0,c.chords,fl,nk);
+  if(m.song){const s=m.song,sl=Chords.live(s.body),x=sl[m.slide],y=sl[m.slide+1],nk=c.numbers&&s.key?s.key:'',fl=Chords.useFlat(s.key,0),text=z=>Chords.html(z,0,c.chords,fl,nk,!c.chords);
     o.title=s.title;o.key=s.key?'Key of '+s.key:'';
     if(x&&!x.empty)o.words=band(lab(x.name)+text(x));
     o.next=`<div>${y?lab(y.name)+text(y):'<div class="ln">End of song</div>'}</div>`}

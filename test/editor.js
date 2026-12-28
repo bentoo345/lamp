@@ -49,5 +49,5 @@ process.env.HOME = process.env.USERPROFILE = home;   // nothing touches the real
   { const q = await page.evaluate(() => dkLook()), html = await (await fetch(B + '/deckcraft/index.html?look=' + q)).text(), w = await fetch(B + '/deckcraft/' + /module_or_path: '\.\/([^']+)/.exec(html)[1]), b = Buffer.from(await w.arrayBuffer());
     check('its file is whole and holds those colours', b.length === +w.headers.get('content-length') && b.includes('"accent.solid":"#' + q.split('-')[5]) && WebAssembly.validate(b)); }
   check('no page errors', !errors.length); errors.forEach(e => console.log('      ' + e));
-  await browser.close(); fs.rmSync(home, { recursive: true, force: true }); process.exit();
+  await browser.close(); try { fs.rmSync(home, { recursive: true, force: true }); } catch {} process.exit();   // Windows keeps the open library locked
 })().catch(e => { console.error(e.message); process.exit(1); });

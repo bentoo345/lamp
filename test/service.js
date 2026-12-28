@@ -58,6 +58,19 @@ const google = http.createServer(async (q, r) => {
     await api('/api/go', { order: ['Chorus', 'Verse 2', 'Chorus', 'Bridge'] }); let w = await where(); assert.strictEqual(w.s.slide, C.sections(w.sl).filter(x => x.name === 'Chorus')[1].i); assert.strictEqual(w.next, 'Bridge');
     await api('/api/songs', { ...(await api('/api/songs/' + s1)), body: BODY.replace('bridge a', 'new bridge') }); w = await where(); assert.strictEqual(w.all, 'Chorus,Verse 2,Chorus,Bridge'); assert.ok(/new bridge/.test(w.s.song.body)); assert.strictEqual(w.name, 'Chorus');
   });
+  await t('phones may read the open service and its songs, and nothing else; the operator can switch that off', async () => {
+    const lan = Object.values(os.networkInterfaces()).flat().find(x => x.family === 'IPv4' && !x.internal), P = lan ? A.B.replace('127.0.0.1', lan.address) : A.B, get = async u => (await fetch(P + u)).json();
+    const l = await get('/api/setlist'), it = l.items.find(x => x.t === 'song'); assert.strictEqual(l.name, 'Sunday'); assert.strictEqual(it.order, 'V1 C V2 C B C×2'); assert.ok(!JSON.stringify(l).includes('wait'), 'notes stay private');
+    const s = (await get('/api/setlist?k=' + it.k)).song; assert.strictEqual(C.sections(C.live(s.body)).filter(x => !x.empty).length, 7); assert.deepStrictEqual(await get('/api/setlist?k=none'), {}); if (lan) assert.strictEqual((await fetch(P + '/api/songs/' + s1)).status, 403);
+    await api('/api/phone', { setlist: false }); assert.deepStrictEqual(await get('/api/setlist'), { items: [] }); assert.deepStrictEqual(await get('/api/setlist?k=' + it.k), { items: [] }); await api('/api/phone', { setlist: true });
+  });
+  await t('templates: headings, countdowns and slides without songs and passages; the same name replaces; the list of services does not show them', async () => {
+    const at = (await api('/api/services')).open.uid, sv = await api('/api/services', { name: 'Usual', day: '2030-02-03', items: [{ t: 'head', title: 'Worship', note: 'stand' }, { t: 'song', id: s1, title: 'Ordered' }, { t: 'pres', id: 9, title: 'John 1', sub: 'Bible' }, { t: 'timer', title: 'Starts in', mins: 5 }] });
+    await api('/api/services/template', { uid: sv.uid, name: 'Weekly' }); const d = await api('/api/services/template', { uid: sv.uid, name: 'Weekly' }); assert.strictEqual(d.templates.length, 1); assert.ok(!d.list.some(s => s.tpl || s.name === 'Weekly'));
+    const made = await api('/api/services/new', { name: 'Next week', day: '2030-02-10', from: d.templates[0].uid }), o = (await api('/api/services')).open; assert.strictEqual(o.uid, made.uid); assert.strictEqual(o.items.map(x => x.t).join(), 'head,timer'); assert.strictEqual(o.items[0].note, 'stand'); assert.ok(!o.tpl && o.day === '2030-02-10');
+    const M = require('../merge'), T = { uid: 'a', name: 'W', day: '', items: [], tpl: true, updated: 1 }; assert.strictEqual(M.extra({ services: { a: T } }, { services: { a: { ...T, name: 'X', updated: 2 } } }, { services: { a: { ...T, updated: 3, bg: 4 } } }).services.a.tpl, true);
+    for (const u of [made.uid, sv.uid]) await api('/api/services/delete', { uid: u }); await api('/api/services/open', { uid: at });
+  });
   await t('assistants see the song in the order it is sung', async () => { const l = await api('/api/live'); assert.deepStrictEqual(l.item.order, ['Chorus', 'Verse 2', 'Chorus', 'Bridge']); });
   await t('a countdown: minutes, a time of day, one more minute, and the time on its slide', async () => {
     const t0 = Date.now(); await api('/api/go', { timer: { k: 'x', title: 'Starts <in>', mins: 5 } }); let p = (await A.state()).pres; assert.ok(Math.abs(p.timer.end - t0 - 300000) < 1500); assert.ok(p.slides[0].els[0].paras[1].runs[0].cd === p.timer.end);
@@ -153,5 +166,5 @@ const google = http.createServer(async (q, r) => {
     for (const L of [A, D]) { assert.strictEqual(await author(L), 'two'); assert.ok(/Written meanwhile/.test(await songs(L))); }
   });
   await t('nothing changes under a service that is live', async () => { const id = (await D.api('/api/songs?q=Ordered'))[0].id; await D.api('/api/go', { songId: id }); await A.api('/api/services', { name: 'While live', day: '', items: [] }); await A.sync(); await D.api('/api/drive/sync', { pull: true }); await wait(400); assert.ok(!/While live/.test(await svcs(D))); await D.api('/api/go', { songId: 0 }); await D.sync(); assert.ok(/While live/.test(await svcs(D))); });
-  console.log(n + ' service checks passed'); google.close(); fs.rmSync(home, { recursive: true, force: true }); process.exit();
+  console.log(n + ' service checks passed'); google.close(); try { fs.rmSync(home, { recursive: true, force: true }); } catch {} process.exit();   // Windows keeps the open library locked
 })();

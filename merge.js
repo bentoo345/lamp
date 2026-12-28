@@ -34,7 +34,7 @@ function extra(b, m, t) {
   return {
     services: map(b.services, m.services, t.services, (x, y) => {
       const was = (b.services || {})[x.uid] || {}, newer = (x.updated || 0) > (y.updated || 0), pick = newer ? x => x : (x, y) => y;
-      return { uid: x.uid, name: value(was.name, x.name, y.name, pick), day: value(was.day, x.day, y.day, pick), ...(bg => bg ? { bg } : {})(value(was.bg, x.bg, y.bg, pick)), items: list(was.items, x.items || [], y.items || [], newer), updated: Math.max(x.updated || 0, y.updated || 0) };
+      return { uid: x.uid, name: value(was.name, x.name, y.name, pick), day: value(was.day, x.day, y.day, pick), ...(bg => bg ? { bg } : {})(value(was.bg, x.bg, y.bg, pick)), ...(x.tpl || y.tpl ? { tpl: true } : {}), items: list(was.items, x.items || [], y.items || [], newer), updated: Math.max(x.updated || 0, y.updated || 0) };
     }),
     plays: map(b.plays, m.plays, t.plays),
   };

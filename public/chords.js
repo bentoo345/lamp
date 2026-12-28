@@ -88,18 +88,47 @@
     while ((m = re.exec(s))) { if (m.index > last || chord) segs.push({ c: chord, t: s.slice(last, m.index) }); chord = m[1]; last = re.lastIndex; }
     segs.push({ c: chord, t: s.slice(last) }); return segs;
   }
+  // ---- a second language: a line {tr: words} goes under the line above it. Older versions of LAMP pass over lines like that.
+  // For editing it is one text beside the section: its lines go under the lines with words, slide by slide; "-" leaves a line without.
+  const TR = /^\{tr: ?(.*)\}$/, sung = l => !/^\{.*\}$/.test(l) && parseLine(l).some(x => x.t.trim());
+  const groups = (lines, ok) => { const out = []; let cur = []; lines.forEach((l, i) => { if (!l.trim()) { if (cur.length) out.push(cur); cur = []; } else if (ok(l)) cur.push(i); }); if (cur.length) out.push(cur); return out; };
+  function weave(text, second) {
+    const T = text.split('\n'), S = String(second || '').replace(/\r/g, '').split('\n'), under = {}; let a = groups(T, sung), b = groups(S, () => true); if (!a.length || !b.length) return text;
+    if (a.length !== b.length) { a = [a.flat()]; b = [b.flat()]; }   // the breaks do not match: line by line from the top
+    b.forEach((g, k) => g.forEach((i, j) => { const w = S[i].trim(), at = a[k][Math.min(j, a[k].length - 1)]; if (w !== '-') (under[at] = under[at] || []).push('{tr: ' + w + '}'); }));
+    return T.flatMap((l, i) => [l, ...(under[i] || [])]).join('\n');
+  }
+  function unweave(lines) {   // -> { text, second }
+    const T = [], under = {}; for (const l of lines) { const m = TR.exec(l); if (!m) T.push(l); else if (T.length) (under[T.length - 1] = under[T.length - 1] || []).push(m[1]); }
+    const second = Object.keys(under).length ? groups(T, sung).map(g => { const o = g.flatMap((i, j) => !under[i] ? ['-'] : j === g.length - 1 ? under[i] : [under[i].join(' ')]); while (o.length > 1 && o[o.length - 1] === '-') o.pop(); return o.join('\n'); }).join('\n\n') : '';
+    return { text: T.join('\n').trim(), ...(second ? { second } : {}) };
+  }
+  // a whole song's second language, pasted as one text: by heading where the headings are the same, otherwise in the order written
+  function giveSecond(secs, text) {
+    const got = fromWhole(text), heads = /^\s*\[[^\[\]]+\]\s*$/m.test(text), left = [...got], out = secs.map(s => ({ ...s, second: '' }));
+    if (heads) {
+      out.forEach(s => { const i = left.findIndex(x => x.label.toLowerCase() === s.label.toLowerCase()); if (i >= 0) { s.second = left[i].text; left.splice(i, 1); s.met = 1; } });
+      if (got.length === secs.length) out.forEach((s, i) => { if (!s.met && left.includes(got[i])) s.second = got[i].text; });   // headings in the other language
+      return out.map(({ met, ...s }) => s);
+    }
+    const parts = text.replace(/\r/g, '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), one = parts.length === secs.length;
+    for (const s of out) s.second = parts.splice(0, one ? 1 : Math.max(1, groups(s.text.split('\n'), sung).length)).join('\n\n');
+    if (parts.length && out.length) out[out.length - 1].second += '\n\n' + parts.join('\n\n');
+    return out;
+  }
   function slides(text, n) {
     n = n === undefined ? ((r.Chords && r.Chords.lps) || 0) : n;   // lines per slide, 0 = keep as written
-    const out = []; let name = '', cur = [], again = false;
+    const out = []; let name = '', cur = [], two = [], again = false;
     const flush = () => {
       if (cur.length) { const per = n > 0 ? n : cur.length;
-        for (let i = 0; i < cur.length; i += per) { out.push({ name, lines: cur.slice(i, i + per), ...(again ? { new: true } : {}) }); again = false; } }   // exactly n lines per slide; the last may be shorter
-      cur = [];
+        for (let i = 0; i < cur.length; i += per) { const tw = Array.from({ length: Math.min(per, cur.length - i) }, (_, k) => two[i + k] || []); out.push({ name, lines: cur.slice(i, i + per), ...(tw.some(x => x.length) ? { two: tw } : {}), ...(again ? { new: true } : {}) }); again = false; } }   // exactly n lines per slide; the last may be shorter
+      cur = []; two = [];
     };
     for (const raw of text.replace(/\r/g, '').split('\n')) {
       const h = raw.match(/^\{(?:c|comment|sov|start_of_\w+):?\s*(.*)\}$/i);
       if (h) { flush(); name = h[1] || name; continue; }
       if (raw === '{new}') { flush(); again = true; continue; }   // from arrange(): a section starts here, even if the one before has the same name
+      const tr = TR.exec(raw); if (tr) { if (cur.length) (two[cur.length - 1] = two[cur.length - 1] || []).push(tr[1]); continue; }
       if (/^\{.*\}$/.test(raw)) continue;
       if (!raw.trim()) { flush(); continue; }
       cur.push(raw);
@@ -184,13 +213,14 @@
   const fmt = c => { const m = /^([A-G][#b]?|[b#]?[1-7])(m(?!aj))?([^\/]*)(\/.*)?$/.exec(c); if (!m) return esc(c);
     return esc(m[1] + (m[2] || '')) + (m[3] ? '<span class="ex">' + esc(m[3]) + '</span>' : '') + esc(m[4] || ''); };
   const transposeText = (text, n, flat) => text.replace(/\[([^\]]+)\]/g, (m, c) => '[' + tr(c, n, flat) + ']');
-  function html(slide, n, show, flat, nk) {
-    return slide.lines.map(l => {
-      const g = parseLine(l);
-      if (!show) return '<div class="ln">' + esc(g.map(x => x.t).join('').trim()) + '</div>';
+  // two: with the second language under each line
+  function html(slide, n, show, flat, nk, two) {
+    return slide.lines.map((l, i) => {
+      const g = parseLine(l), under = two && slide.two ? slide.two[i].map(x => '<div class="ln l2">' + esc(x) + '</div>').join('') : '';
+      if (!show) return '<div class="ln">' + esc(g.map(x => x.t).join('').trim()) + '</div>' + under;
       const items = [];
       g.forEach(x => (x.t.match(/\S+\s*|\s+/g) || ['']).forEach((p, k) => items.push([k ? '' : x.c, p])));
-      return '<div class="ln c">' + items.map(([c, t]) => '<span class="sg"><i class="ch">' + (c ? fmt(nk ? nash(c, nk) : tr(c, n, flat)) : '&nbsp;') + '</i><b class="tx">' + (esc(t) || '&nbsp;') + '</b></span>').join('') + '</div>';
+      return '<div class="ln c">' + items.map(([c, t]) => '<span class="sg"><i class="ch">' + (c ? fmt(nk ? nash(c, nk) : tr(c, n, flat)) : '&nbsp;') + '</i><b class="tx">' + (esc(t) || '&nbsp;') + '</b></span>').join('') + '</div>' + under;
     }).join('');
   }
 
@@ -199,17 +229,17 @@
     for (const l of body.replace(/\r/g, '').split('\n')) {
       const h = l.match(/^\{(?:c|comment|sov|start_of_\w+):?\s*(.*)\}$/i);
       if (h) { cur = { label: h[1] || '', lines: [] }; secs.push(cur); continue; }
-      if (/^\{.*\}$/.test(l)) continue;
+      if (/^\{.*\}$/.test(l) && !TR.test(l)) continue;
       if (!cur) { if (!l.trim()) continue; cur = { label: 'Verse 1', lines: [] }; secs.push(cur); }
       cur.lines.push(l);
     }
-    return secs.map(s => ({ label: s.label, text: s.lines.join('\n').trim() }));
+    return secs.map(s => ({ label: s.label, ...unweave(s.lines) }));
   };
   // the whole song as one text, for editing: headings are written [Verse 1]; a chord on a line of its own is not a heading
   const notHead = l => isChordLine(l) || isChordLine(l, true) || NCH.test(l) || /^x?\s*\d+\s*x?$/i.test(l);
   const toWhole = s => s.map(x => (notHead(x.label || 'Section') ? '{c: ' + x.label + '}' : '[' + (x.label || 'Section') + ']') + '\n' + x.text.trim()).join('\n\n');
   const fromWhole = t => parseSections(t.replace(/\r/g, '').split('\n').map(l => { const m = /^\s*\[([^\[\]]+)\]\s*:?\s*$/.exec(l); return m && !notHead(m[1].trim()) ? '{c: ' + m[1].trim() + '}' : l; }).join('\n'));
-  const fromSections = s => s.map(x => '{c: ' + (x.label || 'Section') + '}\n' + x.text.trim()).join('\n\n');
+  const fromSections = s => s.map(x => '{c: ' + (x.label || 'Section') + '}\n' + weave(x.text.trim(), x.second)).join('\n\n');
   const toSections = text => {
     const t = renumber(toChordPro(dropNotes(text))); if (/^\{c:/im.test(t)) return parseSections(t);
     let n = 0; return t.split(/\n\s*\n/).filter(b => b.trim()).map(b => ({ label: 'Verse ' + (++n), text: b.trim() }));
@@ -218,7 +248,7 @@
   const matchSlide = (body, q) => {
     const w = norm(q).split(/\s+/).filter(Boolean); if (!w.length) return 0;
     let best = 0, bs = -1;
-    live(body).forEach((s, i) => { const t = norm(s.lines.map(l => parseLine(l).map(x => x.t).join('')).join(' ')), sc = w.filter(x => t.includes(x)).length; if (sc > bs) { bs = sc; best = i; } });
+    live(body).forEach((s, i) => { const t = norm([...s.lines.map(l => parseLine(l).map(x => x.t).join('')), ...(s.two || []).flat()].join(' ')), sc = w.filter(x => t.includes(x)).length; if (sc > bs) { bs = sc; best = i; } });
     return best;
   };
 
@@ -263,7 +293,7 @@
     const verses = {}, names = [];
     for (const m of x.matchAll(/<verse\b([^>]*)>([\s\S]*?)<\/verse>/g)) {
       const name = ((/\bname="([^"]*)"/.exec(m[1]) || [, ''])[1]).trim(), k = name.toLowerCase();
-      if (!name || verses[k]) continue;   // a second language of the same verse is ignored
+      if (!name || (verses[k] && verses[k].second)) continue;
       let t = [...m[2].matchAll(/<lines\b[^>]*>([\s\S]*?)<\/lines>/g)].map(a => a[1] + (/^<lines\b[^>]*\bbreak=/.test(a[0]) ? '<br/>' : '')).join('<br/>')   // break="optional": a new slide
         .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
         .replace(/\[=([A-Ga-g][#b]?m?)\]/g, (z, kk) => { hint = hint || kk; return ''; }).replace(/\[\]/g, '')   // OpenLP's "[=E]" marks the key
@@ -272,12 +302,13 @@
       t = unxml(t).replace(/\r/g, '').split('\n').map(l => l.replace(/[ \t]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
       const mm = /^([a-z])(\d*)([a-z]?)$/i.exec(name);
       const label = mm && OLTYPE[mm[1].toLowerCase()] ? (OLTYPE[mm[1].toLowerCase()] === 'Other' && !mm[2] ? 'Other' : OLTYPE[mm[1].toLowerCase()] + (mm[2] ? ' ' + mm[2] + mm[3].toUpperCase() : '')) : name;
+      if (verses[k]) { verses[k].second = t.replace(/\[[^\]]*\]/g, ''); continue; }   // the same verse again: its second language
       verses[k] = { label: joinLabel(splitLabel(label)), t }; names.push(k);
     }
     const seq = (order.length ? order.map(o => o.toLowerCase()).filter(o => verses[o]) : []).concat([]);
     const use = seq.length ? seq : names;
     if (!use.length) throw new Error('no lyrics in this file');
-    const body = use.map(k => '{c: ' + verses[k].label + '}\n' + verses[k].t).join('\n\n');
+    const body = use.map(k => '{c: ' + verses[k].label + '}\n' + weave(verses[k].t, verses[k].second)).join('\n\n');
     if (!key && hint) key = hint;
     if (!key) key = guessKey(body);
     let title = titles[0] || filename.replace(/\.[^.]+$/, '');
@@ -410,7 +441,7 @@
     const k = key + ':' + box.clientWidth + 'x' + box.clientHeight + unit; let f = fitMemo.get(k);
     if (f === undefined) {
       f = max; const keep = box.innerHTML;
-      for (const s of sl) { box.innerHTML = html(s, 0, false); fitLines(box, max, min, unit); f = Math.min(f, parseFloat(box.style.fontSize)); }
+      for (const s of sl) { box.innerHTML = html(s, 0, false, false, '', true); fitLines(box, max, min, unit); f = Math.min(f, parseFloat(box.style.fontSize)); }
       box.innerHTML = keep; if (fitMemo.size > 60) fitMemo.clear(); fitMemo.set(k, f);
     }
     fitLines(box, Math.max(f, max * SONG_FLOOR), min, unit);   // shrinks this slide only if it has to
@@ -633,5 +664,5 @@
   function joinLoop(v, since, now) { const go = () => { const d = v.duration; if (!d || !isFinite(d) || !since) return; const t = ((now || Date.now()) - since + (Date.now() - t0)) / 1000 % d, off = Math.abs(v.currentTime - t); if (Math.min(off, d - off) > .4) v.currentTime = t; }, t0 = Date.now(); if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true }); }
   // a slide as a whole again: everything on it, whatever `build` had hidden or moved
   function whole(root) { root.querySelectorAll('[data-e],[data-p],[data-l]').forEach(n => { n.getAnimations().forEach(x => x.cancel()); for (const k of ['visibility', 'rotate', 'scale', 'translate', 'filter']) n.style[k] = ''; }); }
-  r.Chords = { files, picture, joinLoop, whole, live, parts, short, partBg, arrange, readOrder, starts, sections, place, findPlace, left, cdHtml, cdSlide, off: 0, HEADING, toWhole, fromWhole, ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { files, picture, joinLoop, whole, live, parts, short, partBg, arrange, readOrder, starts, sections, place, findPlace, left, cdHtml, cdSlide, off: 0, HEADING, toWhole, fromWhole, giveSecond, ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

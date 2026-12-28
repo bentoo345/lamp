@@ -3,12 +3,12 @@
 // ---- song editor
 const dlg = $('#dlg'),
   F = k => $('#f_' + k),
-  ta = i => whole ? $('#wtx') : $$('#secs textarea')[i],
+  ta = i => whole ? $('#wtx') : $$('#secs .l1')[i],
   ROOTS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'],
   ALT = { Db: 'C#', 'D#': 'Eb', 'G#': 'Ab', 'A#': 'Bb' };
 const CHORDONLY = ['Intro', 'Outro', 'Interlude', 'Instrumental', 'Turnaround'],
-  toEd = a => a.map(s => ({ ...Chords.splitLabel(s.label), text: s.text }));
-const fromEd = () => Chords.fromSections(secs.filter(s => s.text.trim()).map(s => ({ label: Chords.joinLabel(s), text: s.text })));
+  toEd = a => a.map(s => ({ ...Chords.splitLabel(s.label), text: s.text, second: s.second || '' }));
+const fromEd = () => Chords.fromSections(secs.filter(s => s.text.trim()).map(s => ({ label: Chords.joinLabel(s), text: s.text, second: s.second })));
 F('root').innerHTML += ROOTS.map(k => `<option>${k}</option>`).join('');
 F('time').innerHTML += ['4/4', '3/4', '6/8', '2/4', '12/8', '2/2', '9/8'].map(k => `<option>${k}</option>`).join('');
 $('#addbtns').innerHTML = ['Verse', 'Chorus', 'Pre-Chorus', 'Post-Chorus', 'Bridge', 'Tag', 'Intro', 'Interlude', 'Instrumental', 'Turnaround', 'Ending', 'Outro'].map(t => `<button data-t="${t}">+ ${t}</button>`).join('');
@@ -20,7 +20,7 @@ const edPv = () => {
   const at = [];
   secs.forEach((s, i) => edLines(s).forEach((l, k) => at.push({ i, k, own: l.own })));
   let n = 0;
-  $$('#edpv .card').forEach((c, j) => [...c.querySelectorAll('.ln')].slice(0, sl[j].lines.length).forEach((ln, x) => {
+  $$('#edpv .card').forEach((c, j) => [...c.querySelectorAll('.ln:not(.l2)')].slice(0, sl[j].lines.length).forEach((ln, x) => {
     const a = at[n++];
     if (!a || !a.k || (!x && !a.own)) return;
     const b = document.createElement('button');
@@ -66,7 +66,47 @@ function pal() {
 }
 // the whole song as one text: the same sections, written with [Verse 1] headings
 let whole = false, edSig = '';
-const readWhole = () => { secs = toEd(Chords.fromWhole($('#wtx').value)) };
+const readWhole = () => { secs = toEd(Chords.fromWhole($('#wtx').value)); if (duo) readTwo() };
+// the second language: a text beside each section, or beside the whole song. duo: the box is ticked
+let duo = false;
+const readTwo = () => { const got = Chords.giveSecond(secs.map(s => ({ label: Chords.joinLabel(s), text: s.text })), $('#wt2').value); secs.forEach((s, i) => { s.second = got[i].second }) };
+const showTwo = on => { duo = on; $('#ed_two').checked = on; dlg.classList.toggle('duo', on) };
+$('#ed_two').onchange = async e => {
+  const on = e.target.checked;
+  if (!on && secs.some(s => s.second) && !await askYesNo('Remove the second language from this song?')) { e.target.checked = true; return }
+  if (whole) readWhole();
+  if (!on) secs.forEach(s => { s.second = '' });
+  showTwo(on);
+  renderSecs();
+  if (on) (whole ? $('#wt2') : $('#secs .l2t') || $('#wt2')).focus()
+};
+// ...or a translation that can be sung to the same tune, as a draft to change
+const TRL = [['zh', '简体中文'], ['zh-Hant', '繁體中文'], ['ms', 'Bahasa Melayu'], ['ta', 'தமிழ்'], ['id', 'Bahasa Indonesia'], ['vi', 'Tiếng Việt'], ['km', 'ខ្មែរ'], ['en', 'English'], ['hi', 'हिन्दी'], ['ja', '日本語'], ['ko', '한국어'], ['fil', 'Filipino'], ['th', 'ไทย'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['pt', 'Português']];
+$('#tr_l').innerHTML = TRL.map(([v, t]) => `<option value="${v}" data-raw>${t}</option>`).join('');
+$('#tr_l').value = localStorage.gtrl || 'zh';
+$('#tr_l').onchange = e => { localStorage.gtrl = e.target.value };
+const sungLine = l => /^\{.*\}$/.test(l) ? '' : l.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
+$('#tr_go').onclick = async() => {
+  const b = $('#tr_go'), msg = t => { $('#msg').textContent = t };
+  if (b.disabled) return;
+  if (whole) readWhole();
+  if (secs.some(s => s.second) && !await askYesNo('Replace the second language with a new translation?')) return;
+  const song = editing, was = secs.map(s => s.text), label = b.textContent;
+  b.disabled = true;
+  b.textContent = I18N.t('Translating…');
+  msg('');
+  const r = await api('/api/songs/translate', { method: 'POST', body: JSON.stringify({ title: F('title').value, lang: $('#tr_l').value, sections: secs.map(s => ({ label: Chords.joinLabel(s), lines: s.text.split('\n').map(sungLine).filter(Boolean) })) }) }).catch(e => ({ error: e.message }));
+  b.disabled = false;
+  b.textContent = label;
+  if (editing !== song || !dlg.open || !duo) return;   // another song was opened meanwhile
+  if (r.error || !r.sections) return msg(r.error || 'The translation did not work. Try again.');
+  if (whole) readWhole();
+  if (secs.length !== was.length || secs.some((s, i) => s.text !== was[i])) return msg('The words changed while LAMP was translating. Press Translate again.');
+  secs.forEach((s, i) => { let n = 0; s.second = s.text.split('\n').map(l => !l.trim() ? '' : sungLine(l) ? r.sections[i][n++] : null).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim() });
+  renderSecs();
+  msg('✓ ' + I18N.t('A draft by {}. Sing it through, and ask someone who speaks the language to check it.').replace('{}', () => r.by) + (r.off ? ' ' + I18N.t('Lines that may not fit the tune: {}').replace('{}', r.off) : ''))
+};
+$('#wt2').oninput = () => { readTwo(); edPv() };
 function setWhole(on) {
   if (whole && !on) readWhole();
   whole = on;
@@ -86,15 +126,21 @@ $('#edm').onclick = e => {
   localStorage.gwhole = +on;
   if (on) $('#wtx').focus()
 };
+// a section's boxes are as tall as its words, wrapped lines too
+function grow() {
+  if (!whole && dlg.open) document.querySelectorAll('#secs .tw').forEach(w => { const b = [...w.children]; b.forEach(t => t.style.height = ''); const h = Math.max(...b.map(t => t.scrollHeight + 2)); b.forEach(t => { if (h > t.offsetHeight) t.style.height = h + 'px' }) })
+}
 function renderSecs(focus) {
   if (whole) {
     const t = $('#wtx');
     t.value = Chords.toWhole(secs.map(s => ({ label: Chords.joinLabel(s), text: s.text })));
+    if (duo) $('#wt2').value = secs.some(s => s.second) ? Chords.toWhole(secs.map(s => ({ label: Chords.joinLabel(s), text: s.second || '' }))) : '';
     t.setSelectionRange(0, 0);
     t.scrollTop = 0;
     return edPv()
   }
-  $('#secs').innerHTML = secs.map((s, i) => `<div class="sec" data-i="${i}" style="--c:${Chords.color(Chords.joinLabel(s))}"><div class="sh"><select class="ty">${Chords.TYPES.concat('Other').map(t=>`<option${t===s.type?' selected':''}>${t}</option>`).join('')}</select>${s.type==='Other'?`<input class="ot" value="${E(s.other)}" placeholder="Section name">`:`<input class="nu" type="number" min="1" max="20" value="${s.num}" placeholder="No.">`}<span class="grow"></span><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="rm" title="Delete section">${TRASH}</button></div><textarea rows="${Math.max(3,s.text.split('\n').length+1)}" placeholder="${CHORDONLY.includes(s.type)?'Chords only: click chords above, or type [G] [C] [D]':'Words and chords for this section'}">${E(s.text)}</textarea></div>`).join('') || '<p class="m">No sections yet. Use the buttons below to add a Verse, Chorus and so on.</p>';
+  $('#secs').innerHTML = secs.map((s, i) => `<div class="sec" data-i="${i}" style="--c:${Chords.color(Chords.joinLabel(s))}"><div class="sh"><select class="ty">${Chords.TYPES.concat('Other').map(t=>`<option${t===s.type?' selected':''}>${t}</option>`).join('')}</select>${s.type==='Other'?`<input class="ot" value="${E(s.other)}" placeholder="Section name">`:`<input class="nu" type="number" min="1" max="20" value="${s.num}" placeholder="No.">`}<span class="grow"></span><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="rm" title="Delete section">${TRASH}</button></div><div class="tw"><textarea class="l1" rows="${Math.max(3,s.text.split('\n').length+1)}" placeholder="${CHORDONLY.includes(s.type)?'Chords only: click chords above, or type [G] [C] [D]':'Words and chords for this section'}">${E(s.text)}</textarea>${duo?`<textarea class="l2t" placeholder="Second language, line by line">${E(s.second)}</textarea>`:''}</div></div>`).join('') || '<p class="m">No sections yet. Use the buttons below to add a Verse, Chorus and so on.</p>';
+  grow();
   if (focus != null) { const t = ta(focus); t && t.focus() }
   edPv()
 }
@@ -163,7 +209,8 @@ async function edit(id, draft) {
   F('root').value = km ? (ALT[km[1]] || km[1]) : '';
   F('mode').value = km && km[2] ? 'm' : '';
   secs = toEd(Chords.parseSections(editing.body || ''));
-  if (!secs.length) secs = [{ type: 'Verse', num: '1', other: '', text: '' }];
+  if (!secs.length) secs = [{ type: 'Verse', num: '1', other: '', text: '', second: '' }];
+  showTwo(secs.some(s => s.second));
   act = -1;
   tgt = null;
   lastChord = '';
@@ -175,7 +222,7 @@ async function edit(id, draft) {
   pal();
   whole = false;
   setWhole(localStorage.gwhole === '1');
-  dlg.showModal();
+  dlg.showModal(); grow();
   edSig = draft ? '' : edNow()
 }
 // closing with unsaved changes asks first
@@ -236,7 +283,7 @@ $('#back').onclick = () => showPage(curPage() - 1);
 $('#addbtns').onclick = e => {
   const t = e.target.dataset.t;
   if (!t) return;
-  secs.push({ type: t, num: t === 'Verse' ? String(secs.filter(s => s.type === 'Verse').length + 1) : '', other: '', text: '' });
+  secs.push({ type: t, num: t === 'Verse' ? String(secs.filter(s => s.type === 'Verse').length + 1) : '', other: '', text: '', second: '' });
   act = secs.length - 1;
   tgt = null;
   renderSecs(act)
@@ -247,8 +294,10 @@ $('#pal').onclick = e => {
 };
 $('#secs').oninput = e => {
   const i = +e.target.closest('.sec').dataset.i, t = e.target;
-  if (t.matches('textarea')) secs[i].text = t.value;
+  if (t.matches('.l1')) secs[i].text = t.value;
+  else if (t.matches('.l2t')) secs[i].second = t.value;
   else if (t.matches('.nu')) secs[i].num = t.value; else if (t.matches('.ot')) secs[i].other = t.value;
+  if (t.matches('textarea') && t.scrollHeight > t.clientHeight + 2) grow();
   edPv()
 };
 $('#secs').onchange = e => {
@@ -260,7 +309,7 @@ $('#secs').onchange = e => {
 };
 $('#secs').onfocusin = e => { const s = e.target.closest('.sec'); if (s && e.target.matches('textarea')) act = +s.dataset.i };
 const track = e => {
-  if (!e.target.matches('textarea')) return;
+  if (!e.target.matches('.l1,#wtx')) return;
   const i = whole ? 0 : +e.target.closest('.sec').dataset.i, c = chordAt(e.target);
   if (c) {
     tgt = { i, s: c.s, e: c.e };
@@ -285,7 +334,7 @@ $('#secs').onkeydown = $('#wtx').onkeydown = e => {
   if (e.altKey && /^Digit[1-7]$/.test(e.code)) { e.preventDefault(); insChord(base()[+e.code.slice(5) - 1]) }
 };
 $('#secs').onpaste = e => {
-  if (!e.target.matches('textarea')) return;
+  if (!e.target.matches('.l1')) return;
   const t = e.clipboardData.getData('text/plain'), n = t.replace(/\r/g, '').split('\n').filter(Chords.isChordLine).length;
   if (!n) return;
   e.preventDefault();

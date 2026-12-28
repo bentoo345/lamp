@@ -270,6 +270,37 @@ t('Whole-song text and OpenLP export keep every section, chord and slide break (
   assert.ok(/<verseOrder>i1 v1 c1 b1 c1<\/verseOrder>/.test(ex.openLyrics(song)));
   assert.ok(ex.csv([song]).startsWith('\ufeffTitle,') && ex.csv([{ title: 'a "b", c', body: '' }]).includes('"a ""b"", c"'));
 });
+t('a second language: under each line, matched by slide, heading or order, and kept when edited (v2.9)', () => {
+  const { C } = require('../pdf'), secs = [{ label: 'Verse 1', text: '[G]one\ntwo\n\nthree\nfour', second: '一\n二\n\n-\n四' }, { label: 'Chorus', text: '[G] [C]\nla' }], body = C.fromSections(secs), back = C.parseSections(body);
+  assert.strictEqual(C.fromSections(back), body); assert.strictEqual(back[0].second, '一\n二\n\n-\n四'); assert.ok(!('second' in back[1])); assert.ok(!/tr:/.test(C.toWhole(back)));
+  const sl = C.slides(body, 2); assert.strictEqual(JSON.stringify(sl.map(s => s.two || 0)), '[[["一"],["二"]],[[],["四"]],0]'); assert.strictEqual(sl[0].lines.length, 2);
+  assert.ok(/one<\/div><div class="ln l2">一</.test(C.html(sl[0], 0, false, false, '', true)) && !/一/.test(C.html(sl[0], 0, false)));
+  const give = t => C.giveSecond(secs.map(({ label, text }) => ({ label, text })), t).map(x => x.second).join('/');
+  assert.strictEqual(give('[Chorus]\n啦\n\n[Verse 1]\n一'), '一/啦'); assert.strictEqual(give('[主歌]\n一\n\n[副歌]\n啦'), '一/啦'); assert.strictEqual(give('一\n二\n\n三\n\n啦'), '一\n二\n\n三/啦');
+  assert.ok(/\{tr: 二\}/.test(C.arrange(body, ['Chorus', 'Verse 1']))); assert.strictEqual(C.matchSlide(body, '四'), 2);
+  const ol = C.fromOpenLyrics('<song><properties><titles><title>T</title></titles></properties><lyrics><verse name="v1" lang="en"><lines>one<br/>two</lines></verse><verse name="v1" lang="zh"><lines>一<br/>二</lines></verse></lyrics></song>', 'a.xml'); assert.strictEqual(C.parseSections(ol.body)[0].second, '一\n二');
+});
+t('two Bible versions share a slide, and a long passage is cut in both alike (v2.9)', () => {
+  const { slides } = require('../bible'), vs = n => t => [1, 2].map(v => ({ chapter: 3, verse: v, text: t.repeat(n) })), a = slides('John', 'EN', vs(1)('words '), 'auto', true, { ver: 'ZH', vs: vs(1)('句子') });
+  assert.strictEqual(a.length, 1); assert.strictEqual(a[0].text, '¹ words ² words\n\n¹ 句子 ² 句子\n\n— John 3:1–2 (EN / ZH)');
+  const long = slides('John', 'EN', vs(90)('words ').slice(0, 1), 'auto', true, { ver: 'ZH', vs: vs(90)('句子').slice(0, 1) }); assert.ok(long.length > 1 && long.every(s => /words/.test(s.text) && /句子/.test(s.text)));
+});
+{ const p = (async () => {
+  const { translate, syllables } = require('../translate'), db = c => ({ setGet: (k, d) => c[k] || d }), G = db({ gemini: { key: 'x' } }), asked = [];
+  assert.deepStrictEqual(['Morning is here and we sing to you', 'amazing grace', '早晨来到', 'Pagi tiba'].map(syllables), [9, 4, 4, 4]);
+  const song = { title: 'T', lang: 'zh', sections: [{ label: 'Verse 1', lines: ['Morning is here', 'Hills shine'] }, { label: 'Chorus', lines: ['Hills shine'] }] }, answers = ['1. (4) 早晨来到\n2. Still English', '1. 山光（2）'];
+  const r = await translate(G, song, { gemini: async q => { asked.push(q.text); return { by: 'Gemini', text: answers.shift() }; } });
+  assert.deepStrictEqual(r, { sections: [['早晨来到', '山光'], ['山光']], by: 'Gemini', off: 0 }); assert.strictEqual(asked.length, 2); assert.ok(/1\. \(2\) Hills shine/.test(asked[1]));   // the count is taken off, English is refused, and a repeated line is asked for once
+  assert.ok(/lines missing/.test((await translate(G, song, { gemini: async () => ({ text: 'Sorry, no.' }) })).error)); assert.ok(/no words/.test((await translate(G, { lang: 'zh', sections: [] })).error)); assert.ok(/Choose a language/.test((await translate(G, { ...song, lang: 'xx' })).error));
+  assert.ok(/not know this language/.test((await translate(db({ llm: { model: 'apple' } }), { ...song, lang: 'ta' }, { local: async () => { throw Error('asked'); } })).error));
+  n++; console.log('  ok  translation: fits the tune, refuses a bad draft (v2.9.1)');
+})().catch(e => { console.error('FAIL  translation\n      ' + e.message); process.exitCode = 1; }); pending.push(p); }
+{ const p = (async () => {
+  const ex = require('../export.js'), read = require('../pdf.js'), one = { t: 'song', title: 'Morning', key: 'G', tempo: '72', order: 'V1 C×2', note: 'keys only' };
+  const a = await ex.sheet({ name: 'Sunday', day: '2030-01-06', items: [{ t: 'head', title: 'Worship' }, one, { t: 'timer', title: 'Starts in', mins: 5 }] }), text = await read(a.data); for (const w of ['Sunday, 6 January 2030', 'WORSHIP', 'Morning', 'Key G · 72 BPM', 'keys only', 'Countdown 5 min']) assert.ok(text.includes(w), w + ' in ' + text);
+  assert.strictEqual(a.pages, 1); assert.strictEqual((await ex.sheet({ name: 'Busy', items: Array(22).fill(one) })).pages, 1); assert.ok((await ex.sheet({ name: 'Long', items: Array(60).fill(one) })).pages > 1);
+  n++; console.log('  ok  run sheet: one page, with keys, order and notes (v2.9)');
+})().catch(e => { console.error('FAIL  run sheet\n      ' + e.message); process.exitCode = 1; }); pending.push(p); }
 { const p = (async () => {
   const pdf = await require('../export.js').pdf([{ title: 'First', body: '{c: Verse 1}\nHello [G]there my [C]friend' }, { title: 'Second', body: Array(30).fill('{c: Verse}\na\nb\nc\nd').join('\n\n') }]);
   const text = await require('../pdf.js')(pdf.data); assert.ok(/First/.test(text) && /Hello \[G\]there my \[C\]friend/.test(text) && /Second/.test(text), text); assert.strictEqual(pdf.missing, 0);

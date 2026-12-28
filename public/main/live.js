@@ -285,15 +285,13 @@ function syncCard() {
   }
   scAt = at
 }
+// Runs with the screen only while a video is showing; otherwise it looks four times a second, which costs next to nothing
 let mirT = 0;
-(function mirror(t) {
-  requestAnimationFrame(mirror);
-  if (t - mirT < 32) return;
-  mirT = t;
+function mirror() {
   const mon = cur && $('#lvgrid .card.on .mon');
-  if (!mon) return;
+  if (!mon) return false;
   const k = kind(cur), ps = k === 'pres' ? SL(cur)[idx] : null, im = k === 'media' ? cur : ps && ps.img ? mById(ps.img) || ps.im : null, m = im || bgNow;
-  if (!m || m.type !== 'video') return;
+  if (!m || m.type !== 'video') return false;
   const v = $(im ? '#mon_out>.in:not(.ghost) video' : '#mon_out>.mbl video');
   if (!v || v.readyState < 2 || v.seeking || !v.src.split('#')[0].endsWith('/media/' + m.file)) return;
   let c = mon.querySelector('canvas.mir');
@@ -309,7 +307,12 @@ let mirT = 0;
   c._n = c._t === v.currentTime ? (c._n || 0) + 1 : 0;
   c._t = v.currentTime;
   c.getContext('2d').drawImage(v, 0, 0, c.width, c.height)
-})(0);
+}
+(function turn(t) {
+  if (t - mirT < 32) return requestAnimationFrame(turn);
+  mirT = t;
+  if (mirror() === false) setTimeout(() => requestAnimationFrame(turn), 250); else requestAnimationFrame(turn)
+})(100);
 $('#flow').onclick = () => {
   flowOn = !flowOn;
   localStorage.gflow = flowOn ? '1' : '0';
@@ -461,7 +464,7 @@ function renderOut1() {
   const k = kind(cur), s = SL(cur)[idx];
   let bg = '', o = '', st = '', full = false;
   if (cur) {
-    if (k === 'song' && s) { bg = monBg(bgNow, '', 1); o = Chords.html(s, 0, false) }
+    if (k === 'song' && s) { bg = monBg(bgNow, '', 1); o = Chords.html(s, 0, false, false, '', true) }
     else if (k === 'pres' && s) {
       if (s.els) {
         if (cur.timer) bg = monBg(bgNow, '', 1);

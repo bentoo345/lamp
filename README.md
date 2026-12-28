@@ -6,7 +6,7 @@
 
 A free, open-source worship presentation app for Mac, Windows and Linux: songs, Bible, slides and media on the projector, with live chords on every musician's phone.
 
-![version](https://img.shields.io/badge/version-2.1.4-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-555) ![built with](https://img.shields.io/badge/built%20with-Tauri%20%2B%20Node.js-24c8db) [![licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+![version](https://img.shields.io/badge/version-2.1.4-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-555) ![built with](https://img.shields.io/badge/built%20with-Tauri%20%2B%20Node.js-24c8db) [![licence](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
 
 **[Download the latest release](../../releases/latest)** · [Run from source](#run-from-source) · [How to use](#using-lamp) · [Changelog](CHANGELOG.md)
 
@@ -30,7 +30,10 @@ One hub for running a service. Projection and media are here today; sound mixing
 - **Metronome:** follows each song's tempo and time signature, and beats together on every added screen. Choose its sound under **Settings › General**.
 - **Languages:** use LAMP in English, Vietnamese, Khmer, Simplified or Traditional Chinese, Malay, Indonesian or Tamil (**Settings › General**). The phones follow. Songs, slides, Bible text and names are never translated, and the slide editor and some technical set-up text stay in English. The translations were made with AI, so corrections are welcome: they are in `public/lang`.
 - **Bible:** import your own Bible from CSV. The Bible tab opens on the list of all books; click a book to see its chapters. The version picker and Import button sit at the top. Or search by reference or abbreviation (John 3:16, Jn 3:16-18, 1 Cor 13, Ps 23, Rom 8:28,31) or by any words. Click a verse to preview it and double-click to send it live, like everywhere else in LAMP. Shift-click selects a range, and the buttons stay greyed out until something is selected. No Bible text is included with LAMP.
-- **Saved services:** a list of your services, like folders. Name and date each one, give it its own background (or one for each part), open or copy an earlier one, and add headings, private notes, countdowns and music. Several people can plan on their own laptops (see [Google Drive sync](#google-drive-sync)).
+- **Two languages on one slide:** a second language under each line of a song, or two Bible versions together. Paste the translation, or let AI draft one that fits the tune.
+- **Run sheet:** the service on one printable page, with keys, song sections and notes.
+- **Setlist on phones:** musicians can open any song in the service to practise, without changing what is live.
+- **Saved services:** start from a template, or keep a list of your services, like folders. Name and date each one, give it its own background (or one for each part), open or copy an earlier one, and add headings, notes, countdowns and music. Several people can plan on their own laptops (see [Google Drive sync](#google-drive-sync)).
 - **Song order:** arrange a song for one service (V1 C V2 C B C) and still change it on the spot with a key.
 - **Timers:** a countdown on the main screen, and a speaker's timer that only confidence screens show.
 - **Recently deleted and song history:** get things back for 30 days, and see how often each song was used.
@@ -120,6 +123,10 @@ Open **Service** in the left column to see all your services, with their dates. 
 - **Add:** press **+** beside a song, passage, slide, picture or music file. A window asks which service it goes into, or makes a new one. **+ Add** in an open service has *Heading* and *Countdown*.
 - **Background:** press **⋯** at the top and choose **Background** for the whole service, or black. **⋯** on a song or passage gives it another (for a countdown, under *Edit*); on a heading, it goes behind everything under it. Bible passages follow the service too, unless you turn that off in the **Backgrounds** tab. Songs sent live from the **Songs** tab always have the default background.
 - **Private notes:** press **⋯** on an item, then **Note**. Only the main window shows them.
+- **Run sheet:** press **⋯** at the top, then **Run sheet**. LAMP saves a PDF in Downloads and opens it, ready to print: the order, keys, tempos, song sections and your notes.
+
+- **Templates:** press **⋯** at the top, then **Save as template**. Next time, **+ New service** offers it under *Start from*. Songs and Bible passages are left out. Saving with the same name replaces it.
+
 - **Song order:** press **⋯** on a song, then **Song order**. Press the sections in the order you will sing them, drag to move one, press **×** to remove one, or type it: `V1 C V2 C B C` (`Cx2` repeats). It belongs to that service only; the song itself does not change.
 - **Changing it on the spot:** a section's key (such as **C** for chorus) jumps to it, and Next then carries on with the plan from there. **Shift** and the key sings that section next. **R** starts the section again. The row of sections above the live slides does the same with the mouse (right-click for more), and **Back to the plan** undoes the changes.
 - **Countdown:** choose words, a number of minutes or a time of day, a background, the font, size and colour, and whether to go on to the next item at zero. While it is live, **− 1 min** and **+ 1 min** change it.
@@ -183,6 +190,8 @@ While a video or YouTube link from the Media tab is live, phones and added scree
 Press **Edit** on the **Main screen** tile to move the words and add a title, key, clock, text labels and borders. Font, size and colour stay in **Aa Text**. Tick **Separate layout for slides and media** to arrange slides differently from songs. In an added screen's options, **Use this font on slides too** and **Use this text size on slides too** make PowerPoint and Canva slides match the screen.
 
 ## Musicians' phones
+**Setlist**, at the bottom of the phone page, lists the open service. Tap a song to read and practise it on that phone only; **Back to live** returns. Phones can read only the songs in the open service, never your notes or the rest of the library. Untick **Setlist button** in the window below to turn it off.
+
 Press **Edit** on the **Musicians' phones** tile to choose what every phone shows: title, key, clock, section names, next slide, chords, the key, capo, numbers, view and text size buttons, and the metronome. A preview updates as you tick; press **Save** to apply.
 
 Phones can also flash the edge of the screen on the beat (tick **Flash the screen edge on the beat** in the same window), which makes a phone work like another confidence monitor. When the live song has a metronome, phones show the beat with **Start/Stop** and a speaker button for the click sound. **Stop** or **Start** on any phone applies to everyone. Untick **Phones can start and stop the metronome** to keep control on the computer.
@@ -193,6 +202,11 @@ The metronome follows the live song's **tempo and time signature** (the song's *
 A new song starts on beat one, at its own tempo. **Settings › General** sets the sound, pitch and loudness of the first beat and of the others for every device, and can also play the click on this computer.
 
 Each screen can show beat dots, flash its edge, or both. In a screen's window or on another device, press **Click sound** to hear it; on iPhone and iPad (iOS 16.4 or newer) it plays with the silent switch on. Each screen measures the delay to the LAMP computer. If one device still looks or sounds early or late, use **−** and **+** beside the sound button; Bluetooth speakers add delay of their own.
+
+## Two languages on one slide
+**Songs:** edit the song and tick **Second language**. A second box opens beside the words. If you have the translation, type or paste it there. If not, choose a language and press **Translate to fit the tune**: AI writes a draft with about as many syllables in each line as the original. Sing it through, change what you like, and ask someone who speaks the language to check it before a service. It needs a free Gemini key (*Settings, AI*) or, on a Mac with macOS 27, Apple's own model, which does not know every language. A translation of a copyrighted song may need permission from its owner. Each line goes under the matching line, and a blank line starts a new slide in both. Type `-` to leave a line without. In *Whole song* you can paste the complete song at once; sections are matched by their headings, or in order. The second language is smaller, and shows on the main screen and audience screens. Phones and confidence screens show it when chords are off.
+
+**Bible:** import two versions, then choose the other one under **Second version**.
 
 ## Search and Bibles
 Song search looks at titles, artists, themes and lyrics, forgives typing mistakes and lists exact wording first. A Bible can be imported from one CSV (Book Name, Book Number, Chapter, Verse, Text) or from separate books.csv and verses.csv files.
@@ -247,7 +261,7 @@ The presentation editor is [DeckCraft](https://github.com/storytold/deckcraft) b
 
 ## Licence
 
-[MIT](LICENSE). Song lyrics, Bible text and media are not included and keep their own licences.
+Copyright © 2026 Ben Too. LAMP is free software under the [GNU General Public License, version 3](LICENSE): use it, change it and share it freely. If you share a changed version, you must share its source code under the same licence. It comes with no warranty. Versions up to 2.8.2 were released under the MIT licence and stay so. The parts LAMP is built from keep their own licences: see [THIRD-PARTY.md](THIRD-PARTY.md). Song lyrics, Bible text and media are not included and keep their own licences.
 
 ## Using LAMP
 

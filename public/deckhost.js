@@ -29,7 +29,8 @@ function dkLoad() {
 }
 const dkReload = () => { dkReady = null; dkLoad(); };
 let dkSoon = 0; new MutationObserver(() => { clearTimeout(dkSoon); dkSoon = setTimeout(() => { if (dkReady && !dkd.open && !dkBusy) dkLoad(); }, 1500); }).observe(document.documentElement, { attributeFilter: ['data-look'] });   // ready before it is next opened
-setTimeout(() => fetch('/deckcraft/index.html', { method: 'HEAD' }).then(r => r.ok && dkLoad(), () => {}), 2500);
+// the editor takes about 330 MB of memory, so it is loaded when the Presentations tab is first opened, not at every start; it is ready in well under a second
+$('#rail [data-v=pres]').addEventListener('click', () => { if (!dkReady) fetch('/deckcraft/index.html', { method: 'HEAD' }).then(r => r.ok && dkLoad(), () => {}); });
 // the last frame of a video, as a picture for the editor
 function dkFrame(src) {
   return new Promise((ok, no) => {

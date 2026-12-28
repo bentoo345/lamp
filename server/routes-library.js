@@ -14,6 +14,7 @@ module.exports = ({ db, live, files, fonts, exported }) => {
     'POST /api/songs/bulk': async q => { const b = await q.body(), ids = numbers(b.ids), n = db.bulk(ids, b.set || {}, b.add, b.drop); live.songEdited(ids); return { n }; },
     'POST /api/songs/delete': async q => { const ids = numbers((await q.body()).ids); for (const id of ids) { db.binSong(id); db.remove(id); } live.removed('song', ids); return OK; },
     'POST /api/songs/export': async q => { const b = await q.body(); try { const r = await require('../export').save(numbers(b.ids).map(db.get).filter(Boolean), b.format, { chords: b.chords !== false }); exported.folder = r.folder; return r; } catch (e) { return said(e); } },
+    'POST /api/songs/translate': async q => require('../translate').translate(db, await q.body()),   // a draft for the editor; nothing is saved here
     'POST /api/songs/reveal': () => { if (exported.folder) openOS(exported.folder); return {}; },
     'GET /api/songs/:id': q => db.get(q.id) || {},
     'DELETE /api/songs/:id': q => { db.binSong(q.id); db.remove(q.id); live.removed('song', [q.id]); return OK; },

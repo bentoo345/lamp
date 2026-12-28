@@ -87,6 +87,18 @@ module.exports = ({ db, fonts, send }) => {
   // order = section names (chords.js, parts); src = the song as written
   const songSlides = () => state.song ? C.live(state.song.body, state.lps) : [];
   const inOrder = (id, order) => { const s = db.get(id); if (!s || !Array.isArray(order) || !order.length) return s || null; order = order.slice(0, 200).map(String); return { ...s, order, src: s.body, body: C.arrange(s.body, order) }; };
+  // the service as a list for reading: on the run sheet (notes too) and on musicians' phones
+  const setlist = (s, notes) => s.items.map(x => {
+    const t = x.t || 'song', g = t === 'song' ? db.get(x.id) : null, ps = g && Array.isArray(x.order) && x.order.length ? C.parts(g.body) : [];
+    const order = ps.length ? x.order.map(k => (ps.find(p => p.tok === k) || {}).code).filter(Boolean) : g ? C.parts(g.body).map(p => p.code) : [];
+    return { k: x.k, t, title: g ? g.title : x.title || (t === 'timer' ? 'Countdown' : ''), ...(g ? { id: g.id, key: g.key, tempo: g.tempo, order: order.reduce((a, c) => { const l = a[a.length - 1]; if (l && l.c === c) l.n++; else a.push({ c, n: 1 }); return a; }, []).map(o => o.c + (o.n > 1 ? '×' + o.n : '')).join(' ') } : {}), ...(t === 'timer' ? { mins: x.mins, until: x.until } : {}), ...(notes && x.note ? { note: x.note } : {}) };
+  });
+  // what phones may read of the open service: its list, and one of its songs. Nothing else in the library
+  const phoneList = k => {
+    const s = phoneCfg().setlist && db.service(db.setGet('service.open', '')); if (!s) return { items: [] };
+    if (!k) return { name: s.name, day: s.day, uid: s.uid, items: setlist(s) };
+    const x = s.items.find(x => x.k === k && (x.t || 'song') === 'song'), g = x && inOrder(x.id, x.order); return g ? { song: { id: g.id, title: g.title, key: g.key, body: g.body } } : {};
+  };
   // the order planned for a song in the service that is open
   const planned = id => { const s = db.service(db.setGet('service.open', '')), it = s && s.items.find(x => (x.t || 'song') === 'song' && x.id === id && x.order); return it ? it.order : null; };
   const reorder = order => { const p = C.place(songSlides(), state.slide); state.song = inOrder(state.song.id, order); state.slide = C.findPlace(songSlides(), p); };
@@ -180,5 +192,5 @@ module.exports = ({ db, fonts, send }) => {
     bcast();
   };
 
-  return { state, go, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
+  return { state, go, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, setlist, phoneList, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
 };

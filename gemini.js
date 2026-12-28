@@ -230,6 +230,13 @@ async function chat(db, b) {
   }
   return { error: errs.length > 1 ? (order[0] === 'gemini' ? 'Gemini: ' : 'Local model: ') + errs[0] + '. ' + (order[1] === 'gemini' ? 'Gemini: ' : 'Local model: ') + errs[1] + '.' : errs[0] + (errs[0].endsWith('.') ? '' : '.') };
 }
+// one question and its answer, without tools or the guide (used by translate.js)
+async function say(db, { system, text }) {
+  const r = await generate(db, cfg(db), { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text }] }], generationConfig: { temperature: 0.7 } });
+  if (r.exhausted) return { error: r.exhausted }; if (r.err) return { error: friendly(0, null, r.err) }; if (r.status !== 200) return { error: friendly(r.status, r.json) };
+  const cand = (r.json.candidates || [])[0], out = ((cand && cand.content && cand.content.parts) || []).filter(p => p.text && !p.thought).map(p => p.text).join('');
+  return out ? { text: out, by: 'Gemini' } : { error: 'Gemini gave no answer. Try again.' };
+}
 const usage = db => ({ ...q.snapshot(db), model: cfg(db).model, suggested: q.suggest(cfg(db).models) });
 
-module.exports = { usage, resetUsage: db => q.reset(db), groundedSearch, pagesFor, addSong, guideFor, wantsTools, friendly, cfg, publicCfg, save, models, chat, runTool, declarations, DEFAULT_MODEL };
+module.exports = { usage, resetUsage: db => q.reset(db), groundedSearch, pagesFor, addSong, guideFor, wantsTools, friendly, cfg, publicCfg, save, models, chat, say, runTool, declarations, DEFAULT_MODEL };
