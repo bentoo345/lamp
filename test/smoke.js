@@ -215,4 +215,31 @@ t('Slide editor fonts: copies kept by several Office apps are sent once (v2.5.2)
   const all = ['word/', 'excel/', 'system/'].flatMap(d => [f(d + 'a.ttf', 'Regular'), f(d + 'b.ttf', 'Bold')]);
   assert.deepStrictEqual(require('../deckfonts.js').pick(all, ['Arial'], '').map(x => x.key), ['word/a.ttf', 'word/b.ttf']);
 });
+t('SongSelect PDF: words past the column edge, shared headings, medley notes and the last chords (v2.6.0)', () => {
+  const { pageToText } = require('../pdf.js'), i = (s, x, y, w, h = 9) => ({ s, x, y, w, h });
+  // left column: a verse whose last word ends in "ending"; the word sits further right than any heading
+  const a = pageToText([i('VERSE 1', 40, 700, 34), i('G', 40, 686, 6), i('Em', 200, 686, 14), i('We walk un -', 40, 676, 158), i('ending', 200, 676, 29),
+    i('CHORUS / BRIDGE', 310, 700, 79), i('C', 310, 686, 6), i('Here ____ we go', 310, 676, 70),
+    i('VERSE 2', 310, 640, 34), i('D', 330, 626, 7), i('A', 383, 626, 6), i('(To "Another Song" 1234567)', 430, 627, 114), i('So ', 310, 616, 15), i('morning', 330, 616, 40), i('is', 372, 616, 7), i('near', 383, 616, 20),
+    i('ENDING', 310, 580, 30), i('| Am | C2(no3) |', 310, 566, 80), i('CCLI Song # 1234567', 320, 548, 88, 7)]);
+  assert.ok(/We walk un\[Em\]ending/.test(a) && !/^ending$/m.test(a), a);
+  assert.ok(/^CHORUS \/ BRIDGE$/m.test(a) && /\[C\]Here we go/.test(a), a);
+  assert.ok(/So \[D\]morning is \[A\]near/.test(a) && !/Another Song/.test(a), a);
+  assert.ok(/^\[Am\] \[C2\(no3\)\]$/m.test(a), a);
+  assert.ok(/\{c: Chorus \/ Bridge\}[^]*\{c: Ending\}/.test(C.fromSongSelect('T\nX\nKey - G\n' + a, 't.pdf').body));
+});
+t('Whole-song text and OpenLP export keep every section, chord and slide break (v2.6.0)', () => {
+  const body = '{c: Intro}\n[G] [C]\n\n{c: Verse 1}\nOne [G]line & <two>\nnext\n\nnew [D/F#]slide\n\n{c: Chorus}\nLa [C]la\n\n{c: Bridge}\n[A]\nx\n\n{c: Chorus}\nLa [C]la', s = C.parseSections(body);
+  assert.deepStrictEqual(C.fromWhole(C.toWhole(s)), s);
+  assert.ok(C.toWhole(s).startsWith('[Intro]\n[G] [C]\n\n[Verse 1]\n'));
+  const ex = require('../export.js'), song = { title: 'A & B', author: 'X, Y', key: 'G', tempo: '72', timesig: '4/4', tags: 'one, two', ccli: '123', body }, back = C.fromOpenLyrics(ex.openLyrics(song), 'x.xml');
+  assert.deepStrictEqual(back, { ...song, body: body.replace(/\{c: (Intro|Chorus|Bridge)\}/g, '{c: $1 1}') });   // OpenLP numbers every section
+  assert.ok(/<verseOrder>i1 v1 c1 b1 c1<\/verseOrder>/.test(ex.openLyrics(song)));
+  assert.ok(ex.csv([song]).startsWith('\ufeffTitle,') && ex.csv([{ title: 'a "b", c', body: '' }]).includes('"a ""b"", c"'));
+});
+{ const p = (async () => {
+  const pdf = await require('../export.js').pdf([{ title: 'First', body: '{c: Verse 1}\nHello [G]there my [C]friend' }, { title: 'Second', body: Array(30).fill('{c: Verse}\na\nb\nc\nd').join('\n\n') }]);
+  const text = await require('../pdf.js')(pdf.data); assert.ok(/First/.test(text) && /Hello \[G\]there my \[C\]friend/.test(text) && /Second/.test(text), text); assert.strictEqual(pdf.missing, 0);
+  n++; console.log('  ok  PDF export can be read back, chords in place (v2.6.0)');
+})().catch(e => { console.error('FAIL  PDF export\n      ' + e.message); process.exitCode = 1; }); pending.push(p); }
 Promise.all(pending).then(() => console.log(n + ' checks passed' + (process.exitCode ? ' (with failures)' : '')));

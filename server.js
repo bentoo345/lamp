@@ -127,6 +127,8 @@ function start(dbFile, base = 8000) {
   const salt = randomBytes(16).toString('hex');   // lets a phone with the PIN load slide pictures; changes with the PIN
   const mediaKey = () => createHash('sha256').update(salt + remoteCfg().pin).digest('hex').slice(0, 24);
   // A message on the chosen screens, from the desktop or a phone
+  // ready-made messages, edited on the desktop and offered on the phone remote too
+  const phrases = () => db.setGet('phrases', ['Repeat chorus', 'Last time', 'Go to bridge', 'Wrap up']);
   const setMsg = b => {
     const text = String(b.text || '').slice(0, 200), secs = Math.max(0, Math.min(600, +b.secs || 0));
     clearTimeout(msgTimer); state.msg = text ? { text, color: ['red', 'blue'].includes(b.color) ? b.color : 'yellow', to: (Array.isArray(b.to) ? b.to : []).map(String) } : null;
@@ -145,7 +147,7 @@ function start(dbFile, base = 8000) {
     if (b.do === 'presget') { const p = db.presGet(+b.id); return json(res, 200, p ? { k: mediaKey(), ...shown(p) } : { error: 'That presentation has gone.' }); }
     if (b.do === 'msg' || b.do === 'msginfo') {
       if (b.do === 'msg') setMsg(b);
-      return json(res, 200, { msg: state.msg, screens: [{ id: 'main', name: 'Main screen' }, { id: 'phones', name: 'Musicians’ phones', def: true }, ...screens().map(x => ({ id: x.id, name: x.name, def: x.type === 'stage' }))] });
+      return json(res, 200, { msg: state.msg, quick: phrases(), screens: [{ id: 'main', name: 'Main screen' }, { id: 'phones', name: 'Musicians’ phones', def: true }, ...screens().map(x => ({ id: x.id, name: x.name, def: x.type === 'stage' }))] });
     }
     if (b.do === 'preslive' && db.presGet(+b.id)) { go({ presId: +b.id }); if (Number.isInteger(b.slide) && b.slide > 0) go({ slide: b.slide }); if (Number.isInteger(b.step) && b.step > 0) go({ step: b.step }); }
     const askBible = (p, q, sent, method = 'GET') => new Promise(ok => bible.route(db, { method }, p, new URL('http://x' + p + '?' + q), async () => sent, (code, o) => ok(o), true));
@@ -162,6 +164,7 @@ function start(dbFile, base = 8000) {
   setTimeout(() => drive.run({ pull: true }), 8000).unref();   // on start: take a newer library if nothing is live
   setInterval(() => drive.run({}), 120000).unref();   // then check every two minutes; newer libraries wait for the person
 
+  let exported = '';   // the folder of the last song export
   const server = http.createServer(async (req, res) => {
     try {
       const u = new URL(req.url, 'http://x'), p = u.pathname, local = isOperator(req);
@@ -206,7 +209,11 @@ function start(dbFile, base = 8000) {
           if (p === '/api/drive/service') { if (Array.isArray(b.service)) db.setSet('service', b.service); return json(res, 200, {}); }
           return json(res, 200, drive.status());
         }
-        if (p === '/api/msg' && req.method === 'GET') return json(res, 200, { msg: state.msg, screens: screens().map(({ id, name, type }) => ({ id, name, type })) });
+        if (p === '/api/msg' && req.method === 'GET') return json(res, 200, { msg: state.msg, quick: phrases(), screens: screens().map(({ id, name, type }) => ({ id, name, type })) });
+        if (p === '/api/msg/quick' && req.method === 'POST') {
+          const { list } = await body(req); if (!Array.isArray(list)) return json(res, 400, { error: 'No phrases were sent.' });
+          db.setSet('phrases', [...new Set(list.map(x => String(x).replace(/\s+/g, ' ').trim().slice(0, 200)).filter(Boolean))].slice(0, 30)); return json(res, 200, { quick: phrases() });
+        }
         if (p === '/api/msg' && req.method === 'POST') { setMsg(await body(req)); return json(res, 200, { msg: state.msg }); }
         if (p === '/api/remote/setup') {
           const c = remoteCfg();
@@ -272,7 +279,7 @@ function start(dbFile, base = 8000) {
           const name = u.searchParams.get('name') || 'media', ext = path.extname(name).toLowerCase(), scope = ['media', 'bg', 'pres'].includes(u.searchParams.get('scope')) ? u.searchParams.get('scope') : 'media';
           if (!IMG.test(ext) && !VID.test(ext)) { req.resume(); return json(res, 200, { error: 'Unsupported file type: ' + (ext || name) }); }
           const file = Date.now() + '-' + Math.random().toString(36).slice(2, 7) + ext;
-          await new Promise((ok, no) => { const w = fs.createWriteStream(path.join(MEDIA, file)); req.pipe(w); w.on('finish', ok); w.on('error', no); req.on('error', no); });
+          await new Promise((ok, no) => { const w = fs.createWriteStream(path.join(MEDIA, file)); req.pipe(w); w.on('finish', ok); w.on('error', no); req.on('error', e => { w.destroy(); fs.unlink(path.join(MEDIA, file), () => {}); no(e); }); });   // an upload that is cut off leaves nothing behind
           return json(res, 200, { id: db.mediaAdd(path.basename(name, ext), IMG.test(ext) ? 'image' : 'video', file, scope) });
         }
         if (p === '/api/media/used' && req.method === 'POST') {   // which presentations show these items (asked before deleting)
@@ -363,7 +370,19 @@ function start(dbFile, base = 8000) {
         if (p.startsWith('/api/bible/')) return await bible.route(db, req, p, u, () => body(req), (c, o) => json(res, c, o), local);
         if (p === '/api/facets') return json(res, 200, db.facets());
         if (p === '/api/songs/index' && req.method === 'GET') return json(res, 200, db.songIndex());
-        if (p === '/api/songs' && req.method === 'GET') return json(res, 200, db.search(u.searchParams.get('q') || '', { key: u.searchParams.get('key'), theme: u.searchParams.get('theme'), time: u.searchParams.get('time') }));
+        if (p === '/api/songs' && req.method === 'GET') return json(res, 200, db.search(u.searchParams.get('q') || '', { key: u.searchParams.get('key'), theme: u.searchParams.get('theme'), time: u.searchParams.get('time'), chords: u.searchParams.get('chords'), min: u.searchParams.get('min'), max: u.searchParams.get('max'), all: u.searchParams.get('all') }));
+        if (/^\/api\/songs\/(bulk|delete|export|reveal)$/.test(p) && req.method === 'POST') {
+          const b = await body(req), ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter(Number.isSafeInteger), what = p.split('/').pop();
+          if (what === 'reveal') { if (exported) openOS(exported); return json(res, 200, {}); }
+          if (what === 'export') { try { const r = await require('./export').save(ids.map(db.get).filter(Boolean), b.format, { chords: b.chords !== false }); exported = r.folder; return json(res, 200, r); } catch (e) { return json(res, 200, { error: String(e.message || e) }); } }
+          if (what === 'bulk') {
+            const n = db.bulk(ids, b.set || {}, b.add, b.drop);
+            if (state.song && ids.includes(state.song.id)) { state.song = db.get(state.song.id); songTempo(state.song); bcast(); }
+            return json(res, 200, { n });
+          }
+          ids.forEach(db.remove); if (state.song && ids.includes(state.song.id)) { state.song = null; bcast(); }
+          return json(res, 200, { ok: 1 });
+        }
         if (p === '/api/songs' && req.method === 'POST') {
           const b = await body(req), id = Array.isArray(b) ? db.saveMany(b) : db.save(b);
           if (!Array.isArray(b) && state.song && state.song.id === +id) { state.song = db.get(+id); songTempo(state.song); bcast(); }   // edits to the live song show at once
@@ -439,6 +458,7 @@ function start(dbFile, base = 8000) {
       if (bpm !== o.bpm) state.metro = { ...o, bpm, t0: now - (now - o.t0) * o.bpm / bpm };   // carries on from the same point in the bar
     }
     if (m.lps !== undefined) state.lps = Math.max(0, Math.min(8, Math.round(+m.lps) || 0));
+    if (m.slide !== undefined) { const n = state.song ? require('./pdf').C.slides(state.song.body, state.lps).length : state.pres ? state.pres.slides.length : 1; state.slide = Math.max(0, Math.min(n - 1, Math.round(+state.slide) || 0)); }   // only slides that exist
     bcast();
   };
   wss.on('connection', (ws, req) => {

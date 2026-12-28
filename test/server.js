@@ -37,6 +37,30 @@ let n = 0;
     const id = await new Promise(ok => { const q = http.request({ port, path: '/api/songs', method: 'POST' }, r => { let b = ''; r.on('data', c => b += c); r.on('end', () => ok(JSON.parse(b).id)); }); q.setNoDelay(); q.write(data.subarray(0, cut)); setTimeout(() => q.end(data.subarray(cut)), 60); });
     assert.strictEqual((await api('/api/songs/' + id)).body, body);
   });
+  await t('filters by chords and BPM, bulk edit and export', async () => {
+    const ids = []; for (const [title, tempo, body] of [['F1', '60', 'words'], ['F2', '120', '[G]words'], ['F3', '', '[C]words']]) ids.push((await api('/api/songs', { title, tempo, body, tags: 'Old, Keep' })).id);
+    const find = async q => (await api('/api/songs?q=' + q)).map(s => s.title).filter(t => /^F\d$/.test(t)).join();
+    assert.strictEqual(await find('&chords=no'), 'F1'); assert.strictEqual(await find('&chords=yes'), 'F2,F3'); assert.strictEqual(await find('&min=100'), 'F2'); assert.strictEqual(await find('&max=100'), 'F1');
+    assert.strictEqual((await api('/api/songs/bulk', { ids: [...ids, 9999], add: 'New, keep', drop: 'old', set: { tempo: '90' } })).n, 3);
+    const s = await api('/api/songs/' + ids[0]); assert.deepStrictEqual([s.tags, s.tempo, s.title, s.body], ['Keep, New', '90', 'F1', 'words']);
+    for (const format of ['csv', 'pdf', 'openlp']) { const r = await api('/api/songs/export', { ids, format }); assert.ok(r.path.startsWith(path.join(home, 'Downloads')) && fs.existsSync(r.path), JSON.stringify(r)); if (format === 'openlp') assert.strictEqual(fs.readdirSync(r.path).length, 3); }
+    assert.ok((await api('/api/songs/export', { ids: [], format: 'pdf' })).error);
+    await api('/api/songs/delete', { ids }); assert.strictEqual(await find(''), '');
+  });
+  await t('quick phrases are edited on the computer and offered on the phone remote', async () => {
+    const { pin } = await api('/api/remote/setup', { on: true }), phone = () => api('/api/remote', { do: 'msginfo', pin });
+    assert.ok((await phone()).quick.includes('Last time'));
+    assert.deepStrictEqual((await api('/api/msg/quick', { list: [' Softer ', '', 'Softer', 'Key  change'] })).quick, ['Softer', 'Key change']);
+    assert.deepStrictEqual((await phone()).quick, ['Softer', 'Key change']); assert.deepStrictEqual((await api('/api/msg')).quick, ['Softer', 'Key change']);
+    assert.strictEqual((await fetch(B + '/api/msg/quick', { method: 'POST', body: '{}' })).status, 400); assert.strictEqual((await phone()).quick.length, 2);
+  });
+  await t('only slides that exist can go live, and a cut-off upload leaves no file', async () => {
+    const songId = (await api('/api/songs', { title: 'S', body: '{c: Verse 1}\na\nb\nc\n\nd' })).id; await api('/api/go', { songId, lps: 2 });
+    assert.strictEqual((await api('/api/go', { slide: 99 })).slide, 2); assert.strictEqual((await api('/api/go', { slide: -4 })).slide, 0); assert.strictEqual((await api('/api/go', { slide: 'x' })).slide, 0);
+    const dir = path.join(home, 'lamp-media'), before = fs.readdirSync(dir).length;
+    await new Promise(ok => { const q = http.request({ port, path: '/api/media?name=cut.mp4', method: 'POST', headers: { 'Content-Length': 5000 } }); q.on('error', () => {}); q.write(Buffer.alloc(1000)); setTimeout(() => { q.destroy(); setTimeout(ok, 200); }, 150); });
+    assert.strictEqual(fs.readdirSync(dir).length, before); await alive();
+  });
   await t('a new song does not take over the settings of a deleted one', async () => {
     const a = (await api('/api/songs', { title: 'Old' })).id; await api('/api/settings', { songId: a, songBg: 'none' }); await api('/api/settings', { style: { scope: String(a), value: { size: 200, on: true } } });
     await api('/api/songs/' + a, undefined, 'DELETE'); const b = (await api('/api/songs', { title: 'New' })).id, s = await api('/api/settings');

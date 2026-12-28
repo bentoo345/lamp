@@ -1,6 +1,6 @@
 # LAMP handover (source of truth)
 
-**Current version: v2.5.3.** Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
+**Current version: v2.6.1** (released 2026-12-28; 2.6.0 was never released). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
 
 ## What it is
 Songs, Bible, presentations, media and backgrounds on a projector and extra screens; chords and remote control on phones. Long-term vision: one hub, later with sound and lighting. Desktop shell is **Tauri** (Rust, `src-tauri/`), which starts a bundled Node running the local server; the windows are web pages in the system web view (WebKit on Mac). Without Rust, `npm start` opens the browser version (library then in `~/lamp.db`).
@@ -28,6 +28,7 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 | `deckfonts.js`, `fonts.js` | fonts for the editor, screens and phones |
 | `public/editor.js` | **old slide editor, no longer reachable** (still defines some shared helpers: check before removing) |
 | `canva.js`, `drive.js`, `youtube.js`, `webimport.js`, `pdf.js`, `bible.js`, `search.js` | imports, sync and search |
+| `export.js` | songs to PDF (own small PDF writer), OpenLP and CSV, saved in Downloads |
 | `gemini.js`, `localllm.js`, `geminiquota.js`, `mcp.js`, `public/assistant.js` | Ask LAMP and MCP |
 | `desktop.js`, `shell.js`, `platform.js`, `web.js`, `start.js` | launchers and desktop bridge |
 | `publish.command`, `mac-release.command`, `autopublish.sh`, `.github/workflows/build.yml` | releasing |
@@ -45,6 +46,15 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 - Embed protocol: DeckCraft's `packaging/web/README.md`; commands via `iframe.contentWindow.deckcraft.execute`.
 - Upgrading DeckCraft: change `VER` in `scripts/deckcraft.js`, then run `npm run test:editor`.
 
+## Songs (v2.6)
+- The editor always works on `secs`; "Whole song" is the same list written as text (`Chords.toWhole` / `fromWhole`). A line such as `[G]` is a chord, `[Verse 1]` a heading. The last view used is kept in `localStorage.gwhole`.
+- The song list uses the shared multi-select (`GR`/`S`, key `songs`) with `S.songs.mode` for the Select button. `/api/songs/bulk|delete|export|reveal` do the work.
+- Stanzas: `Chords.slides` never joins lines across a blank line. SongSelect PDFs do not mark stanzas (the larger row gaps come from raised chord letters), so the editor's preview has `cutAt` to add or remove the blank line, in every section of the same type and length.
+- Exports are written by the server, because the desktop web view has no downloads.
+- PDF letters come from Inter, then from a system font (Arial Unicode on the Mac, YaHei on Windows, Droid Sans Fallback on Linux); any letter still missing is counted and shown as "?". Scripts that join letters (Arabic, Tamil) are not shaped.
+- OpenLP knows few section types, so the others are exported as "o" and come back into LAMP as "Other 1".
+- A new default hotkey is left empty when you have given that key to something else (`HK()`).
+
 ## Releasing
 `mac-release.command` runs `publish.command` (commit, tag, push, GitHub Release; GitHub Actions then builds Windows and Linux), then builds the Mac downloads from the tag. It needs: `gh auth login`, `~/.tauri/lamp.key` and `.pub` (**losing these stops auto-updates**), and Google `client_secret*.json` in Downloads or Desktop (or it asks). A failed build leaves a release missing files: fix it in the next version.
 
@@ -53,7 +63,7 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 ## Status
 Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel, reopen, Spin/Teeter/Grow, themes, clean `npm install`. v2.5.0 and v2.5.1 built all downloads. `npm run test:editor` also passes on Ben's Mac in Playwright's WebKit (not the Mac app itself). Checked by hand in the Mac app (28 Dec 2026, debug build, temporary library): the editor opens, type, ⌘C/X/V/Z, ⌘Y, ⇧⌘Z, ribbon Paste, copying boxes and slides, title, Done, reopen.
 
-**Not yet verified:** phone remote fonts on a real phone; Canva editable import with a real account (tested with a stand-in); Intel Mac and Linux builds in use.
+**Not yet verified:** v2.6.1 in the Mac app itself (tested in Playwright's WebKit) and its OpenLP files in OpenLP; phone remote fonts on a real phone; Canva editable import with a real account (tested with a stand-in); Intel Mac and Linux builds in use.
 
 ## Known bugs and limits
 - The ribbon Paste fix in `deckhost.js` (`dkKeys`) goes by the button's position on the Home tab: check it when upgrading DeckCraft (`npm run test:editor` covers the button, not its list).
@@ -61,7 +71,7 @@ Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel
 - Editing a presentation resets per-slide background and loop settings.
 - Canva's API gives PowerPoint only for some designs; refused pages arrive as still pictures. Canva animations do not come across as editable ones.
 - Fonts that exist only inside a PowerPoint under another internal name may be substituted in the editor.
-- Found in the v2.5.3 sweep of `server.js` and `operator.html`, not changed: Escape closes the song editor without asking; clicks are ignored without a message while the window has lost the server; an interrupted upload leaves a stray file in the media folder; `go` accepts slide numbers that do not exist.
+- Found in the v2.5.3 sweep of `server.js` and `operator.html`, all fixed by v2.6.1.
 - Ids are never reused (`lastIds` in settings, per computer, not synced). Two computers that both delete and add between syncs can still pick the same id.
 
 ## Backlog (ask Ben for priorities)

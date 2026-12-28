@@ -4,8 +4,9 @@
   btn.dataset.v = 'msg'; btn.innerHTML = '<i>✉\uFE0E</i>Messages'; rail.insertBefore(btn, rail.querySelector('#ask_btn') || rail.querySelector('[data-v="settings"]'));   // stays with the top tabs
   box.id = 'v_msg'; box.hidden = true; document.querySelector('#v_songs').after(box);
   box.innerHTML = `<textarea id="mg_t" rows="3" maxlength="200" style="width:100%;box-sizing:border-box" placeholder="Type a message (Enter sends)"></textarea>
-    <p><button id="mg_send" class="on">Send</button> <button id="mg_clr">Clear</button></p><p class="m" id="mg_now"></p>
-    <p>${['Repeat chorus', 'Last time', 'Go to bridge', 'Wrap up'].map(x => `<button class="mg_q">${x}</button>`).join(' ')}</p>
+    <p><button id="mg_send" class="on">Send</button> <button id="mg_clr">Clear</button> <button id="mg_keep" title="Add this message to the quick phrases">Keep as phrase</button></p><p class="m" id="mg_now"></p>
+    <h4>Quick phrases <button id="mg_e">Edit</button></h4><div id="mg_qs"></div>
+    <div id="mg_ed" hidden><textarea id="mg_el" rows="7" style="width:100%;box-sizing:border-box" aria-label="Quick phrases, one on each line"></textarea><p class="m" style="font-size:12px;margin:4px 0 8px">One phrase on each line. They also appear on the phone remote.</p><p><button id="mg_es" class="on">Save</button> <button id="mg_ec">Cancel</button></p></div>
     <p><label>Colour <select id="mg_col"><option value="yellow">Yellow</option><option value="red">Red</option><option value="blue">Blue</option></select></label></p>
     <p><label>Clear after <select id="mg_secs">${[[5, '5 seconds'], [10, '10 seconds'], [30, '30 seconds'], [60, '1 minute'], [0, 'Never']].map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label></p>
     <h4>Send to</h4><div id="mg_to"></div>`;
@@ -21,8 +22,22 @@
   q('#mg_col').onchange = e => { localStorage.gmsgc = e.target.value; };
   swatches(q('#mg_col'));
   q('#mg_secs').onchange = e => { localStorage.gmsgs = e.target.value; };
+  let quick = [];
+  const drawQuick = l => {
+    quick = l; q('#mg_qs').textContent = l.length ? '' : 'No phrases yet. Press Edit to add some.'; q('#mg_qs').className = l.length ? '' : 'm';
+    for (const t of l) { const b = document.createElement('button'); b.className = 'mg_q'; b.textContent = t; b.onclick = () => send(t); q('#mg_qs').append(b); }
+  };
+  const editing = on => { q('#mg_ed').hidden = !on; q('#mg_qs').hidden = q('#mg_e').hidden = on; };
+  const keep = async list => { const r = await post('/api/msg/quick', { list }); editing(false); drawQuick(r.quick || quick); };
+  q('#mg_e').onclick = () => { q('#mg_el').value = quick.join('\n'); editing(true); q('#mg_el').focus(); };
+  q('#mg_ec').onclick = () => editing(false);
+  q('#mg_es').onclick = () => keep(q('#mg_el').value.split('\n'));
+  q('#mg_keep').onclick = async () => {
+    const t = q('#mg_t').value.trim(); if (!t) { q('#mg_now').textContent = 'Type a message first.'; return; }
+    await keep([...quick, t]); q('#mg_now').textContent = 'Added to the quick phrases.';
+  };
   const targets = async () => {
-    const { screens } = await (await fetch('/api/msg')).json();
+    const { screens, quick: now } = await (await fetch('/api/msg')).json(); if (q('#mg_ed').hidden) drawQuick(now || []);
     const list = [['main', 'Main screen', false], ['phones', 'Musicians’ phones', true], ...screens.map(s => [s.id, s.name, s.type === 'stage'])];
     q('#mg_to').textContent = '';
     for (const [id, name, def] of list) {
@@ -44,7 +59,6 @@
   q('#mg_send').onclick = () => send(q('#mg_t').value.trim());
   q('#mg_clr').onclick = () => { q('#mg_t').value = ''; send(''); };
   q('#mg_t').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); q('#mg_send').click(); } };
-  box.querySelectorAll('.mg_q').forEach(b => b.onclick = () => send(b.textContent));
   const remote = async o => {
     const r = o ? await post('/api/remote/setup', o) : await (await fetch('/api/remote/setup')).json();
     q('#rm_on').checked = r.on;

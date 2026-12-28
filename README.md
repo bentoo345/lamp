@@ -24,7 +24,7 @@ One hub for running a service. Projection and media are here today; sound mixing
 - **Coloured messages:** send band messages in yellow (default), red or blue.
 - **Look:** a short loading window on start-up, and on macOS a Dock icon that follows light and dark mode while LAMP is open.
 
-- **Songs:** searchable library with sections, chords, transpose, Nashville numbers, several artists per song, and import from SongSelect PDF (experimental), OpenLP song files (.xml), text chord charts and ChordPro, from the "+ Add song" menu or by dropping files or folders on the list. Import removes copyright notes, page labels, bar lines and repeat signs, (N.C.) and directions such as (To Ch. 3), and joins split words like "Ho - ly".
+- **Songs:** searchable library with sections, chords, transpose, Nashville numbers, several artists per song, and import from SongSelect PDF (experimental), OpenLP song files (.xml), text chord charts and ChordPro, from the "+ Add song" menu or by dropping files or folders on the list. Filter by key, theme, time signature, BPM or chords, edit one song by section or as one text, change many at once, and export to PDF, OpenLP or CSV. Import removes copyright notes, page labels, bar lines and repeat signs, (N.C.) and directions such as (To Ch. 3), and joins split words like "Ho - ly".
 - **Added screens:** make your own stage screens, TV screens or livestream lower thirds, each with its own formatting. Open one on a connected display, or on any phone, tablet or computer on the same Wi-Fi.
 - **Metronome:** follows each song's tempo and time signature, and beats together on every added screen.
 - **Bible:** import your own Bible from CSV. The Bible tab opens on the list of all books; click a book to see its chapters. The version picker and Import button sit at the top. Or search by reference or abbreviation (John 3:16, Jn 3:16-18, 1 Cor 13, Ps 23, Rom 8:28,31) or by any words. Click a verse to preview it and double-click to send it live, like everywhere else in LAMP. Shift-click selects a range, and the buttons stay greyed out until something is selected. No Bible text is included with LAMP.
@@ -97,7 +97,7 @@ Assistants can search the library, read a song, list presentations and media, lo
 
 The remote is off by default and **New PIN** replaces the old one. The connection is not encrypted, so use a network you trust.
 
-**Messages:** open **Messages** in the left column, type and press Enter. Choose where it goes under **Send to** (main screen, musicians' phones, any added screen) and how long it stays (**Clear after**).
+**Messages:** open **Messages** in the left column, type and press Enter. Choose where it goes under **Send to** (main screen, musicians' phones, any added screen) and how long it stays (**Clear after**). **Quick phrases** send with one click: press **Edit** to write your own, or **Keep as phrase** to save what you have typed. Phones with the remote can use them but not change them.
 
 The version you are running is shown at the bottom of **Settings**.
 
@@ -242,7 +242,9 @@ The presentation editor is [DeckCraft](https://github.com/storytold/deckcraft) b
 | 1 to 9 | Verse 1 to 9 |
 | C | Chorus; press again for the next chorus |
 | P, B, T, H | Pre-Chorus, Bridge, Tag, Post-Chorus |
-| I, L, O | Intro, Interlude, Outro |
+| I | Intro, Interlude, Instrumental and Turnaround; press again for the next one |
+| E | Ending |
+| O | Outro and Other; press again for the next one |
 | Cmd + R | Reload the window |
 | Esc | Leave full screen |
 
@@ -270,13 +272,28 @@ Clicking the live slide again in the **Live** column, or clicking the projector 
 
 ### Importing songs
 
-Use **+ Add song** on the Songs tab, then **Import from files** (pick as many as you like) or **Import a folder**. You can also drop files or a whole folder onto the song list.
+Use **+ Add song** on the Songs tab, then **Import from files** (pick as many as you like). You can also drop files or a whole folder onto the song list. **Paste a song** takes words and chords copied from anywhere.
 
 - **SongSelect PDFs** (letter or Nashville number charts), **OpenLP song files** (`.xml`, the OpenLyrics format), text chord charts and ChordPro can be mixed in one import.
 - **OpenLP:** title, alternate title, authors, CCLI number, key, themes, tempo, chords and the slide breaks are kept, and the verse order is followed. If a file has no key, one is worked out from its chords.
 - **Many files at once:** LAMP shows how many songs it found, combines files that are the same song (matched by CCLI number or title, for example a PDF and an OpenLP file) and skips songs already in your library, then asks you to confirm. Files it cannot read are listed.
 - **Clean-up:** copyright footers, page labels, bar lines, repeat signs, "(N.C.)" and directions such as "(To Chorus)" are dropped. Number charts are converted to letters in the song's key, so transposing works and phones can still show numbers.
 - **One file** opens in the editor and is saved only if you press **Save**.
+
+### Editing and finding songs
+
+- **By section or Whole song:** the switch at the top of the song editor changes between a box for each section and the whole song as one text. In one text, `[Verse 1]` on its own line starts a section, a blank line starts a new slide, and `[G]` in the words is a chord.
+- **Keep stanzas apart:** if the end of one stanza shares a slide with the start of the next, click between those two lines in the editor's preview. A new slide starts there, whatever number of lines you show, and verses of the same length follow (untick the box above the preview to change only one). **Join with the slide above** undoes it.
+- **Filter** (next to the search box): key, theme, time signature, with or without chords, and a slider for the BPM. Songs with words only carry a **No chords** label.
+- **Several songs at once:** press **Select**, or Shift-click and Cmd/Ctrl-click, then **Edit…** to add or remove themes, or to set the artists, time signature, tempo or background. Only what you fill in changes.
+
+### Exporting songs
+
+Press **Export…** above the song list to export every song shown, or select some first. Files go to your Downloads folder.
+
+- **PDF:** a song sheet for each song, with or without chords.
+- **OpenLP:** one `.xml` file per song (OpenLyrics format), with chords, themes, slide breaks and the verse order. OpenLP has no Post-Chorus, Tag, Interlude or similar, so those become "Other".
+- **CSV:** one table for Excel, Numbers or Google Sheets.
 
 ### Canva (optional)
 

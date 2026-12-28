@@ -71,6 +71,18 @@ module.exports = file => {
       if (id in bg) { delete bg[id]; setSet('songBg', bg); }
       if (st.songs && id in st.songs) { delete st.songs[id]; setSet('styles', st); }
     },
+    // the same details for many songs: only what is given changes. add / drop = themes
+    bulk: db.transaction((ids, set, add, drop) => {
+      const low = a => a.map(x => x.toLowerCase()), list = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean); let n = 0;
+      for (const id of ids) {
+        const s = db.prepare('SELECT id,title,author,skey AS key,tempo,tags,body,ccli,timesig FROM songs WHERE id=?').get(id); if (!s) continue;
+        for (const k of ['author', 'tempo', 'timesig']) if (set[k]) s[k] = String(set[k]);
+        const kept = list(s.tags).filter(t => !low(list(drop)).includes(t.toLowerCase()));
+        s.tags = [...kept, ...list(add).filter(t => !low(kept).includes(t.toLowerCase()))].join(', ');
+        save(s); n++;
+      }
+      return n;
+    }),
     songIndex: () => db.prepare('SELECT id,title,ccli FROM songs').all(),   // every song, for spotting duplicates when importing many files
     // ---- media library (files live in the media folder; this is the index)
     // scope: 'media' (Media tab), 'bg' (Backgrounds tab), 'pres' (pictures that belong to one presentation; owner = its id, null while a draft)
@@ -126,7 +138,10 @@ module.exports = file => {
       if (f.key) { w.push('s.skey=?'); p.push(f.key); }
       if (f.time) { w.push('s.timesig=?'); p.push(f.time); }
       if (f.theme) { w.push("(',' || replace(replace(lower(s.tags),', ',','),' ,',',') || ',') LIKE ?"); p.push('%,' + f.theme.toLowerCase() + ',%'); }
-      const rows = db.prepare('SELECT s.id,s.title,s.author,s.skey AS key FROM songs s' + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY s.title COLLATE NOCASE').all(...p);
+      if (f.chords) w.push("s.body " + (f.chords === 'no' ? 'NOT ' : '') + "LIKE '%[%]%'");
+      if (f.min) { w.push('CAST(s.tempo AS REAL)>=?'); p.push(+f.min || 0); }
+      if (f.max) { w.push("s.tempo<>'' AND CAST(s.tempo AS REAL)<=?"); p.push(+f.max || 0); }
+      const rows = db.prepare("SELECT s.id,s.title,s.author,s.skey AS key,s.tempo,s.body LIKE '%[%]%' AS chords FROM songs s" + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY s.title COLLATE NOCASE').all(...p);
       if (!q.trim()) return f.all ? rows : rows.slice(0, 500);
       const ver = db.prepare('SELECT total_changes()').pluck().get();   // rebuild the word index only after something changed
       if (!index || index.ver !== ver) index = { ver, ...songSearch.makeIndex(db.prepare('SELECT id,title,author,tags,body FROM songs').all()) };
@@ -137,7 +152,7 @@ module.exports = file => {
       const col = c => db.prepare(`SELECT DISTINCT ${c} AS v FROM songs WHERE ${c}<>'' ORDER BY ${c}`).all().map(r => r.v);
       const themes = new Set();
       db.prepare("SELECT tags FROM songs WHERE tags<>''").all().forEach(r => r.tags.split(',').map(x => x.trim()).filter(Boolean).forEach(x => themes.add(x)));
-      return { keys: col('skey'), times: col('timesig'), themes: [...themes].sort((a, b) => a.localeCompare(b)) };
+      return { keys: col('skey'), times: col('timesig'), tempo: db.prepare("SELECT MIN(CAST(tempo AS REAL)) AS lo, MAX(CAST(tempo AS REAL)) AS hi FROM songs WHERE CAST(tempo AS REAL)>0").get(), themes: [...themes].sort((a, b) => a.localeCompare(b)) };
     }
   };
 };

@@ -2,7 +2,7 @@
 <link rel="stylesheet" id="fcss" href="/fonts.css">
 <style>
 :root{--bg:#14161a;--p:#1d2026;--b:#2c313a;--t:#e8eaed;--m:#8b93a1;--a:#e0a63a;--s1:#262a32;--s2:#21252c;--s3:#2a2f38;--b2:#4a5160;--l1:#1f2a40;--l2:#2d3a52;--l3:#2a2618;color-scheme:dark}
-html[data-theme=light]{--bg:#f3f4f6;--p:#fff;--b:#d8dce3;--t:#1c2026;--m:#5d6675;--a:#b9770e;--s1:#e9ecf0;--s2:#eef0f3;--s3:#e3e6eb;--b2:#b8bfca;--l1:#dbe6fb;--l2:#cfdaf0;--l3:#fbefd2;color-scheme:light}*{box-sizing:border-box}
+:root{--ok:#5fd08a;--bad:#ff8a6a}html[data-theme=light]{--ok:#1b7a40;--bad:#b23c17;--bg:#f3f4f6;--p:#fff;--b:#d8dce3;--t:#1c2026;--m:#5d6675;--a:#b9770e;--s1:#e9ecf0;--s2:#eef0f3;--s3:#e3e6eb;--b2:#b8bfca;--l1:#dbe6fb;--l2:#cfdaf0;--l3:#fbefd2;color-scheme:light}*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--t);font:14px system-ui,sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
 html{overflow-x:auto}
 header{display:flex;gap:12px;align-items:center;padding:8px 12px;background:var(--p);border-bottom:1px solid var(--b)}header h1{font-size:18px;margin:0;color:var(--a)}
@@ -30,7 +30,16 @@ h3,h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05e
 .top1{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}.trg{margin-left:auto}.trg button{padding:5px 9px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--b);margin-bottom:12px}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:6px 6px 0 0;background:none;padding:8px 18px;color:var(--m);font-size:14px}.tabs button:hover{color:var(--t)}.tabs button.on{color:var(--t);background:var(--s1);border-bottom-color:var(--a)}.top1 .t{flex:1;font-size:16px}.foot{display:flex;gap:8px;margin-top:12px}#pal{margin-bottom:10px}
 .row>div{min-width:0}.row b,.row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#filters{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}#filters select{width:100%;padding:5px 4px;font-size:12px;min-width:0}
+.srch{position:relative;display:flex;gap:6px;margin-bottom:6px}.srch #q{flex:1;min-width:0}#fbtn{flex:none;display:inline-flex;align-items:center;gap:6px}#fbtn b{background:var(--a);color:var(--on,#14161a);border-radius:9px;font-size:11px;padding:0 6px}#fbtn.has{border-color:var(--a)}
+#fpop{position:absolute;right:0;top:100%;margin-top:4px;z-index:21;width:min(290px,100%);background:var(--p);border:1px solid var(--b);border-radius:10px;padding:12px;box-shadow:0 8px 24px #0008;display:grid;gap:10px}#fpop[hidden]{display:none}#fpop label{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:8px;color:var(--m);font-size:12.5px}#fpop select{width:100%;min-width:0}#fpop .seg button{flex:1;padding:5px 6px;font-size:12.5px}#fpop .seg{display:flex}
+.rng{position:relative;height:22px}.rng::before,.rng i{content:"";position:absolute;top:9px;height:4px;border-radius:2px;left:0;right:0;background:var(--b2,var(--b))}.rng i{left:var(--l,0%);right:var(--r,0%);background:var(--a)}
+.rng input{position:absolute;inset:0;width:100%;height:22px;margin:0;padding:0;border:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none}.rng input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:16px;height:16px;border-radius:50%;background:var(--t);border:2px solid var(--a);cursor:pointer}.rng input::-moz-range-thumb{pointer-events:auto;width:13px;height:13px;border-radius:50%;background:var(--t);border:2px solid var(--a);cursor:pointer}.rng input::-webkit-slider-runnable-track{background:none}.rng input:focus-visible::-webkit-slider-thumb{outline:2px solid var(--t);outline-offset:1px}
+.lbar{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px}.lbar button{padding:4px 9px;font-size:12px}#selbar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:5px;background:var(--s1);border:1px solid var(--b);border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:12.5px}#selbar[hidden]{display:none}#selbar button{padding:4px 8px;font-size:12px}
+.nc{display:inline-block;font-style:normal;font-size:10.5px;line-height:15px;color:var(--t);background:var(--b);border-radius:8px;padding:0 7px;margin-right:6px}#list .ck{display:none;flex:none;width:16px;height:16px;border:1.5px solid var(--m);border-radius:4px}#list.pick .ck{display:block}#list.pick .sel2 .ck{background:var(--a);border-color:var(--a);box-shadow:inset 0 0 0 2.5px var(--p)}#list.pick .row>span{display:none}
+#mg_qs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}#mg_qs[hidden]{display:none}#mg_qs button{white-space:normal;text-align:left;overflow-wrap:anywhere}
+#edpv .cut{display:block;position:relative;width:100%;height:11px;margin:0;padding:0;border:0;background:none;cursor:pointer}#edpv .cut::before{content:"";position:absolute;left:0;right:0;top:5px;border-top:1px dashed var(--b2,var(--b))}#edpv .cut::after{content:"✂\FE0E New slide here";position:absolute;right:0;top:-3px;font-size:10.5px;line-height:16px;padding:0 7px;border-radius:8px;background:var(--a);color:var(--on,#14161a);opacity:0}#edpv .cut:is(:hover,:focus-visible)::before{border-color:var(--a)}#edpv .cut:is(:hover,:focus-visible)::after{opacity:1}#edpv .join{display:block;margin:0 0 4px;padding:0 7px;font-size:10.5px;line-height:17px;color:var(--m)}
+#offl{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:99;background:#b23c17;color:#fff;padding:8px 16px;border-radius:8px;font-weight:600;box-shadow:0 4px 16px #0006}
+#wtx{display:block;width:100%;height:100%;resize:none;line-height:1.55}#edl.w{display:flex;flex-direction:column;overflow:hidden}#edl.w>*{flex:none}#edl.w #wbox{flex:1;min-height:180px;padding:2px}#edl.w #secs,#edl.w #addbar{display:none}#edl:not(.w) #wbox{display:none}.xf label.op{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--b);border-radius:8px;margin-bottom:6px;cursor:pointer}.xf label.op:has(input:checked){border-color:var(--a)}.xf small{display:block;color:var(--m)}.bf2{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px 10px;align-items:center;margin:12px 0}.bf2 input,.bf2 select{width:100%;min-width:0}
 #cm{position:fixed;z-index:50;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:4px;min-width:180px;box-shadow:0 8px 24px #0008}#cm button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px}#cm button:hover{background:var(--s1)}#cm .danger{color:#ef6f5e}
 .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.top .t{flex:2 1 220px;font-size:16px}.top input{flex:1 1 140px}.keyg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .form2{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}.form2 label{display:grid;gap:4px;color:var(--m)}.form2 input,.form2 select{width:100%}
@@ -62,7 +71,7 @@ dialog{background:var(--p);color:var(--t);border:1px solid var(--b);border-radiu
 textarea{width:100%;font:14px ui-monospace,monospace;resize:vertical}#pal button{margin:2px}#addbar button{margin:2px 4px 2px 0}
 .form{display:grid;gap:12px;max-width:520px}.form label{display:grid;gap:4px;color:var(--m)}.form input{color:var(--t)}
 #mgrid,#bgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.mc{background:var(--p);border:1px solid var(--b);border-radius:8px;padding:5px;cursor:pointer;user-select:none;min-width:0}.mc:hover{border-color:var(--b2)}.mc.on{outline:2px solid var(--a)}.mc.sel2{outline:2px solid #6aa0ff;background:var(--l1)}.row.sel2{background:var(--l1);box-shadow:inset 0 0 0 1px #6aa0ff}
-.tw{position:relative}.th{width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;border-radius:5px;display:block}.tw b{position:absolute;right:5px;bottom:4px;background:#000a;font-size:10px;padding:1px 6px;border-radius:8px}
+.tw{position:relative}.th{width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;border-radius:5px;display:block}.tw b{position:absolute;right:5px;bottom:4px;background:#000b;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px}
 .mc .nm{font-size:12px;margin:4px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mc .ab{display:flex;flex-wrap:wrap;gap:3px}.mc .ab .wide{flex:1 1 100%;font-size:11.5px;padding:4px 6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tw b.df{left:5px;right:auto;top:4px;bottom:auto;background:var(--a);color:#000}.mc .ab button{flex:1;padding:2px 0;font-size:12px}
 #vbar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}#vbar[hidden]{display:none}#vbar button{min-width:0;height:34px;line-height:20px;padding:0 2px;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
 .sh .si,.sh .sb{max-width:150px}.pth{display:flex;flex-direction:column;gap:8px}.pth .mon{flex:none}#bgcur .tw{max-width:150px}
@@ -146,11 +155,15 @@ let last;const move=()=>{const b=r.querySelector('button.on:not(#ask_btn)');if(b
 new MutationObserver(move).observe(r,{subtree:true,attributes:true,attributeFilter:['class']});new ResizeObserver(move).observe(r);move()}})}
 </script>
 <section id="lib" data-col="lib">
-<div id="v_songs"><div style="position:relative;margin-bottom:6px"><button id="new" class="on" style="width:100%">+ Add song ▾</button><div id="addmenu" class="amenu" hidden><button data-a="imp"><b>Import from files</b><span>SongSelect PDF, OpenLP .xml, .txt, ChordPro: pick as many as you like</span></button><button data-a="dir"><b>Import a folder</b><span>Every song file inside, such as an OpenLP export</span></button><button data-a="paste"><b>Paste a song</b><span>Words and chords copied from anywhere</span></button><button data-a="blank"><b>Write a new song</b><span>Start from an empty page</span></button></div></div>
-<input id="imp" type="file" multiple hidden accept=".pdf,.xml,.txt,.pro,.cho,.crd,.chordpro,.chopro,.onsong"><input id="impdir" type="file" webkitdirectory multiple hidden>
-<div class="m" style="font-size:12px;margin-bottom:8px">Add: import SongSelect chord-sheet PDFs (experimental), OpenLP .xml files, .txt chord charts or ChordPro. Pick many files or a folder at once, or drop them here.</div>
-<input id="q" placeholder="Search title, artist or lyrics…" style="width:100%;margin-bottom:6px">
-<div id="filters"><select id="fk"></select><select id="fth"></select><select id="ft"></select></div><div id="list"></div></div>
+<div id="v_songs"><div style="position:relative;margin-bottom:6px"><button id="new" class="on" style="width:100%">+ Add song ▾</button><div id="addmenu" class="amenu" hidden><button data-a="imp"><b>Import from files</b><span>SongSelect PDF, OpenLP .xml, .txt, ChordPro: pick as many as you like</span></button><button data-a="paste"><b>Paste a song</b><span>Paste words and chords as one text; LAMP finds the sections</span></button><button data-a="blank"><b>Write a new song</b><span>Start from an empty page</span></button></div></div>
+<input id="imp" type="file" multiple hidden accept=".pdf,.xml,.txt,.pro,.cho,.crd,.chordpro,.chopro,.onsong">
+<div class="srch"><input id="q" placeholder="Search songs…" title="Search titles, artists and lyrics"><button id="fbtn" title="Filter the songs" aria-haspopup="true" aria-expanded="false"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 2h11L8.300 7v4.500L5.700 12.500V7z"/></svg>Filter<b id="fnum" hidden></b></button>
+<div id="fpop" hidden><label>Key<select id="fk"></select></label><label>Theme<select id="fth"></select></label><label>Time<select id="ft"></select></label><label>Chords<span class="seg" id="fch"><button data-c="" class="on">All</button><button data-c="yes">With</button><button data-c="no">Without</button></span></label>
+<div id="fbpm"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px"><span class="m">BPM</span><span id="fbl"></span></div><div class="rng" id="frng"><i></i><input type="range" id="fb0" aria-label="Slowest BPM"><input type="range" id="fb1" aria-label="Fastest BPM"></div></div>
+<button id="fclr">Clear filters</button></div></div>
+<div class="lbar"><span id="lcount" class="m"></span><span class="grow"></span><button id="lsel" title="Choose several songs to edit, export or delete together">Select</button><button id="lexp" title="Save songs as OpenLP, CSV or PDF">Export…</button></div>
+<div id="selbar" hidden><b id="selnum"></b><span class="grow"></span><button data-a="all">All</button><button data-a="edit">Edit…</button><button data-a="exp">Export…</button><button data-a="add">+ Service</button><button data-a="del" title="Delete">Delete…</button><button data-a="done">Done</button></div>
+<div id="list"></div></div>
 <div id="v_serv" hidden><h4>Service order <button id="clr">Clear</button></h4><div id="svc"></div></div>
 <div id="v_bible" hidden>
 <div id="bsetup" hidden><b>Import a Bible</b>
@@ -203,16 +216,16 @@ new MutationObserver(move).observe(r,{subtree:true,attributes:true,attributeFilt
 <dialog id="dlg">
 <div class="tabs"><button data-p="1" class="on">Lyrics &amp; chords</button><button data-p="2">Details</button><button data-p="3">Style</button></div>
 <div id="pg1"><div class="top1"><input id="f_title" class="t" placeholder="Song title"><span class="keyg"><span class="m">Key of</span><select id="f_root"><option value="">—</option></select><select id="f_mode"><option value="">Major</option><option value="m">Minor</option></select></span><span class="keyg trg"><span class="m">Transpose song</span><button id="trd" title="Down a semitone">▼</button><button id="tru" title="Up a semitone">▲</button><select id="trk"><option value="">to key…</option></select></span></div>
-<div class="ed"><div id="edl"><div id="pal"></div><div id="secs"></div>
-<div id="addbar"><span class="m">Add section:</span> <span id="addbtns"></span></div><p><button id="pastefull">Paste whole song…</button></p><div class="m" id="msg" style="font-size:12px;min-height:16px"></div></div>
-<div><b class="m">Preview (a blank line inside a section starts a new slide)</b><div id="edpv"></div></div></div></div>
+<div class="ed"><div id="edl"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span class="seg" id="edm" style="flex:none"><button data-w="0" class="on">By section</button><button data-w="1">Whole song</button></span><span class="m" id="wtip" style="font-size:12px" hidden>[Verse 1] on its own line starts a section; a blank line starts a new slide.</span></div><div id="pal"></div><div id="secs"></div><div id="wbox"><textarea id="wtx" spellcheck="false" aria-label="The whole song" placeholder="Paste or type the whole song here.&#10;&#10;[Verse 1]&#10;Words with [G]chords in square brackets&#10;&#10;[Chorus]&#10;…"></textarea></div>
+<div id="addbar"><span class="m">Add section:</span> <span id="addbtns"></span></div><div class="m" id="msg" style="font-size:12px;min-height:16px"></div></div>
+<div><b class="m">Preview: click between two lines to start a new slide there</b><label class="m" style="display:block;font-size:12px;margin:3px 0 5px"><input type="checkbox" id="cutall" checked> Do the same in matching verses and choruses</label><div id="edpv"></div></div></div></div>
 <div id="pg2" hidden><p class="m" style="margin-top:0">About the song. These power search and the filters; they are not shown on screen.</p>
 <div class="form"><div><span class="m">Artists (press Enter after each name)</span><div class="chips" id="artists"><input id="f_artin" placeholder="Add an artist"></div><input id="f_author" type="hidden"></div><label>CCLI song number<input id="f_ccli"></label><label>Themes<input id="f_tags" placeholder="e.g. grace, salvation, communion"></label><label>Time signature<select id="f_time"><option value="">—</option></select></label><label>Tempo (BPM)<input id="f_tempo" type="number" min="30" max="240"></label></div></div>
 <div id="pg3" hidden><p class="m" style="margin-top:0">Songs follow the global style (Aa Text, above Preview) unless you give this one its own.</p>
 <label style="display:block;margin-bottom:8px">Background <select id="f_bg"></select></label>
 <label style="display:block;margin-bottom:10px"><input type="checkbox" id="se_on"> Use this song's own text style instead of the global one</label>
 <fieldset id="se_box" style="border:0;padding:0;margin:0;max-width:460px"><div id="se_form"></div></fieldset></div>
-<div class="foot"><button id="del">Delete</button><span class="grow"></span><button id="back" hidden>← Back</button><button id="nextp">Next: Details →</button><button id="save" class="on">Save</button><button onclick="dlg.close()">Cancel</button></div></dialog>
+<div class="foot"><button id="del">Delete</button><span class="grow"></span><button id="back" hidden>← Back</button><button id="nextp">Next: Details →</button><button id="save" class="on">Save</button><button id="edcancel">Cancel</button></div></dialog>
 <dialog id="phd"><h3>Musicians’ phones</h3><div class="phg"><div><label><input type="checkbox" data-ph="title"> Song title</label><label><input type="checkbox" data-ph="key"> Key</label><label><input type="checkbox" data-ph="clock"> Clock</label><label><input type="checkbox" data-ph="section"> Section names</label><label><input type="checkbox" data-ph="next"> Next slide</label><label><input type="checkbox" data-ph="chords"> Chords</label><label><input type="checkbox" data-ph="transpose"> Key and capo buttons</label><label><input type="checkbox" data-ph="numbers"> ABC / 123 switch</label><label><input type="checkbox" data-ph="view"> Slide / Full song switch</label><label><input type="checkbox" data-ph="zoom"> Text size buttons</label><label><input type="checkbox" data-ph="metro"> Metronome dots</label><label><input type="checkbox" data-ph="metroCtl"> Phones can start and stop the metronome</label><label><input type="checkbox" data-ph="metroFlash"> Flash the screen edge on the beat</label><p class="m" style="font-size:12px">Applies to every phone. Each person still picks their own key, capo and text size where those buttons are shown.</p></div><div id="ph_view"><iframe id="ph_frame"></iframe></div></div>
 <div class="foot"><span class="grow"></span><button id="ph_save" class="on">Save</button><button id="ph_cancel">Cancel</button></div></dialog>
 <dialog id="scd"><h3 id="sc_title">Edit screen</h3><div class="scg"><div class="scf"><div class="scr nm"><span>Name</span><input data-k="name" maxlength="60"></div>
@@ -299,8 +312,13 @@ new MutationObserver(move).observe(r,{subtree:true,attributes:true,attributeFilt
 <div class="ed"><div id="psl" style="max-height:56vh;overflow:auto;padding-right:6px"></div><div><b class="m">Preview</b><div id="ppv" class="pth" style="max-height:56vh;overflow:auto;margin-top:6px"></div></div></div>
 <p><button id="padd">+ Text slide</button> <button id="paddd">+ Designed slide</button> <button id="paddi">+ Picture slides…</button><input id="ppic" type="file" hidden accept="image/*"><input id="ppics" type="file" multiple hidden accept="image/*"></p>
 <div class="foot"><button id="pdel">Delete</button><button id="pdeck" class="on">Edit slides</button><span class="grow"></span><button id="psave" class="on">Save</button><button onclick="pd.close()">Cancel</button></div></dialog>
-<dialog id="pf" style="width:600px"><p class="m">Paste a full chart (chords above lyrics, ChordPro, or plain lyrics). Lines like “Verse 1” or “Chorus” become separate sections.</p>
-<textarea id="pft" style="height:300px"></textarea><p><button id="pfok" class="on">Split into sections</button> <button onclick="pf.close()">Cancel</button></p></dialog>
+<dialog id="bed" class="xf" style="width:min(480px,96vw)"><h3 id="be_t" style="text-transform:none;font-size:16px;letter-spacing:0;color:var(--t)"></h3><p class="m" style="margin:0">Only what you fill in changes. Everything else stays as it is in each song.</p>
+<div class="bf2"><span>Add themes</span><input id="be_add" placeholder="e.g. communion, Easter"><span>Remove themes</span><input id="be_drop" placeholder="e.g. Christmas"><span>Artists</span><input id="be_author" placeholder="Replaces the artists in every song"><span>Time signature</span><select id="be_time"></select><span>Tempo (BPM)</span><input id="be_tempo" type="number" min="30" max="240"><span>Background</span><select id="be_bg"></select></div>
+<div class="foot"><span class="grow"></span><button id="be_ok" class="on">Apply</button><button onclick="bed.close()">Cancel</button></div></dialog>
+<dialog id="exd" class="xf" style="width:min(460px,96vw)"><h3 id="ex_t" style="text-transform:none;font-size:16px;letter-spacing:0;color:var(--t)"></h3><div id="ex_f">
+<label class="op"><input type="radio" name="exf" value="pdf" checked><span>PDF<small>Song sheets to print or share, each song on a new page</small></span></label><label class="op"><input type="radio" name="exf" value="openlp"><span>OpenLP<small>One OpenLyrics .xml file per song, which LAMP can also import</small></span></label><label class="op"><input type="radio" name="exf" value="csv"><span>CSV<small>One table for Excel, Numbers or Google Sheets</small></span></label>
+<label id="ex_c" style="display:block;margin:10px 0"><input type="checkbox" id="ex_ch" checked> Show chords above the words</label></div><p class="m" id="ex_m" style="min-height:18px;margin:8px 0 0;overflow-wrap:anywhere"></p>
+<div class="foot"><button id="ex_show" hidden>Show in folder</button><span class="grow"></span><button id="ex_ok" class="on">Export</button><button id="ex_no" onclick="exd.close()">Cancel</button></div></dialog>
 <dialog id="qrd" style="width:340px;text-align:center"><select id="qrsel" style="width:100%;margin-bottom:8px"></select><div id="qrimg"></div><p id="qrurl" class="m"></p><button onclick="qrd.close()">Close</button></dialog>
 <script src="/theme.js"></script>
 <script src="chords.js"></script>
@@ -347,9 +365,11 @@ function thumbOf(t,id){const x=itemData(t,id);let h='';
   if(x){if(t==='pres')h=x.slides[0]?slideMon(x.slides[0],x):'';else if(t==='media')h=`<div class="mon">${monBg(x,'ct')}</div>`;
     else{const s=Chords.slides(x.body)[0];h=`<div class="mon"><div class="in">${s?Chords.html(s,0,false):''}</div></div>`}}
   return `<div class="tm">${h||'<div class="mon"></div>'}</div>`}
-const ACT=[['chorus','Chorus (again: next chorus)','chorus','c'],['pre','Pre-Chorus','pre-chorus','p'],['bridge','Bridge','bridge','b'],['tag','Tag','tag','t'],['post','Post-Chorus','post-chorus','h'],['intro','Intro','intro','i'],['inter','Interlude','interlude','l'],['outro','Outro','outro','o'],['clear','Clear (no words, background stays)','','0'],['black','Black screen','','.']];
+const ACT=[['chorus','Chorus (again: next chorus)','chorus','c'],['pre','Pre-Chorus','pre-chorus','p'],['bridge','Bridge','bridge','b'],['tag','Tag','tag','t'],['post','Post-Chorus','post-chorus','h'],['intro','Intro, Interlude, Instrumental, Turnaround (again: next one)','intro|interlude|instrumental|turnaround','i'],['ending','Ending','ending','e'],['outro','Outro, Other (again: next one)','outro|other','o'],['clear','Clear (no words, background stays)','','0'],['black','Black screen','','.']];
 const DEFK=Object.fromEntries(ACT.map(a=>[a[0],a[3]]));
-const HK=()=>{let o={};try{o=JSON.parse(localStorage.ghk||'{}')}catch(e){}return{sec:1,nav:1,tags:1,scrTags:0,...o,keys:Object.fromEntries(ACT.map(a=>[a[0],o.keys&&a[0] in o.keys?o.keys[a[0]]:a[3]]))}};
+const HK=()=>{let o={};try{o=JSON.parse(localStorage.ghk||'{}')}catch(e){}const own=o.keys||{},mine=ACT.map(a=>own[a[0]]);return{sec:1,nav:1,tags:1,scrTags:0,...o,keys:Object.fromEntries(ACT.map(a=>[a[0],a[0] in own?own[a[0]]:mine.includes(a[3])?'':a[3]]))}};   // a key you chose is never taken over by a newer default
+// what a section is, without its number: "Chorus / Bridge 2" is both a chorus and a bridge
+const secKinds=n=>(n||'').toLowerCase().split(/\s*[\/&+]\s*/).map(x=>x.trim().replace(/\s*\d+[a-z]?$/,'').replace(/^(pre|post)[- ]?chorus$/,'$1-chorus'));
 const putHK=h=>{localStorage.ghk=JSON.stringify(h)};
 const secMap=h=>{const m={};ACT.forEach(([id,,nm])=>{if(nm&&h.keys[id])m[h.keys[id]]=nm});return m};
 const keyName=k=>!k?'—':k==='.'?'.':k.toUpperCase();
@@ -370,17 +390,29 @@ $('#rail').onclick=e=>{const b=e.target.closest('button');if(!b||b.id==='ask_btn
 function presSub(k){$$('#psub button').forEach(b=>b.classList.toggle('on',b.dataset.s===k));$('#v_mine').hidden=k!=='mine';$('#v_canva').hidden=k!=='canva';if(k==='canva')cvOpen()}
 $('#psub').onclick=e=>{const b=e.target.closest('button');if(b)presSub(b.dataset.s)};
 // ---- songs
-const fv=()=>({key:$('#fk').value,theme:$('#fth').value,time:$('#ft').value});
+let fChords='',bpmLo=0,bpmHi=0;   // the slowest and fastest song in the library
+const fv=()=>{const a=+$('#fb0').value,b=+$('#fb1').value;return{key:$('#fk').value,theme:$('#fth').value,time:$('#ft').value,chords:fChords,min:bpmHi&&a>bpmLo?a:'',max:bpmHi&&b<bpmHi?b:''}};
+const fOn=f=>[f.key,f.theme,f.time,f.chords,f.min||f.max].filter(Boolean).length,songUrl=(f,more='')=>'/api/songs?q='+encodeURIComponent($('#q').value)+Object.entries(f).map(([k,v])=>'&'+k+'='+encodeURIComponent(v)).join('')+more;
+function paintF(){const f=fv(),n=fOn(f),span=bpmHi-bpmLo||1,a=+$('#fb0').value,b=+$('#fb1').value;$('#fnum').hidden=!n;$('#fnum').textContent=n;$('#fbtn').classList.toggle('has',!!n);$('#fclr').disabled=!n;
+  $('#fbpm').hidden=bpmHi<=bpmLo;$('#fbl').textContent=f.min||f.max?a+' to '+b:'Any';$('#frng').style.setProperty('--l',(a-bpmLo)/span*100+'%');$('#frng').style.setProperty('--r',(bpmHi-b)/span*100+'%');$$('#fch button').forEach(x=>x.classList.toggle('on',x.dataset.c===fChords))}
 let loadN=0;
-async function load(){const f=fv(),n=++loadN,got=await api('/api/songs?q='+encodeURIComponent($('#q').value)+'&key='+encodeURIComponent(f.key)+'&theme='+encodeURIComponent(f.theme)+'&time='+encodeURIComponent(f.time));if(n!==loadN)return;songs=got;facets();   // a slow answer to an older search is dropped
-  $('#list').innerHTML=songs.map(s=>`<div class="row${isK(pv,'song',s.id)?' on':''}" data-id="${s.id}"><div><b>${E(s.title)}</b><small>${E(sub(s))}</small></div><span><button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button></span></div>`).join('')||'<p class="m">No songs yet. Add or import some.</p>'}
+async function load(){const f=fv(),n=++loadN,got=await api(songUrl(f));if(n!==loadN)return;songs=got;facets();paintF();   // a slow answer to an older search is dropped
+  const any=fOn(f)||$('#q').value.trim();$('#lcount').textContent=songs.length+(songs.length===500?'+':'')+' song'+(songs.length===1?'':'s')+(any?' found':'');$('#lexp').disabled=!songs.length;
+  $('#list').innerHTML=songs.map(s=>`<div class="row${isK(pv,'song',s.id)?' on':''}" data-id="${s.id}"><i class="ck"></i><div><b>${E(s.title)}</b><small>${s.chords?'':'<i class="nc" title="This song has words only">No chords</i>'}${E(sub(s))}</small></div><span><button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button></span></div>`).join('')||(any?'<p class="m">No songs match.</p>':'<p class="m">No songs yet. Use “+ Add song”, or drop song files here.</p>');
+  if(!S.songs.mode)S.songs.set=new Set([...S.songs.set].filter(id=>songs.some(s=>s.id===id)));paintSel('songs')}
 let fsig='';
-async function facets(){const f=await api('/api/facets'),sg=JSON.stringify(f);if(sg===fsig)return;fsig=sg;
+async function facets(){const f=await api('/api/facets'),sg=JSON.stringify(f);if(sg===fsig)return;fsig=sg;const was=JSON.stringify(fv());
   const fill=(sel,all,vals,lab)=>{const c=sel.value;sel.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option value="${E(v)}">${E(lab?lab(v):v)}</option>`).join('');sel.value=vals.includes(c)?c:''};
-  fill($('#fk'),'All keys',f.keys,k=>'Key of '+k);fill($('#fth'),'All themes',f.themes);fill($('#ft'),'All time sig',f.times)}
-$('#q').oninput=load;$('#filters').onchange=load;
+  fill($('#fk'),'All keys',f.keys);fill($('#fth'),'All themes',f.themes);fill($('#ft'),'All',f.times);
+  const {min,max}=fv(),t=f.tempo||{};bpmLo=Math.floor((t.lo||0)/5)*5;bpmHi=Math.ceil((t.hi||0)/5)*5;for(const [k,v] of [['#fb0',min||bpmLo],['#fb1',max||bpmHi]]){$(k).min=bpmLo;$(k).max=bpmHi;$(k).value=v}
+  paintF();if(JSON.stringify(fv())!==was)load()}   // the chosen key or theme has just gone from the library
+let loadT;$('#q').oninput=load;$('#fpop').onchange=load;$('#fpop').oninput=e=>{if(e.target.type!=='range')return;const a=$('#fb0'),b=$('#fb1');if(+a.value>+b.value)e.target.value=e.target===a?b.value:a.value;a.style.zIndex=+a.value>(bpmLo+bpmHi)/2?1:'';paintF();clearTimeout(loadT);loadT=setTimeout(load,120)};
+$('#fch').onclick=e=>{const b=e.target.closest('button');if(b){fChords=b.dataset.c;load()}};
+$('#fclr').onclick=()=>{for(const k of['#fk','#fth','#ft'])$(k).value='';fChords='';$('#fb0').value=bpmLo;$('#fb1').value=bpmHi;load()};
+const fpShow=on=>{$('#fpop').hidden=!on;$('#fbtn').setAttribute('aria-expanded',on)};
+$('#fbtn').onclick=()=>fpShow($('#fpop').hidden);document.addEventListener('pointerdown',e=>{if(!e.target.closest('#fpop,#fbtn'))fpShow(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#fpop').hidden){e.stopPropagation();fpShow(false);$('#fbtn').focus()}},true);
 $('#list').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const id=+r.dataset.id,a=e.target.dataset.a,s=songs.find(x=>x.id===id);
-  if(a==='add')svcAdd({t:'song',id,title:s.title,key:s.key});else if(a==='edit')edit(id);else if(dbl('s'+id))liveSong(id,true);else preview(id,true)};
+  if(a==='add')svcAdd({t:'song',id,title:s.title,key:s.key});else if(a==='edit')edit(id);else if(selClick('songs',id,e)){}else if(dbl('s'+id))liveSong(id,true);else preview(id,true)};
 // ---- service
 function toast(msg,plain){const t=$('#toast');t.textContent=(plain?'':'✓ ')+msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400)}
 function svcAdd(it,quiet){svc.push(it);renderLive();if(!quiet)toast('Added “'+it.title+'” to the service')}
@@ -411,7 +443,7 @@ async function liveSong(id,useQ){const s=isK(pv,'song',id)?pv:await api('/api/so
 async function livePres(id){const r=await api('/api/pres/'+id);if(!r.id)return;pv=r;pvs=0;renderPv();go({presId:id,slide:0})}
 function liveMedia(id){const m=mById(id);if(!m)return;pv=m;pvs=0;renderPv();go({mediaId:id})}
 // ---- live
-const go=o=>ws.send(JSON.stringify({type:'go',...o}));
+const go=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'go',...o}));else toast('LAMP is not connected yet, so that did nothing. Try again in a moment.',1)};
 const cardsOf=(x,hk)=>{const k=kind(x),sl=SL(x),h=hk&&HK();return k==='song'?sl.map((s,i)=>card(s,i,'',false,first(sl,i),h&&h.sec&&h.tags?h:false)).join(''):k==='pres'?sl.map((s,i)=>pcard(s,i,'',x)).join(''):k==='media'?mcard(x,''):''};
 // small tags on the live slide (and the next one) naming the screens that display it
 function screenTags(){$$('#lvgrid .stg').forEach(x=>x.remove());const a=$('#lvgrid .card.on');if(!a||!cur||!HK().scrTags||!window.ScreensUI)return;
@@ -489,9 +521,10 @@ async function prev(){if(!cur||backing)return;
   if(idx>0)return go({slide:idx-1,step:clicks(cur,idx-1),blank:false});
   if(!matches(svc[svcAt],cur))return;const n=near(svcAt-1,-1),s=svc[n];if(!s)return;backing=true;   // back into the previous item, at its end
   try{const x=svcT(s)==='media'?mById(s.id):await api(`/api/${svcT(s)==='song'?'songs':'pres'}/${s.id}`),last=x&&x.id?Math.max(0,SL(x).length-1):0;if(x&&x.id)goItem(n,last,clicks(x,last));else sayGone(s)}finally{backing=false}}
-(function conn(){ws=new WebSocket('ws://'+location.host);ws.onopen=()=>go({fade:+(localStorage.gfade||0),lps:LPS()});
+let offT;const offline=on=>{const e=$('#offl');if(!on){clearTimeout(offT);offT=0;return e&&e.remove()}if(!offT)offT=setTimeout(()=>{const d=document.createElement('div');d.id='offl';d.setAttribute('role','alert');d.textContent='Connection to LAMP lost. Trying again…';document.body.append(d)},1500)};
+(function conn(){ws=new WebSocket('ws://'+location.host);ws.onopen=()=>{offline(false);go({fade:+(localStorage.gfade||0),lps:LPS()})};
   ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state'){if(window.ScreensUI)ScreensUI.state(m);const ch=Chords.lps!==(m.lps||0);Chords.lps=m.lps||0;$('#lps').value=String(Chords.lps);if(ch){pvs=0;renderPv()}fadeS=+m.fade||0;cur=m.song||m.pres||m.media||null;bgNow=m.bg||null;vid=m.vid||vid;idx=m.slide;lvStep=m.step||0;if(cur&&!matches(svc[svcAt],cur))svcAt=svcIdx();blank=m.blank;clr=!!m.clear;if(document.activeElement!==$('#fade'))$('#fade').value=m.fade||0;renderLive()}else if(m.type==='phones'){phones=m.n;renderOut()}};
-  ws.onclose=()=>setTimeout(conn,1000)})();
+  ws.onclose=()=>{offline(true);setTimeout(conn,1000)}})();
 $('#next').onclick=next;$('#prev').onclick=prev;
 $('#fade').onfocus=e=>e.target.select();$('#fade').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('#fade').onchange=e=>{const v=Math.max(0,Math.min(10,parseFloat(e.target.value.replace(',','.'))||0));e.target.value=v;localStorage.gfade=v;go({fade:v})};
@@ -501,13 +534,13 @@ $('#lvgrid').onclick=e=>{const c=e.target.closest('.card');if(!c)return;const f=
   go({slide:i,blank:false});idx=i;lvStep=0;blank=false;renderLive()};
 // ---- hotkeys (Settings > Keyboard shortcuts; saved in localStorage `ghk`)
 // the tag shown over a section: its digit for numbered verses, otherwise its mapped key
-function tagOf(name,h){const n=(name||'').trim().toLowerCase(),m=/^(.*?)\s*(\d+)?$/.exec(n),base=m[1];if(base==='verse'&&m[2]&&+m[2]<10)return m[2];const a=ACT.find(x=>x[2]===base);return a&&h.keys[a[0]]?keyName(a[0]&&h.keys[a[0]]):''}
+function tagOf(name,h){const n=(name||'').trim().toLowerCase(),m=/^(.*?)\s*(\d+)?$/.exec(n),base=m[1];if(base==='verse'&&m[2]&&+m[2]<10)return m[2];for(const k of secKinds(n)){const a=ACT.find(x=>x[2]&&x[2].split('|').includes(k));if(a&&h.keys[a[0]])return keyName(h.keys[a[0]])}return''}
 function secKey(k,h){if(!cur||kind(cur)!=='song')return;let want,num=0;if(/^[1-9]$/.test(k)){want='verse';num=+k}else want=secMap(h)[k];if(!want)return;
   const sl=SL(cur),starts=[];sl.forEach((s,i)=>{if(i===0||s.name!==sl[i-1].name)starts.push({i,n:(s.name||'').trim().toLowerCase()})});
-  const base=n=>n.replace(/\s*\d+$/,''),ofKind=starts.filter(x=>base(x.n)===want);let hit=null;
+  const ofKind=starts.filter(x=>secKinds(x.n).some(k=>want.split('|').includes(k)));let hit=null;
   if(num)hit=ofKind.find(x=>x.n===want+' '+num)||ofKind[num-1]||null;
   else if(ofKind.length){const at=ofKind.findIndex(x=>x.i<=idx&&idx<(starts[starts.indexOf(x)+1]||{i:1e9}).i);hit=ofKind[at>=0?(at+1)%ofKind.length:0]}   // already inside one: the next of that kind
-  if(!hit)return toast('No '+want.replace(/^./,c=>c.toUpperCase())+(num?' '+num:'')+' in this song',1);
+  if(!hit)return toast('No '+want.split('|').join(' or ').replace(/^./,c=>c.toUpperCase())+(num?' '+num:'')+' in this song',1);
   go({slide:hit.i,step:0,blank:false});idx=hit.i;lvStep=0;blank=false;renderLive()}
 addEventListener('keydown',e=>{if(capKey)return;if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||$$('dialog').some(d=>d.open)||e.metaKey||e.ctrlKey||e.altKey)return;
   const h=HK(),k=e.key.length===1?e.key.toLowerCase():e.key;
@@ -539,11 +572,11 @@ function nwDraw(){const d=nwData;if(!d)return;const L=nwUrls(d);if(nwSel>=L.leng
   $('#nw_list').innerHTML=L.length?L.map((x,i)=>`<label class="tgl" style="margin:4px 0"><input type="radio" name="nwu" value="${i}"${i===nwSel?' checked':''}><span><b>${E(x.t)}</b><em style="user-select:text">${E(x.u)}</em></span></label>`).join(''):'No network found. Connect the Mac to Wi-Fi or Ethernet, or switch on Internet Sharing, then press Test again.';
   const q=$('#nw_qr');q.style.display=L.length?'':'none';if(L.length)nwQr(q,L[nwSel].u).then(()=>{q.querySelector('svg')&&(q.querySelector('svg').style.cssText='width:200px;height:200px;background:#fff;border-radius:8px')});
   const c=d.clients,fw=d.fw,onWifi=d.nets.length&&d.nets[0].kind==='wifi',warn=[];
-  if(fw&&fw.blockAll)warn.push('<b style="color:#ff8a6a">The Mac’s firewall is set to “Block all incoming connections”, so no phone can connect.</b> Turn it off in System Settings › Network › Firewall › Options.');
+  if(fw&&fw.blockAll)warn.push('<b style="color:var(--bad)">The Mac’s firewall is set to “Block all incoming connections”, so no phone can connect.</b> Turn it off in System Settings › Network › Firewall › Options.');
   else if(fw&&fw.on)warn.push('The Mac’s firewall is on. If phones cannot connect, open System Settings › Network › Firewall › Options and make sure LAMP is set to “Allow incoming connections”.');
   if(!c.length&&onWifi)warn.push('If a phone on this same Wi-Fi cannot open the page, the Wi-Fi is probably blocking devices from reaching each other (see below).');
   $('#nw_ph').innerHTML=(c.length?c.length+' phone'+(c.length>1?'s':'')+' connected: '+c.map(x=>E(x.ip)+(x.via?' ('+E(x.via)+')':'')).join(', '):'No phones connected yet. Scan the code on a phone to test.')+warn.map(w=>'<div style="margin-top:6px">'+w+'</div>').join('')}
-function nwNet(){const i=nwData&&nwData.internet;$('#nw_int').innerHTML=!i?'Checking…':i.online?'<b style="color:#5fd08a">Online</b> ('+i.ms+' ms)':'<b style="color:#ff8a6a">Offline</b>'+(i.why?' ('+E(i.why)+')':'')+'. YouTube and Canva will not work until the Mac is online.'}
+function nwNet(){const i=nwData&&nwData.internet;$('#nw_int').innerHTML=!i?'Checking…':i.online?'<b style="color:var(--ok)">Online</b> ('+i.ms+' ms)':'<b style="color:var(--bad)">Offline</b>'+(i.why?' ('+E(i.why)+')':'')+'. YouTube and Canva will not work until the Mac is online.'}
 async function nwLoad(quick){try{const d=await api('/api/net'+(quick?'?quick=1':''));if(quick&&nwData&&nwData.internet)d.internet=nwData.internet;nwData=d;nwNet();nwDraw()}catch(e){$('#nw_list').textContent='Could not read the network: '+e.message}}
 function nwOpen(){$('#nw_win').hidden=/Mac/.test(navigator.platform);nwData=null;$('#nw_int').textContent='Checking…';nwLoad(false);clearInterval(nwTimer);nwTimer=setInterval(()=>{if(!std.open||$('#st_nw').hidden)return clearInterval(nwTimer);nwLoad(true)},3000)}   // phones appear within seconds
 $('#nw_test').onclick=()=>{$('#nw_int').textContent='Checking…';nwLoad(false)};
@@ -567,24 +600,41 @@ $('#qrb').onclick=async()=>{let d;try{d=await api('/api/net?quick=1')}catch{d=nu
   const show=async()=>{const u=(L[+sel.value]||{}).u||'';$('#qrurl').textContent=u||'No network found. Connect the Mac to Wi-Fi or Ethernet (or switch on Internet Sharing), then press the QR button again.';await nwQr($('#qrimg'),u)};
   sel.onchange=show;await show();$('#qrd').showModal()};
 // ---- song editor
-const dlg=$('#dlg'),F=k=>$('#f_'+k),ta=i=>$$('#secs textarea')[i],ROOTS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'],ALT={Db:'C#','D#':'Eb','G#':'Ab','A#':'Bb'};
-const CHORDONLY=['Intro','Outro','Interlude','Instrumental'],toEd=a=>a.map(s=>({...Chords.splitLabel(s.label),text:s.text}));
+const dlg=$('#dlg'),F=k=>$('#f_'+k),ta=i=>whole?$('#wtx'):$$('#secs textarea')[i],ROOTS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'],ALT={Db:'C#','D#':'Eb','G#':'Ab','A#':'Bb'};
+const CHORDONLY=['Intro','Outro','Interlude','Instrumental','Turnaround'],toEd=a=>a.map(s=>({...Chords.splitLabel(s.label),text:s.text}));
 const fromEd=()=>Chords.fromSections(secs.filter(s=>s.text.trim()).map(s=>({label:Chords.joinLabel(s),text:s.text})));
 F('root').innerHTML+=ROOTS.map(k=>`<option>${k}</option>`).join('');F('time').innerHTML+=['4/4','3/4','6/8','2/4','12/8','2/2','9/8'].map(k=>`<option>${k}</option>`).join('');
-$('#addbtns').innerHTML=['Verse','Chorus','Pre-Chorus','Post-Chorus','Bridge','Tag','Intro','Outro','Interlude'].map(t=>`<button data-t="${t}">+ ${t}</button>`).join('');
+$('#addbtns').innerHTML=['Verse','Chorus','Pre-Chorus','Post-Chorus','Bridge','Tag','Intro','Interlude','Instrumental','Turnaround','Ending','Outro'].map(t=>`<button data-t="${t}">+ ${t}</button>`).join('');
 const keyStr=()=>F('root').value?F('root').value+F('mode').value:'',base=()=>Chords.diatonic(keyStr());
-const edPv=()=>$('#edpv').innerHTML=(a=>a.map((s,i)=>card(s,0,'',true,first(a,i))).join(''))(Chords.slides(fromEd()))||'<p class="m">Your slides appear here as you type.</p>';
+const edPv=()=>{const box=$('#edpv'),top=box.scrollTop,sl=Chords.slides(fromEd());box.innerHTML=sl.map((s,i)=>card(s,0,'',true,first(sl,i))).join('')||'<p class="m">Your slides appear here as you type.</p>';
+  // between two lines: a place to start a new slide; above a slide you started yourself: a way to join it back
+  const at=[];secs.forEach((s,i)=>edLines(s).forEach((l,k)=>at.push({i,k,own:l.own})));let n=0;
+  $$('#edpv .card').forEach((c,j)=>[...c.querySelectorAll('.ln')].slice(0,sl[j].lines.length).forEach((ln,x)=>{const a=at[n++];if(!a||!a.k||(!x&&!a.own))return;const b=document.createElement('button');b.type='button';b.className=x?'cut':'join';b.dataset.i=a.i;b.dataset.k=a.k;if(x)b.setAttribute('aria-label','Start a new slide here');else{b.textContent='Join with the slide above';}ln.before(b)}));box.scrollTop=top};
+// the lines of a section that are shown, with their place in its text; own = a blank line above starts a new slide
+const edLines=s=>{const t=s.text.split('\n'),out=[];t.forEach((l,at)=>{if(l.trim()&&!/^\{.*\}$/.test(l))out.push({at,own:out.length>0&&t.slice(out[out.length-1].at+1,at).some(x=>!x.trim())})});return out};
+function cutAt(i,k,on){const kindOf=s=>s.type==='Other'?s.other.toLowerCase().replace(/\s*\d+$/,''):s.type,n=edLines(secs[i]).length,done=[];
+  secs.forEach((s,j)=>{const L=edLines(s);if(j!==i&&!($('#cutall').checked&&kindOf(s)===kindOf(secs[i])&&L.length===n)||L[k].own===on)return;const t=s.text.split('\n');
+    if(on)t.splice(L[k].at,0,'');else for(let x=L[k].at-1;x>L[k-1].at;x--)if(!t[x].trim())t.splice(x,1);
+    s.text=t.join('\n');done.push(Chords.joinLabel(s))});
+  tgt=null;renderSecs();$('#msg').textContent='✓ '+(on?'New slide before line '+(k+1)+' in ':'Joined again in ')+[...new Set(done)].join(', ')+'.'}
+$('#edpv').onclick=e=>{const b=e.target.closest('.cut,.join');if(b)cutAt(+b.dataset.i,+b.dataset.k,b.classList.contains('cut'))};
 function pal(){const b=base(),v=Chords.variations(lastChord),btn=(c,k)=>`<button type="button"${k?' data-k="1"':''}>${c}</button>`;
   $('#pal').innerHTML=(b.length?`<div class="m">Key chords · Alt+1 to Alt+7</div>`+b.map(c=>btn(c,1)).join(''):'<div class="m">Pick a key above to see chord suggestions</div>')
    +(v.length?`<div class="m">${tgt?'Replace '+lastChord+' with':'Variations of '+lastChord}</div>`+v.map(c=>btn(c)).join(''):'')}
-function renderSecs(focus){$('#secs').innerHTML=secs.map((s,i)=>`<div class="sec" data-i="${i}" style="--c:${Chords.color(Chords.joinLabel(s))}"><div class="sh"><select class="ty">${Chords.TYPES.concat('Other').map(t=>`<option${t===s.type?' selected':''}>${t}</option>`).join('')}</select>${s.type==='Other'?`<input class="ot" value="${E(s.other)}" placeholder="Section name">`:`<input class="nu" type="number" min="1" max="20" value="${s.num}" placeholder="No.">`}<span class="grow"></span><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="rm" title="Delete section">${TRASH}</button></div><textarea rows="${Math.max(3,s.text.split('\n').length+1)}" placeholder="${CHORDONLY.includes(s.type)?'Chords only: click chords above, or type [G] [C] [D]':'Words and chords for this section'}">${E(s.text)}</textarea></div>`).join('')||'<p class="m">No sections yet. Use the buttons below to add a Verse, Chorus and so on.</p>';
+// the whole song as one text: the same sections, written with [Verse 1] headings
+let whole=false,edSig='';
+const readWhole=()=>{secs=toEd(Chords.fromWhole($('#wtx').value))};
+function setWhole(on){if(whole&&!on)readWhole();whole=on;$('#edl').classList.toggle('w',on);$('#wtip').hidden=!on;$$('#edm button').forEach(b=>b.classList.toggle('on',(b.dataset.w==='1')===on));act=-1;tgt=null;renderSecs()}
+$('#edm').onclick=e=>{const b=e.target.closest('button');if(!b)return;const on=b.dataset.w==='1';if(on===whole)return;setWhole(on);localStorage.gwhole=+on;if(on)$('#wtx').focus()};
+function renderSecs(focus){if(whole){const t=$('#wtx');t.value=Chords.toWhole(secs.map(s=>({label:Chords.joinLabel(s),text:s.text})));t.setSelectionRange(0,0);t.scrollTop=0;return edPv()}
+  $('#secs').innerHTML=secs.map((s,i)=>`<div class="sec" data-i="${i}" style="--c:${Chords.color(Chords.joinLabel(s))}"><div class="sh"><select class="ty">${Chords.TYPES.concat('Other').map(t=>`<option${t===s.type?' selected':''}>${t}</option>`).join('')}</select>${s.type==='Other'?`<input class="ot" value="${E(s.other)}" placeholder="Section name">`:`<input class="nu" type="number" min="1" max="20" value="${s.num}" placeholder="No.">`}<span class="grow"></span><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="rm" title="Delete section">${TRASH}</button></div><textarea rows="${Math.max(3,s.text.split('\n').length+1)}" placeholder="${CHORDONLY.includes(s.type)?'Chords only: click chords above, or type [G] [C] [D]':'Words and chords for this section'}">${E(s.text)}</textarea></div>`).join('')||'<p class="m">No sections yet. Use the buttons below to add a Verse, Chorus and so on.</p>';
   if(focus!=null){const t=ta(focus);t&&t.focus()}edPv()}
-function put(i,s,e,chord){const t=ta(i),tail=CHORDONLY.includes(secs[i].type)&&s===e?' ':'';t.setRangeText('['+chord+']'+tail,s,e,'end');t.focus();
-  secs[i].text=t.value;tgt={i,s,e:s+chord.length+2};lastChord=chord;act=i;pal();edPv()}
+function put(i,s,e,chord){const t=ta(i),sec=whole?toEd(Chords.fromWhole(t.value.slice(0,s))).pop():secs[i],tail=sec&&CHORDONLY.includes(sec.type)&&s===e?' ':'';t.setRangeText('['+chord+']'+tail,s,e,'end');t.focus();
+  if(whole)readWhole();else secs[i].text=t.value;tgt={i,s,e:s+chord.length+2};lastChord=chord;act=i;pal();edPv()}
 function chordAt(t){const p=t.selectionStart,re=/\[[^\]]+\]/g;let m;while((m=re.exec(t.value)))if(p>=m.index&&p<=m.index+m[0].length)return{s:m.index,e:m.index+m[0].length,c:m[0].slice(1,-1)};return null}
-function insChord(c){const i=act>=0?act:secs.length-1;if(i<0||!ta(i))return alert('Add a section first.');const t=ta(i);put(i,t.selectionStart,t.selectionEnd,c)}
+function insChord(c){const i=whole?0:act>=0?act:secs.length-1;if(i<0||!ta(i))return alert('Add a section first.');const t=ta(i);put(i,t.selectionStart,t.selectionEnd,c)}
 function swapChord(c){if(tgt&&ta(tgt.i)&&ta(tgt.i).value.slice(tgt.s,tgt.e)==='['+lastChord+']')return put(tgt.i,tgt.s,tgt.e,c);
-  const i=act>=0?act:secs.length-1,t=ta(i),h=t&&chordAt(t);if(h)return put(i,h.s,h.e,c);insChord(c)}
+  const i=whole?0:act>=0?act:secs.length-1,t=ta(i),h=t&&chordAt(t);if(h)return put(i,h.s,h.e,c);insChord(c)}
 // several artists: each name is a chip; stored as "A, B, C"
 let arts=[];
 function addArt(t){const v=t===undefined?F('artin').value:t;F('artin').value='';for(const n of String(v).split(/\s*[|;,]\s*/).map(x=>x.trim()).filter(Boolean))if(!arts.some(a=>a.toLowerCase()===n.toLowerCase()))arts.push(n);
@@ -596,10 +646,14 @@ async function edit(id,draft){editing=id?await api('/api/songs/'+id):draft||{}; 
   for(const k of['title','author','ccli','tags','tempo'])F(k).value=editing[k]||'';arts=[];addArt(editing.author||'');F('time').value=editing.timesig||'';
   const km=/^([A-G][#b]?)(m)?$/.exec(editing.key||'');F('root').value=km?(ALT[km[1]]||km[1]):'';F('mode').value=km&&km[2]?'m':'';
   secs=toEd(Chords.parseSections(editing.body||''));if(!secs.length)secs=[{type:'Verse',num:'1',other:'',text:''}];
-  act=-1;tgt=null;lastChord='';F('bg').innerHTML=bgOpts(gset.songBg[id]);$('#trk').value='';$('#msg').textContent='';$('#del').hidden=!id;await seFill(id);showPage(1);pal();renderSecs();dlg.showModal()}
+  act=-1;tgt=null;lastChord='';F('bg').innerHTML=bgOpts(gset.songBg[id]);$('#trk').value='';$('#msg').textContent='';$('#del').hidden=!id;await seFill(id);showPage(1);pal();whole=false;setWhole(localStorage.gwhole==='1');dlg.showModal();edSig=draft?'':edNow()}
+// closing with unsaved changes asks first
+const edNow=()=>JSON.stringify([...['title','author','ccli','tags','tempo','time','bg'].map(k=>F(k).value),keyStr(),fromEd(),$('#se_on').checked?tsRead('se'):0]);
+async function edLeave(){addArt();if(edNow()===edSig||await askYesNo('Close without saving?\n\nYour changes to this song will be lost.'))dlg.close()}
+$('#edcancel').onclick=edLeave;dlg.oncancel=e=>{if(e.target===dlg){e.preventDefault();edLeave()}};
 $('#del').innerHTML=$('#pdel').innerHTML=TRASH+' Delete';
 const am=$('#addmenu');$('#new').onclick=e=>{e.stopPropagation();am.hidden=!am.hidden};document.addEventListener('click',e=>{if(!am.hidden&&!e.target.closest('#addmenu'))am.hidden=true});
-am.onclick=async e=>{const b=e.target.closest('button');if(!b)return;am.hidden=true;if(b.dataset.a==='imp')imp.click();else if(b.dataset.a==='dir')impdir.click();else{await edit(0);if(b.dataset.a==='paste'){$('#pft').value='';$('#pf').showModal()}}};
+am.onclick=async e=>{const b=e.target.closest('button');if(!b)return;am.hidden=true;if(b.dataset.a==='imp')imp.click();else{await edit(0);if(b.dataset.a==='paste'){secs=[];setWhole(true);edSig=edNow();$('#wtx').focus()}}};
 {const vs=$('#v_songs'),ok=e=>[...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files');   // drop song files anywhere on the Songs list
 vs.ondragover=e=>{if(ok(e)){e.preventDefault();vs.classList.add('drop')}};vs.ondragleave=e=>{if(!vs.contains(e.relatedTarget))vs.classList.remove('drop')};
 vs.ondrop=async e=>{vs.classList.remove('drop');if(!ok(e))return;e.preventDefault();e.stopPropagation();   // otherwise the whole column adds the files to Media as well
@@ -612,15 +666,18 @@ $('#pal').onclick=e=>{const b=e.target;if(b.tagName==='BUTTON')b.dataset.k?insCh
 $('#secs').oninput=e=>{const i=+e.target.closest('.sec').dataset.i,t=e.target;if(t.matches('textarea'))secs[i].text=t.value;else if(t.matches('.nu'))secs[i].num=t.value;else if(t.matches('.ot'))secs[i].other=t.value;edPv()};
 $('#secs').onchange=e=>{if(e.target.matches('.ty')){const i=+e.target.closest('.sec').dataset.i;secs[i].type=e.target.value;renderSecs()}};
 $('#secs').onfocusin=e=>{const s=e.target.closest('.sec');if(s&&e.target.matches('textarea'))act=+s.dataset.i};
-const track=e=>{if(!e.target.matches('textarea'))return;const i=+e.target.closest('.sec').dataset.i,c=chordAt(e.target);if(c){tgt={i,s:c.s,e:c.e};lastChord=c.c;pal()}else tgt=null};
+const track=e=>{if(!e.target.matches('textarea'))return;const i=whole?0:+e.target.closest('.sec').dataset.i,c=chordAt(e.target);if(c){tgt={i,s:c.s,e:c.e};lastChord=c.c;pal()}else tgt=null};
 $('#secs').onkeyup=track;
 $('#secs').onclick=e=>{if(e.target.matches('textarea'))return track(e);const a=e.target.dataset.a,s=e.target.closest('.sec');if(!a||!s)return;const i=+s.dataset.i;
   if(a==='rm')secs.splice(i,1);else if(a==='dup')secs.splice(i+1,0,{...secs[i]});else if(a==='up'&&i>0)[secs[i-1],secs[i]]=[secs[i],secs[i-1]];else if(a==='dn'&&i<secs.length-1)[secs[i+1],secs[i]]=[secs[i],secs[i+1]];tgt=null;renderSecs()};
-$('#secs').onkeydown=e=>{if(e.altKey&&/^Digit[1-7]$/.test(e.code)){e.preventDefault();insChord(base()[+e.code.slice(5)-1])}};
+$('#secs').onkeydown=$('#wtx').onkeydown=e=>{if(e.altKey&&/^Digit[1-7]$/.test(e.code)){e.preventDefault();insChord(base()[+e.code.slice(5)-1])}};
 $('#secs').onpaste=e=>{if(!e.target.matches('textarea'))return;const t=e.clipboardData.getData('text/plain'),n=t.replace(/\r/g,'').split('\n').filter(Chords.isChordLine).length;if(!n)return;
   e.preventDefault();document.execCommand('insertText',false,Chords.toChordPro(t));$('#msg').textContent='✓ Converted '+n+' chord line(s).'};
-$('#pastefull').onclick=()=>{$('#pft').value='';$('#pf').showModal()};
-$('#pfok').onclick=()=>{const n=toEd(Chords.toSections($('#pft').value));if(!n.length)return;secs=secs.filter(s=>s.text.trim()).concat(n);$('#pf').close();renderSecs();$('#msg').textContent='✓ Added '+n.length+' section(s). Check the labels.'};
+$('#wtx').onkeyup=$('#wtx').onclick=track;$('#wtx').oninput=()=>{readWhole();edPv()};
+$('#wtx').onpaste=e=>{const t=e.clipboardData.getData('text/plain').replace(/\r/g,''),box=e.target;if(!t.includes('\n'))return;
+  const was=box.value.slice(0,box.selectionStart)+box.value.slice(box.selectionEnd);
+  if(!was.replace(/^\s*\[Verse 1\]\s*$/,'').trim()){e.preventDefault();secs=toEd(Chords.toSections(t));renderSecs();$('#msg').textContent='✓ Found '+secs.length+' section'+(secs.length===1?'':'s')+'. Check the headings.';return}
+  const n=Chords.toChordPro(Chords.dropNotes(t)).replace(/^\{c:\s*(.*?)\}$/gm,'[$1]');if(n!==t){e.preventDefault();document.execCommand('insertText',false,n)}};
 $('#save').onclick=once(async()=>{addArt();const body=fromEd();
   const r=await api('/api/songs',{method:'POST',body:JSON.stringify({id:editing.id,title:F('title').value.trim()||'Untitled',author:F('author').value,ccli:F('ccli').value,timesig:F('time').value,tags:F('tags').value,tempo:F('tempo').value,key:keyStr(),body})});
   const sid=editing.id||r.id,bv=F('bg').value;if(bv!==(gset.songBg[sid]==null?'':String(gset.songBg[sid])))await api('/api/settings',{method:'POST',body:JSON.stringify({songId:sid,songBg:bgVal(bv)})});
@@ -658,17 +715,13 @@ async function importSongs(files){files=[...files];const songsIn=files.filter(f=
   fresh.forEach(s=>delete s._pdf);
   for(let i=0;i<fresh.length;i+=100){ipb('Saving songs '+Math.min(i+100,fresh.length)+' of '+fresh.length+'…');await api('/api/songs',{method:'POST',body:JSON.stringify(fresh.slice(i,i+100))})}
   ipb(null);toast('Imported '+fresh.length+' song'+(fresh.length>1?'s':''));load()}
-$('#impdir').onchange=e=>{const fs=[...e.target.files];e.target.value='';importSongs(fs)};
 // dropping files or whole folders onto the Songs list
 async function dropped(ens,fallback){const out=[];const walk=async en=>{if(en.isFile)out.push(await new Promise((ok,no)=>en.file(ok,no)));else if(en.isDirectory){const rd=en.createReader();let all=[];for(;;){const b=await new Promise((ok,no)=>rd.readEntries(ok,no));if(!b.length)break;all=all.concat(b)}for(const c of all)await walk(c)}};
   if(ens.length)for(const en of ens)await walk(en);else out.push(...fallback);return out}
 // ---- right-click menu on songs
 async function delSong(id){const s=songs.find(x=>x.id===id);if(!await askYesNo('Delete “'+(s?s.title:'this song')+'”? This cannot be undone.'+(isK(cur,'song',id)?' It is live now and will leave the screens.':'')))return;
   await api('/api/songs/'+id,{method:'DELETE'});svcKeep(notSvc('song',id));if(isK(pv,'song',id)){pv=null;renderPv()}renderSvc();load()}
-$('#list').oncontextmenu=e=>{const r=e.target.closest('.row');if(!r)return;e.preventDefault();const id=+r.dataset.id,s=songs.find(x=>x.id===id),cm=$('#cm');
-  cm.innerHTML=[['Preview','p'],['Send live','l'],['Add to service','a'],['Edit…','e'],['Delete…','d']].map(([t,a])=>`<button data-a="${a}"${a==='d'?' class="danger"':''}>${a==='d'?TRASH+' ':''}${t}</button>`).join('');
-  cm.hidden=false;cm.style.left=Math.min(e.clientX,innerWidth-200)+'px';cm.style.top=Math.min(e.clientY,innerHeight-190)+'px';
-  cm.onclick=ev=>{const a=ev.target.dataset.a;cm.hidden=true;if(a==='p')preview(id,false);else if(a==='l')liveSong(id,false);else if(a==='a')svcAdd({t:'song',id,title:s.title,key:s.key});else if(a==='e')edit(id);else if(a==='d')delSong(id)}};
+$('#list').oncontextmenu=e=>selMenu('songs',e);
 addEventListener('click',()=>$('#cm').hidden=true);addEventListener('keydown',e=>{if(e.key==='Escape')$('#cm').hidden=true});
 // ---- transpose the whole song (chords and key)
 const IDX={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
@@ -737,39 +790,64 @@ function bgOpts(sel,mode='song'){const cur=sel!=null&&sel!==''&&sel!=='none'?mBy
   return (mode==='song'?'<option value="">Default background</option>':mode==='slide'?'<option value="">Same as presentation</option>':'<option value="">No background</option>')+(mode==='pres'?'':'<option value="none"'+(sel==='none'?' selected':'')+'>No background</option>')+list.map(m=>`<option value="${m.id}"${String(sel)===String(m.id)?' selected':''}>${E(m.name)}${m.type==='video'?' (video)':''}</option>`).join('')}
 const bgVal=v=>v===''?null:v==='none'?'none':+v;
 // ---- multi-select (shift-click a range, ctrl/cmd-click to add, right-click for the menu) shared by Media, Backgrounds and Presentations
-const GR={media:{el:'#mgrid',item:'.mc',list:()=>media},bg:{el:'#bgrid',item:'.mc',list:()=>bgs},pres:{el:'#plist',item:'.row',list:()=>pres}};
-const S={media:{set:new Set(),a:null},bg:{set:new Set(),a:null},pres:{set:new Set(),a:null}};
-const paintSel=k=>$$(GR[k].el+' '+GR[k].item).forEach(c=>c.classList.toggle('sel2',S[k].set.has(+c.dataset.id)));
+const GR={songs:{el:'#list',item:'.row',list:()=>songs},media:{el:'#mgrid',item:'.mc',list:()=>media},bg:{el:'#bgrid',item:'.mc',list:()=>bgs},pres:{el:'#plist',item:'.row',list:()=>pres}};
+const S={songs:{set:new Set(),a:null,mode:false},media:{set:new Set(),a:null},bg:{set:new Set(),a:null},pres:{set:new Set(),a:null}};
+const paintSel=k=>{$$(GR[k].el+' '+GR[k].item).forEach(c=>c.classList.toggle('sel2',S[k].set.has(+c.dataset.id)&&(k!=='songs'||S[k].mode||S[k].set.size>1)));if(k==='songs')paintBar()};
+function paintBar(){const s=S.songs,n=s.set.size,on=s.mode||n>1;$('#list').classList.toggle('pick',s.mode);$('#selbar').hidden=!on;$('#lsel').hidden=$('#lexp').hidden=on;$('#selnum').textContent=n?n+' selected':'Click songs to select them';$$('#selbar button').forEach(b=>b.disabled=!n&&!['all','done'].includes(b.dataset.a))}
+const selEnd=()=>{const s=S.songs;s.mode=false;s.set.clear();s.a=null;paintSel('songs')};
+$('#lsel').onclick=()=>{S.songs.mode=true;S.songs.set.clear();paintSel('songs')};$('#lexp').onclick=()=>exportSongs(null);
+$('#selbar').onclick=e=>{const b=e.target.closest('button'),s=S.songs,ids=[...s.set];if(!b)return;const a=b.dataset.a;
+  if(a==='done')selEnd();else if(a==='all'){s.set=new Set([...s.set,...songs.map(x=>x.id)]);paintSel('songs')}else if(a==='edit')bulkEdit(ids);else if(a==='exp')exportSongs(ids);else if(a==='del')bulkDelete('songs',ids);else if(a==='add')addMany(ids)};
+async function addMany(ids){const all=await api('/api/songs?all=1');for(const id of ids){const x=all.find(y=>y.id===id);if(x)svcAdd({t:'song',id,title:x.title,key:x.key},1)}toast(ids.length+' songs added to the service')}
+// the same details for several songs
+let beIds=[];
+function bulkEdit(ids){beIds=ids;if(ids.length===1)return edit(ids[0]);$('#be_t').textContent='Edit '+ids.length+' songs';for(const k of['add','drop','author','tempo'])$('#be_'+k).value='';$('#be_time').innerHTML='<option value="">Leave as it is</option>'+[...F('time').options].filter(o=>o.value).map(o=>`<option>${o.value}</option>`).join('');$('#be_bg').innerHTML='<option value="keep">Leave as it is</option>'+bgOpts('keep');$('#be_bg').value='keep';bed.showModal()}
+$('#be_ok').onclick=once(async()=>{const v=k=>$('#be_'+k).value.trim(),bg=v('bg'),t=v('tempo');if(t&&!(+t>=30&&+t<=240))return toast('Tempo must be between 30 and 240',1);
+  if(!v('add')&&!v('drop')&&!v('author')&&!v('time')&&!t&&bg==='keep')return toast('Nothing is filled in yet',1);
+  const r=await api('/api/songs/bulk',{method:'POST',body:JSON.stringify({ids:beIds,add:v('add'),drop:v('drop'),set:{author:v('author').split(/\s*[|;,]\s*/).filter(Boolean).join(', '),timesig:v('time'),tempo:t}})});
+  if(bg!=='keep'){for(const id of beIds)await api('/api/settings',{method:'POST',body:JSON.stringify({songId:id,songBg:bgVal(bg)})});await loadSettings()}
+  bed.close();await load();if(pv&&kind(pv)==='song'&&beIds.includes(pv.id))preview(pv.id,false);toast(r.n+' songs changed')});
+// export: ids, or null for every song in the list
+let exIds=null;
+async function exportSongs(ids){if(!ids)ids=(await api(songUrl(fv(),'&all=1'))).map(s=>s.id);exIds=ids;const one=ids.length===1&&songs.find(s=>s.id===ids[0]);$('#ex_t').textContent=one?'Export “'+one.title+'”':'Export '+ids.length+' songs';$('#ex_m').textContent='It will be saved in your Downloads folder.';$('#ex_show').hidden=true;$('#ex_ok').hidden=false;$('#ex_f').hidden=false;$('#ex_no').textContent='Cancel';exd.showModal()}
+const exF=()=>$('input[name=exf]:checked').value;$('#ex_f').onchange=()=>{$('#ex_c').style.visibility=exF()==='pdf'?'':'hidden'};
+$('#ex_ok').onclick=once(async()=>{$('#ex_m').textContent='Exporting…';const r=await api('/api/songs/export',{method:'POST',body:JSON.stringify({ids:exIds,format:exF(),chords:$('#ex_ch').checked})}).catch(e=>({error:e.message}));
+  if(r.error){$('#ex_m').textContent='Could not export: '+r.error;return}
+  $('#ex_m').textContent='✓ Saved in Downloads: '+r.path.split(/[\\/]/).pop()+(r.missing?'. '+r.missing+' letter'+(r.missing>1?'s':'')+' could not be shown and became “?”.':'');$('#ex_f').hidden=true;$('#ex_ok').hidden=true;$('#ex_show').hidden=false;$('#ex_no').textContent='Done'});
+$('#ex_show').onclick=()=>api('/api/songs/reveal',{method:'POST'});
 function selClick(k,id,e){const s=S[k],order=GR[k].list().map(x=>x.id);   // true when the click only changed the selection
   if(e.shiftKey&&s.a!=null&&order.includes(s.a)){const i=order.indexOf(s.a),j=order.indexOf(id);s.set=new Set(order.slice(Math.min(i,j),Math.max(i,j)+1))}
-  else if(e.metaKey||e.ctrlKey){s.set.has(id)?s.set.delete(id):s.set.add(id);s.a=id}
+  else if(e.metaKey||e.ctrlKey||s.mode){s.set.has(id)?s.set.delete(id):s.set.add(id);s.a=id}
   else{s.set=new Set([id]);s.a=id;paintSel(k);return false}
   paintSel(k);return true}
-const activeScope=()=>['media','bg','pres'].find(k=>!$('#v_'+k).hidden&&!(k==='pres'&&$('#v_mine').hidden));
-async function bulkDelete(k,ids){const n=ids.length,one=n===1?(k==='pres'?pres:allm).find(x=>x.id===ids[0]):null;
+const activeScope=()=>['songs','media','bg','pres'].find(k=>!$('#v_'+k).hidden&&!(k==='pres'&&$('#v_mine').hidden));
+async function bulkDelete(k,ids){const n=ids.length,one=n===1?(k==='songs'?songs:k==='pres'?pres:allm).find(x=>x.id===ids[0]):null;
   if(!n)return;
   let warn='';
-  if(k!=='pres'){const u=await api('/api/media/used',{method:'POST',body:JSON.stringify({ids})}).catch(()=>({})),t=u.titles||[];
+  if(k==='songs'){if(cur&&kind(cur)==='song'&&ids.includes(cur.id))warn='\n\n“'+cur.title+'” is live now and will leave the screens.'}
+  else if(k!=='pres'){const u=await api('/api/media/used',{method:'POST',body:JSON.stringify({ids})}).catch(()=>({})),t=u.titles||[];
     if(t.length)warn='\n\nStill used in: '+t.join(', ')+'. Those slides will be left blank.'}
-  if(!await askYesNo((one?'Delete “'+(one.title||one.name)+'”? This cannot be undone.':'Delete '+n+' '+(k==='pres'?'presentations':'items')+'? This cannot be undone.')+warn))return;
-  if(k==='pres'){await api('/api/pres/delete',{method:'POST',body:JSON.stringify({ids})});svcKeep(s=>!(s.t==='pres'&&ids.includes(s.id)));if(pv&&kind(pv)==='pres'&&ids.includes(pv.id)){pv=null;renderPv()}S.pres.set.clear();await Promise.all([loadPres(),loadMedia()])}
+  if(!await askYesNo((one?'Delete “'+(one.title||one.name)+'”? This cannot be undone.':'Delete '+n+' '+(k==='songs'?'songs':k==='pres'?'presentations':'items')+'? This cannot be undone.')+warn))return;
+  if(k==='songs'){await api('/api/songs/delete',{method:'POST',body:JSON.stringify({ids})});svcKeep(s=>!((s.t||'song')==='song'&&ids.includes(s.id)));if(pv&&kind(pv)==='song'&&ids.includes(pv.id)){pv=null;renderPv()}selEnd();await load();await loadSettings()}
+  else if(k==='pres'){await api('/api/pres/delete',{method:'POST',body:JSON.stringify({ids})});svcKeep(s=>!(s.t==='pres'&&ids.includes(s.id)));if(pv&&kind(pv)==='pres'&&ids.includes(pv.id)){pv=null;renderPv()}S.pres.set.clear();await Promise.all([loadPres(),loadMedia()])}
   else{await api('/api/media/delete',{method:'POST',body:JSON.stringify({ids})});svcKeep(s=>!(s.t==='media'&&ids.includes(s.id)));if(pv&&kind(pv)==='media'&&ids.includes(pv.id)){pv=null;renderPv()}S[k].set.clear();if(ids.includes(gset.bg))await api('/api/settings',{method:'POST',body:JSON.stringify({bg:null})});await loadMedia();await loadSettings()}
   renderSvc()}
 const addSvc=(k,id,quiet)=>{const x=k==='pres'?pres.find(p=>p.id===id):mById(id);if(!x)return;svcAdd(k==='pres'?{t:'pres',id,title:x.title,sub:'Presentation'}:{t:'media',id,title:x.name,sub:x.type==='video'?'Video':'Image'},quiet)};
 async function renameMedia(id){const m=mById(id),n=m&&await ask('Rename',m.name);if(!n||!n.trim())return;await api('/api/media/'+id,{method:'PUT',body:JSON.stringify({name:n.trim()})});svc.forEach(s=>{if(s.t==='media'&&s.id===id)s.title=n.trim()});await loadMedia();if(isK(pv,'media',id))previewMedia(id);renderSvc()}
 function selMenu(k,e){const c=e.target.closest(GR[k].item);if(!c)return;e.preventDefault();const id=+c.dataset.id,s=S[k];if(!s.set.has(id)){s.set=new Set([id]);s.a=id;paintSel(k)}
   const ids=[...s.set],n=ids.length,cm=$('#cm');
-  const items=n>1?[[`Delete ${n} items…`,'d'],...(k==='bg'?[]:[[`Add ${n} to service`,'a']]),['Clear selection','c']]
+  const items=k==='songs'?(n>1?[[`Edit ${n} songs…`,'r'],[`Export ${n} songs…`,'x'],[`Add ${n} to service`,'a'],['Clear selection','c'],[`Delete ${n} songs…`,'d']]:[['Preview','p'],['Send live','l'],['Add to service','a'],['Edit…','r'],['Export…','x'],['Delete…','d']]):n>1?[[`Delete ${n} items…`,'d'],...(k==='bg'?[]:[[`Add ${n} to service`,'a']]),['Clear selection','c']]
     :[['Preview','p'],...(k==='bg'?[['Use as default background','b']]:[['Send live','l'],['Add to service','a']]),[k==='pres'?'Edit…':'Rename…','r'],...(k==='pres'?[['Slide order and backgrounds…','s']]:[]),['Delete…','d']];
   cm.innerHTML=items.map(([t,a])=>`<button data-a="${a}"${a==='d'?' class="danger"':''}>${a==='d'?TRASH+' ':''}${t}</button>`).join('');
   cm.hidden=false;cm.style.left=Math.min(e.clientX,innerWidth-210)+'px';cm.style.top=Math.min(e.clientY,innerHeight-40-items.length*34)+'px';
   cm.onclick=async ev=>{const a=ev.target.dataset.a;cm.hidden=true;if(!a)return;
+    if(k==='songs'){const x=songs.find(y=>y.id===id);if(a==='d')n>1?bulkDelete(k,ids):delSong(id);else if(a==='c')selEnd();else if(a==='x')exportSongs(ids);else if(a==='r')bulkEdit(ids);else if(a==='a')n>1?addMany(ids):svcAdd({t:'song',id,title:x.title,key:x.key});else if(a==='p')preview(id,false);else if(a==='l')liveSong(id,false);return}
     if(a==='d')bulkDelete(k,ids);else if(a==='c'){s.set.clear();paintSel(k)}else if(a==='a'){ids.forEach(x=>addSvc(k,x,1));toast(n+' items added to the service')}
     else if(a==='p')k==='pres'?previewPres(id):previewMedia(id);else if(a==='l')k==='pres'?livePres(id):liveMedia(id);else if(a==='b')setBg(id);else if(a==='s')api('/api/pres/'+id).then(p=>{pdraft=new Set();pe=p;openEditor()});else if(a==='r')k==='pres'?editPres(id):renameMedia(id)}}
 addEventListener('keydown',e=>{const k=activeScope();if(!k||/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName||'')||'')||document.querySelector('dialog[open]'))return;
-  if(e.key==='Escape'){S[k].set.clear();paintSel(k)}
-  else if((e.key==='Delete'||e.key==='Backspace')&&S[k].set.size){e.preventDefault();bulkDelete(k,[...S[k].set])}
-  else if((e.metaKey||e.ctrlKey)&&e.key==='a'){e.preventDefault();S[k].set=new Set(GR[k].list().map(x=>x.id));paintSel(k)}});
+  if(e.key==='Escape'){if(k==='songs')selEnd();else{S[k].set.clear();paintSel(k)}}
+  else if((e.key==='Delete'||e.key==='Backspace')&&S[k].set.size&&(k!=='songs'||S[k].mode||S[k].set.size>1)){e.preventDefault();bulkDelete(k,[...S[k].set])}
+  else if((e.metaKey||e.ctrlKey)&&e.key==='a'){e.preventDefault();if(k==='songs')S[k].mode=true;S[k].set=new Set(GR[k].list().map(x=>x.id));paintSel(k)}});
 // ---- media and backgrounds
 const thumb=m=>m.type==='youtube'?`<img class="th" src="${ytImg(m)}" loading="lazy">`:m.type==='video'?`<video class="th" src="/media/${m.file}#t=0.1" preload="metadata" muted></video>`:`<img class="th" src="/media/${m.file}" loading="lazy">`;
 const ytPost=(path,o)=>api('/api/youtube/'+path,{method:'POST',body:JSON.stringify(o)}),ytSay=t=>$('#yt_msg').textContent=t;

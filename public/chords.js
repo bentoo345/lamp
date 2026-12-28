@@ -35,7 +35,7 @@
     return body.replace(/\[(\(?)([b#]?)([1-7])([^\]\/]*?)(?:\/([b#]?)([1-7]))?(\)?)\]/g, (m, o, a, d, q, ba, bd, c) => '[' + o + note(a, +d) + q + (bd ? '/' + note(ba, +bd) : '') + c + ']');
   }
   // directions such as (To Chorus), (To Ch. 3), (1.) or (x2) are not lyrics or chords; neither is (N.C.)
-  const NOTES = /\(\s*(?:(?:back\s+)?to\s+(?:the\s+)?(?:verse|vs?|chorus|chor|ch|pre[- ]?chorus|pre|pc|post|bridge|br|tag|intro|int|outro|out|ending|end|coda|interlude|refrain|instr\w*|instrumental|turnaround|top|beginning|start|last|next|final)\b\.?[^()]*|\d\s*\.|\d(?:st|nd|rd|th)[^()]*|(?:last|first|final|next)\s*(?:time|x)[^()]*|x\s*\d+|\d+\s*x|repeat[^()]*|rpt[^()]*|(?:v|vs|ch|c|pc|br|b)\s*\d*)\s*\)/gi;
+  const NOTES = /\(\s*(?:to\s+["“][^()]*|(?:back\s+)?to\s+(?:the\s+)?(?:verse|vs?|chorus|chor|ch|pre[- ]?chorus|pre|pc|post|bridge|br|tag|intro|int|outro|out|ending|end|coda|interlude|refrain|instr\w*|instrumental|turnaround|top|beginning|start|last|next|final)\b\.?[^()]*|\d\s*\.|\d(?:st|nd|rd|th)[^()]*|(?:last|first|final|next)\s*(?:time|x)[^()]*|x\s*\d+|\d+\s*x|repeat[^()]*|rpt[^()]*|(?:v|vs|ch|c|pc|br|b)\s*\d*)\s*\)/gi;
   const NCR = /\(\s*N\.?C\.?\s*\)|\(?(?<![A-Za-z])N\.C\.?(?![A-Za-z])/g;
   const GRP = /(^|\s)(\([^()\[\]]*\))(?=\s|$)/g, blank = m => ' '.repeat(m.length);
   const chordGroup = g => g.slice(1, -1).trim().split(/\s+/).every(t => chordTok(t) || NUMTOK.test(t));   // (Am) or (4) is an alternative chord
@@ -56,7 +56,9 @@
     const next = all[at + gap.length], prev = all[at - 1];
     return next !== next.toUpperCase() || prev === prev.toUpperCase() ? (gap.match(/\[[^\]]*\]/g) || []).join('') : gap;   // "El - Shaddai" stays
   });
-  const HD = /^\s*\[?\s*((?:intro|verse|chorus|pre[- ]?chorus|post[- ]?chorus|bridge|tag|outro|ending|interlude|instrumental|refrain|turnaround|coda)(?:\s*\d+[a-z]?)?(?:\s*\([^)]*\))?)\s*\]?\s*:?\s*$/i;
+  // a section heading, also a shared one: "VERSE 1", "CHORUS / BRIDGE"
+  const HW = '(?:intro|verse|chorus|pre[- ]?chorus|post[- ]?chorus|bridge|tag|outro|ending|interlude|instrumental|refrain|turnaround|coda)(?:\\s*\\d+[a-z]?)?', HEADING = HW + '(?:\\s*[/&+]\\s*' + HW + ')*';
+  const HD = new RegExp('^\\s*\\[?\\s*(' + HEADING + '(?:\\s*\\([^)]*\\))?)\\s*\\]?\\s*:?\\s*$', 'i');
   const fixHeaders = t => t.replace(/\r/g, '').replace(/\t/g, '    ').replace(/\u00a0/g, ' ').split('\n').map(l => { const m = HD.exec(l); return m ? '{c: ' + m[1] + '}' : l; }).join('\n');
 
   // "1A", "1B" become 1, 2 (and later numbers of that section move along)
@@ -153,6 +155,10 @@
     }
     return secs.map(s => ({ label: s.label, text: s.lines.join('\n').trim() }));
   };
+  // the whole song as one text, for editing: headings are written [Verse 1]; a chord on a line of its own is not a heading
+  const notHead = l => isChordLine(l) || isChordLine(l, true) || NCH.test(l) || /^x?\s*\d+\s*x?$/i.test(l);
+  const toWhole = s => s.map(x => (notHead(x.label || 'Section') ? '{c: ' + x.label + '}' : '[' + (x.label || 'Section') + ']') + '\n' + x.text.trim()).join('\n\n');
+  const fromWhole = t => parseSections(t.replace(/\r/g, '').split('\n').map(l => { const m = /^\s*\[([^\[\]]+)\]\s*:?\s*$/.exec(l); return m && !notHead(m[1].trim()) ? '{c: ' + m[1].trim() + '}' : l; }).join('\n'));
   const fromSections = s => s.map(x => '{c: ' + (x.label || 'Section') + '}\n' + x.text.trim()).join('\n\n');
   const toSections = text => {
     const t = renumber(toChordPro(dropNotes(text))); if (/^\{c:/im.test(t)) return parseSections(t);
@@ -166,9 +172,9 @@
     return best;
   };
 
-  const TYPES = ['Verse','Chorus','Pre-Chorus','Post-Chorus','Bridge','Tag','Intro','Outro','Interlude','Instrumental'];
+  const TYPES = ['Verse','Chorus','Pre-Chorus','Post-Chorus','Bridge','Tag','Intro','Interlude','Instrumental','Turnaround','Ending','Outro'];
   const splitLabel = l => {
-    const m = /^(verse|chorus|pre[- ]?chorus|post[- ]?chorus|bridge|tag|intro|outro|interlude|instrumental)\s*(\d+)?$/i.exec((l || '').trim());
+    const m = /^(verse|chorus|pre[- ]?chorus|post[- ]?chorus|bridge|tag|intro|outro|interlude|instrumental|turnaround|ending)\s*(\d+)?$/i.exec((l || '').trim());
     if (!m) return { type: 'Other', num: '', other: l || '' };
     const t = m[1].toLowerCase().replace(/^(pre|post).?chorus$/, '$1-chorus');
     return { type: TYPES.find(x => x.toLowerCase() === t), num: m[2] || '', other: '' };
@@ -208,7 +214,7 @@
     for (const m of x.matchAll(/<verse\b([^>]*)>([\s\S]*?)<\/verse>/g)) {
       const name = ((/\bname="([^"]*)"/.exec(m[1]) || [, ''])[1]).trim(), k = name.toLowerCase();
       if (!name || verses[k]) continue;   // a second language of the same verse is ignored
-      let t = [...m[2].matchAll(/<lines\b[^>]*>([\s\S]*?)<\/lines>/g)].map(a => a[1]).join('<br/>')
+      let t = [...m[2].matchAll(/<lines\b[^>]*>([\s\S]*?)<\/lines>/g)].map(a => a[1] + (/^<lines\b[^>]*\bbreak=/.test(a[0]) ? '<br/>' : '')).join('<br/>')   // break="optional": a new slide
         .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
         .replace(/\[=([A-Ga-g][#b]?m?)\]/g, (z, kk) => { hint = hint || kk; return ''; }).replace(/\[\]/g, '')   // OpenLP's "[=E]" marks the key
         .replace(/<chord\b([^>]*?)\/?>(?:<\/chord>)?/g, (z, a) => { const g = n => (new RegExp('\\b' + n + '="([^"]*)"').exec(a) || [, ''])[1]; const c = g('name') || g('root') + g('structure') + (g('bass') ? '/' + g('bass') : ''); return c ? '[' + unxml(c) + ']' : ''; })
@@ -267,7 +273,7 @@
     const rest = keep.slice(structured ? k : first + 1).join('\n'), nums = usesNumbers(rest);
     let body = renumber(toChordPro(rest, nums)).trim();
     if (nums) body = fromNumbers(body, key);
-    body = body.replace(/^\{c: (.*)\}$/gm, (m, l) => '{c: ' + joinLabel(splitLabel(l)) + '}').split('\n').map(l => l.startsWith('{') ? l : joinHyphens(l)).join('\n');
+    body = body.replace(/^\{c: (.*)\}$/gm, (m, l) => '{c: ' + joinLabel(splitLabel(l === l.toUpperCase() ? l.toLowerCase().replace(/(^|[\s/&+-])([a-z])/g, (z, a, b) => a + b.toUpperCase()) : l)) + '}').split('\n').map(l => l.startsWith('{') ? l : joinHyphens(l)).join('\n');
     return { title: head[0] || filename.replace(/\.[^.]+$/, ''), author, key, ccli, tempo, timesig, body };
   }
   // ---- designed slides (imported PowerPoint or built in the slide editor): {w,h,bgc,bgi,els:[box|img]} drawn with CSS.
@@ -564,5 +570,5 @@
     });
   }
   const richText = s => (s.els || []).filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
-  r.Chords = { ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { HEADING, toWhole, fromWhole, ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

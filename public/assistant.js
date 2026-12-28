@@ -23,8 +23,8 @@ function askYesNo(text) {
 #asst{position:fixed;right:0;top:0;bottom:0;width:min(410px,100vw);z-index:60;background:var(--p);border-left:1px solid var(--b);display:flex;flex-direction:column;box-shadow:-10px 0 30px #0008}#asst[hidden]{display:none}
 #asst .ah{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--b)}#asst .ah b{flex:1;font-size:14px}
 #as_log{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px;user-select:text}
-.am{max-width:93%;padding:8px 11px;border-radius:10px;line-height:1.45;font-size:13.5px;background:var(--bg);border:1px solid var(--b)}.am.u{align-self:flex-end;background:#3b3524;border-color:#5a4d2a}html[data-theme=light] .am.u{background:#fbefd2;border-color:#e3cd93}.am.e{color:#ff8a6a}
-.am code{background:#0006;padding:0 4px;border-radius:4px}.ac{font-size:11.5px;color:var(--m);padding-left:4px}.ac.bad{color:#ff8a6a}
+.am{max-width:93%;padding:8px 11px;border-radius:10px;line-height:1.45;font-size:13.5px;background:var(--bg);border:1px solid var(--b)}.am.u{align-self:flex-end;background:#3b3524;border-color:#5a4d2a}html[data-theme=light] .am.u{background:#fbefd2;border-color:#e3cd93}.am.e{color:var(--bad)}
+.am code{background:#0006;padding:0 4px;border-radius:4px}.ac{font-size:11.5px;color:var(--m);padding-left:4px}.ac.bad{color:var(--bad)}
 .asug{display:flex;flex-direction:column;gap:6px}.asug button{text-align:left;font-size:12.5px}
 #asst .af{border-top:1px solid var(--b);padding:10px 12px}#asst .afi{display:flex;gap:8px;align-items:flex-end}#as_in{flex:1;resize:none;height:44px;max-height:120px;border-radius:8px;border:1px solid var(--b);background:var(--bg);color:var(--t);padding:8px 10px;font:inherit}
 #asst .an{font-size:11px;color:var(--m);margin-top:6px}
@@ -160,7 +160,7 @@ function askYesNo(text) {
     const status = m => m.paused ? (m.paused.kind === 'none' ? 'No free allowance' : 'Back ' + (m.paused.kind === 'day' ? left(m.paused.until) : 'in ' + left(m.paused.until))) : 'Available';
     el.innerHTML = `<div><b>${u.total}</b> request${u.total === 1 ? '' : 's'} today, <b>${u.lastMinute}</b> in the last minute. Daily limits reset at <b>${clock(u.resetsAt)}</b> your time.</div>` +
       (rows.length ? `<table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:12px"><tr style="color:var(--m);text-align:left"><th>Model</th><th>Today</th><th>Tokens in / out</th><th>Known limit</th><th>Now</th></tr>` +
-        rows.map(([k, m]) => `<tr style="border-top:1px solid var(--b)"><td style="padding:4px 6px 4px 0">${A(k)}${k === u.model ? ' <span style="color:var(--a)">●</span>' : ''}</td><td>${m.req}${m.limited ? ' <span style="color:#ff8a6a">(' + m.limited + ' refused)</span>' : ''}</td><td>${N(m.tin)} / ${N(m.tout)}</td><td>${limTxt(m.limit)}</td><td>${status(m)}</td></tr>`).join('') + '</table>' : '<div style="margin-top:4px">Nothing sent yet today.</div>') +
+        rows.map(([k, m]) => `<tr style="border-top:1px solid var(--b)"><td style="padding:4px 6px 4px 0">${A(k)}${k === u.model ? ' <span style="color:var(--a)">●</span>' : ''}</td><td>${m.req}${m.limited ? ' <span style="color:var(--bad)">(' + m.limited + ' refused)</span>' : ''}</td><td>${N(m.tin)} / ${N(m.tout)}</td><td>${limTxt(m.limit)}</td><td>${status(m)}</td></tr>`).join('') + '</table>' : '<div style="margin-top:4px">Nothing sent yet today.</div>') +
       (u.last ? `<div style="margin-top:6px;font-size:12px;color:var(--m)">Last refusal: ${A(u.last.model)}, ${u.last.zero ? 'no free allowance for this model' : u.last.kind === 'day' ? 'daily limit' : 'per-minute limit'}, ${clock(u.last.at)}.</div>` : '');
     return u;
   }
@@ -184,7 +184,7 @@ function askYesNo(text) {
   async function gmShow() {
     try { cfg = await fetch('/api/gemini').then(r => r.json()); } catch { cfg = null; }
     if (!cfg) { $('#gm_state').textContent = 'Could not reach LAMP.'; return; }
-    $('#gm_state').innerHTML = cfg.hasKey ? '<b style="color:#5fd08a">Key saved</b> (ends …' + A(cfg.keyTail) + ') <button id="gm_rm">Remove key</button>' : 'No key yet.';
+    $('#gm_state').innerHTML = cfg.hasKey ? '<b style="color:var(--ok)">Key saved</b> (ends …' + A(cfg.keyTail) + ') <button id="gm_rm">Remove key</button>' : 'No key yet.';
     if (cfg.hasKey) $('#gm_rm').onclick = async () => { if (!await askYesNo('Remove the Gemini key from LAMP?')) return; cfg = await post('/api/gemini', { key: '' }); gmShow(); };
     $('#gm_live').checked = !!cfg.live;
     const sel = $('#gm_model'); if (![...sel.options].some(o => o.value === cfg.model)) sel.innerHTML = `<option>${A(cfg.model)}</option>`; sel.value = cfg.model;
@@ -193,10 +193,10 @@ function askYesNo(text) {
   $('#gm_save').onclick = async () => { const k = $('#gm_key').value.trim(); if (!k) return; cfg = await post('/api/gemini', { key: k }); $('#gm_key').value = ''; $('#gm_msg').textContent = 'Saved. Press Test to check it works.'; gmShow(); };
   $('#gm_test').onclick = async () => {
     $('#gm_msg').textContent = 'Testing…'; const r = await fetch('/api/gemini/models').then(r => r.json()).catch(() => ({ error: 'Could not reach LAMP.' }));
-    if (r.error) { $('#gm_msg').innerHTML = '<span style="color:#ff8a6a">' + A(r.error) + '</span>'; return; }
+    if (r.error) { $('#gm_msg').innerHTML = '<span style="color:var(--bad)">' + A(r.error) + '</span>'; return; }
     let m = r.model; if (!r.models.includes(m) && !/-latest$/.test(m)) { m = r.models[0]; await post('/api/gemini', { model: m }); }
     $('#gm_model').innerHTML = [...new Set([m, ...r.models])].map(x => `<option>${A(x)}</option>`).join(''); $('#gm_model').value = m;
-    $('#gm_msg').innerHTML = '<span style="color:#5fd08a">The key works.</span> ' + r.models.length + ' models available; Google answered in ' + (r.ms / 1000).toFixed(1) + ' s.' + (r.suggested && r.suggested !== m ? ' The most generous free model is <b>' + A(r.suggested) + '</b>: <button id="gm_sug">Switch to it</button>' : '');
+    $('#gm_msg').innerHTML = '<span style="color:var(--ok)">The key works.</span> ' + r.models.length + ' models available; Google answered in ' + (r.ms / 1000).toFixed(1) + ' s.' + (r.suggested && r.suggested !== m ? ' The most generous free model is <b>' + A(r.suggested) + '</b>: <button id="gm_sug">Switch to it</button>' : '');
     if ($('#gm_sug')) $('#gm_sug').onclick = async () => { await post('/api/gemini', { model: r.suggested }); $('#gm_model').innerHTML = [...new Set([r.suggested, ...r.models])].map(x => `<option>${A(x)}</option>`).join(''); $('#gm_model').value = r.suggested; $('#gm_msg').textContent = 'Switched to ' + r.suggested + '.'; };
   };
   $('#gm_model').onchange = e => post('/api/gemini', { model: e.target.value });

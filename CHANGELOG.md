@@ -1,5 +1,22 @@
 # Changelog
 
+## v2.6.1 - 2026-12-28
+- Songs: edit a whole song as one text, change many songs at once, export to PDF, OpenLP or CSV, and a new filter
+- Song editor: switch between "By section" and "Whole song"; "Paste a song" now opens the whole-song view
+- Select several songs (the Select button, or Shift/Cmd-click) to add or remove themes, or set artists, time signature, tempo or background together; also to export, delete or add them to the service
+- Export songs to the Downloads folder: PDF song sheets with coloured section headings, with or without chords, OpenLP files, or one CSV table
+- One Filter button for key, theme, time signature, chords and a BPM slider
+- Songs with words only are marked "No chords"
+- Song editor: click between two lines in the preview to start a new slide there, so the end of one stanza never shares a slide with the next; matching verses follow
+- Hotkeys: E for Ending, O for Outro and Other, and I steps through Intro, Interlude, Instrumental and Turnaround
+- SongSelect PDFs: words that run past the column stay on their line, "Chorus / Bridge" is a heading, "____" and medley notes are left out, and the last chords are kept
+- Closing the song editor with unsaved changes asks first
+- Messages: write your own quick phrases; they also appear on the phone remote
+- Media labels (video, YouTube) and a few other texts are readable in light mode
+- LAMP says so when the window loses its connection, instead of ignoring clicks
+- A cut-off upload leaves no stray file, and only slides that exist can go live
+- "Import a folder" has gone from + Add song; a folder can still be dropped on the song list
+
 ## v2.5.3 - 2026-12-28
 - Fixes from a full check of the server and main window: a bad message from a phone or a damaged presentation can no longer stop LAMP
 - Chinese letters and curly quotes are never broken when a lot is saved at once

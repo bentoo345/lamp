@@ -5,7 +5,7 @@ require('./public/chords.js'); const C = g0.window.Chords; if (!had) delete g0.w
 const chw = c => c === ' ' ? 278 : "ijl.,;:!|'’".includes(c) ? 250 : 'ft'.includes(c) ? 280 : c === 'r' ? 333 : 'mM'.includes(c) ? 833 : 'wW'.includes(c) ? 722 : /[A-Z]/.test(c) ? 667 : /[0-9]/.test(c) ? 556 : 520;
 const tw = s => [...s].reduce((a, c) => a + chw(c), 0);
 const HEAD = /^\s*(intro|verse|chorus|pre.?chorus|post.?chorus|bridge|tag|outro|ending|interlude|instrumental|refrain|turnaround|coda)\b/i;
-const HEADONLY = /^(intro|verse|chorus|pre[- ]?chorus|post[- ]?chorus|bridge|tag|outro|ending|interlude|instrumental|refrain|turnaround|coda)(\s*\d+[a-z]?)?$/i;
+const HEADONLY = new RegExp('^' + C.HEADING + '$', 'i');   // "VERSE 1", "CHORUS / BRIDGE"
 const ROOT = /^\(?([A-G][#b]?|[b#]?[1-7])[A-Za-z0-9]{0,4}$/;   // letter or Nashville number
 
 // Chords are printed as "D" + a raised smaller "2", or "A" + "2" + "/C#": glue them back together.
@@ -33,7 +33,9 @@ function mergeSup(items) {
 }
 // Two-column pages: columns start where the section headings start
 function columns(items) {
-  const xs = [...new Set(items.filter(i => HEADONLY.test(i.s.trim())).map(i => Math.round(i.x)))].sort((a, b) => a - b), cols = [];
+  // a heading starts its line: the word "ending" at the end of a line of lyrics is not one
+  const starts = i => !items.some(o => o !== i && Math.abs(o.y - i.y) <= 2.5 && o.x < i.x && i.x - (o.x + o.w) < 8);
+  const xs = [...new Set(items.filter(i => HEADONLY.test(i.s.trim()) && starts(i)).map(i => Math.round(i.x)))].sort((a, b) => a - b), cols = [];
   for (const x of xs) if (!cols.length || x - cols[cols.length - 1] > 80) cols.push(x);
   if (cols.length < 2) return [items];
   const out = cols.map(() => []);
@@ -85,7 +87,7 @@ function rowsToText(items) {
   const gaps = R.slice(1).map((r, k) => R[k].y - r.y).filter(x => x > 0).sort((a, b) => a - b);
   const pair = gaps[Math.floor(gaps.length * 0.25)] || 12, out = []; let inBody = false, lastPair = -1, lastY = 0, lastRight = 0;
   const lyr = R.filter(r => !r.chord), colL = Math.min(...lyr.map(r => r.items[0].x)), colR = Math.max(...lyr.map(r => Math.max(...r.items.map(i => i.x + i.w))));
-  const tidy = s => C.joinHyphens(s).replace(/ {2,}/g, ' ').trim();   // "a - way" and "Ho -    ly" -> "away", "Holy"
+  const tidy = s => C.joinHyphens(s.replace(/_{2,}/g, ' ')).replace(/ {2,}/g, ' ').trim();   // "____" only marks a pause   // "a - way" and "Ho -    ly" -> "away", "Holy"
   for (let k = 0; k < R.length; k++) {
     const r = R[k];
     if (HEADONLY.test(r.line.trim())) inBody = true;
@@ -95,7 +97,7 @@ function rowsToText(items) {
       out.push(inBody ? tidy(r.line) : r.line.trim()); continue;
     }
     const nx = R[k + 1], ch = chordTokens(r);
-    if (!nx || nx.chord || HEAD.test(nx.line) || (r.y - nx.y) > 1.6 * pair) { out.push(ch.map(c => '[' + c.s + ']').join(' ')); continue; }
+    if (!nx || nx.chord || HEAD.test(nx.line) || /^\s*CCLI/i.test(nx.line) || (r.y - nx.y) > 1.6 * pair) { out.push(ch.map(c => '[' + c.s + ']').join(' ')); continue; }
     let line = nx.line;
     ch.map(c => [idxAt(nx, c.x), c.s]).reverse().sort((a, b) => b[0] - a[0]).forEach(([ix, s]) => { line = line.slice(0, ix) + '[' + s + ']' + line.slice(ix); });
     out.push(tidy(line)); k++; lastPair = out.length - 1; lastY = nx.y; lastRight = Math.max(...nx.items.map(i => i.x + i.w));
@@ -104,7 +106,9 @@ function rowsToText(items) {
 }
 function pageToText(items) {
   const clean = items.map(i => { const s = C.dropNotes(i.s); return s === i.s ? i : { ...i, s, w: i.w * Math.max(1, s.length) / i.s.length }; }).filter(i => i.s.trim() && !/^[\s|:.%]+$/.test(i.s));
-  return columns(mergeSup(clean)).map(rowsToText).join('\n');
+  // the title block runs across both columns, down to the "Key - G | Tempo - 73" line
+  const key = clean.find(i => /^\s*Key\s*[-–:]/.test(i.s)), top = key ? clean.filter(i => i.y >= key.y - 1) : [];
+  return (top.length ? [top] : []).concat(columns(mergeSup(clean.filter(i => !top.includes(i))))).map(rowsToText).join('\n');
 }
 // Ligatures such as "ff" and "fi" come out as blank characters; the PDF spells them out in /ActualText marks
 function ligatures(buf) {
@@ -144,4 +148,4 @@ async function pdfToText(buf) {
   }
   return pages.join('\n\n');
 }
-module.exports = pdfToText; module.exports.pageToText = pageToText; module.exports.cleanPage = cleanPage;
+module.exports = pdfToText; module.exports.C = C; module.exports.pageToText = pageToText; module.exports.cleanPage = cleanPage;
