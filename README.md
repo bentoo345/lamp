@@ -17,7 +17,7 @@ One hub for running a service. Projection and media are here today; sound mixing
 
 ## Features
 - **Slide editor:** press ✎ on any presentation to edit it in a full PowerPoint-style editor (DeckCraft), then **Done**. Your fonts are loaded for you, and PowerPoint animations and transitions are kept. Tables, charts and a few other items stay in the file but do not show on the projector. Right-click a presentation for slide order, backgrounds and video-slide settings. The editor is downloaded once, on first start or build (`npm run deckcraft` repeats it). **Done** saves and **Cancel** discards. The editor follows LAMP's light or dark setting.
-- **Appearance:** Settings > Display offers the default colours or Sunday Coffee (off-white and deep brown).
+- **Appearance:** Settings > Display has six colour schemes with previews.
 - **Canva:** import a presentation as editable slides, still pictures or animated videos (only editable slides can be changed, and they do not bring Canva's animations).
 - **Drive mirrors your library:** songs are kept in one library file; deleted media and backgrounds are removed from Drive at the next sync (the visible folder’s copies go to the Drive bin).
 - **Type:** Inter for the interface and lyrics, with Plus Jakarta Sans headings, JetBrains Mono clocks, Geist in the dark console, Roboto on the phone remote and SF Pro on Apple control bars. Song and slide fonts can still be changed.
@@ -103,7 +103,7 @@ The version you are running is shown at the bottom of **Settings**.
 
 ## Appearance and help
 
-**Settings › Display › Theme** sets the app to follow your computer's dark or light mode, or to stay dark or light. Screens (the projector, confidence monitors) stay black. The phone remote is always dark. The musician phone view is dark by default and has a Light / Dark button to switch that phone. **Settings** opens on **Sign in**, and **Settings › Help** has quick fixes and answers to common problems.
+**Settings › Display** has six colour schemes, each with a light and a dark side, shown as previews: LAMP Classic, Sunday Coffee, Midnight Mocha, Olive Grove, Still Waters and Rose of Sharon. **Theme** there sets the app to follow your computer's dark or light mode, or to stay dark or light. Screens (the projector, confidence monitors) stay black. The phone remote is always dark. The musician phone view is dark by default and has a Light / Dark button to switch that phone. **Settings** opens on **Sign in**, and **Settings › Help** has quick fixes and answers to common problems.
 
 ## Google Drive sync
 
@@ -196,7 +196,7 @@ LAMP is free, open-source software and is not code-signed, hence the first-launc
 2. Clone or download this repository.
 3. Mac: double-click `start.command`. Windows: double-click `start.bat`. Or, in a terminal, run `npm install && npm start`.
 
-`npm install` fetches `better-sqlite3`, `pdfjs-dist`, `qrcode`, `ws` and the Tauri command-line tool. With [Rust](https://rustup.rs) installed (on macOS, also run `xcode-select --install`), `npm start` opens the desktop app; without it, LAMP opens in the browser. LAMP no longer uses Electron. If macOS will not open `start.command`, right-click it and choose **Open**.
+`npm install` fetches `better-sqlite3`, `pdfjs-dist`, `qrcode`, `ws`, `subset-font`, the app fonts and the Tauri command-line tool. With [Rust](https://rustup.rs) installed (on macOS, also run `xcode-select --install`), `npm start` opens the desktop app; without it, LAMP opens in the browser. LAMP no longer uses Electron. If macOS will not open `start.command`, right-click it and choose **Open**.
 
 ## One-click Google sign-in (maintainer, once)
 
@@ -215,18 +215,7 @@ Ask the assistant for a song. If it cannot read a chart itself, it opens a searc
 Switch it on under Settings, Connections. From a phone on the same Wi-Fi you can run slides, pick songs, Bible verses and presentations, and send messages to chosen screens.
 
 ## Releasing (maintainer)
-Releases are published to GitHub immediately. To apply a new version zip (replace `X.Y.Z`) and release it in one go:
-
-```
-cd ~/Downloads/LAMP_Project
-rm -rf /tmp/lamp-update
-unzip -q ~/Downloads/lamp-vX.Y.Z.zip -d /tmp/lamp-update
-rsync -a --delete --exclude .git --exclude node_modules --exclude package-lock.json /tmp/lamp-update/lamp/ lamp/
-cd lamp && ./mac-release.command
-```
-
-
-Double-click `mac-release.command`. It publishes the version in `package.json` (GitHub then builds Windows and Linux) and builds the Mac downloads on your Mac.
+Raise the version in `package.json`, add its entry to `CHANGELOG.md`, then double-click `mac-release.command`. It publishes to GitHub (which builds Windows and Linux) and builds the Mac downloads on your Mac.
 
 ## Credits
 The presentation editor is [DeckCraft](https://github.com/storytold/deckcraft) by the ArtCraft Team (MIT OR Apache-2.0), and LAMP's own slide editor follows its layout. See [THIRD-PARTY.md](THIRD-PARTY.md).
@@ -297,7 +286,9 @@ Open **Presentations → Canva** and follow the one-off set-up shown there. Each
 - **Animated slides:** one short video per page. The slide waits on its first frame until you press **Next** (untick **Play on click** to play straight away). Tick **Loop** to repeat one. Exporting takes a while for long designs.
 - **One video:** the whole design, added to Media.
 
-Imported Canva pages are pictures or video; to edit the text in LAMP, download the design from Canva as a PowerPoint and import that.
+- **Editable slides:** text, shapes and pictures you can change in LAMP. Canva offers this only for some designs; if it refuses, LAMP asks page by page and brings any refused page in as a still picture. Canva's animations do not come across.
+
+Still and animated imports are pictures or video and cannot be edited as objects.
 
 ## Troubleshooting
 
@@ -308,7 +299,6 @@ Imported Canva pages are pictures or video; to edit the text in LAMP, download t
 - **Ask says it could not reach Google, or the key was not accepted:** the Mac must be online (not on an offline phone network), and a VPN, proxy or firewall must not block `generativelanguage.googleapis.com`. Press **Test and list models** in **Settings › AI**: it names the problem and shows how fast Google answers. "Google is overloaded" is common on the free tier; Ask retries and switches to a lighter model by itself, so just try again in a minute.
 - **Phones cannot open the page:** see *your own network for the band* above, and check **Settings › Connections** for a firewall warning.
 - **An assistant says LAMP is not running:** open the LAMP app first, and check that **Settings › AI** is ticked.
-- **Clicks or keys stop responding after switching apps,** sometimes with `VALIDATION_ERROR_DESERIALIZATION_FAILED` in Terminal: press **Cmd + R**. This is a fault in the underlying Electron and macOS; your service and live slide are kept by the app.
 
 ## Updating
 
@@ -320,10 +310,10 @@ Songs, media, fonts and Canva keys stay on your computer, in `~/Library/Applicat
 
 ## For developers
 
-**Auto-publish (project owner only):** each time LAMP starts from a Git copy on a Mac where the GitHub CLI is signed in as the owner, `autopublish.sh` runs in the background. It commits any changes, pushes the branch and, if this version has no GitHub Release yet, tags it and creates the Release from the top `CHANGELOG.md` entry (it needs the [GitHub CLI](https://cli.github.com) signed in once: `brew install gh`, then `gh auth login`). It never pushes over newer work on GitHub and refuses to commit personal files (databases, PDFs, PowerPoints, videos, keys). **Settings › GitHub** shows what the last run did and can run it again. Switch it off with `touch ~/.lamp-no-autopublish`, or just the releases with `touch ~/.lamp-no-autorelease` (delete the file to switch back on).
+Start with [HANDOFF.md](HANDOFF.md) (architecture, decisions, known issues); [CLAUDE.md](CLAUDE.md) holds the working rules for Claude Code. `npm test` runs offline checks; `npm run test:editor` drives the real slide editor (see the top of `test/editor.js`).
+
+**Auto-publish (project owner only):** each time LAMP starts from a Git copy on a Mac where the GitHub CLI is signed in as the owner, `autopublish.sh` runs in the background (not when `LAMP_NO_AUTOPUBLISH` is set or Claude Code started it). It commits any changes, pushes the branch and, if this version has no GitHub Release yet, tags it and creates the Release from the top `CHANGELOG.md` entry (it needs the [GitHub CLI](https://cli.github.com) signed in once: `brew install gh`, then `gh auth login`). It never pushes over newer work on GitHub and refuses to commit personal files (databases, PDFs, PowerPoints, videos, keys). **Settings › GitHub** shows what the last run did and can run it again. Switch it off with `touch ~/.lamp-no-autopublish`, or just the releases with `touch ~/.lamp-no-autorelease` (delete the file to switch back on).
 
 **MCP:** `mcp.js` is the assistant bridge (plain Node, no dependencies; see *AI assistants* above). `HANDOFF.md` lists its tools.
-
-[HANDOFF.md](HANDOFF.md) describes the architecture, decisions and known issues. `npm test` runs quick checks of the importers (no extra installs).
 
 To release by hand (for example if auto-publish could not), double-click `publish.command`. It commits (if anything is left), tags, pushes and creates the GitHub Release, and does nothing if the version is already released. It needs the GitHub CLI signed in with `gh auth login` and write access to the repository.

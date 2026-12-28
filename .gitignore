@@ -46,3 +46,7 @@ src-tauri/updater.json
 
 # DeckCraft browser build, downloaded by scripts/deckcraft.js
 public/deckcraft/
+
+# Claude Code: personal settings stay on your computer
+.claude/settings.local.json
+CLAUDE.local.md

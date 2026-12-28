@@ -1,0 +1,34 @@
+# LAMP: notes for Claude Code
+
+LAMP (Lights, Audio, Media and Projection) is a worship presentation app (ProPresenter/OpenLP style) for macOS, Windows and Linux, with live chords on musicians' phones. The owner, Ben, is a university student who builds it with Claude; he runs it on an Apple Silicon MacBook.
+
+**Read `HANDOFF.md` before changing anything.** It holds the current version, file map, decisions, known bugs and backlog. `docs/history/HANDOFF-archive.md` explains older decisions: search it when something looks odd.
+
+## How to work
+- British spelling in the app, the docs and replies. Balanced detail, brief reasoning, full ready-to-run commands.
+- Apply all of Ben's feedback in one pass. Keep the code structure; no rewrites unless he asks.
+- Plain JavaScript, no build step, few dependencies. Ask before adding one (app size matters: see HANDOFF).
+- Reproduce a bug before saying it is fixed. Say plainly what you have not tested.
+- Verify editor changes against the real editor (`npm run test:editor`), not a stand-in.
+
+## Commands
+| Command | What it does |
+|---|---|
+| `npm install` | dependencies |
+| `npm test` | quick offline checks: run after every change |
+| `npm run deckcraft` | downloads the slide editor into `public/deckcraft/` (once) |
+| `npm run test:editor` | real editor + server, temporary library (needs Playwright: see `test/editor.js`) |
+| `LAMP_NO_AUTOPUBLISH=1 npm start` | run the app from source |
+
+## Safety rules
+- **Never publish without Ben's explicit go-ahead**: no `git push`, tags, `gh release`, `publish.command`, `mac-release.command` or `autopublish.sh`.
+- `npm start` normally auto-commits, pushes and releases (`autopublish.sh`). It skips this under Claude Code, but still set `LAMP_NO_AUTOPUBLISH=1`.
+- `npm start` uses Ben's **real library** (`~/Library/Application Support/LAMP`). Never edit, delete or commit it. Tests use a temporary HOME.
+- The repository is public. Never commit keys, `google-client.json` with values, songs, Bible text, PowerPoints, PDFs, videos or personal details.
+- Do not work around site blocks or paid restrictions (Canva Pro, song sites, YouTube). Offer a legitimate fallback.
+
+## Finishing a change
+1. `npm test` (and `npm run test:editor` if the editor, fonts, server or themes changed).
+2. Bump `version` in `package.json`; add `## vX.Y.Z - YYYY-MM-DD` and short plain bullets at the top of `CHANGELOG.md` (the first bullet becomes the commit summary).
+3. Update `HANDOFF.md`, and `README.md` if users would notice.
+4. Commit only when Ben asks. To release, Ben double-clicks `mac-release.command` (it may prompt for input).

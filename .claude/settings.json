@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(git tag:*)",
+      "Bash(gh release:*)",
+      "Bash(./publish.command:*)",
+      "Bash(./mac-release.command:*)",
+      "Bash(./autopublish.sh:*)"
+    ]
+  }
+}

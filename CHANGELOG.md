@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.5.1 - 2026-12-28
+- Six colour schemes with previews; Sunday Coffee's dark side is now plum
+- Canva editable import carries on page by page when Canva refuses the whole design
+- Handover for Claude Code: new CLAUDE.md, HANDOFF.md, moving guide and editor test
+- Test runs no longer publish by themselves; start.command installs the new font library
+
 ## v2.5.0 - 2026-12-27
 - Canva presentations can be imported as editable slides
 - Spin, Grow, Pulse, Teeter, transparency and motion-path animations now play

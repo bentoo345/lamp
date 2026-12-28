@@ -9,6 +9,7 @@ export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin" GIT_TERMINAL_PROMPT=0
 say() { echo "$(date '+%H:%M:%S') $1"; }
 tell() { command -v osascript >/dev/null 2>&1 && osascript -e "display notification \"$1\" with title \"LAMP\"" >/dev/null 2>&1; }
 
+[ -n "${CLAUDECODE:-}${LAMP_NO_AUTOPUBLISH:-}" ] && { say "Auto-publish skipped (started by Claude Code or a test)."; exit 0; }
 [ -f "$HOME/.lamp-no-autopublish" ] && { say "Auto-publish is switched off (~/.lamp-no-autopublish)."; exit 0; }
 [ -e .git ] || { say "Not a Git repository; nothing to publish."; exit 0; }
 [ -f .gitignore ] || { say "No .gitignore, so nothing was published (it keeps personal files out)."; exit 0; }

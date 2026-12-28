@@ -1,479 +1,68 @@
-# LAMP HANDOFF (source of truth)
+# LAMP handover (source of truth)
 
-**Current version: v2.5.0** (2026-12-27).
-- Canva import `type: 'pptx'` → readDeck. Canva API limits PPTX to Canva Presentations. Not tested with a real Canva account.
-- Emphasis/path animations: `an` entries with `em:1` (spin, size, pulse, teeter, dim, path). Tested with real editor output for spin, teeter, grow; path via deckmake round trip.
-- Editor: nothing is stored until Done (⌘S only marks changed). Theme via `view.dark {on}`.
-- Look: theme.js `data-look=coffee` (operator only; screens, stage and phones unchanged).
-- Installed size at v2.4.1 (Apple Silicon): 299 MB = Node 113, libraries 87, editor 83, rest 16; dmg 100.5 MB. Trimming `node_modules` is the obvious next saving.
-- v2.3.0–2.4.1 releases had no Windows .exe; likely Git tar in scripts/deckcraft.js, now uses System32 tar. Check the v2.5.0 release has it.
-
-Previous (v2.4.1):
-- The real DeckCraft 0.21.0 DOES download here (node scripts/deckcraft.js) and runs in headless Chromium with `--use-angle=swiftshader`. Always test editor changes against it. Not tested: Mac WKWebView.
-- Font bug: DeckCraft matches family names only. deckfonts.js renames faces to the requested name and instances variable fonts (subset-font).
-- The editor iframe is preloaded and kept (`#dkd:not([open])` stays laid out but hidden); reloaded after Cancel with changes. Fonts added once per load.
-- Video slides are exported as a poster (`slide.poster`) + off-slide LAMP-KEEP marker.
-- Verified here: pptx import → edit (typing) → Done → reopen; tables stay in the file (not projected). Editing slides outside the editor drops `pres.deck`, so a rebuild would lose tables.
-- Open: Ben's Canva black screen may be a Canva .pptx rather than video; need the file if it persists.
-
-Previous (v2.4.0):
-- Ben: DeckCraft must open for every presentation, directly from Edit, without its name in LAMP's UI, with correct fonts. (Credits stay in README/THIRD-PARTY.)
-- editPres → openDeck(). deckmake.js builds a .pptx from LAMP slides when there is no up-to-date `pres.deck`. POST /api/pres drops `deck` if slides changed. Video slides are exported as a `LAMP-KEEP-id` text slide and restored on save.
-- Fonts: fonts.filesFor() → /api/deckfonts, /api/deckfont → `font.add`. Done uses `file.saveBytes {format:'pptx'}`.
-- Old slide presentation dialog is now right-click "Slide order and backgrounds…" (also used to review imports). public/editor.js's editor is unreachable: remove once Ben confirms.
-- Still not run with the real DeckCraft (no download here; stand-in page only). Check font.add, saveBytes result shape, and that DeckCraft opens deckmake output.
-- Known gaps: per-slide `bg`/`loop` are lost when an edited presentation is saved; fonts that exist only inside an original PowerPoint under another internal name may still substitute; tables/charts not projected.
-
-Previous (v2.3.0):
-- Ben asked for the entire DeckCraft. scripts/deckcraft.js downloads deckcraft-web-0.21.0 (git-ignored public/deckcraft/); run by start.js and prepare.js. public/deckhost.js embeds it (`?host=parent`, protocol in DeckCraft's packaging/web/README.md).
-- The .pptx is the master for decks with `pres.deck` (media row, scope pres). /api/deck GET/POST; public/blank-deck.dat is the empty 16:9 starter. Old editor remains for presentations without a file; decide with Ben when to remove it.
-- NEVER RUN with the real DeckCraft (no network here): tested with a stand-in page against the real server (stubbed sqlite, ws, qrcode). Check: download and unzip layout, WebGL in the Mac app, ⌘C/V/Z inside the frame, ⌘S.
-- Projector still uses pptx.js, so tables, charts, SmartArt, freeforms do not show. Likely next step: render slides with DeckCraft (window.deckcraft export) or add them to pptx.js.
-- Shortcut fix: a focused select swallowed ⌘Z; ⌘C/X/V now handled on keydown.
-
-Previous (v2.2.1):
-- Ben likes DeckCraft's PowerPoint-like buttons and asked for "what is in Deckcraft". context() now draws the whole Home ribbon (greyed when not applicable). New run keys st, vs, sp, hl; shape geoms triangle/diamond/rightArrow/star5; e.shd; slide.note.
-- Still missing vs DeckCraft: tables, charts, SmartArt, merge shapes, connectors, drawing, comments, sections, audio/video on slides, Record/Review/Slide Show tabs, PPTX export. Ask which he needs. Alternative offered: embed DeckCraft's own web build (needs Rust build; .pptx round trip).
-- Remote: video slides' cards are canvas frames at `stops` (phones showed one frame for all). Cause inferred; not tried on Ben's phone. If both frames still match, check the stored stops.
-
-Previous (v2.2.0):
-- Ben asked to integrate DeckCraft's UI. It is Rust/egui, so no code was copied: the layout was rebuilt in operator.html (#sd) + editor.js. Credit: THIRD-PARTY.md, README, editor status bar. Its names/logos are not used.
-- Ribbon panes are `[data-pane]`; `sdTab()`. New: Transitions (slide tr/trd), Animations (writes e.an; turns rv into an), zoom, rAF drag, keyed thumbnails.
-- remote.html `cards()`: one card per click state; server preslive takes `step`.
-- Tested in headless Chromium with a mocked server; NOT in the Mac app (WebKit) or on a real phone.
-- Not done from DeckCraft: format side pane, notes, sections, slide sorter, tables, charts. Ask Ben which he wants, and what still feels unsmooth during projection (projector playback code unchanged).
-
-Previous (v2.1.4):
-- Drive now mirrors deletions: drive.js prune() bins media not in db.mediaNames() and older duplicate copies; only when not 'newer'/'conflict' and Drive already had core.json. Visible mode trashes; hidden mode deletes. Fonts are never removed. Supersedes older "nothing is deleted" notes.
-- Songs have no separate Drive files; they are inside the library JSON. Tested with a fake Drive only, not real Google.
-
-Previous (v2.1.3):
-- Media/background delete: real cause was `(await api()).json()` in bulkDelete (api() already returns JSON). The v2.1.2 SVG explanation was wrong. Checked in a browser with a mocked server.
-- Message colour: public/swatch.js shows the select as coloured boxes.
-- Lesson: reproduce a reported bug in a browser before saying it is fixed.
-
-Previous (v2.1.2):
-- Fonts: public/type.css (+ per-page overrides after it); files from @fontsource-variable packages via /webfonts in server.js. No Work Sans (Ben wants fonts changeable). IBM Plex Sans is for audio routing: add when that exists. SF Pro = -apple-system.
-- UNTESTED: font files (no npm network here); if missing, system fonts show.
-- Delete bug cause: clicks landed on the SVG inside buttons; fixed with `button svg{pointer-events:none}` in operator.html.
-- Messages: color yellow|red|blue in state.msg. Network guide removed from Settings.
-
-Previous (v2.1.1):
-- Wordmark: traced from design/logo/wordmark-source.png by trace_wordmark.py; replaces the v2.1.0 lettering. Rule: wherever LAMP is shown as a brand, use it (operator header, musician view, assistant panel, README). Loading window adds the traced tagline. Plain sentences and window titles stay text.
-
-Previous (v2.1.0):
-- Logo A confirmed by Ben. Wordmark: hand-drawn SVG paths copied from his Gemini image (not a font file), in the accent colour; in operator.html header and loading/index.html.
-- Splash: window "splash" (loading/index.html) for at least 4 s; main window is built hidden, then shown (main.rs).
-- Dock icon: main.rs dock_icon() swaps icon.png / icon-light.png via objc2 while running. The closed app keeps the dark bundle icon (Tauri has no light/dark bundle icon). Ben said "menu bar"; there is no menu bar item, so taken as the Dock.
-- UNCOMPILED (no Rust here): main.rs and Cargo.toml changes. Ask for the error if the build fails.
-
-Previous (v2.0.0):
-- LAMP = Lights, Audio, Media and **Projection**. Vision: one hub (presentation now; AI sound engineer and lighting later, not built).
-- Logo: biblical oil lamp, 4 options in design/logo/ (options.png). Applied: A (flame levels), AWAITING Ben's choice. make_logos.py (needs Python + Playwright) writes all files; to switch, change `a` in its "default" lines, the `mark('a'` calls, and the inline SVG in operator.html (header) and remote.html (sign-in).
-- Logo files: public/logo.svg (favicon, follows system), docs/images/logo-{light,dark}.svg (README), src-tauri/icon.png (app icon, one dark tile: it cannot follow the system). In-app marks use currentColor, so they follow the app theme.
-- assistant.js: the last four native confirm() calls now use askYesNo (not tested in the desktop app).
-- Open: README still has two phone remote sections; full bug sweep of server.js and operator.html not done for 2.0.
-
-Previous (v1.9.2):
-- Phone Bible mirrors desktop bBooks() (no import). Keep the two in step.
-
-Previous (v1.9.1):
-- All confirm() calls now use askYesNo() (assistant.js): native confirm is unreliable in the Tauri web view (suspected cause of backgrounds not deleting; not reproduced).
-
-Previous (v1.9.0):
-- Phone remote: remote() gained presget, msg, msginfo; setMsg() shared with /api/msg. Blank slides were caused by slides sent without `im`.
-
-Previous (v1.8.5):
-- UG import works on the real site (Ben); Essential Worship returns 403 to the app. Do not try to get round site blocks: copy and paste is the route.
-
-Previous (v1.8.4):
-- Root cause of bad imports: parseImport skipped chord conversion if ANY [bracket] remained. Now only real bracketed chords count.
-- UG / Essential Worship checked with made-up words only; real HTML never seen.
-
-Previous (v1.8.3):
-- Readers: fromUG, fromWT (chord-pro-* class names from memory), fromPre (PNW). None run against the real pages' HTML.
-
-Previous (v1.8.2):
-- Title check applies only to searched pages (flag `searched`); it had rejected Ben's Ultimate Guitar link, whose chart sits in an HTML attribute.
-- webimport.js fromUG() reads Ultimate Guitar's js-store data; tested on a made-up page only (layout from memory).
-- Rail: Messages (phones.js) goes before #ask_btn.
-
-Previous (v1.8.1):
-- Glass: CSS look on #rail and #st_tabs only; everything else opaque (Ben's wish). Not Apple's native material.
-- .mon carries the dark theme variables so previews match the projector.
-
-Previous (v1.8.0):
-- Song fallback (Apple mode): browser search, then pasted chart/link via web_import_song (text or url).
-- Native Liquid Glass not done: NSGlassEffectView sits behind the webview, so it cannot make HTML tabs glass. Offered native glass sidebar (see-through) on Mac; awaiting Ben.
-
-Previous (v1.7.10):
-- Keyless web song search is unreliable (DuckDuckGo captcha, Bing irrelevant). Proposed to Ben: open the search in his browser and paste the link/chart. Awaiting answer.
-
-Previous (v1.7.9):
-- mac-release: never run the toolchain under Rosetta (CLT libxcrun is arm64 only). Intel = arm64 tools + x64 Node packed via LAMP_NODE/LAMP_ARCH. Untested on a real Mac.
-
-Previous (v1.7.8):
-- Release flow: double-click mac-release.command (calls publish.command). Mac removed from CI (runner failures). Don't auto-publish with npm start first, though it is harmless.
-- Ben confirmed auto-update works. Progress bar/confirmation appear only when updating from 1.7.8 onwards.
-- Rust progress code not compiled here.
-
-Previous (v1.7.7):
-- Apple mode actions are a rule-based planner in localllm.js plan(); other wording falls back to a fixed help message or chat. Web song search remains weak (Bing returns dictionary pages for some titles).
-
-Previous (v1.7.6):
-- Updates failed because the repo was private; Ben was told how to make it public. 1.7.5 to 1.7.6 is the first auto-update test.
-- Bing fallback returned unrelated pages that were saved as songs; results and pages must now name the song. Search quality still depends on DuckDuckGo/Bing (untested live).
-
-Previous (v1.7.5):
-- Auto-update from 1.7.2 did not prompt; cause unknown (check latest.json exists on the latest release). Check for updates button (Settings) reports the error. Rust change not compiled here.
-
-Previous (v1.7.4):
-- Since v1.5.0 /api/shell sat inside the /api/drive block, so window.lamp, confirm/alert and external links all failed in the desktop app. Fixed; retest all of them.
-- Google sign-in works (Ben saw it connected on 1.7.2).
-
-Previous (v1.7.3):
-- Google keys are accepted; token exchange gave invalid_grant. Suspected duplicate callback (unconfirmed); repeats now share one exchange. If it persists, check PKCE/redirect/port.
-- README lists the maintainer set-up for Google and update keys.
-
-Previous (v1.7.2):
-- v1.7.x CI failure cause (from log): wrong updater key password. Ben to regenerate the key with no password; copies already installed have the old pubkey and need one manual install.
-- Google: client ID/secret fields removed from the UI (Ben's decision). Keys come only from the built-in google-client.json.
-
-Previous (v1.7.1):
-- v1.7.0 CI: both Mac files built; Windows/Linux presumably failed (exit 1, log not seen). v1.7.1 puts the last log lines in the run's annotations.
-- Google: "Bad request" cause unknown (ask for the new error text). Users never type keys only if the release was built with the GOOGLE_* secrets.
-- Search: DuckDuckGo then Bing RSS (untested live).
-
-Previous (v1.7.0):
-- Updater: tauri-plugin-updater; keys are repo secrets (README), Ben still to create. Untested end to end.
-- Glass: tab highlight only (#glide). Ben rejected see-through panels and chunky buttons.
-- Ollama removed. Apple model never gets tools; "add song" is parsed in localllm.js.
-- Open: confirm() elsewhere may not show in the desktop app (the web-add one now uses askYesNo). Ask Ben.
-- Intel Mac: cross-built on macos-latest with x64 Node. No dmg for it up to v1.6.
-
-Previous (v1.6.0):
-- Google: built-in client filled by CI from secrets GOOGLE_CLIENT_ID/SECRET; Ben has not created them yet. Never commit real values.
-- drive.js tidy(): visible mode only; groups media by name minus trailing number. Untested against real Drive.
-- Glass: CSS in operator.html (html.mac), not Apple's native Liquid Glass. Native would need an AppKit view via Tauri; possible later.
-- Apple model: localllm.js apple() calls /usr/bin/fm (macOS 27); Siri itself has no API for apps. Tool actions by JSON reply, untested.
-- CI: rust-cache; main pushes warm it. "Waiting for a runner"/internal errors are GitHub's side.
-
-Previous (v1.5.1):
-- v1.5.0 CI: Windows and arm64 dmg built; Intel Mac runner was never acquired (GitHub fault, re-run); Linux failed at linuxdeploy. Likely cause (unconfirmed): foreign/musl .node prebuilds; prepare.js now deletes them; --verbose added.
-- Not yet reported: whether the installed v1.5 app opens and works.
-
-Previous (v1.5.0): Electron replaced by Tauri 2. Anything below about Electron, main.js, preload.js or fix-electron.sh is history.
-- Files: src-tauri/src/main.rs (windows, dialogs, starts Node), bridge.js (window.lamp, confirm/alert, links, Esc, reload), shell.js (stdin/stdout link, POST /api/shell), desktop.js (server entry), scripts/prepare.js (packs Node + server into payload/). Data folder unchanged; localStorage (service list, hotkeys, column widths) does NOT carry over from Electron.
-- UNCOMPILED: no Rust or network in the sandbox. Expect possible CI errors; ask for the log. Never run on any machine.
-- v1.4.1: 2 dmg + AppImage built, no exe (cause unknown); arm64 dmg crashed on Ben's Mac (cause unknown; Electron now gone).
-- Test list: second-display full screen, video autoplay with sound, YouTube, slide effects (CSS masks in WebKit), PDF/PPT import, drag-drop, confirm dialogs, clock battery (getBattery absent in WebKit).
-- Ben chose open source (MIT) instead of code signing.
-- Update block is now: cd lamp && npm install && npm start (no fix-electron).
-
-Previous (v1.4.1):
-- v1.4.0 release only got the AppImage. Likely cause (not confirmed from logs): node-gyp cannot detect VS 2026 on windows-latest. Fix: build.npmRebuild=false (better-sqlite3 13 has N-API prebuilds). Mac cause unknown; if still failing, get the Actions log.
-- Mac builds arm64 + x64. Signing is wired through repo secrets (README); Ben has no certificates yet. Signed/notarised path untested.
-- AI icon: single colour (currentColor), never coloured. App icon and website page: skipped on Ben's request.
-- NEXT (v1.5): move off Electron. Plan: Tauri 2 shell (Rust) with the existing Node server as a bundled sidecar; port main.js windows/IPC and preload.js; web UI unchanged. Check second-display full screen and video autoplay in the system webviews (WebKit on Mac/Linux, WebView2 on Windows) first; CSS masks were written for Chromium. Needs Ben's go-ahead.
-
-Previous (v1.4.0): Cross-platform release.
-- Decision: NO Swift rewrite. One Electron codebase builds Mac, Windows and Linux (Swift would mean two copies of every feature and porting the Node server). Ben invited disagreement; revisit only if he insists.
-- New: platform.js (open URL/folder), scripts/adhoc-sign.js, .github/workflows/build.yml (runs on release published, uploads installers; does not create releases, so no clash with publish.command; replaces the v0.6.0 no-Actions decision), start.bat, .gitattributes.
-- UNTESTED: the workflow, every installer, anything on real Windows/Linux (no network or those systems here). If CI fails, ask for the log (likely better-sqlite3 rebuild).
-- Known gaps: default Electron app icon; no code signing; no Intel Mac build; autopublish skips Windows; no website download page; Network tab guide is still mostly Mac text on Windows; HEIC/TIFF conversion Mac only.
-- Ben asked for the "Ask" button to be "AI" with a sparkle: the no-sparkle design rule below applies to everything except this button.
-
-Previously v1.3.2. Remote is forever dark (no theme.js). Sign-in opens in the system browser (server `open` + main.js setWindowOpenHandler) = passkeys work. drive.js reads google-client.json: if Ben fills clientId/clientSecret, users only press "Sign in with Google" (default folder visible). Ben still has to create that Google client and fill the file. AI (Gemini) setup still needs the user's own key: backlog.
-DESIGN RULES (Ben: must not feel "AI"; follow Nielsen's 10 heuristics): no emoji or sparkle icons; plain words, no jargon (say "Sign in", not "OAuth/client ID") and no exclamation marks; always show status of long jobs; confirm destructive actions and say what is kept; errors say what happened and what to do; same words for the same thing everywhere; Help tab entry for every new feature. Check each iteration.
-Previously v1.3.1: Theme: public/theme.js sets html[data-theme] (localStorage gtheme system|dark|light; operator.html + remote.html use CSS variables; stage.html has its own ☀ toggle, localStorage gstage, via html.light invert filter). Settings tabs: Sign in (default), Hotkeys, Display, Connections, AI, GitHub, Help (#st_hp, built in phones.js). Drive files keyed by appProperties.key, Drive name is a label (label() in drive.js); legacy files renamed once.
-Previously v1.3.0: Drive storage mode hidden|visible (cfg.mode in lamp-drive.json): visible = folder "LAMP Sync" tracked by id (scope drive.file, found by name if lost, recreated + notice if deleted); switching mode needs the right scope (reconnect). Untested on real Google.
-Previously v1.2.1: Drive card moved to its own Settings tab "Sign in" (`#st_si`, data-t="si"). Drive data is in appDataFolder (hidden by design; Ben asked why it uses space but is invisible; a visible folder would need the drive.file scope and is a possible 1.3 option).
-Previously v1.2.0: Google Drive sync: drive.js (OAuth loopback + PKCE, scope drive.appdata, resumable uploads), db.exportLib/importLib (parts core|bible, hash per part kept in lamp-drive.json with the tokens), service order bridged from localStorage.gset by phones.js, card in Settings > Connections. Never deletes on Drive; no merge (one editor). UNTESTED against real Google (only a fake server): ask Ben to test connect, push, second laptop pull, conflict.
-Previously v1.1.3: Remote slide thumbnails (media allowed with `?k=` key while remote is on), clicks, stage.html <-> remote.html links.
-Next: v1.2.0 cloud sync (accounts; songs, media, Bibles, services across devices). Not started: waiting for Ben to pick the backend.
-Previously v1.1.2: Ben wants auto-release ON: do not tell him to create ~/.lamp-no-autorelease; the update block removes the switch files. Settings dialog has a fixed height (#std CSS). Previously v1.1.1: Remote menu, message routing and auto clear, Network tab renamed Connections (ids stay `nw`).
-
-v1.1.1 (replaces details below): remote also does preslist|preslive|bible|biblelive; `state.msg` = {text,to:['main'|'phones'|screen id]} or null, cleared by a server timer; `GET /api/msg` lists screens; remote settings are injected into `#st_nw` by phones.js.
-
-v1.1.0: public/remote.html polls `POST /api/remote` {pin, do: state|search|live|go} every 1.5 s (off by default, settings key `remote`, 10 wrong PINs = 5 min lockout; the only write a non-local device can make besides metronome start/stop). `state.msg` set by `POST /api/msg` (local), drawn by public/msg.js on stage.html and on added screens of type `stage`. public/phones.js adds the Messages rail category and the version line. Remote does not edit lyrics, step animation clicks or start presentations (ask Ben if wanted).
-
-v1.0.0 decisions: stays in JavaScript (a rewrite would add bugs); Electron `^45.8.0`, Node 22+; commit `package-lock.json` (exclude it from the update rsync); the operator is loopback AND a loopback Host name, and cross-origin writes/WebSockets are refused (`isOperator`, `sameOrigin` in server.js); daily database backup in `<db>-backups`; auto-publish only when `gh` is signed in as bentoo345; migrate.js and docs/ROADMAP.md removed (notes below about them are history). No LICENSE yet: ask Ben.
-
-v0.17 = Ben still got "every model is at its free limit" on a brand-new key and project when adding a song, and asked how to add a local LLM with no rate limits that is reliable. Fixed the false limit (root cause below) and built Ollama support. v0.16 = Ben hit Gemini's free limits: wants Flash-Lite, 'unlimited without paying if possible', and a usage view under Settings › AI (done as far as honestly possible, see Decisions). v0.15.1 fixes Ben's report: "add What A Beautiful Name by Hillsong in the key of E" saved D chords labelled E (the model passed key:'E', which the importer used only as the label). v0.14.1 fixed Ask LAMP errors and slowness (Ben: "really quite great now", flash-lite-latest is super fast). v0.15 = Ben asked for the assistant to find lyrics and chords on the internet and paste them into LAMP, plus a bug: the Backgrounds "Default background" button label overflowed the button (fixed with ellipsis and a shorter label "★ Default"). v0.14 theme (Ben): after v0.13 he preferred a chat box inside LAMP (Gemini host: API and free use) over MCP, as a help tool that also arranges the service, adds songs and generates backgrounds; and asked whether phones can join a peer-to-peer network without a router (venue Wi-Fi with firewalls blocks them). v0.12 theme (Ben): the MacBook as the host, with no router needed but internet still available (YouTube, Canva). v0.11 was Settings, hotkeys and UI/UX fixes. v0.10 was screen editing. Renamed from Gideon to LAMP (Lights, Audio, Media & Presentation).
-
-## Ben's standing remarks (read first)
-- Keep iterations and replies tight: he is on the free plan and wants more edits for less processing, still with great results.
-- Text size: each song follows the global style unless given its own. The global size may be huge; "Split: n lines" (n lines on screen) is what caps it, and he likes that. But text should not shrink more than needed, and size should not differ drastically between songs. Current answer: `SONG_FLOOR` = 0.8 in chords.js `fitSong` (tune this first if he still finds it too small or too uneven).
-- Bible slides show the whole selected range on every slide.
+**Current version: v2.5.1.** Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
 
 ## What it is
-Worship presentation app in the spirit of ProPresenter/OpenLP/FreeShow. Electron desktop app plus a local web server; phones on the same Wi-Fi follow the slides with chords. Long-term goal: one all-in-one tool (songs, Bible, presentations, media, later lighting).
+Songs, Bible, presentations, media and backgrounds on a projector and extra screens; chords and remote control on phones. Long-term vision: one hub, later with sound and lighting. Desktop shell is **Tauri** (Rust, `src-tauri/`), which starts a bundled Node running the local server; the windows are web pages in the system web view (WebKit on Mac). Without Rust, `npm start` opens the browser version (library then in `~/lamp.db`).
 
-## Owner and environment
-Ben. MacBook Air (Apple Silicon), very recent macOS, Node v26. The code is a GitHub repository at ~/Downloads/LAMP_Project/lamp (published with GitHub Desktop).
-- Electron 33 crashed on his macOS (MachPortRendezvous). The working Electron came from his v0.3 folder. package.json says "latest" for fresh installs; never pin 33.
-- `npm install` can break Electron (missing path.txt/Frameworks). Fix: `./fix-electron.sh` (start.command runs it automatically).
-- Fallback without Electron: `npm run web` (browser; songs then live in ~/lamp.db, not the Electron data folder).
-
-## How to run
-Double-click `start.command` (first run installs). Or `npm install && npm start`.
-
-## To update (give Ben this block each iteration)
-```
-cd ~/Downloads/LAMP_Project
-rm -rf /tmp/lamp-update
-unzip -q ~/Downloads/lamp-vX.Y.Z.zip -d /tmp/lamp-update
-rsync -a --delete --exclude .git --exclude node_modules --exclude package-lock.json /tmp/lamp-update/lamp/ lamp/
-cd lamp && ./mac-release.command
-```
-Release immediately (Ben, v2.1.1): no separate test step. mac-release.command runs publish.command (commit, tag, push, GitHub Release), then builds the Mac downloads from that tag. So a build error leaves a release without Mac files: fix it in the next version.
-
-The name is LAMP everywhere, overriding any older instruction that says gideon.
-
-Repository: github.com/bentoo345/lamp (folder ~/Downloads/LAMP_Project/lamp).
-
-## Working agreements
-British spelling. Keep code structure stable (no big rewrites). Each iteration: update this file, README.md, package.json version and add `## vX.Y.Z - YYYY-MM-DD` plus short bullets at the top of CHANGELOG.md (the first bullet is short: publish.command uses it as the commit summary). Return lamp-vX.Y.Z.zip with one top folder `lamp`. Never include node_modules, build output, .DS_Store, logs, zips, secrets, personal song data, SongSelect PDFs, PowerPoints or videos. Replies short.
+## Ben's standing wishes
+- Importing is a key feature: a PowerPoint should look as its author made it and stay editable inside LAMP.
+- Few steps, intuitive, PowerPoint-like. The editor opens straight from Edit; no third-party name in the app (credits stay in README and THIRD-PARTY.md).
+- Text size: global style unless a song has its own; "Split: n lines" caps size; don't shrink more than needed (`SONG_FLOOR` in chords.js). Confidence screen and phone slide behaviour is "perfect": keep it.
+- Bible slides show the whole selected range on every slide.
+- "Release immediately" was his habit. With Claude Code, he tries the change from source first, then releases.
 
 ## File map
-- start.js: `npm start` launcher; runs Electron and filters the macOS "Window move completed without beginning" line from stderr
-- main.js: Electron windows, output window on second display, IPC (toggle-output, set-desktop), Cmd/Ctrl+R/F5 reload and crash auto-reload, min window 1180x640
-- preload.js: exposes lamp.toggleOutput / lamp.setDesktop
-- server.js: HTTP + WebSocket server; REST: /api/songs, /api/facets, /api/info, /api/qr, /api/pdf, /api/media (GET list, POST upload raw body ?name=, PUT rename, DELETE), /api/settings (global background + per-song override), /api/pres (list, GET/DELETE by id, POST save), /api/pptx (POST raw .pptx, creates a presentation); /media/<file> serves uploads with Range support (video seeking); only localhost may edit, control or fetch media; phones read-only. `view()` builds the broadcast state, including the resolved background (`effBg()`).
-- pptx.js: native .pptx reader, no dependencies and no extra software. Each slide becomes a designed slide {w,h (pt), bgc, bgi, els:[...]} where an element is a `box` (text box or shape: x,y,w,h in % of the slide, rot, fill, fimg, ln, geom, va, ins, nw, paras:[{al,ml,ind,ls,sb,sa,bu,runs:[{t,sz (pt),c,f,b,i,u,up}]}]) or an `img` (x,y,w,h, img id, crop). Follows master > layout > slide inheritance (placeholder positions, text styles, theme colours/fonts, backgrounds, master/layout pictures and shapes, groups). Pictures go to the `store` callback (server saves them as scope-pres assets, de-duplicated per file). Not imported (counted in `skipped` and reported): tables, charts, SmartArt, freeform shapes, diagonal lines, EMF/WMF/SVG pictures. A line break inside a paragraph is split into its own paragraph.
-- db.js: SQLite (better-sqlite3) with FTS5 search; columns title, author, skey, tempo, tags (themes), body, ccli, timesig; search filters and facets. v0.5 tables: media(id,name,type,file,scope,owner; scope = media | bg | pres, owner = presentation id for scope pres, null while a draft), pres(id,title,data JSON {bg,tr,slides:[{text,img,bg,tr,trd,loop}]}), settings(k,v JSON: `bg`, `songBg`). Uploaded files live in `<db name>-media/` next to the database (Electron: userData/lamp-media; `npm run web`: ~/lamp-media).
-- pdf.js: reads a SongSelect PDF (pdfjs-dist). Merges raised chord numbers, splits two-column pages by section-heading x, places each chord on the lyric run whose x matches (falls back to proportional width estimate), joins ' - ' syllable hyphens. Verified on a pdfplumber run-dump of a real PDF (The Heart of Worship), not yet through pdfjs itself. Debug: `node -e "require('./pdf.js')(require('fs').readFileSync(process.argv[1])).then(console.log)" file.pdf`
-- web.js: starts the server without Electron
-- fonts.js: finds fonts (Office app bundles, Office cloud fonts, system folders, `<db name>-fonts/` for user-added .ttf/.otf); /fonts.css, /fonts/<n>, /api/fonts
-- canva.js: Canva Connect API (OAuth PKCE, list designs, export png/mp4); routes /api/canva/{status,config,login,logout,designs,import} and /canva/callback in server.js; keys and tokens in settings key `canva`
-- net.js: read-only network facts for Settings › Network and the QR code: `addresses()` (Mac's own Internet Sharing address first), `report(port, clientIps, skipNet)` (interfaces with macOS port names via `networksetup`, `.local` name via `scutil`, internet test, phones matched to their network by subnet), `kindOf`, `via`. Route `GET /api/net` (local only; `?quick=1` skips the internet test).
-- gemini.js (v0.14): the in-app assistant's server half. `cfg/publicCfg/save` (settings key `gemini` = {key, model, live}; the key never leaves the server, `/api/gemini` returns only hasKey and the last 4 characters), `models()` (lists generateContent Gemini models, also proves the key), `declarations(live)` (mcp.js's tools as Gemini function declarations, minus the 4 live tools and the Bible `show` option when live is off, plus the page-side tools), `runTool()` (runs an mcp.js tool against this server with header `X-LAMP-Client: chat`), `chat()` (one generateContent call: system prompt = RULES + README from `## Features` to before `## For developers` + a line of context; returns the model's content untouched). IPv4 https. Test hook: env `LAMP_GEMINI_URL` points it at a stand-in server.
-- localllm.js (v0.17): the local engine. `cfg/save` (settings key `llm` = {prefer:'gemini'|'local', url (default http://127.0.0.1:11434), model}), `status()` (Ollama /api/version, /api/tags, /api/ps, plus `hardware()`: total memory, chip, recommended model: qwen3:8b from 12 GB up, else qwen3:4b), `start()` (macOS `open -a Ollama`), `pull()` / `pullStatus()` (streams /api/pull in the background, the page polls; the first model pulled is chosen automatically), `toMessages()` (Gemini-format history to Ollama messages: functionCall to assistant tool_calls, functionResponse to role:'tool' with tool_name, thought signatures dropped, tool results shortened to 6,000 characters), `toContent()` (back to Gemini parts; strips `<think>`; if the model wrote a tool call as JSON text instead of using tool_calls, a known tool name in that JSON is accepted), `turn()` (POST /api/chat with stream:false, think:false, keep_alive 30m, options num_ctx 8192 and temperature 0.3; retries without `think` or without `tools` when Ollama refuses them; 240 s timeout for model loading). Routes: `GET/POST /api/llm`, `POST /api/llm/start`, `GET/POST /api/llm/pull`.
-- geminiquota.js (v0.16): per-model usage and limits. `record(db, model, r)` after every HTTP answer (requests, ok, refused, tokens in and out from `usageMetadata`; on 429 it reads `error.details` with `limitInfo()`: QuotaFailure quotaId PerDay or PerMinute, quotaValue, quotaDimensions.model, and RetryInfo retryDelay, then pauses the model until the next Pacific midnight, for the retry delay, or 24 h when the quota value is 0, and remembers the limit); state persisted in settings key `geminiUsage` ({day, models, limits, paused, last}), counters reset when the Pacific date changes; `candidates(primary, known)` = the chosen model then other Flash models (Flash-Lite first, newest first, no aliases, previews or image models), max 4; `suggest()` = newest non-preview Flash-Lite; `nextReset()`, `exhausted()` (message with the wait), `snapshot()`, `reset()`. Routes `GET/POST /api/gemini/usage`.
-- webimport.js (v0.15): `importSong(base, {url,title,artist,key})` fetches one public page (`checkUrl`: http/https only, ports 80/443/8080/8443, no credentials in the URL, DNS result must not be private/loopback/link-local, re-checked on every redirect hop, 6 hops max; electron `net.fetch`, then Node fetch, then https, 20 s, 4 MB cap), `extract()` (a `<pre>` block with at least 3 chord lines and 8 lines, else the longest run of short lyric-like lines with page chrome removed, at least 8 lines), runs `Chords.parseImport` (the same code as the txt/ChordPro importer), refuses fewer than 6 lines, never overwrites (same title already in the library returns that song), saves a NEW song through `POST /api/songs` and returns the first four plain lines for the model to check. gemini.js `findSong()` (tool `web_find_song`): a separate generateContent with `tools:[{google_search:{}}]` (Gemini cannot combine search with function calling), returns up to 6 grounding links (youtube, spotify, wikipedia and shops filtered). Test hooks: `LAMP_ALLOW_LOCAL=1` lifts the private-address check so a local fake website can be used.
-- public/assistant.js (v0.15 adds `webOk`, a once-per-session confirm() with the licence reminder before the first `web_import_song`; v0.14 original description follows): the Ask button, the chat panel, the loop (up to 8 steps), the page-side tools `service_get/add/move/remove/clear` and `make_background`, and the Settings › AI Gemini block (`gm_*`, `gmOpen`). Routes in server.js: `GET/POST /api/gemini`, `GET /api/gemini/models`, `POST /api/gemini/chat`, `POST /api/gemini/tool`.
-- mcp.js: MCP server (v0.13); v0.14 loads chords.js in a vm sandbox instead of a global `window`, and exports `use(url, client)` so gemini.js can reuse its tools, plain Node, no dependencies, speaks JSON-RPC over stdin/stdout and calls the running LAMP over HTTP (`/api/live`, `/api/go`, `/api/songs`, `/api/pres`, `/api/bible/*`, `/api/media`). Tools: lamp_status, lamp_search_songs, lamp_get_song, lamp_list, lamp_bible, lamp_go_live, lamp_slide, lamp_display, lamp_video, lamp_save_song, lamp_create_presentation. Slide numbers are 1-based for the assistant. Computes slides with `Chords.slides` exactly as the operator does. Run directly it is a server; `npm test` only checks the tool list.
-- autopublish.sh: run in the background by start.js on every start, and by Settings › GitHub › Run it now (see Decisions v0.12.0 and v0.13.0). Log: autopublish.log (git-ignored).
-- public/screens.js: shared by server, screen.html, stage.html and operator: screen and phone settings (`BASE`, `PRESETS`, `clean`, `phone`) and metronome maths and click (`beat`, `bpmOf`, `beatsOf`, `click`)
-- public/screen.html: renderer for added screens (`?id=`; `preview=1` hides the sound button; `edit=1` takes a draft by postMessage and shows sample words)
-- public/screens-ui.js: operator's Screens column additions (thumbnails, editor dialog #scd, open/link/delete, metronome controls); exposes only `window.ScreensUI`
-- THIRD-PARTY.md: credits (DeckCraft)
-- deckmake.js: LAMP slides → .pptx
-- deckfonts.js: fonts handed to the slide editor
-- public/deckhost.js, scripts/deckcraft.js, public/blank-deck.dat: embedded DeckCraft
-- public/editor.js: slide editor (loaded after operator.html's script and shares its globals, so top-level names must not clash)
-- test/smoke.js: `npm test`, no-install checks of the importers, PDF clean-up, merging and Bible parsing. Run it before every release.
-- bible.js: Bible CSV import, reference/abbreviation parsing, search route, passage-to-slides. db.js holds the tables (bible_books, bible_verses, bible_fts).
-- public/chords.js: shared library (`fitSong` one text size per song, `joinHyphens`, `frames` incl. mask effects; parse ChordPro, chords-above-lyrics to ChordPro, slides, sections, transpose, chord variations, key chords, section colours, SongSelect parsing, lyric search match)
-- public/operator.html: main UI (rail | library | preview | live | screens), song editor, Media tab, Presentations tab and editor (#pd). Helpers near the top: kind()/same()/SL() treat song, pres and media uniformly; pcard/mcard/slideMon draw non-song slides; setHtml() skips redraws when markup is unchanged (stops video thumbnails flickering). Column widths: COLS/cw/.grip block near the end.
-- public/output.html: projector page: background layer (cross-fades, hidden on Black), then lyrics / presentation text / full-screen picture or video; auto-fit text, fade
-- public/stage.html: phone chord view (transpose, capo, chords toggle, auto-fit text, clock); shows slide text for presentations and the name of live media
-- start.command, fix-electron.sh, publish.command (checks gh sign-in and that origin is not ahead; commit, annotated tag, atomic push, `gh release create`; re-runnable), .gitignore, README.md, CHANGELOG.md, docs/ (images/operator.png: README screenshot using a public-domain hymn)
+| File | Role |
+|---|---|
+| `server.js` | local HTTP + WebSocket server, all `/api/*` routes, LAN rules |
+| `db.js` | SQLite library (songs, presentations, media, Bibles, settings); daily backups |
+| `public/operator.html` | the main window (large; grep for names before adding a CSS variable or class) |
+| `public/output.html`, `screen.html`, `screens.js`, `screens-ui.js` | projector and extra screens |
+| `public/stage.html`, `remote.html`, `phones.js` | musicians' view, phone remote, messages |
+| `public/chords.js` | shared: chords, slides, slide drawing (`richBox`), animation playback (`build`), transitions |
+| `public/theme.js` | light/dark and colour schemes (`LOOKS`; add a line to add a scheme) |
+| `public/deckhost.js` | the slide editor window (hosts DeckCraft in an iframe) |
+| `scripts/deckcraft.js` | downloads DeckCraft 0.21.0 (checksum verified) into `public/deckcraft/` |
+| `pptx.js` / `deckmake.js` | reads .pptx into slides / writes slides back to .pptx |
+| `deckfonts.js`, `fonts.js` | fonts for the editor, screens and phones |
+| `public/editor.js` | **old slide editor, no longer reachable** (still defines some shared helpers: check before removing) |
+| `canva.js`, `drive.js`, `youtube.js`, `webimport.js`, `pdf.js`, `bible.js`, `search.js` | imports, sync and search |
+| `gemini.js`, `localllm.js`, `geminiquota.js`, `mcp.js`, `public/assistant.js` | Ask LAMP and MCP |
+| `desktop.js`, `shell.js`, `platform.js`, `web.js`, `start.js` | launchers and desktop bridge |
+| `publish.command`, `mac-release.command`, `autopublish.sh`, `.github/workflows/build.yml` | releasing |
+| `test/smoke.js`, `test/editor.js` | `npm test`, `npm run test:editor` |
 
-## Decisions
-- Song body is ChordPro with `{c: Verse 1}` section headers; a blank line inside a section starts a new slide.
-- Live state lives in server memory: {song, slide, blank, fade, lps}; WebSocket message `go` with songId/slide/blank/fade/lps. `lps` = lines per slide (default 2, 0 = off) is applied client-side via `Chords.lps` in `Chords.slides()`, so every page splits identically; operator is the source of truth and re-sends it on connect. Phones receive the same state.
-- Click = preview, double-click = live (timing-based detector, not the dblclick event). Preview shows chords (toggle); Live and output show lyrics only.
-- Output modes: Show, Black (blank), Desktop (output window hidden so wallpaper shows).
-- Editor: two TABS (Lyrics & chords | Details) plus Next/Back buttons. Tab 1 = title, key, sections/lyrics/chords; page 2 = artist, CCLI, themes (comma separated), time signature, tempo. Global `[hidden]{display:none!important}` is needed (author display rules otherwise defeat hidden).
-- Phone view: a section title is shown only on the first block of that section. Chords on/off plus ABC/123 (Nashville numbers relative to the song key, relative major for minor keys); numbers ignore transpose/capo. Sections are tinted blocks with bold coloured headings.
-- Live controls: Show/Black/Desktop and Fade stay on one row (Live column min width 320px). Sections chosen from a list with a number; intro/outro/interlude/instrumental are chords-only.
-- Chord variations replace the chord under the cursor or the one just inserted.
-- Section colours: Verse blue, Chorus coral, Pre-Chorus purple, Bridge teal, Tag pink, Intro/Outro/Interlude grey.
-- Layout has a minimum width (1180px) so columns never squash.
+## The slide editor
+- A presentation with `deck` (media id of a .pptx) is opened from that file; otherwise `deckmake.js` builds one from the slides. Saving (`POST /api/deck`) re-reads it with `pptx.js`.
+- Nothing is stored until **Done**. **Cancel** reloads the editor.
+- Changing slides outside the editor (reorder, delete, backgrounds) drops `deck`, so the next edit rebuilds the file and anything LAMP cannot draw (tables, charts, SmartArt) is lost.
+- DeckCraft matches fonts by family name only, so `deckfonts.js` renames faces ("Poppins Bold") and cuts variable fonts (`subset-font`).
+- The iframe is preloaded and kept, hidden with `#dkd:not([open])`.
+- Video slides (Canva animations) are a still picture plus a `LAMP-KEEP-id` marker just off the slide; untouched, the video comes back.
+- Embed protocol: DeckCraft's `packaging/web/README.md`; commands via `iframe.contentWindow.deckcraft.execute`.
+- Upgrading DeckCraft: change `VER` in `scripts/deckcraft.js`, then run `npm run test:editor`.
 
-- v0.5 media model: server state is {song, pres, media, slide, blank, fade, lps, vid, bg}; exactly one of song/pres/media is live. WebSocket `go` accepts songId, presId, mediaId, slide, blank, fade, lps and `vid` ({play, loop, mute, restart}). Video plays on the output window only (the operator monitor shows a still); `vid.rs` is a counter that triggers restart.
-- Backgrounds: resolved as slide > presentation > per-song override > global default; `'none'` means no background, null means "use the default". Songs and text slides use them; picture slides and live media ignore them. Videos work as looping muted backgrounds. Black hides the background too.
-- Service items are typed: {t:'song'|'pres'|'media', id, title, ...}; items saved before v0.5 have no `t` and count as songs. Next on the last slide moves to the next service item of any type.
-- Presentations are our own format: text slides, picture slides (PDF pages, folder pictures) and designed slides (imported PowerPoint, or "+ Designed slide"). Designed slides are drawn by `Chords.richBox` (public/chords.js) with CSS; font sizes use cqh so a slide looks the same at any size. The same function draws the Preview/Live cards, the Screens preview, the projector page and the slide editor. Edit a designed slide with "Edit slide…" (public/editor.js, see v0.5.4 below).
-- Desktop columns: Library, Preview, Live and Screens each have their own pixel width (drag the handle on a column's right edge; double-click a handle to reset it; saved in localStorage `gcols`). Spare space stays empty on the right; if the total is wider than the window the main area scrolls sideways. Minimums: 200 / 200 / 320 / 220.
-- Song editor: transpose has no Undo (removed on Ben's request in v0.5); Cancel discards.
+## Releasing
+`mac-release.command` runs `publish.command` (commit, tag, push, GitHub Release; GitHub Actions then builds Windows and Linux), then builds the Mac downloads from the tag. It needs: `gh auth login`, `~/.tauri/lamp.key` and `.pub` (**losing these stops auto-updates**), and Google `client_secret*.json` in Downloads or Desktop (or it asks). A failed build leaves a release missing files: fix it in the next version.
 
-- v0.5.1 tabs (Ben's definitions): Presentations = import a PowerPoint, PDF, folder of PNGs or one picture to make a presentation; Media = videos, photos and miscellaneous items; Backgrounds = backgrounds, mainly for songs. Media rows carry a `scope`; the Media tab shows scope media, Backgrounds shows bg, and a presentation's own pictures (scope pres) never appear in either. Saving a presentation claims its pictures (owner); deleting it deletes them; cancelling a draft discards them (/api/assets/discard; the server also drops unowned pres pictures at start-up).
-- Import is draft-first: Import file / Import folder / + New open the editor and nothing is saved until Save (Cancel leaves no trace). Several PowerPoints/PDFs selected at once are saved straight away, one presentation each. All pictures in one selection or folder become one slideshow (natural filename order); folder name = title.
-- Imported PowerPoint/PDF pages are picture slides (exact look, not editable text). Slides can still be added as text slides.
-- Presentation backgrounds: none unless set (presentation level, overridable per slide); the default background applies to songs only. Backgrounds pick only from the Backgrounds tab (plus whatever an older setting already points to).
-- Selection: plain click selects one and previews, shift-click selects a range, ctrl/cmd-click adds, right-click opens a menu (delete, add to service), Delete/Backspace deletes with confirmation, Esc clears, ctrl/cmd-A selects all. Works in Media, Backgrounds and Presentations (S/GR/selClick/selMenu in operator.html).
-- The Screens preview plays the live video (muted) and follows Pause/Restart/Loop; looping background videos play there too. Preview and Live cards stay still by design.
+`autopublish.sh` (run by `npm start` on the owner's Mac) commits and pushes, and releases an unreleased version. It skips when `CLAUDECODE` or `LAMP_NO_AUTOPUBLISH` is set, or `~/.lamp-no-autopublish` exists.
 
-- v0.5.2: Screens preview (setMon in operator.html) keeps a persistent background layer and a separate text layer, so a background video is never rebuilt when the slide or even the song changes (same file = same element); Black/Desktop hide the layer instead of removing it (matches the output page, where the video keeps running). The Live column only toggles the `on` class when the slide list is unchanged.
-- v0.5.2: Default background is shown on its card (★ Default badge) with a text button "Set as default" / "★ Default background" (the old ▣ icon was not clear). The LibreOffice route (v0.5.1/0.5.2) was removed in v0.5.3 in favour of native import.
+## Status
+Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel, reopen, Spin/Teeter/Grow, themes, clean `npm install`. v2.5.0 built all downloads.
 
-- v0.5.3: layout. Library, Preview and Live have their own widths (drag the handle on a column's right edge, double-click resets; localStorage `gcols3`); Screens takes the rest and has no handle, so the window edge is the limit; widths shrink with the window (applyCols) and nothing scrolls sideways.
-- v0.5.3: the Screens preview mirrors the projector's timing: text/picture/video layer fades out, swaps, fades in over the Fade time; the background layer fades over 0.4 s on Black; a background video keeps playing (setMon in operator.html).
-- v0.5.3: reload while a presentation is live: slides draw before the media list arrives, so `loadMedia` now re-renders Preview and Live, and cards fall back to the server-resolved `im`/`files`.
-- v0.5.3: a toast confirms adding to the service (svcAdd/toast). Cards in Media and Backgrounds no longer have an edit button; rename is in the right-click menu. Esc leaves full screen (main.js before-input-event).
-
-- v0.5.4 slide editor: works on a copy of all slides (Done keeps, Cancel confirms then discards). Click selects, second click or double-click types in place; formatting applies to highlighted words, else the whole box. The model is the truth: typing is read back from the contenteditable (`readBack`). Text and picture slides can be "made editable".
-- v0.5.4 renderer: `Chords.richBox` resets inherited page styles (this was the "everything bold" bug) and uses single-quoted url() inside style attributes (this was the missing-background bug). Keep both.
-- v0.5.4 Canva: designs are exported into Gideon (pictures per page, or MP4) rather than presented from canva.com, so it works offline on the day and uses the normal output, fade and service order. Imports are draft-first. Slides from Canva are pictures; edit the design in Canva and import again.
-- v0.5.4: video buttons are 34px high; Fade is a plain text field; Rename uses its own dialog (Electron has no prompt()).
-
-- v0.5.5 fonts: pptx.js returns `embedded` [{family, style, data}] (raw or EOT-wrapped TTF/OTF); server.js saves them via fonts.addEmbedded to `<db>-fonts/pptx~<name>~<style>.ttf`, registered under the name the slides use. A face with no bold partner is declared for all weights (prevents double bold). Installed fonts are never replaced.
-- v0.5.5: Canva is a sub-tab of Presentations (#psub, #v_mine, #v_canva, presSub()).
-
-- v0.6.0 rename: userData is now `.../Application Support/LAMP` (package.json productName). localStorage keys g* in operator.html are kept on purpose so settings survive. Older history below says "Gideon"; it is the same app.
-- v0.6.1: GitHub Desktop did not push the command-line tag for v0.6.0, so publish.command pushes it itself.
-- v0.6.0: releases are made with `gh release create` (no GitHub Actions workflow, which would clash with it). GitHub attaches the source zip itself.
-
-- v0.7.0 transitions: presentations only (songs and media use the Fade box). `tr` on the presentation, `tr`/`trd` per slide (slide wins; '' = standard fade-out/fade-in). Choosing at presentation level clears slide choices. Shared code in chords.js (`TRANS`, `trans`, `transTime`, `ghost`, `animate`), used by output.html and the Screens preview; the old layer is a `.ghost` copy underneath. No transition when coming back from Black.
-- v0.7.0 animated slides: a picture slide whose `img` is a video (plays once and holds the last frame; `loop` per slide). Cards show the last frame (`video[data-end]`). Canva `anim` import = one MP4 export per page (`format.pages:[n]`), requested page by page from the browser; 429 is retried.
-- v0.7.0 lines: song lyric lines never wrap (`.ly`); `Chords.fitLines` shrinks the projector and Screens text, `fitCards` shrinks Preview/Live cards (minimum 8px). Presentation text slides still wrap.
-- v0.7.0 layout: column minimums are now 270 / 270 / 320 / 220 (replaces the figures above); applyCols never shrinks below them.
-- v0.7.0 icons: bin (`TRASH` in operator.html, also used by editor.js) = delete; × = remove from service only.
-- v0.7.0 header: clock ticks on the second boundary; battery level via navigator.getBattery (level and charging, not LAMP's own power use).
-
-- v0.7.1 builds: designed slides only. Per element `an:[{k,fx,out,dir,p,dl,d}]` (k = click, 0 = on arrival; p = paragraph range). `Chords.steps/build` in chords.js; server `state.step` (reset when `slide` changes). pptx.js `animationsOf` reads the main sequence only. Note: editor.js owns a global `step()`, so operator.html uses `lvStep`.
-- v0.7.1 fade (replaces the fade-out/fade-in of earlier versions): every change cross-fades over `state.fade` (0-10 s) via `Chords.ghost/animate`; the projector's `#fg[data-iso]` + plus-lighter stops a dip to black. Fade above 0 overrides a slide's imported transition length.
-- v0.7.1 service: `svcAt` is the live service position (so a repeated song works); "Whole service" (`flowOn`) lists every item in the Live column; `goItem`, `next`, `prev` cross items both ways. `cache`/`itemData` hold item data for the view and thumbnails, cleared after any songs/pres write.
-- v0.7.1 lines (replaces the v0.7.0 card fitting): split n takes n lines, remainder last; all lyric cards are 14px and an over-long line is narrowed with scaleX. List rows with thumbnails use class `rt` (`.th` is already the media thumbnail).
-
-- v0.7.2 import: pdf.js recovers ligatures from the PDF's `/ActualText` marks (pdfjs returns NUL); number charts are detected (no lettered chord lines) and converted to letters in the song key; `Chords.dropNotes` removes (To …), (1.), (x2) but keeps bracketed chords (Ben undecided); lettered sections are renumbered; Post-Chorus added. A single imported file is a draft until Save; several ask for confirmation.
-- v0.7.2 lines (replaces the v0.7.1 rule): split n never leaves one line alone; it joins the previous slide (n+1).
-- v0.7.2 clicks: slide `rv` (Points on click, `Chords.reveal`, overrides imported `an`), slide `hold` (animated video waits for Next; set by Canva anim import).
-- v0.7.2 layout: the Live column does not scroll as a whole; only `#lvgrid` does.
-
-- v0.8.0 split (replaces the v0.7.2 rule): `Chords.slides(text, n)` gives exactly n lines per slide; the last slide of a section may have fewer, even one. Reason (Ben): the point of the button is that the projector shows n lines, assuming each imported line is a good break. A line-break editor may come later. Reverse only if Ben asks.
-- v0.8.0 squish removed: cards (Preview/Live) wrap long lines (`fitCards` is now an empty stub, kept so call sites stay). Projector and Screens preview keep one lyric line per line and use `Chords.fitSong`: the smallest size that fits every slide of the song, cached (only when split is on; split off fits each slide).
-- v0.8.0 import: `Chords.dropNotes` also removes (N.C.)/N.C., broader (To Ch. 3)-style notes, and any bracketed non-chord group beside chords (alternative chords such as (Am) or (4) stay). `tr()` never transposes N.C. (older saved songs too). `IGN` accepts bar lines, repeat marks and dots. pdf.js: a raised "sus"/"2" is glued to a root that ends a longer run (intro line); everything below the CCLI/copyright line is cut by y; `joinHyphens` fixes "Ho - ly" (also used for pasted text). fromSongSelect splits "A | B | C" into "A, B, C" for the artist.
-- v0.8.0 artists: Details tab has chips (`arts`, `addArt`); stored as one string "A, B, C" (no schema change; split on , | ;).
-- v0.8.0 effects: pptx.js `FX` maps more PowerPoint preset numbers (blinds, checker, box, circle, diamond, split, wheel, wedge, strips, stretch, grow; dissolve = fade). `Chords.frames` animates a registered `--p` number through CSS masks/clip-paths (Chromium/Electron only). Subtype numbers for blinds/split directions are from memory of PowerPoint's file format, so directions may be swapped. Decks must be re-imported.
-- v0.8.0 service bars: Live column item headers (`.fh`) are tinted by type (song blue, presentation purple, media green); the current item is solid. Ben asked for service "breaks" to look different; a real heading/break item type (e.g. Welcome, Offering) is not built.
-
-- v0.8.1 lesson: operator.html's CSS variables (`--bg --p --b --t --m --a --c --tc`) and class names (`.chip` = section label, `.card`, `.sec`, `.fh`) are shared. v0.8.0 registered a CSS property named `--p` (panel colour), which blanked every `var(--p)` background, and reused `.chip` for artists. Animation property is now `--fxp`; artist chips are `.arc`. Before adding a variable or class, grep for it first.
-- v0.8.1 testing: the operator page can be loaded headless (Playwright + a static server on public/, `/api/*` mocked) to catch CSS and script errors without Electron.
-
-- v0.8.2 Bible: tables `bible_books` (shared) and `bible_verses` (per version, FTS5 index). Import replaces a version of the same name. A chosen passage becomes a normal presentation (title like "John 3:16–18 (ESV)", data.bible=1), reused when the same passage is sent again and hidden from the Presentations list; so preview, service, projector and stage need no Bible-specific code. Service items use sub:'Bible'. Slides: verse numbers as superscripts, reference line at the bottom; per slide Auto (about 300 characters, never across a chapter) or 1-3 verses. Ben's CSV format: books.csv (book_id, testament_id, book_name, book_abbreviation), verses.csv (book_id, chapter, verse, text). Ben asked for opinions on the layout; Bible text is not shipped (licence).
-- v0.8.2 import: `REST`/`NUMTOK` accept "no" (D2(no3)); a row that failed chord detection was read as lyrics. pdf.js `cleanPage` drops the "Title - N" label (top of later pages) and everything under the copyright line; `chordTokens` glues "(G2" + ")" and "D" + "2(no3)"; a short lyric row under a full-width lyric row is joined to it (wrapped line). dropNotes also removes (Last x), (To Instr.2), (1.).
-- v0.8.2 test setup: Node 22 `node:sqlite` can stand in for better-sqlite3 (small shim) to run db.js and bible.js without Electron; Playwright drives operator.html against a stub server.
-
-- v0.8.3: the Songs list has one "+ Add song ▾" menu (Import from files / Paste a song / Write a new song) because Ben kept pressing "New song" when he meant Import; files can also be dropped on the list (`importSongs(files)`). The Bible tab's default page is the book list (OT/NT, accordion to chapters; `/api/bible/status` now returns chapter `counts`); "☰ All books" returns to it. Import: "(N.C. b65)" drops N.C. and its bracket (`dropNotes` balances brackets); lone brackets are removed in `chordTokens`; "(V)" style markers are notes.
-
-- v0.8.4 import: bar lines `|`, `||:`, `:||`, `%` and rest dots are dropped everywhere (`BARS` in chords.js and pdf.js; a line of only symbols is removed), because Ben says they mean nothing to him. (Rhythm dots in "4 . . 6m" go too.)
-- v0.8.4 Bible header: `#bhead` is one sticky block (version select + Import… + search + the send bar) with a solid background and negative margins to cover the column padding. Do not make the pieces sticky separately: text showed through the gaps. Chapter counts are no longer shown.
-- v0.8.4 Canva: `http()` in canva.js tries Electron `net.fetch`, then Node fetch, then `https` over IPv4, with a readable error (`why(e)` reads e.cause.code). Ben's "fetch failed" on sign-in is probably one network path failing (IPv6, proxy or VPN); the real cause is unconfirmed, as it could not be reproduced without network access.
-
-- v0.8.5 Bible clicks: single click on a verse selects it AND previews it (`bMake(previewPres)`); double-click sends it live; Shift/Cmd-click still select ranges (and preview them). A text-search hit opens its chapter with that verse selected and previewed. Disabled buttons now look disabled (`button:disabled{opacity:.38}` is global).
-- v0.8.5 Screens glitch: with a Fade time set, the ghost (outgoing) layer in a `.mon` was stretched to the full monitor width while the live text shrink-wraps, so the old text re-wrapped at the start of every crossfade (most visible on long Bible slides). `Chords.ghost()` now freezes the ghost at the live layer's measured box when the parent is `.mon` (not for full/ly layers). The projector (output.html) was not changed.
-
-- v0.8.6 OpenLP: `Chords.fromOpenLyrics` (regex based, no DOM needed) reads OpenLyrics/OpenLP .xml: titles (alternates become "Title (Alt)"), authors, ccliNo, key (or OpenLP's `[=E]` marker, else `guessKey` from the chords), themes -> tags, tempo, timeSignature, verses with `<chord name|root|structure|bass>`, `<br/>`, and `<p/>` page breaks -> blank line (a new slide). verseOrder is followed, so a repeated chorus is written out again. Second-language copies of a verse are ignored. No copyright field exists in LAMP, so it is not kept.
-- v0.8.6 mass import: `importSongs(files)` in operator.html accepts pdf/xml/txt/ChordPro, reads in turn (PDFs through /api/pdf), merges same-song files in the batch (`Chords.sameSong` by CCLI or normalised title without brackets; `Chords.mergeSongs` keeps the copy with chords, then the fuller one, then the PDF, and fills blanks from the other), skips songs already in the library (`/api/songs/index`), asks once, saves 100 at a time. One file still opens in the editor. Folder import uses a `webkitdirectory` input and dropped folders are walked with `webkitGetAsEntry`.
-- v0.8.6 BUG LESSON: in v0.8.4 a `\n` typed inside a patch string became a literal backslash-n inside a `//` comment in chords.js, which swallowed `const NCH` and broke every file import and transposing, while my tests (which never called parseImport) still passed. test/smoke.js now covers parseImport; run `npm test` and exercise the real import path before shipping.
-- v0.8.6 Screens column: Ben reported that a Live-column slide click sometimes did not reach the Screens preview (the projector was fine) and Show/Black needed two clicks. Not reproducible in headless Chromium against the real server and WebSocket code (single clicks always worked), so the cause is unconfirmed. Changes made as likely causes: Electron windows now use `acceptFirstMouse: true` (a click on an inactive window used to only focus it) and `backgroundThrottling: false`; Show/Black and same-item Live clicks update the preview at once instead of waiting for the server echo; `fitLines` estimates the size from one measurement instead of shrinking 3% at a time (a long song could block the window for a while on its first view); `renderOut` is wrapped so one error cannot leave the preview stale and shows a toast. If it persists, ask Ben whether the Screens preview stays on the old slide or freezes, and for the Electron console output (View > Toggle Developer Tools).
-
-- v0.9.0 text style: settings key `styles` {song, bible, songs:{id:partial}}; a song override stores only what differs from All songs. server `styleNow()` sends `state.style`; `Chords.textStyle/styleSize` apply it on output.html and the Screens preview. Not applied to Preview/Live cards, phones or ordinary presentations. Dialog: "Aa Text" in the Preview header. Fix: `.amenu button` must allow wrapping (global button rule is nowrap).
-
-- v0.9.1 (Ben): per-song style lives in the song editor's Style tab (pg3) behind an "own style" tick; `styles.songs[id]` is a full style plus `on` (unticked keeps values). Aa Text is global only. Background select moved to Style. Bible style bug: `db.presGet` had dropped the `bible` flag.
-
-- v0.9.2: cards are styled by `fitCards` (no longer a stub). Non-song styled text uses `.in.tx`. `fitLines` binary-searches wrapped text and sums child heights (scrollHeight misses upward overflow). bible.js `splitLong` cuts slides over 300 characters and collapses CSV whitespace.
-- Ben is on the free plan: keep iterations and replies lean.
-
-- v0.9.4 YouTube: media row type `youtube`, file = video id; youtube.js (oEmbed title, Data API search, key in settings `ytKey`); output.html embeds the player and sends postMessage commands; Preview/Live/Screens show the thumbnail only (no second player). Never download videos. Margins: projector 4vh 4vw; Ben is happy with the text sizing, keep it.
-
-- v0.9.5: Black no longer removes content: output.html fades `#fg`/`#bg` opacity (and volume via `setLevel`), pausing video after the fade; setMon does the same. Ben wants Preview/Live/Screens to play video (replaces the v0.5 stills rule for media items); they are separate muted players, so may drift. Projector YouTube is scaled to cover the screen (edges trimmed).
-
-- v0.9.6: captions removed with postMessage `unloadModule` (undocumented, retried on timers). Projector iframe is 400px taller than the cover size so title/logo are off-screen; note YouTube's API terms disallow obscuring player parts. Service tags come from the item type (`svcSub`).
-
-- v0.9.7: song search is search.js (in-memory, typo-tolerant, phrase matches exclude scattered ones; the FTS table is now unused by songs). `bible.readSingle` imports a one-file CSV. Projector: simple full screen on macOS, `fill()` stretches presentation slides if shape differs under ~13%, clicks toggle `vid.play` in server state. Live column shows stills (saves a player); Preview and Screens play. package.json files list already includes everything.
-
-- v0.10.0 added screens: stored in settings key `screens` (max 12), sent in every state message with `now`; POST /api/screens (local only). Thumbnails and editor preview are screen.html in a 1280x720 iframe scaled down, so they are exactly what the screen shows. Main screen and Stage & phones are unchanged and not editable as screens. Electron IPC toggle-screen/close-screen/open-screens.
-- v0.10.0 metronome: `state.metro` {on,bpm,beats,t0}; changed by `go` with `metro`. A new live song sets tempo and beats and restarts the bar. Screens estimate the server clock from `now`. Tempo changes are not saved to the song. In 6/8 etc. the BPM is the click rate, with a lighter accent every third beat.
-- v0.10.0 LAN media: non-local devices may fetch only the live picture/video files, and only if an added screen has "Backgrounds and media".
-- v0.10.0 packaging: electron-builder removed from devDependencies (`npm run dist` uses npx); .npmrc turns audit/fund off; built app excludes tests and scripts, English locales only.
-
-- v0.10.1 (replaces the v0.10.0 screen settings and metronome notes where they differ): each screen has `type` and `boxes` {words,next,title,clock,metro: on,x,y,w,h in %}, `flash`, `fade`, `slides` box|fill|text; `clean()` upgrades v0.10.0 screens. Editor overlay #sc_ov drags and resizes. Tile order and built-in names are in localStorage (`gscr`, `gnames`); tiles use CSS order so iframes never move in the DOM.
-- v0.10.1 metronome (Ben): from the live song only, needs tempo AND time signature, otherwise off. Start/Stop is remembered (setting `metroOn`, default on). Tap and −/+ are temporary and only for songs with both.
-- v0.10.1: clicking the live slide again plays its next click (it no longer restarts the slide).
-- v0.10.1 LAN media: live and next presentation slide files are readable on the network (phones); background/media only if a screen shows them.
-
-- v0.10.3 screens: boxes gained `key` (title no longer includes it; `clean()` splits an old title box via `withKey`). `extras` [{t:'text'|'rect',text,color,line,x,y,w,h}] max 12. `pres` = null or a full second set of settings used when a presentation or media item is live (`cfg` in screen.html; `lay()` in screens-ui.js). The editor posts {draft, mode}.
-- v0.10.3 phones: settings key `phone` (`Screens.phone`, POST /api/phone, sent as `state.phone`), edited from the Musicians' phones tile with a stage.html?preview=1 iframe. Phones may send only `{type:'time'}` and `{type:'metro',on}` (if `metro` and `metroCtl`). `Screens.click` is shared with screen.html.
-- v0.10.3 fonts (replaces "fonts only on the LAMP computer"): other devices get /fonts.css and /fonts/<n> only for families on the live presentation or a screen; fonts.js also lists installed .ttf/.otf (`sys`), sent only to other devices. .ttc fonts are not sent.
-
-- v0.10.4 clicks: hold slides carry `stops` [seconds] (before any click, then after each click; [] = none found, one click plays all). `findStops` in operator.html finds still periods (0.6 s) at import and on opening the editor; editable there ("Clicks at"). Helpers in chords.js: `stopAt`, `vid`, `upNext`. "Next" boxes show the next click.
-- v0.10.4 no-flash rule: never put new slide HTML straight into a visible box. Build it with `Chords.stage`, then `Chords.whenReady` moves the same nodes in once pictures and video frames can be painted (1.5 s limit). Used by stage.html, screen.html and setMon.
-- v0.10.4: `video[data-live]` + `Chords.follow` mirror the live media video (muted) on screens and phones, shown even when a screen hides backgrounds; phones may fetch the live media file. `go.metro.sig` changes the time signature until another song goes live (not saved to the song).
-
-- v0.10.5: screen setting `videos` (live Media-tab videos, YouTube and pictures; default on for Confidence and Audience, off for lower/upper/blank, also for older saved screens). YouTube on screens and phones is an iframe from `Chords.ytTag`, driven by `Chords.follow` through the player API. `Chords.ready` copies each video's first picture into the video's own CSS background so it never shows black while starting.
-- v0.10.5: Pause / Restart / Loop reach `#mon_out` and `#mon_stage` (`monVid`, `syncLive`).
-
-- v0.10.6 video sync: `state.vid` has `pos` (seconds) at `since` (server ms), moved on every `go` and reset on restart or a new item. The projector (output.html) is the master: it sends `{type:'vpos',t}` every 4 s while a Media-tab video plays. Screens and phones run `Chords.follow(root, vid, blank, now)` every second and when a tab wakes, and seek if more than 0.7 s out (YouTube: 1.2 s, using the player's `infoDelivery` messages after `ytWatch`).
-- v0.10.6 YouTube on screens and phones: iframe 220 px taller than the picture inside a clipping box (`Chords.ytTag`), so its title and buttons are cropped. Phones hide the top row and controls while media plays, and the controls while a presentation plays.
-- v0.10.6 `build()` never seeks to where a video already is, and stops an animation on a video frame without jumping back; both caused blinks. `ready()` keeps a frame copy as background unless it is all black.
-- v0.10.6 main screen layout: settings key `main` (`Screens.clean`, type audience, POST /api/main, `state.main`), edited with the same dialog (`isMain`: hides name, options and formatting; font, size and colour stay in Aa Text). output.html `layout()` sets the words box and `overlay()` draws title, key, clock, labels and borders. With "Separate layout for slides and media" it uses `main.pres`; without it, slides and media stay full-bleed. Screen settings `forceFont` / `forceSize` restyle designed slides in screen.html (`unify`).
-
-- v0.11.0 Settings: rail button `data-v="settings"` (class `bot`, pinned to the bottom) shows `#v_settings` in the Library column. Switches `#hk_sec` and `#hk_nav` save `{sec,nav}` in localStorage `ghk` (default both on). Hotkeys are one keydown handler in operator.html (`HK`, `SECK`, `secKey`): ignored in inputs, with a dialog open, or with Cmd/Ctrl/Alt. `secKey` finds section starts in `SL(cur)` by slide `name`, matches by lower-case base name ("verse 2" -> verse), digits pick Verse N, and pressing a letter while already inside a section of that kind goes to the next of that kind. Black moved from B to `.` because Ben wants B = Bridge; with `sec` off, B is Black again. Not editable yet (backlog: custom key map).
-- v0.11.0 blink fix: `Chords.handover(el,nodes,sec)` (chords.js) puts new content in at once and keeps a frozen copy of the old on top until the new has painted (2 frames), or fades it out over `sec`. Used by screen.html (words, full, next) and stage.html (#body). It never moves YouTube iframes or live videos. The old screen `fade()` (new slide faded in from 0, a dip) is gone: fade is now a cross-fade. Cause is inferred (a decoded picture still needs a paint after moving into the page; the projector hides this with its ghost layer); not seen on a real iPhone or real Canva.
-- v0.11.0 screen editor (#scd): order is Name, Show on this screen (items), Text (font, size, colour, align, position), then a collapsed "More options" (separate layout, options, bold/caps/shadow/box, slide mode, chord/beat and background colours, labels and borders). Same ids and `data-k`/`data-box` keys as before, so screens-ui.js is unchanged. Songs/Slides tabs sit at the top when the separate layout is on. Ben may want it simpler still.
-- v0.11.1 Settings is now a dialog `#std` (rail button `data-v="settings"` calls `openSettings()`, no longer a Library view). Tabs: Hotkeys (toggles `hk_sec`, `hk_nav`, key map `#hk_map`, reset) and Display (`dp_tags`, `dp_scr`). All saved in localStorage `ghk` = `{sec,nav,tags,scr,keys:{verse,chorus,pre,bridge,tag,post,intro,inter,outro,black}}`; defaults in `DEFK` (v c p b t h i l o and `.` for Black). `ACT` lists the actions. 1-9 are fixed (Verse N). The A key was removed. Remap: click a key button, press the new key (Backspace clears, Esc cancels; digits/space/arrows refused; a key already used elsewhere is taken from the other action).
-- v0.11.1 tags: `card(...,hk)` adds an orange `.hkt2` tag after the section chip, only in the Live column and only for the current item (`cardsOf(x,true)`). `screenTags()` adds `.stg` chips to the live card (screens with `now`) and the next card (`next`); `ScreensUI.shows()` (screens-ui.js) returns each screen's `now`, `next`, `black`, in column order. "Shown" means configured to show it (words box on / next box on; blank-type screens never), not that a window is open; screens with Goes-black are hidden from the chips while on Black.
-- v0.11.1 flashes: `Chords.handover` now keeps the old copy until new `video`s present a frame (`requestVideoFrameCallback`, max 600 ms) as well as 2 frames. In screen.html the Next box waits up to 4 s for its pictures/videos (`whenReady(box,fn,ms)`), and `#next/#words/#full video` have a black underlay. Cause of the white Next flash is a best guess (cold video load, then unpainted insert); not reproduced.
-- v0.11.1 captions: Screens-column YouTube previews (`ytFrame`) lacked `cc_load_policy=0` and the YouTube "listening" handshake, so the unload-captions commands were ignored; both added (also the same params on output.html).
-- v0.11.2 Next-box flash, isolated in headless Chromium: `Chords.handover` stacked the old copy over the new one, and the Next box is 45% opaque, so the two layers added up (grey 115 -> 178 for ~70 ms; a white PPT slide shows it as a flash). Fix: while the old copy is held, the new layer is set to opacity .01 and restored afterwards; with a fade time both layers cross-fade (verified 115 / 116 / 115). Hold-video (Canva) swaps through `stage`, `whenReady`, `handover`, `build` were also run with a real WebM, cold and with a 1.2 s slow load, and showed no flash, so Ben's original Canva-only flash on Next is still NOT reproduced (open: ask whether the Canva slide is an animated video or a still).
-- v0.11.2 hotkey tag `.hkt2` is absolute, top right of the card. V removed from `ACT` (verse = digits only); `HK()` now only keeps keys for ids in `ACT`, so old saved settings are safe. "Shown on" tags are controlled by `ghk.scrTags` (default 0; the old `scr` field is ignored). Presentations rows: thumbnail column is `clamp(56px,30%,84px)`, `.tm` is clipped (`contain:paint`) and the text sits above it; could not reproduce the overlap in a plain row test at 100 to 360 px, so this is defensive.
-- v0.11.3 Confidence-screen glitch with borders/labels, isolated by driving the real screen.html in headless Chromium (Playwright, mocked WebSocket and files): `Chords.handover` gave the old copy `z-index:5`, so for ~70 ms it covered `#extra` (borders/labels) and the `#edge` flash. The copy now has no z-index, so it sits at the box's own place in the stack; verified the border stays above it. Test harness recipe: route `http://localhost:8000/**` to `public/` and `ws://localhost:8000/**` with `page.route_web_socket`, send `{type:'state',...}` built from `Screens.clean({...Screens.PRESETS.stage,extras:[...]})`; `*{pointer-events:auto!important}` plus `elementsFromPoint` shows paint order.
-- v0.11.3 Clear: server `state.clear` (set by `go {clear}`, reset by any `slide` change or new item). Hides `#words`/`#full` on screen.html for non-`stage` screens (opacity, with the screen's fade), the projector foreground in output.html (`gone=blank||(clear&&!media)`), and the main-screen monitor (`setMon(...,clr)`). Confidence (`stage`) screens and phones ignore it, so musicians keep their words. Songs and presentations only (media ignores it). UI: Clear button in the Show/Black segment and hotkey `0` (action `clear` in `ACT`, remappable; press again to restore). The legacy "B is Black when section hotkeys are off" was removed.
-- v0.11.3 two clicks on Canva: an animated (`hold`) slide with no detected stops counted 1 click (`Math.max(1,...)`), even when the video never changes. `findStops` now returns `[0]` for a video that is a single still (first frame equals the held frame); `Chords.steps` gives 0 clicks for `stops.length===1` and `stopAt` returns that stop. Existing slides with `stops:[]` are re-checked once when the presentation is opened in the editor (`s.chk=1` marks it), then Save keeps the result. Cause is inferred from the code (Ben's slides were not available); the "Play on click" box is the manual override.
-- v0.11.3 phone metronome: phone config gains `metroFlash` (default off; `Screens.phone`), a checkbox in the phones dialog, and `#edge` in stage.html flashes the screen border on the beat (brighter on beat 1). Dots (`metro`) and flash are independent; Start/Stop lives in the dots bar.
-- v0.11.3 Settings key capture was listening on the dialog and lost focus when the buttons were redrawn; it now listens on the document while capturing (found by the browser test).
-- v0.11.4 Screens-column main monitor dipped between slides (white to white fell to ~191/255, reproduced by driving operator.html with a mocked server): `Chords.animate` only uses the true cross-fade (`mix-blend-mode:plus-lighter`) inside a `data-iso` wrapper, which the projector's `#fg` has but the `.mon` monitors did not. `setMon` now sets `data-iso` on the monitor when there is no background behind it (`el.toggleAttribute('data-iso',!bg)`, CSS `.mon[data-iso]{isolation:isolate}`); with a background the old behaviour stays (blending over a background would brighten it). Now stays 254-255.
-- v0.11.4 Confidence lyrics were ~80 ms late because `Chords.handover` held the old copy for two frames even for words only. Words-only content (no `.vis`, img, video, iframe, svg or url() background) now skips the hold (~16 ms, one frame) and, with a fade time, cross-fades at once. Pictures, slides and videos keep the 0.11.3 behaviour exactly (Ben: slides on the confidence screen and phones are perfect, keep them).
-
-- v0.12.0 Mac as host (experiment, Ben unsure it is possible): LAMP cannot and does not change macOS network settings. It listens on 0.0.0.0 already; v0.12 adds Settings › Network (tab `st_nw`, `nw*` functions in operator.html): internet test (HTTPS to gstatic generate_204), the addresses phones can use, a QR for the chosen one (also `#qrsel` in the QR dialog, plus a `<Mac>.local` name), connected phones with the network each came in on (polled every 3 s), and written set-ups. Facts the guide rests on (from macOS behaviour, NOT yet tried by Ben): Internet Sharing cannot share the Wi-Fi the Mac itself uses, so the Mac needs a second uplink (iPhone by USB, Ethernet adapter) and then shares it as Wi-Fi (phones get 192.168.2.x, internet via NAT); or all devices join an iPhone hotspot (172.20.10.x; client isolation unknown); or offline hotspot (no YouTube/Canva). `info.ips[0]`, used for the phones line, is now the Mac's own network when Internet Sharing is on. IPC `open-sharing` opens System Settings › Sharing. Next: ask Ben which set-up he tried, what the phone count and internet test showed.
-- v0.12.0 auto-publish (Ben): `start.js` spawns `autopublish.sh` detached on every `npm start`/`start.command` when `.git` exists: fetch, stop if GitHub is ahead (notification), `git add -A`, refuse and unstage if personal file types would be committed (.db, pdf, pptx, video, zip, keys, -media/, -fonts/), commit "vX.Y.Z: auto-save on launch", plain push of the branch. It never tags, releases or force-pushes; `publish.command` still tags and releases (it commits only what is left). Off switch outside the repo: `~/.lamp-no-autopublish` (a file inside the folder would be deleted by the update rsync). Tested against a local bare remote: no change, change, forbidden file, switched off, GitHub ahead. Not tested with real GitHub credentials (git may need `gh auth setup-git` or the macOS keychain to push without a prompt; prompts are disabled, so it fails quietly into the log).
-- v0.12.0 Bible: `bible.clean()` removes "A Psalm of David" (case-insensitive, with trailing punctuation) from verse text on import (`readVerses`, `readSingle`) and again whenever verses are read (`/api/bible/search`, `/api/bible/passage`), so Bibles imported earlier are fixed without re-importing and never leave an empty verse. Other titles (e.g. "A Psalm of Asaph", "To the choirmaster") are deliberately untouched: only the phrase Ben named. Ask whether he wants all superscriptions removed. Presentations already saved from a Psalm passage keep the old text until the passage is sent again.
-- v0.13.0 MCP (Ben asked for "a way to integrate Gemini or Claude for MCP"; interpreted as: assistants run LAMP, not a chat inside LAMP). `mcp.js` is the bridge; LAMP stays the only thing that holds data. server.js: the WebSocket `go` handler is now a function `go(m)`, shared by the operator's socket and `POST /api/go` (local only); `GET /api/live` is a compact status; `GET/POST /api/ai` (settings key `ai` = {on:true, edit:false}; GET also returns `connect` = command, args, env for the paste-in config). mcp.js sends header `X-LAMP-Client: mcp`; with `on` false every API call carrying it gets 403, with `edit` false writes to /api/songs and /api/pres get 403, and /api/ai cannot be changed by it. This is a courtesy switch, not security (any local program can use the API without the header). No delete tool exists. In Electron the config uses the app's own binary with `ELECTRON_RUN_AS_NODE=1`, so Ben needs no separate Node on the assistant's PATH (Claude Desktop does not read the shell PATH); `npm run web` uses plain node. Settings tab `st_ai` (`aiOpen`, `aiDraw`, copy buttons `data-copy`). Not built: assistants cannot edit the service list (it lives in the operator's localStorage), nor play animation clicks (Next moves one slide), nor set styles or screens.
-- v0.13.0 auto-publish fix: Ben found no GitHub Release for v0.12.0. Cause: v0.12's autopublish only committed and pushed by design and never tagged or released, and its push used plain git credentials (GitHub Desktop's login is not available to command-line git, so a push may also have failed quietly). Now `autopublish.sh` (a) pushes with `gh auth git-credential` when `gh` is signed in, else plain git, (b) after pushing, if `package.json`'s version has no Release and the top CHANGELOG entry is that version, creates the annotated tag, pushes it and runs `gh release create --notes-from-tag --latest`, retried on every start until it works, (c) uses the first changelog bullet as the commit summary for an unreleased version. Switches: `~/.lamp-no-autopublish` (all), `~/.lamp-no-autorelease` (releases only). v0.12.0 itself was never released and is not back-filled (its notes are in CHANGELOG). Settings › GitHub (`st_gh`, `ghLoad`) shows `autopublish.log` via `GET /api/publish` and runs the script via `POST /api/publish`. Tested against a local bare remote with a stand-in `gh`: first release, repeat run, signed-out gh, failed then retried release, forbidden file, releases switched off. NOT tested with real GitHub; if it still fails, read Settings › GitHub (usual causes: `gh` not installed or not signed in; `origin` is not GitHub; GitHub ahead).
-- v0.14.0 Ask LAMP (Gemini). Why Gemini: Ben wants free API use. Why in the page: the service order lives in the operator's localStorage, so the page runs the loop and its tools while the server holds the key. Facts checked on the web 2026-12-18 (third-party summaries of Google's docs, so verify): the free tier exists; the newest and image/video-generation models are paid only; per-model free limits are shown only inside AI Studio; free-tier prompts may be used by Google to improve its products (said in Settings and README); Gemini 3 needs the model's `thoughtSignature` returned exactly or the request fails with a 400, so the whole model `content` object is stored and sent back untouched, and history is only ever trimmed at a person's text message. Default model `gemini-flash-latest` (an alias; if it fails Ben presses Test and picks one from the list; model names change often). Permissions: reading and building (search, read, service edits, new songs and slideshows, backgrounds) are always allowed; the four live tools (go live, slide, display, video) and Bible `show` are OFF until Settings › AI › "Let it change what is on the screens". Overwriting a song (`lamp_save_song` with an id) and `service_clear` ask with `confirm()`. No delete tool exists. Backgrounds: image generation is paid-only, so the model writes SVG and the page rasterises it to a 1920x1080 PNG (DOMParser check; scripts, links, `<use>`, `<image>`, `<style>`, data: refused). Not built: editing slides or styles, a background from a photo, streaming replies, remembering chats after a reload. The README is the assistant's user guide, so keep README accurate; a packaged build excludes `*.md` and falls back to a short built-in guide.
-- v0.14.0 network. Ben asked for a peer-to-peer network from the MacBook with no router, because busy Wi-Fi with a strong firewall stops phones connecting. Answer given: a Mac cannot make an ad hoc network iPhones can join (Apple's "Create Network" is computer-to-computer only), and LAMP cannot change macOS settings; the real options are a travel router (most reliable, recommended), Internet Sharing (needs a source to share from; Apple Community has reports of phones seeing but not joining on some macOS versions), or an iPhone hotspot. Venue "client isolation" cannot be bypassed by software. Added: net.js `firewall()` (read-only `socketfilterfw --getglobalstate/--getblockall`, cached 30 s, `report().fw`), Network tab warnings (Block all; firewall on; phones absent on Wi-Fi), a rewritten guide. The assistant needs internet, so it does not work on an offline travel-router network (said in the guide).
-- v0.14.1 Ask LAMP reliability (Ben: both errors on stable Wi-Fi; one answer worked but was very slow). Causes found from the code, not reproduced (no access to his Mac): (1) gemini.js used plain Node https forced to IPv4, which ignores the Mac's proxy/VPN/certificates; canva.js had already learnt to try Electron's `net.fetch` first; (2) a 503 "overloaded" from the free tier ended the turn at once; (3) Gemini 3 Flash thinks by default and each tool step re-sends about 5k tokens of guide. Now: `call()` tries Electron `net.fetch`, Node fetch, then IPv4 https (an HTTP answer of any status ends the search); `generate()` tries the chosen model twice then `gemini-flash-lite-latest`, going straight to lite on 429 (limits are per model), and the reply carries a `note` when lite answered; `attempt()` sends `thinkingConfig {thinkingLevel:'low'}`, falling back to `{thinkingBudget:0}`, then none, when Google answers 400 mentioning "think", remembered per model in `think{}` until restart; the guide drops the Requirements, Install, Updating, Your data and AI assistants (MCP) sections; errors include the real code (`why()`); the chat shows a seconds timer; Test shows Google's response time. Verified with a stand-in server that rejects thinking settings, returns 503/429, drops connections, or stays down. Still unproven on real Google: whether `gemini-flash-lite-latest` and `thinkingLevel` are accepted for Ben's key. If errors persist, ask Ben for the exact text now shown (it contains the code, e.g. ETIMEDOUT or ENOTFOUND) and the Test timing.
-- v0.15.0 songs from the web. Design choices: (1) the page is converted by code (`parseImport`), never retyped by the model, so it is fast, cheap, free of Google's recitation filter, and the model never emits lyrics; (2) a page's text is never given to the model (only the first four plain lines, as a sanity check), which limits prompt injection from web pages; (3) SSRF guard so a model or page cannot make LAMP read the church's router, printers or this Mac; (4) always a NEW song, no overwrite; (5) licence reminder once per session through confirm(), and the system rules tell the model to name the site, give the first line, ask for a check and mention licensing once; (6) no site-specific scrapers: Ultimate Guitar-style pages that load their chords with JavaScript or block bots simply fail with a clear message and the model tries the next result. Open questions for later: Google's Search Grounding terms say to display "Search Suggestions" when showing grounded results; v0.15 shows only links used internally and never the grounded text, which is believed fine but is unchecked. Whether Google Search grounding is free on Ben's key, and its daily allowance, is unknown (the tool falls back to "paste a link"). Not built: remembering a song's source (no column; add one), image search, bulk import.
-- v0.15.1 keys. Root cause: `web_import_song` trusted the `key` argument as a label and never looked at the chords. Now mcp.js exports `keys` (`parseKey`, `chartKey(body, stated)`, `shiftKey(body, from, to)`): the key is read from the chords with `Chords.guessKey` (a stated key is kept only if the chords agree with it, relative minor counted), then moved by the shortest way (+6 to -5) with `Chords.transposeText`, spelling with flats or sharps by `Chords.useFlat`, and re-checked with guessKey (`checked`). Major to minor (or the reverse) is refused with a note and the chart keeps its own key. The importer returns `chart_was_in`, `moved_semitones` and `key_note`, and the system rules tell the model to say so. New tool `lamp_transpose_song {id, to_key}` (also available to outside MCP assistants, gated by the edit switch; the chat asks confirm() like lamp_save_song with an id): it ignores the stored label and uses the chords, so asking for the key a mislabelled song should be in repairs it; if chords and label already match it changes nothing. Limits: `guessKey` only scores major tonics (I, IV, V and the first and last chords), so a minor-key song is read as its relative major unless the stated key says minor; it can be wrong on modal or chromatic songs; chords with a capo are taken as written. Tested with unit tests (flats, sharps, slash chords, down-shifts, refusals) and end to end (a G chart moved to E; a D chart labelled E repaired).
-- v0.16.0 limits and usage (Ben: ran out of Gemini prompts; considered 3.5 Lite; wants unlimited without paying if possible; wants usage limits shown under AI). Research 2026-12-19 (third-party measurements; Google no longer publishes free-tier tables and says limits are in AI Studio and "not guaranteed"): limits are per project and per model (new keys in one project give nothing; rotating many projects to dodge limits is against the spirit of the free tier and was NOT built or advised); daily limits reset at midnight Pacific; roughly gemini-3.5-flash 5 per minute and 20 per day, gemini-3.5-flash-lite 15 per minute and about 500 per day, the newest 3.x models can have zero free quota; each model has its own counters, so falling back across models multiplies the allowance; free Google Search grounding is only on the 2.5 Flash models. There is NO API to read remaining quota, so Settings › AI › Usage and limits shows LAMP's own counts plus limits learned from 429 replies, and says so. Changes: default model `gemini-flash-lite-latest`; `generate()` walks `candidates()`, skipping paused models, going straight to the next on 429 or 404 (404 pauses 24 h) and retrying 5xx or dropped connections once, with a `note` naming the model that answered, and returns `exhausted` text without sending anything when all are paused; `models()` caches the list in the gemini settings (`models`) and returns `suggested`, the UI offers a Switch button; request size: `guideFor(question)` sends the README Features section plus the best three topic sections by keyword score (about 5 to 10 k characters instead of about 21 k), `wantsTools()` omits the function declarations (about 3,000 tokens) for plain how-to questions unless the text is short or contains an action word or a URL, and always keeps tools in the middle of a job; web_find_song + web_import_song became one tool `web_add_song` (duplicate check, one search, up to four pages tried inside the server) so adding a song costs about four requests instead of six or more, `web_import_song` remains for a pasted link; the search request uses `searchModels()` (a 2.5 Flash model if known, else the chosen one); rules tell the model to batch tool calls. Chat footer shows requests today. Not built: a local model (Ollama) as an unlimited free option (needs the Mac's memory and a different request format; offered to Ben), paid-key detection, per-minute pacing before sending (we only react to 429s).
-
-- v0.17.0 root cause of the false limit. Ben (new project, new key): "Every model I can use is at its free limit ... about 60 seconds" when adding a song. The song-search step (v0.15, `findSong`) sent a request with the google_search tool; on new free projects Google appears to refuse grounding (a third-party report says free grounding is gone for new signups and for 3.x models), returned 429, and `record()` paused those models under the same names as chat, and the search fell back to the main chat model too, so chat looked exhausted; the default 60 s wait is what he saw. Fixes: web-search requests are now recorded and paused under `model + ' (web search)'` (generate/attempt `tag`), never under the chat model; grounding only uses a 2.5 Flash model and is only a backup; the primary song search is now plain code: `webimport.searchSong` fetches DuckDuckGo's lite page (`LAMP_SEARCH_URL` overrides it for tests), parses `a.result__a` links (`uddg` redirect decoded), skips video, shop and social hosts, and `pagesFor()` falls back to grounded search. This also removes Gemini from the add-song path except for the chat steps themselves. Untested on real DuckDuckGo (it could return a captcha page or change its markup; a clear message is returned and the operator can paste a link).
-- v0.17.0 local model design. Ben wants unlimited, no payment, reliable. Ollama chosen: free, standard on Mac, Metal acceleration, tool-calling API, simple HTTP. Sources checked 2026-12-19 (third party, so verify): Qwen3 8B (about 5 GB) is called the most stable tool-calling choice for 16 GB Macs, qwen3.5:9b is newer, llama3.1:8b faster, gemma4 needs Ollama 0.20.2 or newer for tool calls; 8B models are clearly less reliable at tool calling than frontier models; one test saw about 30% of qwen3 calls arrive as JSON text (hence the JSON-in-text fallback) and no parallel calls. Ollama's default context is small, so `num_ctx` 8192 is sent, the history is cut to the last 16 messages for the local engine and the guide to two topics of 3,500 characters. Qwen3 thinks by default, so `think:false`. `chat()` in gemini.js is engine-aware: order from `llm.prefer`; the other engine is the fallback (only if configured: a Gemini key, or a chosen local model); a job that has started stays on one engine because the page sends back `provider` (histories differ: Gemini 3 requires thought signatures on function calls in the current turn, which locally made calls lack); errors from both engines are reported together; the answer includes `provider`, `model` and `note`. The local system prompt adds a note not to write JSON and to call one tool at a time. All tools, permissions and confirm() prompts are unchanged and engine-independent (server-side tool runner and page-side tools). UI: Settings > AI > Local model (`lc_*` ids, `lcShow`, `lcPoll`), the chat footer shows the engine, and the no-engine hint accepts either engine. Tested with a stand-in Ollama (plain answer, tools omitted for a plain question, tool_calls, JSON-in-text, model without thinking, model without tools, not downloaded, download progress and error, both fallback directions, a whole add-song job on the local model only) and unit tests of the converters. NOT tested with real Ollama or any real model: tag names (`qwen3:8b`, `qwen3:4b`, `qwen3.5:9b`), real tool-call quality, speed on Ben's Mac, whether `think:false` is accepted by every model (retried without it on a 400), and `open -a Ollama` in a packaged app. A wrong tool choice by a small model is the main risk; mitigations are the confirm() prompts, never-overwrite, and no delete tool.
-
-## Import patterns (Ben: importing is a key feature; learn from every file)
-Each fixed pattern gets a synthetic case in test/smoke.js (no real lyrics in the repo). Run the real PDF through `pdfToText` then `Chords.fromSongSelect`, and read every line, before saying an import works.
-- Syllable splits: "a - way", "Ho -    ly", "- -", and a chord on either side of the hyphen ("a [C]- lone"). A hyphen with no spaces, or before a capital ("El - Shaddai"), stays.
-- Raised chord parts (G(4), F2(no3), Cmaj7/E), N.C., bar lines, "(To Chorus)" notes, two columns, page labels and footers, ligatures, number charts, sections 1A/1B, wrapped lines: see the older notes above.
-- Songs already saved are not re-processed; delete and import again.
-- Sandbox: real pdfjs-dist is at /opt/npm-tools/node_modules (newer than the app's 4.x); symlink it into node_modules to test, then remove the link.
-
-- v0.10.2: every page that shows a slide (output, screen.html, stage.html, operator monitors) must call `Chords.build` with `state.step`, and only when slide or step changes. Names: built-in tile "Musicians’ phones" (stage.html), added preset "Confidence screen" (Ben was confused by two "Stage"s).
-- v0.10.2 timing: screen.html measures the server clock with `{type:'time'}` pings (best round trip), draws beats on animation frames, subtracts audio output latency; per-device nudge in localStorage `metroNudge`.
+**Not yet verified:** the editor in the Mac app (WebKit) including ⌘C/V/Z; phone remote fonts on a real phone; Canva editable import with a real account (tested with a stand-in); Intel Mac and Linux builds in use.
 
 ## Known bugs and limits
-Open:
-- Fade cross-fade can glitch if slides change faster than the fade time; the Screens preview can dim slightly half-way.
-- One very long lyric line makes the whole song's text smaller when split is on.
-- PowerPoint: tables, charts, SmartArt, diagonal lines, EMF/WMF and emphasis/motion effects are not imported; freeform shapes become rectangles. Ben's "animations did not play" report (v0.7.1) needs his .pptx.
-- Canva animated slides are one video per page; click stops may need correcting by hand.
-- Guitar-song key detection reads minor songs as the relative major unless a key is stated.
-- Canva client secret is stored unencrypted in the local database.
-- Deleting a presentation's background leaves no background (now warned first). Per-song background is not stored in the song row.
-- `npm run dist` installer is untested.
-Never verified on Ben's hardware (ask him): real projector and Desktop mode, iPhone over real Wi-Fi, Internet Sharing, real Ollama models, DuckDuckGo song search, real Google limits, Claude/Gemini MCP clients, v1.0.0 under Electron 45.
-If Electron/macOS logs VALIDATION_ERROR_DESERIALIZATION_FAILED, it is not LAMP's code (Cmd+R recovers).
+- Projector cannot draw tables, charts, SmartArt, freeform shapes, EMF/WMF/SVG pictures (the import and save messages say so).
+- Editing a presentation resets per-slide background and loop settings.
+- Canva's API gives PowerPoint only for some designs; refused pages arrive as still pictures. Canva animations do not come across as editable ones.
+- Fonts that exist only inside a PowerPoint under another internal name may be substituted in the editor.
+- A repository-wide bug sweep of `server.js` and `operator.html` has not been done since 2.0.
 
-## Backlog
-- Ask LAMP local model: ask Ben which Mac, which model he pulled, how fast it is and what it gets wrong; tune (model, tool subset, shorter prompt, maybe a rules-based fast path for the common jobs). If song search fails, consider an optional search API key (Brave) in Settings.
-- Ask LAMP: local model (Ollama) option for unlimited free and offline use: ask Ben which Mac and how much memory; Ollama has a chat API with tool calling; quality of small models for tool use is the risk.
-- Songs from the web: ask Ben which sites worked; add a `source` column and show it in the song editor; maybe a paste-a-link button in the Songs tab that does the same without AI.
-- Ask LAMP: ask Ben what he actually asks it; more jobs (edit slides, change styles, screens); streaming replies; keep chats across reloads; paid image generation if he wants it.
-- Network: ask Ben what worked (travel router? Internet Sharing?) and whether the firewall warning showed.
-- Assistants (MCP): edit the service list (needs it stored on the server), animation clicks, styles and screens; an optional chat box inside LAMP; ask Ben what he tried with Claude or Gemini and what he wished it could do.
-- Chorus 1 and Chorus 2 share one hotkey (press again for the next). Ben asked for options: C then a digit within a second; tags showing C1, C2; Shift+letter for the last one. (priority order)
-0. Built in v0.9.4 (youtube.js): search YouTube from the Media tab (proposed: YouTube Data API key or paste a link, play through the embedded player; no downloading).
-1. Bible follow-ups (Ben's opinions): styling of slides, verse navigation while live, favourites.
-2. Service headings/breaks (a title item between parts of the service), line-break editor for imported songs.
-3. Canva editing: "update from Canva" / "edit in Canva" for an imported presentation.
-4. Test on Ben's Mac and a real projector; usability pass (Nielsen heuristics).
-4b. (Bible tab done in v0.8.2.)
-5. Media follow-ups: video scrubber, per-media volume, countdown slides, duplicate presentation, adding animations in the slide editor. Per-song/section lines per slide; song order/arrangement; hotkeys (basic section hotkeys built in v0.11.0; custom key map still to do).
-6. Phone remote-control mode. Phones without a router: v0.12 diagnostics built; waiting for Ben's results (a guided "set up my own Wi-Fi" helper is not possible without admin rights).
-7. Screens follow-ups: remember which screens were open; reorder phone elements; images or lines on screens. Global settings.
-8. Better PDF import (v1.0); lighting control.
-
-History: see CHANGELOG.md.
+## Backlog (ask Ben for priorities)
+1. Draw tables and charts on the projector (in `pptx.js`, or render slides with DeckCraft).
+2. Shrink the app: v2.4.1 installed 299 MB = Node 113, libraries 87, editor 83, rest 16 (download 100 MB). Start with `node_modules`.
+3. Remove the old editor in `public/editor.js` and dead CSS in `operator.html`.
+4. Start-up window and phones following the colour scheme.
+5. Sound engineer and lighting (vision only).

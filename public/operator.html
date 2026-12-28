@@ -7,7 +7,7 @@ body{margin:0;background:var(--bg);color:var(--t);font:14px system-ui,sans-serif
 html{overflow-x:auto}
 header{display:flex;gap:12px;align-items:center;padding:8px 12px;background:var(--p);border-bottom:1px solid var(--b)}header h1{font-size:18px;margin:0;color:var(--a)}
 button,input,select,textarea{background:var(--s1);color:var(--t);border:1px solid var(--b);border-radius:6px;padding:6px 10px;font:inherit}button{cursor:pointer}button:hover{border-color:var(--a)}
-button.on{background:var(--a);color:#14161a;border-color:var(--a)}
+button.on{background:var(--a);color:var(--on,#14161a);border-color:var(--a)}
 [hidden]{display:none!important}
 main{display:flex;min-height:0;overflow:hidden}main>section[data-col=scr]{flex:1 1 0;min-width:0}section{flex:none;border-right:1px solid var(--b);padding:10px;overflow:auto;min-width:0}
 .grip{flex:none;width:7px;margin:0 -3px 0 -4px;cursor:col-resize;z-index:5;position:relative}.grip:hover,.grip.drag{background:var(--a);opacity:.55}
@@ -26,7 +26,7 @@ h3,h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05e
 .seg{display:inline-flex;border:1px solid var(--b);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;padding:6px 12px}
 #ctl2{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}#ctl2 .seg{flex:1 1 auto;min-width:0}#ctl2 .seg button{flex:1;padding:6px 6px}.seg button,.big button{white-space:nowrap}
 .fade{flex:none;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--m);background:var(--s1);border:1px solid var(--b);border-radius:8px;padding:0 8px 0 10px;height:33px}.fade input{width:50px;border:0;background:none;padding:0;text-align:right;color:var(--t);font-weight:600;outline:0}.fade i{font-style:normal}.fade:focus-within{border-color:var(--a)}
-.steps{display:flex;align-items:center;gap:10px;margin-bottom:12px}.steps button{border:0;background:none;color:var(--m);padding:6px 12px 6px 6px;border-radius:20px}.steps button b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--s1);margin-right:6px}.steps button.on{color:var(--t);background:var(--s1)}.steps button.on b{background:var(--a);color:#14161a}
+.steps{display:flex;align-items:center;gap:10px;margin-bottom:12px}.steps button{border:0;background:none;color:var(--m);padding:6px 12px 6px 6px;border-radius:20px}.steps button b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--s1);margin-right:6px}.steps button.on{color:var(--t);background:var(--s1)}.steps button.on b{background:var(--a);color:var(--on,#14161a)}
 .top1{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}.trg{margin-left:auto}.trg button{padding:5px 9px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--b);margin-bottom:12px}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:6px 6px 0 0;background:none;padding:8px 18px;color:var(--m);font-size:14px}.tabs button:hover{color:var(--t)}.tabs button.on{color:var(--t);background:var(--s1);border-bottom-color:var(--a)}.top1 .t{flex:1;font-size:16px}.foot{display:flex;gap:8px;margin-top:12px}#pal{margin-bottom:10px}
 .row>div{min-width:0}.row b,.row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -903,10 +903,23 @@ $('#cvlogin').onclick=async()=>{const j=await cvPost('login');if(!j.opened)windo
 $('#cvout').onclick=async()=>{await cvPost('logout');$('#cvlist').innerHTML='';$('#cvmore').hidden=true;cvSt('');cvStatus()};
 $('#cvq').onchange=()=>cvList();$('#cvref').onclick=()=>cvList();$('#cvmore').onclick=()=>cvList(true);
 $('#cvlist').onclick=async e=>{const a=e.target.dataset.a,c=e.target.closest('.cvd');if(!a||!c||cvBusy)return;cvBusy=true;cvSt('Exporting “'+c.dataset.t+'” from Canva… this can take a minute.');
-  try{const j=a==='anim'?await cvAnim(c.dataset.id,c.dataset.t,+c.dataset.n):await cvPost('import',{id:c.dataset.id,title:c.dataset.t,type:a});if(j.error)throw new Error(j.error);await loadMedia();
-    if(a==='mp4')cvSt('✓ Video added to the Media tab.');else{cvSt('✓ Review the slides, then press Save. It will appear under My presentations.');pdraft=new Set([...j.slides.map(s=>s.img),j.deck].filter(Boolean));pe={title:j.title,bg:null,slides:j.slides,deck:j.deck};openEditor();if(a==='anim'){await findClicks(pe.slides);renderPe()}}}
+  try{const j=a==='pptx'?await cvEditable(c.dataset.id,c.dataset.t,+c.dataset.n):a==='anim'?await cvAnim(c.dataset.id,c.dataset.t,+c.dataset.n):await cvPost('import',{id:c.dataset.id,title:c.dataset.t,type:a});if(j.error)throw new Error(j.error);await loadMedia();
+    if(a==='mp4')cvSt('✓ Video added to the Media tab.');else{cvSt('✓ Review the slides, then press Save. It will appear under My presentations.');pdraft=new Set([...cvPics(j.slides),j.deck].filter(Boolean));if(j.stills&&j.stills.length)cvSt('✓ Review, then Save. Canva only gave page '+j.stills.join(', ')+' as a still picture, so it cannot be edited.');pe={title:j.title,bg:null,slides:j.slides,deck:j.deck};openEditor();if(a==='anim'){await findClicks(pe.slides);renderPe()}}}
   catch(err){cvSt(err.message)}cvBusy=false};
 // Animated slides: Canva exports one short video per page, asked for one at a time so that progress shows
+// Editable slides: the whole design at once. If Canva refuses (some designs, often ones with Pro elements), ask page
+// by page, and take a still picture of any page it will not give as PowerPoint.
+async function cvEditable(id,title,n){
+  const whole=await cvPost('import',{id,title,type:'pptx'});if(!whole.error)return whole;
+  if(!n){const r=await cvPost('pages',{id});if(r.error)throw new Error(whole.error);n=r.pages}
+  const slides=[],stills=[];
+  try{for(let p=1;p<=n;p++){cvSt('Canva would not export the whole design. Trying page '+p+' of '+n+'… keep LAMP open.');
+    let j=await cvPost('import',{id,title,type:'pptx',page:p});
+    if(j.error){j=await cvPost('import',{id,title,type:'png',page:p});if(j.error)throw new Error('Page '+p+': '+j.error);stills.push(p)}
+    slides.push(...j.slides)}}
+  catch(e){if(slides.length)await api('/api/assets/discard',{method:'POST',body:JSON.stringify({ids:cvPics(slides)})});throw e}
+  return{title,slides,stills}}
+const cvPics=slides=>slides.flatMap(s=>[s.img,s.bgi,...(s.els||[]).flatMap(e=>[e.img,e.fimg])]).filter(Boolean);
 async function cvAnim(id,title,n){if(!n){const r=await cvPost('pages',{id});if(r.error)throw new Error(r.error);n=r.pages}const slides=[];
   try{for(let p=1;p<=n;p++){cvSt('Exporting animated page '+p+' of '+n+'… keep LAMP open.');const j=await cvPost('import',{id,title,type:'anim',page:p});if(j.error)throw new Error('Page '+p+': '+j.error);slides.push(...j.slides)}}
   catch(e){if(slides.length)await api('/api/assets/discard',{method:'POST',body:JSON.stringify({ids:slides.map(s=>s.img)})});throw e}
