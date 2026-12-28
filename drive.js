@@ -1,6 +1,7 @@
 // Google Drive sync (v1.2). The library is kept as JSON plus the media files in the account's hidden
-// app folder on Drive. One person edits at a time: if both sides changed, the person chooses which to keep.
-const fs = require('fs'), path = require('path'), crypto = require('crypto');
+// app folder on Drive. Several people may plan at once: if both sides changed, the two are put together (merge.js). Only the
+// very first time, when there is no record of what they had in common, does the person choose which library to keep.
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), merge = require('./merge');
 const { Readable } = require('stream'), { pipeline } = require('stream/promises');
 const API = process.env.LAMP_DRIVE_API || 'https://www.googleapis.com', AUTH = process.env.LAMP_DRIVE_AUTH || 'https://accounts.google.com/o/oauth2/v2/auth', TOKEN = process.env.LAMP_DRIVE_TOKEN || 'https://oauth2.googleapis.com/token';
 const PARTS = ['core', 'bible'];
@@ -8,10 +9,16 @@ let builtin = {}; try { builtin = JSON.parse(fs.readFileSync(path.join(__dirname
 for (const k of ['clientId', 'clientSecret']) if (builtin[k]) builtin[k] = String(builtin[k]).trim();
 const hasBuiltin = !!(builtin.clientId && builtin.clientSecret);   // when set, people just sign in to Google
 
-function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
+function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port, changed }) {
   const file = path.join(dir, 'lamp-drive.json');   // sign-in details stay on this Mac, outside the synced library
   let cfg = {}; try { cfg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
   const save = () => fs.writeFileSync(file, JSON.stringify(cfg), { mode: 0o600 });
+  // what this laptop and Google Drive last agreed on, so that a merge can tell a new song from one deleted elsewhere
+  const baseFile = path.join(dir, 'lamp-sync-base.json');
+  let base = {}; try { base = JSON.parse(fs.readFileSync(baseFile, 'utf8')); } catch {}
+  const agree = o => { base = { ...base, ...o }; fs.writeFileSync(baseFile + '.tmp', JSON.stringify(base)); fs.renameSync(baseFile + '.tmp', baseFile); };
+  const forget = () => { base = {}; fs.rmSync(baseFile, { force: true }); };
+  if (cfg.refresh) db.useBlock();
   const status = { state: 'off', msg: '', last: 0, pulledAt: 0 };
   let access, expires = 0, busy = false, pending = null;
   const hash = o => crypto.createHash('sha256').update(JSON.stringify(o)).digest('hex');
@@ -74,7 +81,7 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
     do { const r = await (await call('/drive/v3/files?' + where + '&pageSize=1000&fields=nextPageToken,files(id,name,modifiedTime,mimeType,appProperties)' + pg)).json(); all.push(...r.files); pg = r.nextPageToken ? '&pageToken=' + r.nextPageToken : ''; } while (pg);
     extras = [];
     all.sort((a, b) => String(a.modifiedTime || '').localeCompare(String(b.modifiedTime || '')));
-    for (const f of all) { if (f.mimeType === FOLDER) continue; const k = (f.appProperties || {}).key || f.name; if (m[k] && /^(core\.json|bible\.json|media:|font:)/.test(k)) extras.push(m[k]); m[k] = f; }
+    for (const f of all) { if (f.mimeType === FOLDER) continue; const k = (f.appProperties || {}).key || f.name; if (m[k] && /^(core\.json|bible\.json|services\.json|media:|font:)/.test(k)) extras.push(m[k]); m[k] = f; }
     return m;
   };
   // Visible folder: to the Drive bin (kept 30 days). The hidden app folder has no bin, so there it is deleted.
@@ -100,12 +107,27 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
   }
   let names = {};   // stored file name -> name shown in LAMP
   const clean = s => String(s).replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80);
-  const label = key => key === 'core.json' ? 'LAMP library (songs, slides, service).json' : key === 'bible.json' ? 'LAMP Bibles.json'
+  const label = key => key === 'core.json' ? 'LAMP library (songs, slides, service).json' : key === 'bible.json' ? 'LAMP Bibles.json' : key === 'services.json' ? 'LAMP services and song history.json'
     : key.startsWith('media:') ? 'Media - ' + (names[key.slice(6)] ? clean(names[key.slice(6)]) + (path.extname(names[key.slice(6)]) ? '' : path.extname(key)) : key.slice(6))
     : key.startsWith('font:') ? 'Font - ' + key.slice(5) : key;
   const putJson = (name, o, props, old) => { const b = Buffer.from(JSON.stringify(o)); return upload(name, b, b.length, props, old); };
   const getText = async f => (await call(`/drive/v3/files/${f.id}?alt=media`)).text();
   async function getFile(f, to) { const r = await call(`/drive/v3/files/${f.id}?alt=media`); await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(to + '.part')); fs.renameSync(to + '.part', to); }
+
+  // the saved services and the song history: always put together, never a question. Left alone while something is live
+  async function syncServices(files) {
+    if (isLive()) return;
+    const f = files['services.json'], rem = f && (f.appProperties || {}).hash, mine = db.exportExtra(), cur = hash(mine);
+    if (rem === cur) { if (!base.extra || hash(base.extra) !== cur) agree({ extra: mine }); return; }
+    let out = mine;
+    if (rem && !(base.extra && hash(base.extra) === rem)) {
+      const theirs = JSON.parse(await getText(f)); if (hash(db.exportExtra()) !== cur) return;   // changed here meanwhile: next time
+      out = merge.extra(base.extra, mine, theirs);
+      if (hash(out) !== cur) { db.importExtra(out); out = db.exportExtra(); if (changed) changed(); }
+    }
+    if (hash(out) !== rem) { const now = (await list())['services.json']; if (((now || {}).appProperties || {}).hash !== rem) return; await putJson('services.json', out, { hash: hash(out) }, f); }
+    agree({ extra: out });
+  }
 
   async function run(o = {}) {
     if (!cfg.refresh) return;
@@ -114,25 +136,37 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
     try {
       set('syncing', 'Checking Google Drive…'); if (status.notice && Date.now() - status.notice.at > 600000) status.notice = null;
       names = db.mediaNames();
-      const files = await list(), force = o.force, live = isLive(), plan = {};
+      const files = await list(); await syncServices(files);
+      const force = o.force, live = isLive(), plan = {}, agreed = {};   // agreed: the copy that is really on both sides. Anything changed here while files are on their way is a new change, for next time
       for (const P of PARTS) {
-        const cur = hash(db.exportLib(P)), rem = (files[P + '.json'] || {}).appProperties?.hash, last = (cfg.last || {})[P];
+        const mine = db.exportLib(P), cur = hash(mine), rem = (files[P + '.json'] || {}).appProperties?.hash, last = (cfg.last || {})[P];
         if (!rem) plan[P] = 'push';
-        else if (rem === cur) plan[P] = 'same';
+        else if (rem === cur) { plan[P] = 'same'; agreed[P] = mine; }
         else if (force) plan[P] = force;
-        else if (last === undefined) plan[P] = db.isEmpty(P) ? 'pull' : 'conflict';
+        else if (last === undefined) plan[P] = db.isEmpty(P) ? 'pull' : P === 'bible' ? 'merge' : 'conflict';
         else if (rem === last) plan[P] = 'push';
         else if (cur === last) plan[P] = 'pull';
-        else plan[P] = 'conflict';
+        else plan[P] = P === 'bible' || base.core ? 'merge' : 'conflict';
       }
+      // someone else may have saved between the look above and now: then start again rather than overwrite them
+      const still = async (key, old) => { const now = (await list())[key]; if (((now || {}).appProperties || {}).hash !== ((old || {}).appProperties || {}).hash) throw new Error('Someone else is saving to Google Drive too. LAMP will try again shortly.'); };
       if (Object.values(plan).includes('conflict')) { set('conflict', 'This Mac and Google Drive both have changes. Choose which library to keep.'); return; }
-      const pulls = PARTS.filter(P => plan[P] === 'pull');
+      const pulls = PARTS.filter(P => ['pull', 'merge'].includes(plan[P]));
       if (pulls.length && !o.pull && !force) { set('newer', 'A newer library is on Google Drive.'); }
       else {
         cfg.last = cfg.last || {};
-        for (const P of pulls) { if (live && !force) { set('newer', 'A newer library is on Google Drive. Pull it when nothing is live.'); break; } await backup(); db.importLib(JSON.parse(await getText(files[P + '.json']))); status.pulledAt = Date.now(); }
-        for (const P of PARTS) if (plan[P] === 'push') { const lib = db.exportLib(P); await putJson(P + '.json', lib, { hash: hash(lib) }, files[P + '.json']); }
-        for (const P of PARTS) if (plan[P] !== 'conflict' && !(plan[P] === 'pull' && status.state === 'newer')) cfg.last[P] = hash(db.exportLib(P));
+        for (const P of pulls) { if (live && !force) { set('newer', 'A newer library is on Google Drive. Pull it when nothing is live.'); break; } await backup();
+          const before = cfg.last[P], theirs = JSON.parse(await getText(files[P + '.json']));
+          if (plan[P] === 'pull' && !force && before !== undefined && hash(db.exportLib(P)) !== before) { if (P === 'bible' || base.core) plan[P] = 'merge'; else throw new Error('The library changed while it was being read. LAMP will try again shortly.'); }   // edited here in the meantime
+          if (plan[P] === 'merge') {
+            if (P === 'bible') db.importLib(merge.bible(db.exportLib(P), theirs));
+            else { const r = merge.core(base.core, db.exportLib(P), theirs); for (const x of r.lost) x.table === 'songs' ? db.binSong(x.row.id, x.row) : db.binPres(x.row.id, x.row); db.importLib(r.lib, true); }
+            plan[P] = hash(db.exportLib(P)) === files[P + '.json'].appProperties.hash ? 'same' : 'push';
+          } else db.importLib(theirs, !force);
+          if (plan[P] !== 'push') agreed[P] = db.exportLib(P);
+          status.pulledAt = Date.now(); if (changed) changed(); }
+        for (const P of PARTS) if (plan[P] === 'push') { const lib = db.exportLib(P); await still(P + '.json', files[P + '.json']); await putJson(P + '.json', lib, { hash: hash(lib) }, files[P + '.json']); agreed[P] = lib; }
+        for (const P of PARTS) if (agreed[P]) { const lib = agreed[P], h = hash(lib); if (P === 'core' && (h !== cfg.last[P] || !base.core)) agree({ core: merge.rowsBase(lib) }); cfg.last[P] = h; }
         save();
         // media and fonts: add what is missing on either side; media removed from the library leaves Drive too
         names = db.mediaNames();   // again: a pull may have changed the library
@@ -165,7 +199,7 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
   const url = (st, ch) => AUTH + '?' + new URLSearchParams({ client_id: cfg.clientId, redirect_uri: `http://127.0.0.1:${port()}/api/drive/callback`, response_type: 'code', scope: 'https://www.googleapis.com/auth/drive.' + (visible() ? 'file' : 'appdata'), access_type: 'offline', prompt: 'consent', state: st, code_challenge: ch, code_challenge_method: 'S256' });
   let flow = null, spent = {};   // the last code exchanged, so a repeated request shares its result
   return {
-    run, status: () => ({ ...status, connected: !!cfg.refresh, user: cfg.refresh && cfg.user || null, hasClient: !!cfg.clientId, builtin: hasBuiltin, mode: cfg.mode || (hasBuiltin ? 'visible' : 'hidden'), folderUrl: cfg.folderId && visible() ? 'https://drive.google.com/drive/folders/' + cfg.folderId : '', service: db.setGet('service', []) }),
+    run, status: () => ({ ...status, connected: !!cfg.refresh, user: cfg.refresh && cfg.user || null, hasClient: !!cfg.clientId, builtin: hasBuiltin, mode: cfg.mode || (hasBuiltin ? 'visible' : 'hidden'), folderUrl: cfg.folderId && visible() ? 'https://drive.google.com/drive/folders/' + cfg.folderId : '' }),
     connect(id, secret, mode) {
       cfg.mode = mode === 'visible' ? 'visible' : 'hidden'; cfg.folderId = '';
       if (hasBuiltin) { cfg.clientId = builtin.clientId; cfg.clientSecret = builtin.clientSecret; }
@@ -184,15 +218,15 @@ function makeDrive({ db, dir, MEDIA, FONTS, isLive, backup, port }) {
       if (!flow || q.get('state') !== flow.state || !q.get('code')) throw new Error('This sign-in link is not valid. Start again from LAMP.');
       const r = await (await fetch(TOKEN, { method: 'POST', body: new URLSearchParams({ client_id: cfg.clientId, client_secret: cfg.clientSecret, code: q.get('code'), code_verifier: flow.verifier, redirect_uri: `http://127.0.0.1:${port()}/api/drive/callback`, grant_type: 'authorization_code' }) })).json();
       flow = null; if (!r.refresh_token) throw new Error('Google refused the sign-in: ' + (r.error || 'no access given') + (r.error_description ? ' (' + r.error_description + ')' : ''));
-      cfg.refresh = r.refresh_token; cfg.scope = r.scope || ''; cfg.last = {}; delete cfg.user; asked = false; save(); access = null; set('syncing', 'Connected'); run({});
+      cfg.refresh = r.refresh_token; cfg.scope = r.scope || ''; cfg.last = {}; delete cfg.user; asked = false; save(); forget(); db.useBlock(); access = null; set('syncing', 'Connected'); run({});
     },
     setMode(mode) {
       mode = mode === 'visible' ? 'visible' : 'hidden';
       if (mode === 'visible' && !(cfg.scope || '').includes('drive.file')) throw new Error('To use the visible folder, press Disconnect, choose Visible folder, and connect again.');
       if (mode === 'hidden' && !(cfg.scope || 'appdata').includes('appdata')) throw new Error('To use the hidden folder, press Disconnect, choose Hidden folder, and connect again.');
-      cfg.mode = mode; cfg.folderId = ''; cfg.last = {}; save(); run({});
+      cfg.mode = mode; cfg.folderId = ''; cfg.last = {}; save(); forget(); run({});
     },
-    disconnect() { cfg.refresh = ''; delete cfg.user; asked = false; cfg.last = {}; save(); access = null; set('off', ''); },
+    disconnect() { cfg.refresh = ''; delete cfg.user; asked = false; cfg.last = {}; save(); forget(); access = null; set('off', ''); },
   };
 }
 module.exports = makeDrive;

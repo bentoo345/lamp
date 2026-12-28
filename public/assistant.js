@@ -60,7 +60,7 @@ function askYesNo(text) {
   $('#as_new').onclick = () => { if (busy) return; hist = []; intro(); };
 
   // ---- tools that run in this page
-  const kindName = t => t === 'pres' ? 'presentation' : t;
+  const kindName = t => ({ pres: 'presentation', head: 'heading', timer: 'countdown', track: 'music' })[t] || t;   // private notes are not passed on
   const rows = () => svc.map((s, i) => ({ position: i + 1, type: kindName(svcT(s)), id: s.id, title: s.title }));
   const keepAt = fn => { const was = svcAt >= 0 ? svc[svcAt] : null; fn(); svcAt = was ? svc.indexOf(was) : -1; renderLive(); };   // the current item stays current wherever it moves
   const ok = r => ({ result: r }), bad = m => ({ error: m });
@@ -71,9 +71,10 @@ function askYesNo(text) {
       if (a.type === 'song') { const s = await fetch('/api/songs/' + (+a.id || 0)).then(r => r.json()); if (!s.id) return bad('No song with id ' + a.id); it = { t: 'song', id: s.id, title: s.title, key: s.key }; }
       else if (a.type === 'presentation') { const p = await fetch('/api/pres/' + (+a.id || 0)).then(r => r.json()); if (!p.id) return bad('No presentation with id ' + a.id); it = { t: 'pres', id: p.id, title: p.title, sub: 'Presentation' }; }
       else if (a.type === 'media') { const m = mById(+a.id); if (!m) return bad('No media item with id ' + a.id); it = { t: 'media', id: m.id, title: m.name, sub: m.type === 'video' ? 'Video' : 'Image' }; }
-      else return bad('type must be song, presentation or media');
+      else if (a.type === 'heading') { if (!String(a.title || '').trim()) return bad('A heading needs a title.'); it = { t: 'head', title: String(a.title).trim().slice(0, 80) }; }
+      else return bad('type must be song, presentation, media or heading');
       const at = a.position >= 1 && a.position <= svc.length ? Math.round(a.position) - 1 : svc.length;
-      keepAt(() => svc.splice(at, 0, it)); toast('Added “' + it.title + '” to the service');
+      keepAt(() => svc.splice(at, 0, it)); Services.told('“' + it.title + '”', Services.label());
       return ok({ added: it.title, position: at + 1, items: svc.length });
     }
     const n = svc.length;

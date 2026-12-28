@@ -1,4 +1,5 @@
-const songSearch = require('./search');
+const songSearch = require('./search'), merge = require('./merge');
+const { randomInt, randomUUID } = require('crypto');
 const Database = require('better-sqlite3');
 module.exports = file => {
   let index = null;
@@ -16,6 +17,12 @@ module.exports = file => {
   CREATE TABLE IF NOT EXISTS media(id INTEGER PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, file TEXT NOT NULL, added INTEGER);
   CREATE TABLE IF NOT EXISTS pres(id INTEGER PRIMARY KEY, title TEXT NOT NULL, data TEXT DEFAULT '{}', updated INTEGER);
   CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);`);
+  // v2.8: saved services, which songs were used on which day, and Recently deleted (this computer only)
+  db.exec(`
+  CREATE TABLE IF NOT EXISTS services(uid TEXT PRIMARY KEY, name TEXT NOT NULL, day TEXT DEFAULT '', items TEXT DEFAULT '[]', updated INTEGER);
+  CREATE TABLE IF NOT EXISTS plays(song INTEGER NOT NULL, day TEXT NOT NULL, title TEXT, author TEXT, ccli TEXT, PRIMARY KEY(song, day));
+  CREATE TABLE IF NOT EXISTS bin(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, title TEXT, at INTEGER NOT NULL, data TEXT NOT NULL);`);
+  try { db.exec('ALTER TABLE services ADD COLUMN bg TEXT'); } catch {}   // v2.8.1: a media number, 'none' (black), or empty for the default background
   for (const c of ["scope TEXT DEFAULT 'media'", 'owner INTEGER']) { try { db.exec('ALTER TABLE media ADD COLUMN ' + c); } catch {} }   // v0.5.1: scope = media | bg | pres
   db.exec(`
   CREATE TABLE IF NOT EXISTS bible_books(id INTEGER PRIMARY KEY, name TEXT NOT NULL, abbr TEXT DEFAULT '', testament INTEGER DEFAULT 0);
@@ -38,22 +45,78 @@ module.exports = file => {
     noteId('songs', most([...Object.keys(bg), ...Object.keys(setGet('styles', {}).songs || {})])); noteId('media', most([...Object.values(bg), setGet('bg', 0), ...seen])); noteId('pres');
   };
   noteIds();
+  // With Google Drive, laptops must not give two different songs the same number: each laptop then numbers its new items from its own block
+  const BLOCK = 1e5, own = t => { const b = setGet('idBlock', 0); if (!b) return top(t) + 1; const last = setGet('blockIds', {})[t] || b, n = Math.max(last, db.prepare(`SELECT MAX(id) FROM ${t} WHERE id>=? AND id<?`).pluck().get(b, b + BLOCK) || 0) + 1; setSet('blockIds', { ...setGet('blockIds', {}), [t]: n }); return n; };
   // the id to insert under: a deleted item that is saved again gets its own id back, so the save is not lost
-  const newId = (t, id) => { const n = top(t); return Number.isSafeInteger(+id) && +id > 0 && +id <= n ? +id : n + 1; };
+  const newId = (t, id) => Number.isSafeInteger(+id) && +id > 0 && +id <= top(t) ? +id : own(t);
   const save = s => { if (s.id && upd.run(...v(s), s.id).changes) return s.id; const id = newId('songs', s.id); ins.run(...v(s), id); return id; };
+  const put = (t, r) => { const cols = db.prepare('PRAGMA table_info(' + t + ')').all().map(c => c.name), use = Object.keys(r).filter(c => cols.includes(c)); db.prepare(`INSERT OR REPLACE INTO ${t}(${use}) VALUES(${use.map(() => '?')})`).run(...use.map(c => r[c])); };
+  const row = (t, id) => db.prepare(`SELECT * FROM ${t} WHERE id=?`).get(id);
+  // ---- Recently deleted: what was deleted is kept as it was, with its background, text style and pictures
+  const toBin = (kind, r, more = {}) => r && db.prepare('INSERT INTO bin(kind,title,at,data) VALUES(?,?,?,?)').run(kind, r.title || r.name || '', Date.now(), JSON.stringify({ row: r, ...more }));
+  const binSong = (id, r = row('songs', id)) => toBin('song', r, { bg: setGet('songBg', {})[id], style: (setGet('styles', {}).songs || {})[id] });
+  const binPres = (id, r = row('pres', id)) => toBin('pres', r, { media: db.prepare("SELECT * FROM media WHERE scope='pres' AND owner=?").all(id) });
+  const binMedia = (id, r = row('media', id)) => toBin('media', r, { songs: Object.entries(setGet('songBg', {})).filter(([, m]) => m === id).map(([s]) => s), def: setGet('bg', null) === id });
+  // ---- services
+  const svcRow = r => { let items = []; try { items = JSON.parse(r.items); } catch {} return { uid: r.uid, name: r.name, day: r.day || '', items: Array.isArray(items) ? items : [], ...(r.bg ? { bg: r.bg === 'none' ? 'none' : +r.bg } : {}), updated: r.updated }; };
+  const services = () => db.prepare('SELECT * FROM services ORDER BY day DESC, updated DESC').all().map(svcRow);
+  const service = uid => { const r = db.prepare('SELECT * FROM services WHERE uid=?').get(String(uid || '')); return r ? svcRow(r) : null; };
+  const putService = s => { db.prepare('INSERT OR REPLACE INTO services(uid,name,day,items,updated,bg) VALUES(?,?,?,?,?,?)').run(s.uid, s.name, s.day, JSON.stringify(s.items), s.updated, s.bg ? String(s.bg) : null); return service(s.uid); };
+  const binRestore = db.transaction(id => {
+    const b = db.prepare('SELECT * FROM bin WHERE id=?').get(id); if (!b) return null; const { row: r, ...d } = JSON.parse(b.data), t = { song: 'songs', pres: 'pres', media: 'media' }[b.kind];
+    if (b.kind === 'service') { putService({ ...r, uid: service(r.uid) ? randomUUID() : r.uid, updated: Date.now() }); }
+    else {
+      if (row(t, r.id)) r.id = own(t);   // the other version of something that is still there
+      if ('updated' in r) r.updated = Date.now(); put(t, r);
+      if (b.kind === 'pres') for (const m of d.media || []) if (!row('media', m.id)) put('media', { ...m, owner: r.id });
+      if (b.kind === 'song') { if (d.bg != null) setSet('songBg', { ...setGet('songBg', {}), [r.id]: d.bg }); if (d.style) { const st = setGet('styles', {}); setSet('styles', { ...st, songs: { ...st.songs, [r.id]: d.style } }); } }
+      if (b.kind === 'media') { const bg = setGet('songBg', {}); for (const s of d.songs || []) if (!(s in bg)) bg[s] = r.id; setSet('songBg', bg); if (d.def && setGet('bg', null) == null) setSet('bg', r.id); }
+    }
+    db.prepare('DELETE FROM bin WHERE id=?').run(id); return { kind: b.kind, title: b.title, id: r.id || r.uid };
+  });
+  const extraOut = () => ({ services: Object.fromEntries(services().sort((a, b) => a.uid < b.uid ? -1 : 1).map(s => [s.uid, s])), plays: Object.fromEntries(db.prepare('SELECT * FROM plays ORDER BY song, day').all().map(p => [p.song + '|' + p.day, p])) });
   return {
     save,
+    // ---- v2.8
+    useBlock: () => { if (!setGet('idBlock', 0)) setSet('idBlock', randomInt(1000, 1e6) * BLOCK); },
+    services, service,
+    saveService: s => { const was = s.uid && service(s.uid), txt = (v, d, n) => v === undefined ? d : String(v).trim().slice(0, n);
+      return putService({ uid: was ? was.uid : /^[\w-]{8,64}$/.test(s.uid || '') ? s.uid : randomUUID(), name: txt(s.name, was ? was.name : '', 120) || 'Service', day: /^(\d{4}-\d\d-\d\d)?$/.test(s.day === undefined ? 'x' : s.day) ? s.day : was ? was.day : '',
+        items: (Array.isArray(s.items) ? s.items : was ? was.items : []).filter(x => x && typeof x === 'object').slice(0, 500).map(x => ({ ...x, k: x.k || randomUUID().slice(0, 8) })), bg: s.bg === undefined ? was && was.bg : s.bg === 'none' || +s.bg > 0 ? s.bg : null, updated: Date.now() }); },
+    removeService: uid => { const s = service(uid); if (s) { toBin('service', s); db.prepare('DELETE FROM services WHERE uid=?').run(uid); } return !!s; },
+    play: (id, day) => { const s = row('songs', id); if (s) db.prepare('INSERT OR REPLACE INTO plays(song,day,title,author,ccli) VALUES(?,?,?,?,?)').run(id, day, s.title, s.author || '', s.ccli || ''); },
+    unplay: (id, day) => db.prepare('DELETE FROM plays WHERE song=? AND day=?').run(id, day).changes,
+    // one line for each song: the current title if it is still in the library
+    plays: since => db.prepare(`SELECT p.song AS id, COALESCE(s.title, p.title) AS title, COALESCE(s.author, p.author) AS author, COALESCE(NULLIF(s.ccli,''), p.ccli) AS ccli, s.id IS NULL AS gone, COUNT(*) AS n, MAX(p.day) AS last, GROUP_CONCAT(p.day) AS days
+      FROM plays p LEFT JOIN songs s ON s.id=p.song WHERE p.day>=? GROUP BY p.song ORDER BY last DESC, n DESC, title COLLATE NOCASE`).all(since || '').map(r => ({ ...r, gone: !!r.gone, days: r.days.split(',').sort().reverse() })),
+    binSong, binPres, binMedia, binRestore,
+    binList: () => db.prepare('SELECT id,kind,title,at FROM bin ORDER BY at DESC, id DESC').all(),
+    // takes entries out for good (older than `before`, or the ones named) and says which files nothing needs any more
+    binDrop: db.transaction(({ before, ids }) => {
+      const l = ids ? ids.map(id => db.prepare('SELECT * FROM bin WHERE id=?').get(id)).filter(Boolean) : db.prepare('SELECT * FROM bin WHERE at<?').all(before), files = d => { const x = JSON.parse(d); return [x.row, ...(x.media || [])].filter(m => m.file && !['youtube', 'link'].includes(m.type)).map(m => m.file); };
+      for (const b of l) db.prepare('DELETE FROM bin WHERE id=?').run(b.id);
+      const kept = new Set([...db.prepare('SELECT file FROM media').pluck().all(), ...db.prepare('SELECT data FROM bin').pluck().all().flatMap(files)]);
+      return l.flatMap(b => files(b.data)).filter(f => !kept.has(f));
+    }),
+    exportExtra: extraOut,
+    importExtra: db.transaction(x => {
+      const had = extraOut(); for (const [uid, s] of Object.entries(had.services)) if (!x.services[uid]) toBin('service', s);
+      db.exec('DELETE FROM services; DELETE FROM plays'); for (const s of Object.values(x.services || {})) putService({ ...s, items: s.items || [] }); for (const p of Object.values(x.plays || {})) put('plays', p);
+    }),
     // v1.2 Drive sync: the library as plain rows. core = songs, media, presentations, shared settings; bible = Bible text
     exportLib: part => {
       const all = n => db.prepare('SELECT * FROM ' + n).all();
       return part === 'bible' ? { bible_books: all('bible_books'), bible_verses: all('bible_verses') }
-        : { songs: all('songs'), media: all('media'), pres: all('pres'), settings: db.prepare("SELECT k,v FROM settings WHERE k IN ('bg','songBg','styles','service') ORDER BY k").all() };
+        : { songs: all('songs'), media: all('media'), pres: all('pres'), settings: db.prepare("SELECT k,v FROM settings WHERE k IN ('bg','bibleBg','songBg','styles','service') ORDER BY k").all() };
     },
-    importLib: lib => db.transaction(() => {
+    // bin: whatever this takes away goes to Recently deleted
+    importLib: (lib, bin) => db.transaction(() => {
       noteIds();
+      if (bin && lib.songs) { const gone = (t, w = '') => { const has = new Set(lib[t].map(r => r.id)); return db.prepare(`SELECT id FROM ${t} ${w}`).pluck().all().filter(id => !has.has(id)); };
+        gone('songs').forEach(id => binSong(id)); gone('pres').forEach(id => binPres(id)); gone('media', "WHERE COALESCE(scope,'media')<>'pres'").forEach(id => binMedia(id)); }
       for (const [t, rows] of Object.entries(lib)) {
         const cols = db.prepare('PRAGMA table_info(' + t + ')').all().map(c => c.name);
-        if (t === 'settings') db.prepare("DELETE FROM settings WHERE k IN ('bg','songBg','styles','service')").run(); else db.prepare('DELETE FROM ' + t).run();
+        if (t === 'settings') db.prepare("DELETE FROM settings WHERE k IN ('bg','bibleBg','songBg','styles','service')").run(); else db.prepare('DELETE FROM ' + t).run();
         if (!rows.length) continue;
         const use = Object.keys(rows[0]).filter(c => cols.includes(c)), ins = db.prepare(`INSERT OR REPLACE INTO ${t}(${use}) VALUES(${use.map(() => '?')})`);
         for (const r of rows) ins.run(...use.map(c => r[c]));
@@ -85,7 +148,7 @@ module.exports = file => {
     }),
     songIndex: () => db.prepare('SELECT id,title,ccli FROM songs').all(),   // every song, for spotting duplicates when importing many files
     // ---- media library (files live in the media folder; this is the index)
-    // scope: 'media' (Media tab), 'bg' (Backgrounds tab), 'pres' (pictures that belong to one presentation; owner = its id, null while a draft)
+    // scope: 'media' (Media tab), 'music' (Music tab: type audio, or link with the address as its file), 'bg' (Backgrounds tab), 'pres' (pictures that belong to one presentation; owner = its id, null while a draft)
     mediaList: () => db.prepare("SELECT id,name,type,file,COALESCE(scope,'media') AS scope,owner FROM media ORDER BY added DESC, id DESC").all(),
     mediaGet: id => db.prepare("SELECT id,name,type,file,COALESCE(scope,'media') AS scope,owner FROM media WHERE id=?").get(id),
     mediaAdd: (name, type, file, scope = 'media') => Number(db.prepare('INSERT INTO media(id,name,type,file,added,scope) VALUES(?,?,?,?,?,?)').run(newId('media'), name, type, file, Date.now(), scope).lastInsertRowid),

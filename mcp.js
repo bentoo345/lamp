@@ -31,13 +31,14 @@ async function api(path, method = 'GET', body) {
 // ---- what is on screen, in plain words (slide numbers start at 1 for the assistant)
 const plain = l => C.parseLine(l).map(x => x.t).join('');
 function slidesOf(type, d, lps) {
+  if (type === 'countdown') return [{ section: '', text: '[time left]' }];
   if (type === 'song') return C.live(d.body || '', lps).map(s => ({ section: s.name, text: s.lines.map(plain).join('\n') }));
   if (type === 'presentation') return (d.slides || []).map(s => ({ section: '', text: s.text || (s.els && C.richText(s)) || (s.img ? '[picture]' : '') }));
   return [{ section: '', text: '' }];
 }
 async function itemData(it) {
   if (!it) return null;
-  if (it.type === 'song') return api('/api/songs/' + it.id);
+  if (it.type === 'song') { const s = await api('/api/songs/' + it.id); return it.order ? { ...s, body: C.arrange(s.body || '', it.order) } : s; }   // sung in the order of the service
   if (it.type === 'presentation') return api('/api/pres/' + it.id);
   return {};
 }

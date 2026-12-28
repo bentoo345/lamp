@@ -10,7 +10,7 @@ fs.copyFileSync(process.env.LAMP_NODE || process.execPath, node); fs.chmodSync(n
 const skip = ['start.js', 'web.js'];
 for (const f of fs.readdirSync(root)) if ((f.endsWith('.js') && !skip.includes(f)) || ['package.json', 'package-lock.json', 'google-client.json', 'README.md'].includes(f)) fs.copyFileSync(path.join(root, f), path.join(app, f));
 execFileSync(process.execPath, [path.join(__dirname, 'deckcraft.js')], { stdio: 'inherit' });   // packed into the app, so it works offline
-fs.cpSync(path.join(root, 'public'), path.join(app, 'public'), { recursive: true });
+for (const d of ['public', 'server']) fs.cpSync(path.join(root, d), path.join(app, d), { recursive: true });
 execSync(`npm install --omit=dev --ignore-scripts --cpu=${arch}`, { cwd: app, stdio: 'inherit' });   // the database library ships ready-built
 // Drop ready-built binaries for other systems: they bloat the app and break the Linux AppImage build
 const foreign = p => {
@@ -21,4 +21,19 @@ const foreign = p => {
 };
 const modules = path.join(app, 'node_modules');
 for (const f of fs.readdirSync(modules, { recursive: true })) if (f.endsWith('.node') && foreign(f)) fs.rmSync(path.join(modules, f));
+// v2.8: leave out what LAMP never opens: other builds of the PDF reader, its drawing library (pages are drawn by the window), the database's C source, and files for programmers
+const drop = p => fs.rmSync(path.join(modules, p), { recursive: true, force: true }), keep = new Set(['build/pdf.min.mjs', 'build/pdf.worker.min.mjs', 'legacy/build/pdf.mjs', 'legacy/build/pdf.worker.mjs']);
+for (const d of ['build', 'legacy/build']) for (const f of fs.readdirSync(path.join(modules, 'pdfjs-dist', d))) if (!keep.has(d + '/' + f)) drop('pdfjs-dist/' + d + '/' + f);
+for (const p of ['@napi-rs', 'better-sqlite3/deps', 'better-sqlite3/src', ...['image_decoders', 'web', 'types', 'cmaps', 'legacy/image_decoders', 'legacy/web'].map(d => 'pdfjs-dist/' + d)]) drop(p);
+for (const f of fs.readdirSync(modules, { recursive: true })) if (/\.(map|d\.[mc]?ts)$/.test(f)) drop(f);
+// Node carries a list of names that is only for finding faults in Node itself: about a quarter of it. If anything goes wrong, Node is packed as it came
+if (process.platform !== 'win32') {
+  const slim = node + '.slim', run = (c, a) => execFileSync(c, a, { stdio: 'ignore' });
+  try {
+    fs.copyFileSync(node, slim); if (process.platform === 'darwin') { try { run('lipo', ['-thin', arch === 'x64' ? 'x86_64' : arch, slim, '-output', slim]); } catch {} run('strip', ['-x', slim]); run('codesign', ['-f', '-s', '-', slim]); } else run('strip', ['--strip-unneeded', slim]);
+    run(slim, ['-e', `require(${JSON.stringify(path.join(modules, 'better-sqlite3'))})(':memory:').prepare('select 1').get()`]);
+    fs.renameSync(slim, node); fs.chmodSync(node, 0o755);
+  } catch (e) { fs.rmSync(slim, { force: true }); console.log('Node is packed at its full size: ' + e.message); }
+}
 execFileSync(node, ['-e', "new (require('better-sqlite3'))(':memory:')"], { cwd: app, stdio: 'inherit' });   // fail the build, not the user's launch
+execFileSync(node, ['--input-type=module', '-e', "await import('pdfjs-dist/legacy/build/pdf.mjs')"], { cwd: app, stdio: 'ignore' });

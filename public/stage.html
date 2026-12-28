@@ -74,9 +74,9 @@ function render(){
   $('ch').hidden=!o.chords;$('gk').hidden=!(o.chords&&o.transpose);$('nm').hidden=!(o.chords&&o.numbers);$('vw').hidden=!o.view;$('gz').hidden=!o.zoom;
   $('ttl').hidden=!o.title;$('ky').hidden=!o.key&&!(st&&(st.pres||st.media));$('clk').hidden=!o.clock;$('top').hidden=!(o.title||o.key||o.clock)||!!(st&&st.media);$('ctl').hidden=!!(st&&(st.media||st.pres));
   $('tv').textContent=(V.t>0?'+':'')+V.t;$('cp').value=V.cp;$('ch').classList.toggle('on',!!V.chords);document.querySelectorAll('#nm button').forEach(b=>b.classList.toggle('on',+b.dataset.n===V.nash));$('nm').classList.toggle('dis',!V.chords);$('vw').textContent=V.full?'Full song':'Slide';
-  if(st&&(st.pres||st.media)){const p=st.pres,x=p&&p.slides[st.slide];$('ttl').textContent=p?p.title:st.media.name;$('ky').textContent=p?'Slide '+(st.slide+1)+' of '+p.slides.length:st.media.type;
-    const file=id=>p.files&&p.files[id]?'/media/'+p.files[id]:'',im=x&&x.im;
-    const m=st.media,html=x?(x.els?Chords.richBox(Chords.reveal(x),file,.1):im?(im.type==='video'?Chords.vid(im.file,x,0,' style="width:100%"'):`<img src="/media/${Chords.esc(im.file)}" style="width:100%">`):'<div class="ln" style="white-space:pre-wrap;font-size:1.2em">'+Chords.textHtml(x)+'</div>')
+  if(st&&(st.pres||st.media)){const p=st.pres,x=p&&p.slides[st.slide];$('ttl').textContent=p?p.title:st.media.name;$('ky').textContent=p&&p.timer?'':p?'Slide '+(st.slide+1)+' of '+p.slides.length:st.media.type;
+    
+    const m=st.media,html=x?(Chords.picture(x,Chords.files(p),.1,{attrs:' style="width:100%"'})||'<div class="ln" style="white-space:pre-wrap;font-size:1.2em">'+Chords.textHtml(x)+'</div>')
       :!m?'':m.type==='youtube'?Chords.ytTag(m.file,false,st.vid&&st.vid.loop):m.type==='video'?`<video data-live src="/media/${Chords.esc(m.file)}" preload="auto" muted playsinline style="width:100%"></video>`:`<img src="/media/${Chords.esc(m.file)}" style="width:100%">`;
     const at=p?p.id+':'+st.slide:'',k=at+html,redrawn=k!==shown.k;
     // wait for the same clicks as the main screen
@@ -89,7 +89,7 @@ function render(){
   if(!st||!st.song){$('body').innerHTML='<p class="m">Waiting for the next song…</p>';$('ttl').innerHTML=WM;$('ttl').style.color='#ffb02e';$('ky').textContent='';return}
   const s=st.song,n=V.t-V.cp,fl=Chords.useFlat(s.key,n),sl=Chords.live(s.body),k=s.key,lead=!!(sl[st.slide]||{}).empty;
   const num=V.nash&&k;['tm','tp','tv','cp'].forEach(id=>$(id).classList.toggle('dis',!!num));$('ttl').textContent=s.title;$('ky').textContent=num?'Numbers in '+k:V.nash&&V.chords?'Set the song key to use numbers':(k?'Key '+Chords.tr(k,V.t,Chords.useFlat(k,V.t)):'')+(V.cp?' · capo '+V.cp:'');
-  const card=(x,i,on)=>`<div class="sl${on?' on':''}${i>0&&sl[i-1].name===x.name?' cont':''}" id="s${i}" style="--c:${Chords.color(x.name)};--t:${Chords.color(x.name)}26">${o.section&&(i===0||sl[i-1].name!==x.name)?`<p class="lab">${Chords.esc(x.name)}</p>`:''}${Chords.html(x,n,V.chords,fl,V.nash&&k?k:'')}</div>`;
+  const card=(x,i,on)=>`<div class="sl${on?' on':''}${Chords.starts(sl,i)?'':' cont'}" id="s${i}" style="--c:${Chords.color(x.name)};--t:${Chords.color(x.name)}26">${o.section&&Chords.starts(sl,i)?`<p class="lab">${Chords.esc(x.name)}</p>`:''}${Chords.html(x,n,V.chords,fl,V.nash&&k?k:'')}</div>`;
   if(V.full)$('body').innerHTML=sl.map((x,i)=>x.empty?'':card(x,i,i===st.slide)).join('');
   else $('body').innerHTML=(sl[st.slide]&&!lead?card(sl[st.slide],st.slide,1):'')+((o.next||lead)&&sl[st.slide+1]?'<div class="dim">'+card(sl[st.slide+1],st.slide+1,0)+'</div>':'');
   fit();if(V.full){const e=$('s'+(st.slide+lead));e&&e.scrollIntoView({block:'center',behavior:'smooth'})}
@@ -99,7 +99,7 @@ function render(){
   w.onopen=()=>{ask();timers.push(setInterval(ask,20000))};
   w.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.type==='time'){const now=Date.now(),rtt=now-m.t;if(rtt<best){best=rtt;off=m.now+rtt/2-now}return}
-    if(m.type!=='state')return;if(off===null)off=m.now-Date.now();st=m;if(m.gen)I18N.set(m.gen.lang);Chords.lps=m.lps||0;if(!draft)showMsg(m.msg&&m.msg.to.includes('phones')?m.msg.text:'',m.msg&&m.msg.color);
+    if(m.type!=='state')return;if(off===null)off=m.now-Date.now();Chords.off=off;st=m;if(m.gen)I18N.set(m.gen.lang);Chords.lps=m.lps||0;if(!draft)showMsg(m.msg&&m.msg.to.includes('phones')?m.msg.text:'',m.msg&&m.msg.color);
     // fetch the presentation's fonts from the LAMP computer
     const k=m.fontsV+'-'+(m.pres?m.pres.id:'');if(k!==fk){fk=k;$('fcss').href='/fonts.css?v='+k}render()};
   w.onclose=()=>{timers.forEach(clearTimeout);setTimeout(conn,1000)}})();

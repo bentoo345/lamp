@@ -4,6 +4,9 @@ const dkd = $('#dkd'), dkf = $('#dkf'), dkSay = t => $('#dks').textContent = t;
 let dkDirty = false, dkTitle = '', dkBusy = false;   // dkDirty: something was changed since this presentation was opened
 // the editor has LAMP's colour scheme, and is light or dark as LAMP is (Settings > General)
 const dkLook = () => { const l = window.LOOKS.find(x => x.id === (localStorage.glook || '')) || window.LOOKS[0]; return [...l.light, ...l.dark].map(c => c.slice(1)).join('-'); };
+// the editor takes the keyboard when it loads, also when it loads out of sight: give it back, or the hotkeys do nothing until the next click
+let dkHad = null; addEventListener('focusin', e => { if (e.target !== dkf) dkHad = e.target; });
+addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== dkf || dkd.open) return; dkf.blur(); window.focus(); if (dkHad && dkHad.isConnected && /INPUT|TEXTAREA/.test(dkHad.tagName)) dkHad.focus(); }));
 const dkTheme = () => { const dark = document.documentElement.dataset.theme === 'dark'; dkf.contentWindow && dkf.contentWindow.deckcraft && deckCall('view.dark', { on: dark, value: dark }).catch(() => {}); };
 new MutationObserver(dkTheme).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 const deckCall = (cmd, params) => dkf.contentWindow.deckcraft.execute(cmd, params);
@@ -146,7 +149,7 @@ async function dkStart() {
     dkDirty = false; dkSay(''); dkf.style.visibility = ''; $('#dkok').disabled = false; dkf.focus();
   } catch (e) { dkSay('This presentation could not be opened: ' + e.message); }
 }
-function dkClose() { dkTurn++; dkd.close(); if (dkDirty) { dkDirty = false; dkReload(); } if (pe.id && isK(pv, 'pres', pe.id)) previewPres(pe.id); }
+function dkClose() { dkTurn++; dkd.close(); if (dkDirty) { dkDirty = false; dkReload(); } if (pe && pe.id && isK(pv, 'pres', pe.id)) previewPres(pe.id); }
 addEventListener('message', async e => {
   if (e.origin !== location.origin || e.source !== dkf.contentWindow || !e.data) return;
   const d = e.data;

@@ -66,6 +66,7 @@ npm run dist -- --target "$CPU-apple-darwin" --config src-tauri/updater.json
 cd "src-tauri/target/$CPU-apple-darwin/release/bundle"
 PACK="LAMP_darwin-$CPU.app.tar.gz"
 cp macos/LAMP.app.tar.gz "$PACK"; cp macos/LAMP.app.tar.gz.sig "$PACK.sig"
+for D in dmg/*.dmg; do hdiutil convert "$D" -quiet -format ULMO -o "$WORK/small.dmg" && mv "$WORK/small.dmg" "$D" || rm -f "$WORK/small.dmg"; done   # the same disk image, packed tighter
 upload dmg/*.dmg "$PACK" "$PACK.sig"
 
 # Add this Mac build to latest.json, keeping the Windows and Linux entries

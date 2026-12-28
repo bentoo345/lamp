@@ -151,6 +151,14 @@ async function pdf(songs, chords = true) {
 
 // a name that is not taken yet: "LAMP songs 2026-01-04", then "… (2)"
 const free = (dir, name, ext) => { for (let i = 1; ; i++) { const f = path.join(dir, name + (i > 1 ? ` (${i})` : '') + ext); if (!fs.existsSync(f)) return f; } };
+// ---- the song history as a table, for the CCLI report
+function history(rows, dir = path.join(os.homedir(), 'Downloads')) {
+  if (!rows.length) throw new Error('There is nothing to export yet.');
+  const q = v => { v = String(v == null ? '' : v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  fs.mkdirSync(dir, { recursive: true }); const f = free(dir, 'LAMP song history ' + new Date().toLocaleDateString('en-CA'), '.csv');
+  fs.writeFileSync(f, '\ufeff' + [['Title', 'Artists', 'CCLI number', 'Times used', 'Last used', 'Dates'], ...rows.map(r => [r.title, r.author, r.ccli, r.n, r.last, [...r.days].reverse().join(' ')])].map(r => r.map(q).join(',')).join('\r\n') + '\r\n');
+  return { path: f, folder: dir };
+}
 async function save(songs, format, { chords = true, dir = path.join(os.homedir(), 'Downloads') } = {}) {
   if (!songs.length) throw new Error('There are no songs to export.');
   if (!['openlp', 'csv', 'pdf'].includes(format)) throw new Error('Unknown format.');
@@ -163,4 +171,4 @@ async function save(songs, format, { chords = true, dir = path.join(os.homedir()
   for (const s of songs) fs.writeFileSync(free(folder, safe(s.title), '.xml'), openLyrics(s));
   return { path: folder, folder };
 }
-module.exports = { save, openLyrics, csv, pdf };
+module.exports = { save, history, openLyrics, csv, pdf };

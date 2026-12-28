@@ -1,5 +1,48 @@
 # Changelog
 
+## v2.8.2 - 2026-12-28
+- A cleaner Service tab, a background for each part of a service, a window that asks which service to add to, whole songs from Spotify, and short section names
+- Service tab: an open service is now one short line for each item. Everything you can do with it is under ⋯, in plain words: Send live, Song order, Background, Note, Move, Duplicate, Remove
+- Service tab: a song, Bible passage or countdown can have its own background. On a heading, it goes behind everything under that heading. The background of the whole service is under ⋯ at the top
+- Service tab: backgrounds are chosen from pictures, and you can add new ones there
+- Songs sent live from the song list always have your default background, whatever the open service uses. A background for one song is now chosen in the service, no longer in the song editor
+- A song from the song list is separate from the service: Live shows only that song, and Next does not go on into the service
+- Adding: + now opens a window with your services, or makes a new one. The "adds to" line above each list is gone
+- Song order: short names everywhere (V1, C, Pre-C, Post-C, B). Hold the pointer on one for its full name
+- Spotify: on a Mac, ▶ plays the whole song through your own Spotify app, with pause, position and fade out in LAMP. The preview player is gone. The first time, macOS asks whether LAMP may control Spotify
+- Under the bonnet: the server is now a short file and a folder with one file per subject, and the old slide editor and its leftovers are removed
+- Also new since v2.7.1 (v2.8.0 and v2.8.1 had no release of their own): saved services that several people can plan, song orders, countdowns, a speaker's timer, Recently deleted, song history, a Music tab and a smaller download
+
+## v2.8.1 - 2026-12-28
+- A clearer Service tab with your services listed like folders, a background for each service, countdown fonts, Spotify's own player, and a Live column that matches the projector
+- Service tab: it opens on the list of your services, with their dates. Click one to see its order, and "All services" to go back. Rename, copy or delete from the list
+- Service tab: items are numbered, with a play button and Live and Next tags. A song's sections show underneath: click them to change the order
+- Song order: the song's sections are on the left and your order is on the right. Click to add, drag to move, × to remove
+- Adding: every tab with + says which service it adds to, and you can change it there. A message names the service, too
+- Backgrounds: choose one for a whole service, or black. A song with its own background keeps it
+- Bible passages now have the service's background, or your usual one. Turn it off in the Backgrounds tab for black
+- Countdown: choose its font, size and colour, with a preview. Its background now shows in the Live column too
+- Spotify: a link opens Spotify's own player inside LAMP. Spotify decides how much it plays, often only a preview, and it is never shown on the projector
+- Fixed: the Live column showed every part of a slide with builds at once, and its videos stood still. Live, Screens and the projector now show the same moment
+- Fixed: picture media and picture backgrounds appeared up to 1.5 seconds late in the Screens preview
+- Fixed: a song changed while Google Drive was syncing could go back to its older version
+- Under the bonnet: the main window's one large file is now a small page and separate files for each part, and every screen uses the same code to draw a slide
+
+## v2.8.0 - 2026-12-28
+- Saved services that several people can plan on their own laptops, song orders, countdowns, a speaker's timer, Recently deleted, song history, a Music tab and a smaller download
+- Services: every service is saved with a name and a date. Open an earlier one, copy it, or prepare several ahead. The order you had is kept as your first saved service
+- Services: headings (Worship, Sermon…) and private notes that only the main window shows
+- Google Drive: when two people change songs or services at the same time, both sets of changes are put together. LAMP asks which library to keep only when a laptop with its own songs connects for the first time
+- Songs: arrange the order of a song for one service (press ⋯ on it, then press the sections or type V1 C V2 C B C). The projector, phones and screens all follow it
+- Songs: on the spot, a section's key jumps to it and Next then carries on with the plan. Shift and the key sings it next. R starts the section again. The row above the live slides does the same by mouse, and "Back to the plan" undoes it
+- Countdown: words and a large time over a background on the main screen, for a number of minutes or until a time, with one minute more or less, and on to the next item by itself if you like
+- Speaker's timer: the time left on confidence screens only. It turns orange near the end and red when over
+- Recently deleted: songs, presentations, media, music and services stay for 30 days (Settings > General), and Undo appears straight after deleting
+- Song history: when and how often each song was used, with an export that helps with CCLI reports (Settings > General)
+- Music tab: play your own sound files with loop and fade out, and put them in a service. Spotify links open in Spotify, for rehearsal: its rules do not allow it at public services
+- Smaller download: about 40% less for the Mac, and less on Windows and Linux too
+- Fixed: hotkeys stopped working a few seconds after LAMP opened, until the next click
+
 ## v2.7.1 - 2026-12-28
 - LAMP in seven more languages, a steadier metronome with its own sounds, the Mac's own Wi-Fi at one button, a guided tour, and a slide editor in your colours
 - Metronome: no more missed beats. Clicks are now booked ahead of time, so a busy computer or phone cannot swallow one

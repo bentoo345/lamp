@@ -31,6 +31,13 @@ out/
 *.m4v
 *.mov
 *.webm
+*.mp3
+*.m4a
+*.aac
+*.wav
+*.flac
+*.aif
+*.aiff
 
 # Bible text is licensed: keep your own CSV files out of the repository
 books.csv

@@ -5,7 +5,7 @@
   "build": {
     "frontendDist": "loading",
     "beforeBuildCommand": "node scripts/prepare.js",
-    "beforeDevCommand": "node scripts/prepare.js"
+    "beforeDevCommand": { "script": "node scripts/prepare.js", "wait": true }
   },
   "bundle": {
     "active": true,

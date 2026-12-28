@@ -1,0 +1,184 @@
+// What is live: one state object, the only function that changes it (go), and what every screen is told about it (view).
+const Screens = require('../public/screens'), { C } = require('../pdf');   // C = public/chords.js
+
+const LEAD = 200;   // ms before beat one, so that every screen and phone hears of a new song in time to play its first click
+const LANGS = ['', 'zh-Hans', 'zh-Hant', 'ms', 'id', 'ta', 'vi', 'km'];
+
+// db: the library. fonts: the fonts added to LAMP. send(message): to every screen, phone and window
+module.exports = ({ db, fonts, send }) => {
+  const state = {
+    svc: '', part: '',   // the service it was sent from, and the key of that item; empty when it came from the library
+    song: null, pres: null, media: null, slide: 0, step: 0,
+    blank: false, clear: false, fade: 0, lps: 2,
+    vid: { play: true, loop: false, mute: false, rs: 0, pos: 0, since: Date.now() },
+    metro: { bpm: 0, beats: 0, sig: '', src: '', t0: 0 },
+    talk: { secs: 1800, end: 0, left: 0 }, msg: null,
+  };
+  const bcast = () => send({ type: 'state', ...view() });
+  const today = () => new Date().toLocaleDateString('en-CA');
+
+  // ---- settings that the screens follow
+  const screens = () => db.setGet('screens', []).map(Screens.clean);
+  const mainCfg = () => Screens.clean(db.setGet('main', null) || { ...Screens.PRESETS.audience, id: 'main', name: 'Main screen' });
+  const phoneCfg = () => Screens.phone(db.setGet('phone', null));
+  // Settings > General: the language, the clock and the metronome's sound
+  const genCfg = () => { const g = db.setGet('general', null) || {}; return { lang: LANGS.includes(g.lang) ? g.lang : '', clock: ['12', '24'].includes(g.clock) ? g.clock : '', click: Screens.clickCfg(g.click) }; };
+  const styleNow = () => {
+    const st = db.setGet('styles', {});
+    if (state.song) { const own = (st.songs || {})[state.song.id]; return own && own.on !== false ? { ...st.song, ...own } : st.song || {}; }
+    return state.pres && state.pres.bible ? st.bible || {} : null;
+  };
+
+  // ---- the metronome belongs to the live song: it needs both a tempo and a time signature. Start/Stop is remembered
+  const songTempo = (s, restart) => {
+    if (!s) return; const src = s.tempo + '|' + s.timesig; if (!restart && src === state.metro.src) return;
+    const bpm = Screens.bpmOf(s.tempo, 0), beats = Screens.beatsOf(s.timesig, 0); state.metro = { bpm, beats, sig: beats ? String(s.timesig) : '', src, t0: Date.now() + LEAD };
+  };
+  const metroNow = () => { const m = state.metro, ready = !!(state.song && m.bpm && m.beats), armed = db.setGet('metroOn', true); return { ...m, ready, armed, on: ready && armed }; };
+  const setMetro = on => { if (on && !db.setGet('metroOn', true)) state.metro.t0 = Date.now() + LEAD; db.setSet('metroOn', on); };   // starting begins on beat one
+  const goMetro = c => {
+    const now = Date.now(); let o = state.metro;
+    if (o.bpm && /^([1-9]|1[0-6])\/(2|4|8|16)$/.test(c.sig) && c.sig !== o.sig) o = state.metro = { ...o, sig: c.sig, beats: Screens.beatsOf(c.sig, o.beats), t0: now + LEAD };   // a new bar starts
+    if (c.on !== undefined) setMetro(!!c.on);
+    const bpm = o.bpm && Screens.bpmOf(c.bpm, o.bpm);
+    if (bpm !== o.bpm) state.metro = { ...o, bpm, t0: now - (now - o.t0) * o.bpm / bpm };   // carries on from the same point in the bar
+  };
+
+  // ---- pictures and backgrounds
+  const mediaOf = id => id && id !== 'none' ? db.mediaGet(+id) || null : null;
+  const sent = new Set();   // fonts of slides that phones and screens have been shown
+  const withPic = s => { for (const e of s.els || []) for (const p of e.paras || []) for (const r of p.runs) if (r.f) sent.add(r.f); return { ...s, im: mediaOf(s.img) }; };
+  const picsOf = s => [s.bgi, ...(s.els || []).map(e => e.img || e.fimg)].filter(Boolean);
+  const presFiles = p => { const o = {}; for (const s of p.slides) for (const id of picsOf(s)) { const m = mediaOf(id); if (m) o[id] = m.file; } return o; };   // media id -> file, for designed slides
+  // What was sent live from a service has the background planned there (chords.js, partBg). Everything else, such as a song from the song list, has the default one
+  const baseBg = () => {
+    const s = state.part && db.service(state.svc), i = s ? s.items.findIndex(x => x.k === state.part) : -1, p = state.pres;
+    if (p && !p.timer && !(p.bible && (db.setGet('bibleBg', true) || s && C.partBg({ items: s.items }, i, mediaOf) != null))) return null;   // presentations: no background unless chosen; Bible passages and countdowns have one, like songs
+    const b = s ? C.partBg(s, i, mediaOf) : null; return mediaOf(b == null ? db.setGet('bg', null) : b);
+  };
+  const effBg = () => {
+    if (state.song) return baseBg();
+    if (!state.pres) return null;
+    const sl = state.pres.slides[state.slide]; if (!sl || sl.img) return null;
+    const own = [sl.bg, state.pres.bg].find(v => v != null && v !== ''); return own != null ? mediaOf(own) : baseBg();
+  };
+  let bgFile = '', bgAt = 0;   // since when this background has been playing: every screen, and the preview, picks a looping video up at the same moment
+  const bgNow = () => { const bg = effBg(), f = bg ? bg.file : ''; if (f !== bgFile) { bgFile = f; bgAt = Date.now(); } return { bg, bgAt, base: baseBg() }; };
+
+  // ---- what the screens are told, and what they may fetch
+  const view = () => ({ ...state, metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), gen: genCfg(), main: mainCfg(), fontsV: fonts.v, ...bgNow(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
+  // files on screen now: the slide (and the next one, for "Next slide"), and the background or media item
+  const liveFiles = () => {
+    const v = view(), slides = new Set(), other = new Set();
+    for (const x of [v.bg, v.media]) if (x && x.file) other.add(x.file);
+    if (v.pres) for (const s of [v.pres.slides[v.slide], v.pres.slides[v.slide + 1]]) if (s) { if (s.im) slides.add(s.im.file); for (const id of picsOf(s)) if (v.pres.files[id]) slides.add(v.pres.files[id]); }
+    return { slides, other };
+  };
+  // the only fonts other devices may fetch: those on the live presentation and on added screens
+  const liveFonts = () => new Set([...(state.pres ? state.pres.slides.flatMap(s => (s.els || []).flatMap(e => (e.paras || []).flatMap(p => p.runs.map(r => r.f)))) : []), ...screens().flatMap(s => [s.font, s.pres && s.pres.font]), ...sent].filter(Boolean));
+  // a short account, for assistants
+  const liveNow = () => {
+    const { song, pres, media, slide, step, blank, clear, fade, lps, vid } = state, m = metroNow();
+    const item = song ? { type: 'song', id: song.id, title: song.title, ...(song.order ? { order: song.order } : {}) } : pres ? { type: pres.timer ? 'countdown' : 'presentation', id: pres.id, title: pres.title } : media ? { type: 'media', id: media.id, title: media.name } : null;
+    return { item, slide, step, blank, clear, fade, lps, vid: { play: vid.play, loop: vid.loop, mute: vid.mute }, metro: { on: m.on, bpm: m.bpm, sig: m.sig } };
+  };
+
+  // ---- the order of a song. The live song's words are laid out in the order it is sung, so every screen and phone follows that order without knowing about it.
+  // order = section names (chords.js, parts); src = the song as written
+  const songSlides = () => state.song ? C.live(state.song.body, state.lps) : [];
+  const inOrder = (id, order) => { const s = db.get(id); if (!s || !Array.isArray(order) || !order.length) return s || null; order = order.slice(0, 200).map(String); return { ...s, order, src: s.body, body: C.arrange(s.body, order) }; };
+  // the order planned for a song in the service that is open
+  const planned = id => { const s = db.service(db.setGet('service.open', '')), it = s && s.items.find(x => (x.t || 'song') === 'song' && x.id === id && x.order); return it ? it.order : null; };
+  const reorder = order => { const p = C.place(songSlides(), state.slide); state.song = inOrder(state.song.id, order); state.slide = C.findPlace(songSlides(), p); };
+  // on the spot: sing this section after the one that is live now (or go straight to it)
+  const insert = (tok, jump) => {
+    const src = state.song.src || state.song.body, have = C.parts(src).map(p => p.tok); if (!have.includes(tok)) return;
+    const order = (state.song.order || have).filter(t => have.includes(t)); state.song = inOrder(state.song.id, order);   // the same slides as before, now with every section marked
+    const sung = () => C.sections(songSlides()).filter(s => !s.empty), at = sung().filter(s => s.i <= state.slide).length;
+    order.splice(at, 0, tok); state.song = inOrder(state.song.id, order);
+    if (jump) { state.slide = sung()[at].i; state.step = 0; state.blank = state.clear = false; }
+  };
+
+  // ---- a countdown is a slide like any other, whose time is filled in by each screen (chords.js, class cd)
+  const countdown = t => {
+    const now = new Date(), at = /^(\d\d?):(\d\d)$/.exec(t.until || ''); let end = t.end > 0 ? +t.end : 0;
+    if (!end && at) { const d = new Date(now); d.setHours(+at[1], +at[2], 0, 0); if (d - now < -3600000) d.setDate(d.getDate() + 1); end = +d; }   // a time that has long gone means tomorrow's
+    if (!end) end = +now + Math.max(5, Math.min(86400, Math.round((+t.mins || 5) * 60))) * 1000;
+    const title = String(t.title || '').slice(0, 120), k = String(t.k || 'now').slice(0, 40);
+    const look = { font: String(t.font || '').slice(0, 80), size: Math.min(140, Math.max(50, +t.size || 100)), color: /^#[0-9a-f]{6}$/i.test(t.color || '') ? t.color : '#ffffff' };
+    return { id: 't' + k, title: title || 'Countdown', timer: { k, end, auto: !!t.auto, ...look }, bg: t.bg || null, tr: '', slides: [C.cdSlide(title, end, '', look)] };
+  };
+  // the speaker's timer: runs by itself, whatever is live
+  const goTalk = t => {
+    const o = state.talk, now = Date.now();
+    if (+t.mins > 0) { const secs = Math.round(Math.min(300, +t.mins) * 60); state.talk = { secs, end: o.end ? o.end + (secs - o.secs) * 1000 : 0, left: 0 }; }
+    if (t.on === true && !o.end) state.talk = { ...state.talk, end: now + (state.talk.left || state.talk.secs * 1000), left: 0 };
+    else if (t.on === false && o.end) state.talk = { ...state.talk, end: 0, left: o.end - now || 1 };
+    if (t.reset) state.talk = { ...state.talk, end: 0, left: 0 };
+  };
+
+  // ---- a song counts as used once it has been live for a minute
+  let playT = 0, playing = 0;
+  const count = () => {
+    const id = state.song ? state.song.id : 0; if (id === playing) return; playing = id; clearTimeout(playT); if (!id) return;
+    playT = setTimeout(() => { if (state.song && state.song.id === id) db.play(id, today()); }, +process.env.LAMP_PLAY_MS || 60000); playT.unref();
+  };
+
+  // ---- everything that changes what is live: the main window (WebSocket), phones with the PIN, and assistants (POST /api/go)
+  const go = m => {
+    if (m.slide !== undefined && state.song && m.songId === undefined) count();
+    if ((m.songId && !db.get(m.songId)) || (m.presId && !db.presGet(m.presId)) || (m.mediaId && !db.mediaGet(m.mediaId))) return bcast();   // it has been deleted: what is live stays
+    const now = Date.now(), pos = state.vid.pos + (state.vid.play && (state.pres || !state.blank) ? (now - state.vid.since) / 1000 : 0), slide = state.slide; let reset = false;   // pos: where the video is now
+    const show = o => {   // something new goes live, from its beginning
+      state.song = state.pres = state.media = null; Object.assign(state, o, { slide: 0, step: 0, blank: false, clear: false, vid: { ...state.vid, play: true, rs: state.vid.rs + 1 } }); reset = true;
+      state.part = String(m.part || ''); state.svc = state.part ? db.setGet('service.open', '') : '';   // looking at another service later does not change what is on screen
+    };
+    if (m.songId !== undefined) { const was = state.song && state.song.id; show({ song: m.songId ? inOrder(+m.songId, m.order === undefined ? planned(+m.songId) : m.order) : null }); if (state.song && state.song.id !== was) songTempo(state.song, true); }
+    if (m.presId !== undefined) show({ pres: m.presId ? db.presGet(m.presId) : null });
+    if (m.timer && typeof m.timer === 'object') {
+      const on = state.pres && state.pres.timer, add = m.timer.add;
+      if (!add) show({ pres: countdown(m.timer) }); else if (on) state.pres = countdown({ ...on, title: state.pres.slides[0].text, bg: state.pres.bg, end: Math.max(Date.now(), on.end) + (+add || 0) * 1000 });
+    }
+    if (m.mediaId !== undefined) show({ media: m.mediaId ? db.mediaGet(m.mediaId) || null : null });
+    if (m.talk && typeof m.talk === 'object') goTalk(m.talk);
+    if (m.vid && typeof m.vid === 'object') {
+      const v = m.vid, o = state.vid, is = k => v[k] === undefined ? o[k] : !!v[k];
+      state.vid = { play: is('play'), loop: is('loop'), mute: is('mute'), rs: v.restart ? o.rs + 1 : o.rs }; if (v.restart) { state.vid.play = true; reset = true; }
+    }
+    if (state.song && m.songId === undefined) { if (m.order !== undefined) reorder(m.order); else if (m.insert !== undefined) insert(String(m.insert), m.jump); }
+    if (m.slide !== undefined) { state.slide = m.slide; state.step = 0; state.clear = false; }   // a new slide ends Clear
+    if (m.step !== undefined) state.step = Math.max(0, Math.round(+m.step) || 0);   // clicks made on an animated slide
+    if (m.blank !== undefined) state.blank = m.blank;
+    if (m.clear !== undefined) state.clear = !!m.clear;   // Clear: no words or slide on the audience screens, background carries on
+    if (state.pres && state.slide !== slide) reset = true;   // a slide that is a video starts from its beginning
+    state.vid.pos = reset ? 0 : pos; state.vid.since = now;
+    if (m.fade !== undefined) state.fade = Math.max(0, Math.min(10, +m.fade || 0));
+    if (m.metro && typeof m.metro === 'object') goMetro(m.metro);
+    if (m.lps !== undefined) state.lps = Math.max(0, Math.min(8, Math.round(+m.lps) || 0));
+    if (m.slide !== undefined) { const n = state.song ? songSlides().length : state.pres ? state.pres.slides.length : 1; state.slide = Math.max(0, Math.min(n - 1, Math.round(+state.slide) || 0)); }   // only slides that exist
+    count(); bcast();
+  };
+  // the projector reports where its video is, so phones and screens can stay with it
+  const videoAt = t => { if (typeof t === 'number' && t >= 0 && (state.media || state.pres)) { state.vid.pos = t; state.vid.since = Date.now(); bcast(); } };
+
+  // ---- the library changed under what is live
+  // edited song: the same slide stays, also when its empty first slide comes or goes
+  const songEdited = ids => {
+    if (!state.song || !ids.includes(state.song.id)) return; const led = () => +!!(songSlides()[0] || {}).empty, was = led();
+    state.song = inOrder(state.song.id, state.song.order); if (state.slide) state.slide += led() - was; state.slide = Math.max(0, Math.min(state.slide, songSlides().length - 1)); songTempo(state.song); bcast();
+  };
+  const presEdited = id => { if (!state.pres || state.pres.id !== id) return; state.pres = db.presGet(id); state.slide = Math.max(0, Math.min(state.slide, state.pres.slides.length - 1)); state.step = 0; bcast(); };
+  // deleted: it leaves the screens. kind: song, pres or media
+  const removed = (kind, ids) => { if (state[kind] && ids.includes(state[kind].id)) { state[kind] = null; bcast(); } };
+
+  // ---- a message on the chosen screens, from the desktop or a phone
+  let msgTimer; const phrases = () => db.setGet('phrases', ['Repeat chorus', 'Last time', 'Go to bridge', 'Wrap up']);   // ready-made ones, edited on the desktop and offered on the phone remote too
+  const setMsg = b => {
+    const text = String(b.text || '').slice(0, 200), secs = Math.max(0, Math.min(600, +b.secs || 0));
+    clearTimeout(msgTimer); state.msg = text ? { text, color: ['red', 'blue'].includes(b.color) ? b.color : 'yellow', to: (Array.isArray(b.to) ? b.to : []).map(String) } : null;
+    if (text && secs) msgTimer = setTimeout(() => { state.msg = null; bcast(); }, secs * 1000);   // auto clear
+    bcast();
+  };
+
+  return { state, go, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
+};

@@ -1,6 +1,6 @@
 # LAMP handover (source of truth)
 
-**Current version: v2.7.1** (released 2026-12-28; 2.7.0 was only tried from source). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
+**Current version: v2.8.2** (2026-12-28; released together with v2.8.0 and v2.8.1, which had no release of their own). The release before it: v2.7.1. Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
 
 ## What it is
 Songs, Bible, presentations, media and backgrounds on a projector and extra screens; chords and remote control on phones. Long-term vision: one hub, later with sound and lighting. Desktop shell is **Tauri** (Rust, `src-tauri/`), which starts a bundled Node running the local server; the windows are web pages in the system web view (WebKit on Mac). Without Rust, `npm start` opens the browser version (library then in `~/lamp.db`).
@@ -15,12 +15,20 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 ## File map
 | File | Role |
 |---|---|
-| `server.js` | local HTTP + WebSocket server, all `/api/*` routes, LAN rules |
-| `db.js` | SQLite library (songs, presentations, media, Bibles, settings); daily backups |
-| `public/operator.html` | the main window (large; grep for names before adding a CSS variable or class) |
+| `server.js` | opens the library, joins the parts in `server/`, listens; who counts as the operator |
+| `server/live.js` | what is live: `state`, `go` (the only function that changes it), backgrounds, song order, countdown, messages |
+| `server/api.js`, `routes-library.js`, `routes-service.js`, `routes-connect.js` | `/api/*`: each routes file is a table `'METHOD /path': q => answer`; the rules are at the top of `api.js` |
+| `server/files.js`, `pages.js`, `remote.js` | media and PowerPoint files; everything that is not `/api/`; the phone remote and its PIN |
+| `db.js` | SQLite library (songs, presentations, media, Bibles, settings, services, song history, Recently deleted); daily backups |
+| `merge.js` | puts two changed libraries together, against the copy both started from |
+| `public/service.js` | saved services, song order, countdown and speaker's timer, Recently deleted, song history (`window.Services`) |
+| `public/music.js`, `spotify.js` | the Music tab and its player (`window.Music`); commands for the Spotify app on a Mac |
+| `public/operator.html` | the main window's page: only its HTML and the list of files it loads |
+| `public/main/*.js` | the main window's code, by part: `core` (helpers, state, cards), `songs`, `live` (open service, Preview, Live, Screens preview), `settings` (and hotkeys, network), `song-editor` (and import, transpose), `library` (columns, text styles, multi-select, Media, Backgrounds), `slides` (presentations, Canva), `bible`, `start` |
+| `public/main/base.css`, `window.css` | the main window's styles (`type.css` loads between them; the order matters). Grep for names before adding a variable or class |
 | `public/output.html`, `screen.html`, `screens.js`, `screens-ui.js` | projector and extra screens |
 | `public/stage.html`, `remote.html`, `phones.js` | musicians' view, phone remote, messages |
-| `public/chords.js` | shared: chords, slides, slide drawing (`richBox`), animation playback (`build`), transitions |
+| `public/chords.js` | shared: chords, slides, slide drawing (`picture`: the one function that draws a designed, picture or video slide for the projector, Screens, Live, added screens and phones; `richBox` inside it), animation playback (`build`), transitions |
 | `public/theme.js` | light/dark and colour schemes (`LOOKS`; add a line to add a scheme) |
 | `public/general.js` | Settings › General (language, clock, metronome sound, updates) and the own Wi-Fi card |
 | `public/tour.js` | Settings › Help: the guided tour and the step-by-step guides |
@@ -31,14 +39,13 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 | `scripts/deckcraft.js` | downloads DeckCraft 0.21.0 (checksum verified) into `public/deckcraft/` |
 | `pptx.js` / `deckmake.js` | reads .pptx into slides / writes slides back to .pptx |
 | `deckfonts.js`, `fonts.js` | fonts for the editor, screens and phones |
-| `public/editor.js` | **old slide editor, no longer reachable** (still defines some shared helpers: check before removing) |
 | `canva.js`, `drive.js`, `youtube.js`, `webimport.js`, `pdf.js`, `bible.js`, `search.js` | imports, sync and search |
 | `export.js` | songs to PDF (own small PDF writer), OpenLP and CSV, saved in Downloads |
 | `gemini.js`, `localllm.js`, `geminiquota.js`, `mcp.js`, `public/assistant.js` | Ask LAMP and MCP |
 | `desktop.js`, `shell.js`, `platform.js`, `web.js`, `start.js` | launchers and desktop bridge |
 | `publish.command`, `mac-release.command`, `autopublish.sh`, `.github/workflows/build.yml` | releasing |
-| `test/smoke.js`, `test/server.js` | `npm test`: helpers; the real server and library |
-| `test/window.js`, `test/editor.js` | `npm run test:editor`: the main window; the slide editor |
+| `test/smoke.js`, `test/server.js`, `test/service.js` | `npm test`: helpers; the real server and library; v2.8's parts and two laptops with a stand-in Google Drive |
+| `test/window.js`, `test/editor.js` | `npm run test:editor`: the main window (four parts side by side; `LAMP_ONLY=words` runs only matching checks); the slide editor |
 
 ## The slide editor
 - A presentation with `deck` (media id of a .pptx) is opened from that file; otherwise `deckmake.js` builds one from the slides. Saving (`POST /api/deck`) re-reads it with `pptx.js`.
@@ -53,9 +60,36 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 - Colours: DeckCraft's `.wasm` holds its theme as JSON text (`"id": "craft.artcraft"`). `?look=` on the editor's page makes the server send that `.wasm` with the JSON replaced by one of the same length made from `LOOKS`; the file on disk is not touched, and an unknown version is served as it is. `dkLoad` reloads the editor when the scheme changed.
 - Upgrading DeckCraft: change `VER` in `scripts/deckcraft.js`, then run `npm run test:editor`.
 
+## The main window's files (v2.8.1)
+- They are plain scripts that share one set of names, loaded in the order listed in `operator.html`; no modules, no build step. A name used **while a file loads** must be in the same file or an earlier one; names used later, inside functions, can be anywhere.
+- `start.js` comes after them and does the first loading (`connect()`, `load()`, `loadMedia()`…). Put anything that must run once at the start there.
+- The split changed no logic: only the spacing, and those first calls moved to `start.js`.
+- Something a slide shows is drawn by `Chords.picture`. Do not draw slides separately in a page: that is how Live and the projector came to differ. The remote's small pictures (`remote.html`, `thumb`) are still their own, because phones need still pictures.
+
+## Live, Screens and projector showing the same (v2.8.1)
+- `syncCard` puts the live card through the same `Chords.build` clicks as the projector (`Chords.whole` shows other cards complete). `mirror` copies the Screens preview's video on to the live card, so there is one video to keep in time, not two.
+- The projector reports its position (`vpos`) for media and for slide videos that play once; `keepUp` follows it. `bgAt` is when the current background started, and `Chords.joinLoop` joins there.
+- Pictures in the live previews must not have `loading="lazy"`: they are prepared off the page, where lazy pictures never load, so the preview waited 1.5 s.
+
+## Services, song order, timers, history (v2.8)
+- The Service tab has two views: `#sv_home` (the list) and `#sv_flow` (one open service). `Services.add(items)` opens the window that asks which service (`#adp`); `Services.told` says where it went. Adding to a service that is not open goes through `POST /api/services/add`, and does not open it.
+- Ben finds a busy Service tab hard to use: an open service shows only number, title, one grey line, the private note, and Live or Next. Everything else belongs in ⋯ (`itemMenu`, `svMenu`), with short names and no "…". A background that was chosen is named beside *Background* in the menu.
+- Backgrounds (v2.8.2, Ben's rule: **the song list and the service are separate**): `Chords.partBg` decides for the server and the window alike: the part's own `bg`, then its nearest heading's, then the service's, then the default (a media id, `'none'` = black, or absent). It applies only when a `go` message carries `part` (the item's `k`), which only the Service tab and Next send; the server keeps `state.part` and `state.svc`. Without `part`, the default background. A presentation's or slide's own background always wins. Bible passages follow unless `bibleBg` is off, but a part's own still shows.
+- `songBg` (a background of a song's own) is no longer used or offered, but it is still stored and synced, so nothing was lost.
+- A service = `{ uid, name, day, items, bg, updated }`. Items: `{ k, t, id, title, order, note, bg }`, where `t` is song, pres, media, `head`, `timer` or `track`. `k` never changes, and merging goes by it. The page works on `svc` as before; `Services.changed()` saves it 0.3 s after each change.
+- Short section names: `Chords.short` (`SHORT` in chords.js); older typed forms (`TYPED`) still work.
+- Song order = a list of section tokens (`Verse 1`, `Chorus`, `Chorus~2` for a second section with the same name). The server sends `state.song.body` **already laid out in that order**, with `order` and `src` (as written) beside it, so phones, screens and MCP need no change. `planned()` finds the order in the open service for every way of sending a song live. `go({ insert, jump })` adds a section after the live one.
+- Countdown = a made-up presentation (`state.pres.timer`, with font, size and colour; slide from `Chords.cdSlide`); a ticker in `chords.js` fills in every `.cd[data-end]`. Speaker's timer = `state.talk`, screens box `timer`. All use the server's clock (`Chords.off`).
+- Sync: `lamp-sync-base.json` beside the library is the last copy both sides agreed on, and `merge.js` compares both sides with it. What counts as agreed is the copy really sent or read (`agreed` in `drive.js`), never a fresh look at the library: an edit made during a sync was lost that way. Services and song history are in their own Drive file, `services.json`. A change beats a deletion; if both changed the same song, the later one stays and the other goes to Recently deleted. Nothing is taken while something is live. Each connected laptop numbers new items from its own block (`idBlock`), so ids cannot clash. "Needs your decision" is left only for the first connection of a laptop that has its own songs.
+- Recently deleted is per computer (`bin` table), 30 days. Files of deleted media stay until then.
+- History: a song counts once a day after 60 s live (`LAMP_PLAY_MS` changes that for tests).
+- Music: files have the media scope `music`; links have the type `link`. A Spotify link plays in **the person's own Spotify app**: `spotify.js` sends it AppleScript commands through `osascript` (Mac only; elsewhere the link opens). macOS asks once (`NSAppleEventsUsageDescription` in `src-tauri/Info.plist`) and may ask again after an update, as LAMP is not signed by Apple. The embed of 2.8.1 was removed: in WebKit it cannot sign in, so it plays previews only. **Do not use Spotify's Web API or playback SDK**: they need a developer app and Premium, and its rules forbid use at public services and with lyrics or slides. Other links open in their own app.
+- The hidden slide editor takes the keyboard when it loads; `deckhost.js` gives it back (hotkeys were dead until the next click).
+- Package: `prepare.js` drops unused parts of `node_modules` and Node's debugging names, and packs Node whole if that fails. `beforeDevCommand` has `wait: true`: without it Cargo reads `payload/` while `prepare.js` is still removing files, and `npm start` fails. `mac-release.command` packs the .dmg with LZMA.
+
 ## General settings, languages, metronome (v2.7)
 - `general` setting = `{ lang, clock, click }`, cleaned by `genCfg()`, sent to every screen as `gen`. Appearance and "play on this computer" (`gclick`) are per computer.
-- English stays in the code. `i18n.js` swaps texts as they appear, from `lang/<code>.json` (`{}` = a number or name; `{1}`, `{2}` to change the order). A text that is not in the file stays English. **Anything the user typed must be inside the `SKIP` selectors or `data-raw`**, and a select that lists names needs `data-names`. Setting `window.I18NMISS = new Set()` before loading collects untranslated texts. Not translated on purpose: section names (Verse, Chorus), assistant (MCP) and GitHub set-up steps, the old editor, errors from the server.
+- English stays in the code. `i18n.js` swaps texts as they appear, from `lang/<code>.json` (`{}` = a number or name; `{1}`, `{2}` to change the order). A text that is not in the file stays English. **Anything the user typed must be inside the `SKIP` selectors or `data-raw`**, and a select that lists names needs `data-names`. Setting `window.I18NMISS = new Set()` before loading collects untranslated texts. Not translated on purpose: section names (Verse, Chorus, V1, Pre-C), assistant (MCP) and GitHub set-up steps, most errors from the server. Some texts are built from pieces (`Countdown · 5 min`), so a search for a key that finds nothing does not prove it is unused.
 - All seven languages must have the same keys (`npm test` checks). Traditional Chinese was converted from Simplified, with Taiwan wording. No fluent speaker has checked any of them yet.
 - Metronome: beat one is `LEAD` (200 ms) after a song goes live, so every device hears of it in time. `beat()` gives `i: -1` until then. The dots follow `beat()`; the sound comes from `Screens.clicks(get)`, which books beats 2.5 s ahead on the audio clock every 100 ms and books again when the song, sound, clock or speaker delay changes. Do not go back to booking one click per drawn frame: a busy page then loses beats.
 - Own Wi-Fi: Internet Sharing needs a source with an address, so `ownSet` adds a service `LAMP network` on `lo0` (10.10.10.1) and then saves Internet Sharing's own settings (`com.apple.nat.plist`, through SCPreferences in a JXA script), all in one macOS password window. macOS starts the network when that file is saved, which is also all that System Settings does (seen in the system log of Ben's Mac, macOS 27.3). Only macOS can set the Wi-Fi name and password, so they are chosen once in System Settings; `hasPass` looks for the keychain entry and LAMP never starts a network without one. Ben confirmed 2.7.0's manual version with phones; **the one-button version still needs his test**.
@@ -82,7 +116,13 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 ## Status
 Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel, reopen, Spin/Teeter/Grow, themes, clean `npm install`. v2.5.0 and v2.5.1 built all downloads. `npm run test:editor` also passes on Ben's Mac in Playwright's WebKit (not the Mac app itself). Checked by hand in the Mac app (28 Dec 2026, debug build, temporary library): the editor opens, type, ⌘C/X/V/Z, ⌘Y, ⇧⌘Z, ribbon Paste, copying boxes and slides, title, Done, reopen.
 
-**Not yet verified:** v2.7.1's one-button own Wi-Fi (macOS accepts the settings only with Ben's password), the account name and photo with a real Google account (tested with a stand-in), the translations, the metronome sounds by ear; v2.6.1 and v2.7.1 in the Mac app itself (tested in Playwright's WebKit) and its OpenLP files in OpenLP; phone remote fonts on a real phone; Canva editable import with a real account (tested with a stand-in); Intel Mac and Linux builds in use.
+**Not yet verified (v2.8.2):** a release build with the new `server/` folder packed in it; the new translations. Ben ran it from source in the Mac app and Spotify works. (The split server gave the same answers as the old one to 363 requests sent to both.)
+
+**Not yet verified (v2.8.1):** the main window's new files in the Mac app itself (tested in Playwright's WebKit); a real projector beside the Live column.
+
+**Not yet verified (v2.8.0):** merging through a real Google Drive between two laptops (tested with a stand-in); the Mac app itself (tested in Playwright's WebKit); music by ear; the slimmed Node on Linux, Intel Macs and in a real release build; the new translations.
+
+**Earlier, not yet verified:** v2.7.1's one-button own Wi-Fi (macOS accepts the settings only with Ben's password), the account name and photo with a real Google account (tested with a stand-in), the translations, the metronome sounds by ear; v2.6.1 and v2.7.1 in the Mac app itself (tested in Playwright's WebKit) and its OpenLP files in OpenLP; phone remote fonts on a real phone; Canva editable import with a real account (tested with a stand-in); Intel Mac and Linux builds in use.
 
 ## Known bugs and limits
 - The ribbon Paste fix in `deckhost.js` (`dkKeys`) goes by the button's position on the Home tab: check it when upgrading DeckCraft (`npm run test:editor` covers the button, not its list).
@@ -91,11 +131,11 @@ Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel
 - Canva's API gives PowerPoint only for some designs; refused pages arrive as still pictures or are left out, with Canva's reason (`e.canva`: `license_required` = unpaid Pro parts). That cannot be fixed in LAMP and must not be worked round. Canva animations do not come across as editable ones.
 - Fonts that exist only inside a PowerPoint under another internal name may be substituted in the editor.
 - Found in the v2.5.3 sweep of `server.js` and `operator.html`, all fixed by v2.6.1.
-- Ids are never reused (`lastIds` in settings, per computer, not synced). Two computers that both delete and add between syncs can still pick the same id.
+- Ids are never reused (`lastIds` in settings, per computer, not synced).
+- A laptop still on v2.7.1 or older does not merge and ignores saved services: update every laptop that shares a library.
 
 ## Backlog (ask Ben for priorities)
 1. Have a fluent speaker check each language.
-2. Shrink the app: v2.4.1 installed 299 MB = Node 113, libraries 87, editor 83, rest 16 (download 100 MB). Start with `node_modules`.
-3. Remove the old editor in `public/editor.js` and dead CSS in `operator.html`.
-4. Start-up window and phones following the colour scheme.
-5. Sound engineer and lighting (vision only).
+2. Shrink further: the editor's `.wasm` (79 MB, 15 MB packed) and Node (104 MB, 25 MB packed) are nearly all of it now. The Linux AppImage is large because of its media libraries.
+3. Start-up window and phones following the colour scheme.
+4. Sound engineer and lighting (vision only).

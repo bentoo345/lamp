@@ -90,15 +90,16 @@
   }
   function slides(text, n) {
     n = n === undefined ? ((r.Chords && r.Chords.lps) || 0) : n;   // lines per slide, 0 = keep as written
-    const out = []; let name = '', cur = [];
+    const out = []; let name = '', cur = [], again = false;
     const flush = () => {
       if (cur.length) { const per = n > 0 ? n : cur.length;
-        for (let i = 0; i < cur.length; i += per) out.push({ name, lines: cur.slice(i, i + per) }); }   // exactly n lines per slide; the last may be shorter
+        for (let i = 0; i < cur.length; i += per) { out.push({ name, lines: cur.slice(i, i + per), ...(again ? { new: true } : {}) }); again = false; } }   // exactly n lines per slide; the last may be shorter
       cur = [];
     };
     for (const raw of text.replace(/\r/g, '').split('\n')) {
       const h = raw.match(/^\{(?:c|comment|sov|start_of_\w+):?\s*(.*)\}$/i);
       if (h) { flush(); name = h[1] || name; continue; }
+      if (raw === '{new}') { flush(); again = true; continue; }   // from arrange(): a section starts here, even if the one before has the same name
       if (/^\{.*\}$/.test(raw)) continue;
       if (!raw.trim()) { flush(); continue; }
       cur.push(raw);
@@ -108,6 +109,52 @@
   // The slides as shown live. A song starts on an empty slide (its background, no words), unless it opens with an intro (or with chords alone, which show no words)
   const live = (text, n) => { const sl = slides(text, n), all = slides(text, 0)[0];
     return all && !/\bintro/i.test(all.name) && all.lines.some(l => parseLine(l).some(x => x.t.trim())) ? [{ name: 'Empty slide', lines: [], empty: true }, ...sl] : sl; };
+  // ---- the order a song is sung in. A song is written once; an order is a list of section names, such as ['Verse 1', 'Chorus', 'Verse 2', 'Chorus'].
+  // A second section written under the same name is called "Chorus~2".
+  const SHORT = { verse: 'V', chorus: 'C', 'pre-chorus': 'Pre-C', 'post-chorus': 'Post-C', bridge: 'B', interlude: 'Int', instrumental: 'Inst', turnaround: 'Turn', refrain: 'Ref', ending: 'End' };
+  const TYPED = { i: 'intro', p: 'pre-c', pc: 'post-c', t: 'tag', il: 'int', in: 'inst', ta: 'turn', r: 'ref', e: 'end', o: 'outro', x: 'other', co: 'coda' };   // still understood when typed (the short forms before v2.8.2)
+  // "Pre-Chorus 2" -> "Pre-C2", "Chorus / Bridge" -> "C/B"
+  const short = name => String(name || '').replace(/\(.*?\)/g, '').split(/\s*[\/&+]\s*/).map(x => { const m = /^(.*?)\s*(\d+[a-z]?)?$/i.exec(x.trim()); return (SHORT[m[1].toLowerCase().replace(/^(pre|post)[- ]?chorus$/, '$1-chorus')] || m[1].replace(/\s+/g, '').slice(0, 8)) + (m[2] || ''); }).join('/');
+  function parts(text) {   // [{tok, name, code, text}] as written; code is the short form musicians write: V1, C, B
+    const out = [], seen = {}, codes = {}; let name = '', cur = [];
+    const end = () => { if (cur.some(l => l.trim() && !/^\{.*\}$/.test(l))) { const k = seen[name] = (seen[name] || 0) + 1; out.push({ tok: name + (k > 1 ? '~' + k : ''), name, text: cur.join('\n').replace(/^\n+|\s+$/g, '') }); } cur = []; };
+    for (const raw of String(text || '').replace(/\r/g, '').split('\n')) { const h = raw.match(/^\{(?:c|comment|sov|start_of_\w+):?\s*(.*)\}$/i); if (h && h[1]) { if (h[1] !== name || !cur.length) end(); else { cur.push(''); continue; } name = h[1]; } else cur.push(raw); }
+    end();
+    for (const p of out) {
+      let c = short(p.name) || 'S', k = 1; const base = c; while (codes[c.toLowerCase()]) c = base + "'".repeat(k++); codes[c.toLowerCase()] = 1; p.code = c;
+    }
+    return out;
+  }
+  const arrange = (text, order) => { if (!Array.isArray(order) || !order.length) return text; const by = new Map(parts(text).map(p => [p.tok, p]));
+    const l = order.map(t => by.get(t)).filter(Boolean); return l.length ? l.map(p => '{new}\n{c: ' + p.name + '}\n' + p.text).join('\n\n') : text; };   // a section that has since gone from the song is passed over
+  // "V1 C V2 C B Cx2" -> { order, bad: ['what was not understood'] }
+  function readOrder(text, str) {
+    const ps = parts(text), order = [], bad = [], code = w => ps.find(p => p.code.toLowerCase() === w), any = w => code(w) || ps.find(p => p.name.toLowerCase().replace(/\s+/g, '') === w) || code(/1$/.test(w) ? w.slice(0, -1) : w + '1');
+    const find = w => { w = w.toLowerCase(); const m = /^([a-z]+)(\d+[a-z]?)?$/.exec(w), old = m && TYPED[m[1]]; return any(w) || (old ? any(old + (m[2] || '')) : undefined); };
+    for (const w of String(str || '').split(/[\s,;>→]+/).filter(Boolean)) {
+      let m = /^[x×*](\d)$/i.exec(w); if (m && order.length) { for (let i = 1; i < +m[1]; i++) order.push(order[order.length - 1]); continue; }
+      let p = find(w), n = 1; if (!p && (m = /^(.+?)[x×*](\d)$/i.exec(w))) { p = find(m[1]); n = +m[2]; }
+      if (p) for (let i = 0; i < n; i++) order.push(p.tok); else bad.push(w);
+    }
+    return { order, bad };
+  }
+  // the background chosen for part i of a service: its own, else that of the heading it is under, else the service's. null = the default one, 'none' = black.
+  // has(id): is that picture still in the library?
+  const partBg = (sv, i, has) => { const l = sv.items || []; let h = i; while (h >= 0 && (l[h] || {}).t !== 'head') h--;
+    for (const x of [l[i], l[h], sv]) if (x && (x.bg === 'none' || (x.bg && has(x.bg)))) return x.bg; return null; };
+  const starts = (a, i) => i === 0 || a[i - 1].name !== a[i].name || !!a[i].new;   // is this the first slide of a section?
+  const sections = sl => sl.map((s, i) => ({ i, name: s.name, empty: s.empty })).filter(x => starts(sl, x.i));
+  // where a slide is (which section, which time round, how far in), and the same place after the order has changed
+  const place = (sl, i) => { const ss = sections(sl), s = ss.filter(x => x.i <= i).pop(); return s ? { name: s.name, nth: ss.filter(x => x.name === s.name && x.i <= i).length - 1, off: i - s.i } : null; };
+  const findPlace = (sl, p) => { if (!p) return 0; const ss = sections(sl), l = ss.filter(x => x.name === p.name), s = l[Math.min(p.nth, l.length - 1)]; if (!s) return 0; const nx = ss[ss.indexOf(s) + 1]; return Math.min(s.i + p.off, (nx ? nx.i : sl.length) - 1); };
+  // ---- time left, on a countdown slide (class cd) and on the speaker's timer. off = how far this device's clock is from the LAMP computer's
+  const left = ms => { const over = ms < 0, s = over ? Math.floor(-ms / 1000) : Math.ceil(ms / 1000), h = Math.floor(s / 3600), p = x => String(x).padStart(2, '0'); return (over && s ? '+' : '') + (h ? h + ':' + p(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + p(s % 60); };
+  const cdLeft = end => left(Math.max(0, end - Date.now() - (r.Chords.off || 0)));
+  if (r.document) setInterval(() => { for (const e of r.document.querySelectorAll('.cd')) { const t = cdLeft(+e.dataset.end); if (e.textContent !== t) e.textContent = t; } }, 200);
+  // a countdown's slide: the words with the time large under them. end: when it reaches zero; now: fixed text, for a preview
+  const cdSlide = (title, end, now, look) => { const L = look || {}, run = (o, sz) => ({ sz: sz * (+L.size || 100) / 100, c: L.color || '#ffffff', ...(L.font ? { f: L.font } : {}), b: 1, sh: 1, ...o }), big = end ? { t: '', cd: end } : { t: now };
+    return { clear: true, w: 960, h: 540, text: title, img: null, bg: null, els: [{ x: 5, y: title ? 22 : 18, w: 90, h: 56, va: 'm', paras: [...(title ? [{ al: 'c', runs: [run({ t: title }, 44)] }] : []), { al: 'c', runs: [run(big, 130)] }] }] }; };
+  const cdHtml = end => `<span class="cd" data-end="${+end}" style="font-variant-numeric:tabular-nums">${cdLeft(+end)}</span>`;
   // "[BRIDGE] [x3]" is one heading; some sites also run a line of chords straight into its words
   const tidyChart = t => t.replace(/^[ \t]*\[([^\]\n]+)\][ \t]*\[(x ?\d+)\][ \t]*$/gim, '[$1 $2]')
     .replace(/^([ \t]*(?:[A-G][#b]?(?:m|maj|sus|add|dim|aug)?\d*(?:\/[A-G][#b]?)?[ \t]+){3,})((?![A-G][#b]?(?:m|maj|sus|add|dim|aug)?\d*(?:[ \t\/]|$))[A-Z][a-z’']*[ ,]+[A-Za-z’']+.*)$/gm, (m, chords, words) => chords.trimEnd() + '\n' + words)
@@ -284,7 +331,7 @@
   const okc = c => /^(#[0-9a-fA-F]{3,8}|rgba?\([\d., ]+\)|[a-z]+)$/.test(c || '') ? c : '';
   const okg = c => /^(linear|radial)-gradient\([\w#%.,() -]+\)$/.test(c || '') ? c : '';
   const fam = f => String(f || '').replace(/[^\w \-.]/g, '').trim();
-  // Slide CSS shared by the renderer and the in-place text editor (public/editor.js). q(pt) converts points to cqh.
+  // Slide CSS. q(pt) converts points to cqh.
   const url = f => `url('${esc(f).replace(/'/g, '%27')}')`;   // single quotes: this sits inside style="..."
   const ptq = H => pt => (pt / H * 100).toFixed(3) + 'cqh';
   const runCss = (r, q) => runBase(r, q) + (r.st ? `text-decoration:${r.u ? 'underline ' : ''}line-through;` : '') + (r.vs ? `vertical-align:${r.vs > 0 ? 'super' : 'sub'};font-size:${q(r.sz * .65)};` : '') + (r.sp ? `letter-spacing:${q(r.sp)};` : '') + (okc(r.hl) ? `background-color:${okc(r.hl)};` : '');
@@ -298,7 +345,7 @@
     return `<img src="${esc(f)}" draggable="false" style="position:absolute;max-width:none;max-height:none;object-fit:fill;background:none;width:${(10000 / kx).toFixed(2)}%;height:${(10000 / ky).toFixed(2)}%;left:${(-(c.l || 0) * 100 / kx).toFixed(2)}%;top:${(-(c.t || 0) * 100 / ky).toFixed(2)}%;${op != null ? `opacity:${+op};` : ''}">`; };
   function richBox(s, file, ar, edit) {
     const W = s.w || 960, H = s.h || 540, q = ptq(H), fit = W / H >= (ar || 16 / 9) ? 'width:100%' : 'height:100%';
-    const col = okg(s.bgc) ? '#ffffff' : okc(s.bgc) || '#ffffff';
+    const col = okg(s.bgc) ? '#ffffff' : s.clear ? 'transparent' : okc(s.bgc) || '#ffffff';
     // the reset stops the page around the slide (bold lyrics, centred text, shadows) leaking into the slide's own text
     let h = `<div class="rs" style="${fit};aspect-ratio:${W}/${H};background-color:${col};${okg(s.bgc) ? `background-image:${s.bgc};` : ''}font-weight:400;font-style:normal;text-shadow:none;line-height:normal;text-align:left;letter-spacing:normal;white-space:normal;">`;
     if (s.bgi && file(s.bgi)) h += `<div style="position:absolute;inset:0;background:${url(file(s.bgi))} center/cover no-repeat;${s.bgo != null ? `opacity:${+s.bgo};` : ''}"></div>`;
@@ -321,7 +368,7 @@
         n = p.bu === '#' ? n + 1 : 0;
         const r0 = p.runs[0] || { sz: 18 }, ind = p.ind || 0;
         const bu = p.bu ? `<span style="display:inline-block;min-width:${q(-ind || r0.sz * .8)};text-indent:0;${runCss(r0, q)}">${p.bu === '#' ? n + '.' : esc(p.bu)}</span>` : '';
-        const runs = p.runs.map(r => r.t ? `<span style="${runCss(r, q)}">${esc(r.t).replace(/\n/g, '<br>')}</span>` : '').join('');
+        const runs = p.runs.map(r => r.cd ? `<span style="${runCss(r, q)}">${cdHtml(r.cd)}</span>` : r.t ? `<span style="${runCss(r, q)}">${esc(r.t).replace(/\n/g, '<br>')}</span>` : '').join('');
         body += `<div${e.an ? ` data-p="${pi++}"` : ''} style="position:relative;${paraCss(p, q, e.nw)}">${bu}${runs || '&nbsp;'}</div>`;
       }
       h += `<div class="re"${d} style="${st}">${pic}${body}</div>`;
@@ -490,9 +537,18 @@
   }
   // ---- video frames, what comes next, and swapping slides without a flash
   const stopAt = (s, step) => s.stops && s.stops.length > 1 ? s.stops[Math.min(step, s.stops.length - 1)] : s.stops && s.stops.length === 1 ? s.stops[0] : step ? -1 : 0;   // -1 = last frame
-  function vid(file, s, step, attrs) {
+  // ---- the one place that turns a designed, picture or video slide into a page's own picture of it: the projector, Screens, Live,
+  // added screens and phones all call this, so a change here reaches every one of them. '' = a slide of words only
+  const files = p => id => p && p.files && p.files[id] ? '/media/' + p.files[id] : '';   // a presentation's own pictures, by id
+  function picture(s, file, ar, o) {   // o: { im: a newer copy of the picture, step: null = as it arrives, attrs, sound }
+    o = o || {}; if (s.els) return richBox(reveal(s), file, ar);
+    const m = o.im || s.im; if (!m) return '';
+    return m.type === 'video' ? vid(m.file, s, o.step || 0, o.attrs, o.sound) : `<img src="/media/${esc(m.file)}"${o.attrs || ''}>`;
+  }
+  // `sound` is for the projector: it starts the video itself, with its sound
+  function vid(file, s, step, attrs, sound) {
     const t = s.hold ? stopAt(s, step) : null;
-    return `<video src="/media/${esc(file)}${t !== null && t >= 0 ? '#t=' + (t || .001) : ''}"${t === null ? ' autoplay' : ` data-t="${t}"`} preload="auto" muted playsinline${s.loop ? ' loop' : ''}${attrs || ''}></video>`;
+    return `<video src="/media/${esc(file)}${t !== null && t >= 0 ? '#t=' + (t || .001) : ''}"${t !== null ? ` data-t="${t}"` : sound ? '' : ' autoplay'} preload="auto"${sound ? '' : ' muted'} playsinline${s.loop ? ' loop' : ''}${attrs || ''}></video>`;
   }
   // the next press of Next: another click on this slide, or else the following slide before any click
   const upNext = (p, i, step) => step < steps(p.slides[i]) ? { s: p.slides[i], i, step: step + 1 } : p.slides[i + 1] ? { s: p.slides[i + 1], i: i + 1, step: 0 } : null;
@@ -573,5 +629,9 @@
     });
   }
   const richText = s => (s.els || []).filter(e => e.paras).map(e => e.paras.map(p => p.runs.map(r => r.t).join('')).join('\n')).join('\n\n');
-  r.Chords = { live, HEADING, toWhole, fromWhole, ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  // a looping background joins in where it already is on the other screens (`since` = when it started, by LAMP's clock)
+  function joinLoop(v, since, now) { const go = () => { const d = v.duration; if (!d || !isFinite(d) || !since) return; const t = ((now || Date.now()) - since + (Date.now() - t0)) / 1000 % d, off = Math.abs(v.currentTime - t); if (Math.min(off, d - off) > .4) v.currentTime = t; }, t0 = Date.now(); if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true }); }
+  // a slide as a whole again: everything on it, whatever `build` had hidden or moved
+  function whole(root) { root.querySelectorAll('[data-e],[data-p],[data-l]').forEach(n => { n.getAnimations().forEach(x => x.cancel()); for (const k of ['visibility', 'rotate', 'scale', 'translate', 'filter']) n.style[k] = ''; }); }
+  r.Chords = { files, picture, joinLoop, whole, live, parts, short, partBg, arrange, readOrder, starts, sections, place, findPlace, left, cdHtml, cdSlide, off: 0, HEADING, toWhole, fromWhole, ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

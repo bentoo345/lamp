@@ -3,11 +3,11 @@
   const BASE = { name: 'Screen', type: 'blank', font: '', size: 100, color: '#ffffff', chordColor: '#e0a63a', bg: '#000000', align: 'center', pos: 'middle',
     bold: true, caps: false, shadow: true, band: false, chords: false, numbers: false, section: false, media: true, videos: true, forceFont: false, forceSize: false, black: true, fade: true, flash: false, slides: 'box' };
   // every item on a screen is a box in % of the screen: [on, x, y, width, height]
-  const boxes = o => Object.fromEntries(['words', 'next', 'title', 'key', 'clock', 'metro'].map((k, i) => { const [on, x, y, w, h] = o[i]; return [k, { on: !!on, x, y, w, h }]; }));
+  const boxes = o => Object.fromEntries(['words', 'next', 'title', 'key', 'clock', 'metro', 'timer'].map((k, i) => { const [on, x, y, w, h] = o[i] || [0, 3, 90, 25, 7]; return [k, { on: !!on, x, y, w, h }]; }));
   const full = [1, 4, 4, 92, 92], NX = [0, 4, 72, 92, 22], TI = [0, 3, 3, 54, 7], KY = [0, 58, 3, 17, 7], CL = [0, 77, 3, 20, 7], ME = [0, 30, 90, 40, 7], on = b => [1, ...b.slice(1)];
   const PRESETS = {
     stage: { name: 'Confidence', type: 'stage', bold: false, shadow: false, align: 'left', pos: 'top', size: 90, chords: true, section: true, media: false, black: false, fade: false,
-      boxes: boxes([[1, 3, 12, 94, 55], [1, 3, 69, 94, 19], on(TI), on(KY), on(CL), on(ME)]) },
+      boxes: boxes([[1, 3, 12, 94, 55], [1, 3, 69, 94, 19], on(TI), on(KY), on(CL), on(ME), [1, 3, 90, 25, 7]]) },   // the timer shows only while it runs
     audience: { name: 'Audience', type: 'audience', slides: 'fill', boxes: boxes([full, NX, TI, KY, CL, ME]) },
     lower: { name: 'Lower third', type: 'lower', bg: '#00b140', pos: 'bottom', size: 60, band: true, media: false, slides: 'text', boxes: boxes([[1, 5, 68, 90, 28], NX, TI, KY, CL, ME]) },
     upper: { name: 'Upper third', type: 'upper', bg: '#00b140', pos: 'top', size: 60, band: true, media: false, slides: 'text', boxes: boxes([[1, 5, 4, 90, 28], NX, TI, KY, CL, ME]) },

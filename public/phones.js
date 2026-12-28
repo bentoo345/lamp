@@ -106,7 +106,7 @@
   // Google Drive sync card (Settings > Account)
   const gd = document.createElement('div'); gd.className = 'stc'; gd.style.marginBottom = '10px'; document.querySelector('#st_si').append(gd);
   const drv = async (p, o) => (await fetch('/api/drive' + p, o ? { method: 'POST', body: JSON.stringify(o) } : undefined)).json();
-  let lastSvc = null, shown = '';
+  let shown = '';
   // whose Google account this is: photo (or first letter), name and address
   const face = u => { if (!u || !(u.name || u.email)) return ''; const e = t => String(t).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'), l = e((u.name || u.email).trim()[0].toUpperCase());
     return `<div id="gd_who" data-raw style="display:flex;gap:12px;align-items:center;margin:2px 0 12px"><span style="position:relative;flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--a);color:var(--p);display:grid;place-items:center;font-size:20px;font-weight:700">${l}${u.photo ? `<img alt="" referrerpolicy="no-referrer" src="${e(u.photo)}" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">` : ''}</span><span style="min-width:0;overflow-wrap:anywhere"><b style="display:block;font-size:15px">${e(u.name || u.email)}</b>${u.name ? `<span class="m">${e(u.email)}</span>` : ''}</span></div>`; };
@@ -126,16 +126,15 @@
     const on = (id, fn) => { const e = gd.querySelector('#' + id); if (e) e.onclick = fn; };
     on('gd_go', async () => { const r = await drv('/connect', { clientId: (gd.querySelector('#gd_id') || {}).value, clientSecret: (gd.querySelector('#gd_sec') || {}).value, mode: gd.querySelector('#gd_mode').value }); gd.querySelector('#gd_msg').textContent = ' Finish signing in, in your browser.'; if (!r.opened && r.url) window.open(r.url); });
     on('gd_now', () => drv('/sync', { pull: true }).then(poll));
-    on('gd_take', async () => await askYesNo('Replace this Mac’s library with the newer one from Google Drive?') && drv('/sync', { force: 'pull' }).then(poll));
+    on('gd_take', () => drv('/sync', { pull: true }).then(poll));
     on('gd_push', async () => await askYesNo('Replace the library on Google Drive with this Mac’s?') && drv('/sync', { force: 'push' }).then(poll));
     on('gd_pull', async () => await askYesNo('Replace this Mac’s library with the one on Google Drive? A backup is kept.') && drv('/sync', { force: 'pull' }).then(poll));
     on('gd_off', () => drv('/disconnect', {}).then(poll));
   };
   const poll = async () => {
     const s = await drv('').catch(() => null); if (!s) return;
-    const svc = localStorage.gset || '[]';   // the service order lives in this page, so pass it on for syncing
-    if (svc !== lastSvc) { lastSvc = svc; drv('/service', { service: JSON.parse(svc) }); }
-    if (s.pulledAt > +(localStorage.gpulled || 0)) { localStorage.gpulled = s.pulledAt; localStorage.gset = JSON.stringify(s.service || []); localStorage.gsat = -1; location.reload(); return; }
+    // a newer library is taken by itself while nobody is using this window and nothing is live
+    if (s.state === 'newer' && !cur && !document.querySelector('dialog[open]') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) drv('/sync', { pull: true });
     drawDrive(s);
   };
   poll(); setInterval(poll, 8000);

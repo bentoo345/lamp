@@ -58,7 +58,7 @@ window.ScreensUI = (() => {
     edit(null, Screens.clean({ ...p, name, id: 's' + Date.now().toString(36) }));
   };
   // ---- editor: the preview follows every change; items are dragged and resized on it
-  const fields = () => [...dlgS.querySelectorAll('[data-k]')], LABEL = { words: 'Words / slide', next: 'Next slide', title: 'Title', key: 'Key', clock: 'Clock', metro: 'Beat dots' };
+  const fields = () => [...dlgS.querySelectorAll('[data-k]')], LABEL = { words: 'Words / slide', next: 'Next slide', title: 'Title', key: 'Key', clock: 'Clock', metro: 'Beat dots', timer: 'Speaker’s timer' };
   // `lay()` is the layout being edited: the screen itself (songs) or its second layout for slides and media
   const lay = () => mode === 'pres' && draft.pres ? draft.pres : draft;
   const read = () => {
@@ -70,7 +70,7 @@ window.ScreensUI = (() => {
   // overlay items are keyed by box name, or x0, x1… for labels and borders (drawn last, so they can be grabbed; a border is grabbed by its name tag)
   const item = k => k[0] === 'x' && k.length < 4 ? lay().extras[+k.slice(1)] : lay().boxes[k];
   const handles = () => {
-    const L = lay(), all = [...Object.entries(L.boxes).filter(([k, b]) => b.on && !(isMain && (k === 'next' || k === 'metro'))).map(([k]) => [k, LABEL[k]]), ...L.extras.map((e, i) => ['x' + i, e.t === 'rect' ? 'Border' : 'Label', e.t === 'rect'])];
+    const L = lay(), all = [...Object.entries(L.boxes).filter(([k, b]) => b.on && !(isMain && (k === 'next' || k === 'metro' || k === 'timer'))).map(([k]) => [k, LABEL[k]]), ...L.extras.map((e, i) => ['x' + i, e.t === 'rect' ? 'Border' : 'Label', e.t === 'rect'])];
     ov.innerHTML = all.map(([k, n, r]) => `<div class="sbx${r ? ' xr' : ''}" data-b="${k}"><span>${n}</span><i></i></div>`).join('');
     for (const el of ov.children) place(el, item(el.dataset.b));
   };

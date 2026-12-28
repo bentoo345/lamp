@@ -30,6 +30,11 @@ One hub for running a service. Projection and media are here today; sound mixing
 - **Metronome:** follows each song's tempo and time signature, and beats together on every added screen. Choose its sound under **Settings › General**.
 - **Languages:** use LAMP in English, Vietnamese, Khmer, Simplified or Traditional Chinese, Malay, Indonesian or Tamil (**Settings › General**). The phones follow. Songs, slides, Bible text and names are never translated, and the slide editor and some technical set-up text stay in English. The translations were made with AI, so corrections are welcome: they are in `public/lang`.
 - **Bible:** import your own Bible from CSV. The Bible tab opens on the list of all books; click a book to see its chapters. The version picker and Import button sit at the top. Or search by reference or abbreviation (John 3:16, Jn 3:16-18, 1 Cor 13, Ps 23, Rom 8:28,31) or by any words. Click a verse to preview it and double-click to send it live, like everywhere else in LAMP. Shift-click selects a range, and the buttons stay greyed out until something is selected. No Bible text is included with LAMP.
+- **Saved services:** a list of your services, like folders. Name and date each one, give it its own background (or one for each part), open or copy an earlier one, and add headings, private notes, countdowns and music. Several people can plan on their own laptops (see [Google Drive sync](#google-drive-sync)).
+- **Song order:** arrange a song for one service (V1 C V2 C B C) and still change it on the spot with a key.
+- **Timers:** a countdown on the main screen, and a speaker's timer that only confidence screens show.
+- **Recently deleted and song history:** get things back for 30 days, and see how often each song was used.
+- **Music:** play your own sound files, and Spotify links through your own Spotify app (on a Mac).
 - **Whole service on one page:** the order of worship runs top to bottom in the Live column, with a coloured title bar for each part (songs blue, presentations purple, media green); keep pressing Next, or Prev to go back.
 - **Hotkeys and settings:** press a key to jump the live song to its chorus, bridge, verse and so on. Orange tags at the top right of each section in the Live column remind you of its key. An experimental option (off by default) also tags the screens that show a slide. **Settings** (bottom of the left column) opens a pop-up where you can turn hotkeys on or off, remap every key and choose which tags to show.
 - **Live control:** separate Preview and Live columns, service order, cross-fades, and Show, Black or Desktop output. A clock and the computer's battery level sit at the top.
@@ -108,6 +113,21 @@ The version you are running is shown at the bottom of **Settings**.
 
 **Settings › General** has six colour schemes, each with a light and a dark side, shown as previews: LAMP Classic, Sunday Coffee, Midnight Mocha, Olive Grove, Still Waters and Rose of Sharon. **Theme** there sets the app to follow your computer's dark or light mode, or to stay dark or light. Screens (the projector, confidence monitors) stay black. The phone remote is always dark. The musician phone view is dark by default and has a Light / Dark button to switch that phone. The slide editor has the same colours. **Settings › Help** has a guided tour of the window, short step-by-step guides, quick fixes and answers to common problems.
 
+## Services
+
+Open **Service** in the left column to see all your services, with their dates. Click one to open it, and **All services** to go back. **⋯** beside a service renames, copies or deletes it. Changes are saved as you make them.
+
+- **Add:** press **+** beside a song, passage, slide, picture or music file. A window asks which service it goes into, or makes a new one. **+ Add** in an open service has *Heading* and *Countdown*.
+- **Background:** press **⋯** at the top and choose **Background** for the whole service, or black. **⋯** on a song or passage gives it another (for a countdown, under *Edit*); on a heading, it goes behind everything under it. Bible passages follow the service too, unless you turn that off in the **Backgrounds** tab. Songs sent live from the **Songs** tab always have the default background.
+- **Private notes:** press **⋯** on an item, then **Note**. Only the main window shows them.
+- **Song order:** press **⋯** on a song, then **Song order**. Press the sections in the order you will sing them, drag to move one, press **×** to remove one, or type it: `V1 C V2 C B C` (`Cx2` repeats). It belongs to that service only; the song itself does not change.
+- **Changing it on the spot:** a section's key (such as **C** for chorus) jumps to it, and Next then carries on with the plan from there. **Shift** and the key sings that section next. **R** starts the section again. The row of sections above the live slides does the same with the mouse (right-click for more), and **Back to the plan** undoes the changes.
+- **Countdown:** choose words, a number of minutes or a time of day, a background, the font, size and colour, and whether to go on to the next item at zero. While it is live, **− 1 min** and **+ 1 min** change it.
+- **Speaker's timer** (under Screens): set the minutes and press **Start**. It shows on confidence screens only, orange near the end and red when over.
+- **Music:** open **Music** in the left column to add sound files (MP3, M4A, AAC, WAV, FLAC, AIFF), which play through this computer with loop and fade out. On a Mac, ▶ on a Spotify link plays the whole song in your own Spotify app, with pause, position and fade out in LAMP. Install Spotify and sign in there first; the first time, macOS asks whether LAMP may control Spotify. A free account keeps its adverts and limits. On Windows and Linux the link opens instead. Spotify does not allow its music at public services, so use it for rehearsal.
+- **Undo a deletion:** press **Undo** straight away, or open **Settings › General › Recently deleted…** within 30 days (on the computer where it was deleted).
+- **Song history:** **Settings › General › Song history…** shows when each song was used and exports a table to help with CCLI reports. A song counts once a day, after a minute live. Remove a day if it was only a rehearsal.
+
 ## Google Drive sync
 
 LAMP can keep songs, presentations, Bibles, pictures and videos, fonts, shared styles and the service order the same on every laptop that signs in to the same Google account. Everything is stored in a hidden app folder in that account's Google Drive, so it does not appear in your normal files and uses your Drive storage. Each laptop keeps its own full copy and works offline.
@@ -131,7 +151,7 @@ Each laptop keeps its own full copy, so nothing is lost if the Drive copy goes.
 4. In LAMP open **Settings › Account**, paste both and press **Connect**. Approve in the browser. Google warns that the app is unverified: choose **Advanced**, then **Go to LAMP**.
 5. On every other laptop, paste the **same** client ID and secret and sign in with the **same** Google account.
 
-**How it works:** one person edits at a time. LAMP checks every two minutes and uploads changes. A newer library on Drive is taken when LAMP starts (if nothing is live) or when you press **Sync now**. If both sides changed, LAMP asks which to keep. A backup is made before any library is replaced. Deleting a picture or font on one laptop does not delete it from Drive. Remote and screen settings, the PIN, and sign-in details stay on each laptop.
+**How it works:** several people can work at the same time. LAMP checks every two minutes. If both sides changed, it puts the changes together: new songs and services from everyone are kept, and two people can plan the same service. If two people changed the same song, the later change stays and the other version goes to Recently deleted. Nothing changes while something is live. LAMP asks which library to keep only when a laptop that already has its own songs connects for the first time. Every laptop needs version 2.8 or later. A backup is made before any library is replaced. Deleting a picture or font on one laptop does not delete it from Drive. Remote and screen settings, the PIN, and sign-in details stay on each laptop.
 
 ## Added screens
 Under **Screens**, press **+ Add screen** and pick a starting point:
@@ -181,7 +201,7 @@ Song search looks at titles, artists, themes and lyrics, forgives typing mistake
 In **Media**, press **+ Add from YouTube…** and paste a link. To search inside LAMP, create a free YouTube Data API v3 key in Google Cloud Console and save it in the same window. Preview, Live and Screens play a muted copy; the projector fills the screen, trimming the edges slightly. Videos stream through YouTube's player, so internet is needed and adverts may appear. Nothing is downloaded.
 
 ## Text style
-**Aa Text** above the Preview column sets the global style (font, size, colour, alignment, position, bold, capitals, shadow) for all songs or all Bible passages. To make one song different, edit it, open the **Style** tab and tick **Use this song's own text style**. The song's background is chosen on the same tab. Text that would not fit is shrunk automatically, and very long Bible verses are split over several slides.
+**Aa Text** above the Preview column sets the global style (font, size, colour, alignment, position, bold, capitals, shadow) for all songs or all Bible passages. To make one song different, edit it, open the **Style** tab and tick **Use this song's own text style**. Backgrounds are chosen in the **Service** tab, or in **Backgrounds** for the default. Text that would not fit is shrunk automatically, and very long Bible verses are split over several slides.
 
 ## Download
 
@@ -290,7 +310,7 @@ Use **+ Add song** on the Songs tab, then **Import from files** (pick as many as
 - **By section or Whole song:** the switch at the top of the song editor changes between a box for each section and the whole song as one text. In one text, `[Verse 1]` on its own line starts a section, a blank line starts a new slide, and `[G]` in the words is a chord.
 - **Keep stanzas apart:** if the end of one stanza shares a slide with the start of the next, click between those two lines in the editor's preview. A new slide starts there, whatever number of lines you show, and verses of the same length follow (untick the box above the preview to change only one). **Join with the slide above** undoes it.
 - **Filter** (next to the search box): key, theme, time signature, with or without chords, and a slider for the BPM. Songs with words only carry a **No chords** label.
-- **Several songs at once:** press **Select**, or Shift-click and Cmd/Ctrl-click, then **Edit…** to add or remove themes, or to set the artists, time signature, tempo or background. Only what you fill in changes.
+- **Several songs at once:** press **Select**, or Shift-click and Cmd/Ctrl-click, then **Edit…** to add or remove themes, or to set the artists, time signature or tempo. Only what you fill in changes.
 
 ### Exporting songs
 
