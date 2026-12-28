@@ -116,7 +116,11 @@ function start(dbFile, base = 8000) {
   const send = (res, f, opt) => fs.createReadStream(f, opt).on('error', () => res.destroy()).pipe(res);
   const isFile = f => { try { return fs.statSync(f).isFile(); } catch { return false; } };
   const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
-  const body = req => new Promise(r => { let b = ''; req.on('data', c => { b += c; if (b.length > 50e6) req.destroy(); }); req.on('end', () => { try { r(b ? JSON.parse(b) : {}); } catch { r({}); } }); });   // a bad request must not stop the app
+  // whole pieces are joined before they are read as text, or a letter such as 恩 that falls across two pieces is broken; always an object, so a bad request cannot stop the app
+  const body = async req => {
+    const c = []; let n = 0; for await (const x of req) { n += x.length; if (n > 50e6) throw new Error('That is too large.'); c.push(x); }
+    try { const b = JSON.parse(Buffer.concat(c).toString('utf8')); return b && typeof b === 'object' ? b : {}; } catch { return {}; }
+  };
 
   // v1.1 phone remote: off until the operator turns it on; 10 wrong PINs lock that phone out for 5 minutes
   const remoteCfg = () => ({ on: false, pin: '', ...db.setGet('remote', {}) }), tries = new Map();
@@ -164,7 +168,7 @@ function start(dbFile, base = 8000) {
       if (!['GET', 'HEAD'].includes(req.method) && !sameOrigin(req)) return json(res, 403, { error: 'Blocked: this request came from another website.' });
       if (p.startsWith('/api/')) {
         if (p === '/api/info') return json(res, 200, { port: server.address().port, ips: lanIps(), version: require('./package.json').version });
-        if (p === '/api/remote' && req.method === 'POST') return remote(req, res, await body(req));   // phones, with the PIN
+        if (p === '/api/remote' && req.method === 'POST') return await remote(req, res, await body(req));   // phones, with the PIN
         if (!local) return json(res, 403, { error: 'local only' });
         const blocked = aiBlock(req, p); if (blocked) return json(res, 403, { error: blocked });
         if (p === '/api/battery') return json(res, 200, await require('./platform').battery());
@@ -324,12 +328,12 @@ function start(dbFile, base = 8000) {
         if (p === '/api/deck' && req.method === 'GET' && u.searchParams.get('pres')) {   // the file the slide editor opens
           const pr = db.presGet(+u.searchParams.get('pres')); if (!pr) { res.writeHead(404); return res.end('Not found'); }
           const at = id => { const m = db.mediaGet(+id), f = m && path.join(MEDIA, path.basename(m.file)); return f && isFile(f) ? f : null; };
-          res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
-          const kept = pr.deck && at(pr.deck); if (kept) return res.end(fs.readFileSync(kept));
+          const give = data => { res.writeHead(200, { 'Content-Type': 'application/octet-stream' }); res.end(data); };
+          const kept = pr.deck && at(pr.deck); if (kept) return give(fs.readFileSync(kept));
           let changed = false; for (const s of pr.slides) if (!s.keep && s.img) { s.keep = Math.random().toString(36).slice(2, 8); changed = true; }
           if (changed) db.presSave(pr);
           const picture = id => { const f = at(id); if (!f) return null; const ext = path.extname(f).slice(1).toLowerCase().replace('jpeg', 'jpg'), video = db.mediaGet(+id).type === 'video'; return { video, ext, data: video ? null : fs.readFileSync(f) }; };
-          return res.end(require('./deckmake').make(pr, picture, fs.readFileSync(path.join(__dirname, 'public', 'blank-deck.dat'))));
+          return give(require('./deckmake').make(pr, picture, fs.readFileSync(path.join(__dirname, 'public', 'blank-deck.dat'))));
         }
         if (p === '/api/deckfonts' && req.method === 'POST') { const b = await body(req); deckFonts = fonts.forEditor(b.names, b.text); return json(res, 200, deckFonts.map(f => f.key)); }
         if (p === '/api/deckfont' && req.method === 'GET') { const f = deckFonts[+u.searchParams.get('i')], data = f && await f.data().catch(e => { console.warn('Font:', e.message); return null; });
@@ -356,7 +360,7 @@ function start(dbFile, base = 8000) {
         if (pm && req.method === 'GET') return json(res, 200, db.presGet(+pm[1]) || {});
         if (pm && req.method === 'DELETE') { removePres(+pm[1]); return json(res, 200, { ok: 1 }); }
         const m = p.match(/^\/api\/songs\/(\d+)$/);
-        if (p.startsWith('/api/bible/')) return bible.route(db, req, p, u, () => body(req), (c, o) => json(res, c, o), local);
+        if (p.startsWith('/api/bible/')) return await bible.route(db, req, p, u, () => body(req), (c, o) => json(res, c, o), local);
         if (p === '/api/facets') return json(res, 200, db.facets());
         if (p === '/api/songs/index' && req.method === 'GET') return json(res, 200, db.songIndex());
         if (p === '/api/songs' && req.method === 'GET') return json(res, 200, db.search(u.searchParams.get('q') || '', { key: u.searchParams.get('key'), theme: u.searchParams.get('theme'), time: u.searchParams.get('time') }));
@@ -366,7 +370,7 @@ function start(dbFile, base = 8000) {
           return json(res, 200, { id });
         }
         if (m && req.method === 'GET') return json(res, 200, db.get(+m[1]) || {});
-        if (m && req.method === 'DELETE') { db.remove(+m[1]); return json(res, 200, { ok: 1 }); }
+        if (m && req.method === 'DELETE') { db.remove(+m[1]); if (state.song && state.song.id === +m[1]) { state.song = null; bcast(); } return json(res, 200, { ok: 1 }); }
         return json(res, 404, {});
       }
       if (p === '/canva/callback' && local) {   // Canva sends the browser back here after sign-in
@@ -404,15 +408,16 @@ function start(dbFile, base = 8000) {
       if (!f.startsWith(PUB) || !isFile(f)) { res.writeHead(404); return res.end('Not found'); }
       res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', ...(/^\/deckcraft\/.+-[0-9a-f]{16}/.test(p) ? { 'Cache-Control': 'max-age=31536000, immutable' } : {}) });
       send(res, f);
-    } catch (e) { json(res, 500, { error: String(e) }); }
+    } catch (e) { if (res.headersSent) res.destroy(); else json(res, 500, { error: String(e) }); }   // a reply already begun can only be cut off
   });
 
-  const wss = new WebSocketServer({ server, verifyClient: ({ req }) => sameOrigin(req) });
+  const wss = new WebSocketServer({ server, maxPayload: 1e6, verifyClient: ({ req }) => sameOrigin(req) });
   wss.on('error', () => {});
   const bcast = () => { const m = JSON.stringify({ type: 'state', ...view() }); wss.clients.forEach(c => c.readyState === 1 && c.send(m)); };
   const sendPhones = () => { const n = [...wss.clients].filter(c => !c.local).length, m = JSON.stringify({ type: 'phones', n }); wss.clients.forEach(c => c.readyState === 1 && c.send(m)); };
   // Everything that changes what is live: the operator (WebSocket) and, since v0.13, assistants (POST /api/go)
   const go = m => {
+    if ((m.songId && !db.get(m.songId)) || (m.presId && !db.presGet(m.presId)) || (m.mediaId && !db.mediaGet(m.mediaId))) return bcast();   // it has been deleted: what is live stays
     const t0 = Date.now(), pos0 = state.vid.pos + (state.vid.play && !state.blank ? (t0 - state.vid.since) / 1000 : 0); let reset = false;   // where the video is now
     const fresh = () => { reset = true; state.slide = 0; state.step = 0; state.blank = false; state.clear = false; state.vid = { ...state.vid, play: true, rs: state.vid.rs + 1 }; };
     if (m.songId !== undefined) { const was = state.song && state.song.id; state.song = m.songId ? db.get(m.songId) : null; state.pres = state.media = null; fresh(); if (state.song && state.song.id !== was) songTempo(state.song, true); }
@@ -439,19 +444,21 @@ function start(dbFile, base = 8000) {
   wss.on('connection', (ws, req) => {
     const local = isOperator(req);
     ws.local = local;
+    ws.on('error', () => {});   // a malformed message closes that connection, not LAMP
     ws.on('close', sendPhones);
     setTimeout(sendPhones, 50);
     ws.send(JSON.stringify({ type: 'state', ...view() }));
     ws.on('message', raw => {
       let m; try { m = JSON.parse(raw); } catch { return; }
-      if (m && m.type === 'time') return ws.send(JSON.stringify({ type: 'time', t: m.t, now: Date.now() }));   // any screen may ask the time, to keep the beat
+      if (!m || typeof m !== 'object') return;
+      if (m.type === 'time') return ws.send(JSON.stringify({ type: 'time', t: m.t, now: Date.now() }));   // any screen may ask the time, to keep the beat
       // Start / Stop of the metronome is the one thing a phone may change, if the operator allows it
-      if (m && m.type === 'metro') { const o = phoneCfg(); if (local || (o.metro && o.metroCtl)) { setMetro(!!m.on); bcast(); } return; }
+      if (m.type === 'metro') { const o = phoneCfg(); if (local || (o.metro && o.metroCtl)) { setMetro(!!m.on); bcast(); } return; }
       if (!local) return; // only the host computer can control the slides
       // the projector reports where its video is, so phones and screens can stay with it
       if (m.type === 'vpos') { if (typeof m.t === 'number' && m.t >= 0 && state.media) { state.vid.pos = m.t; state.vid.since = Date.now(); bcast(); } return; }
       if (m.type !== 'go') return;
-      go(m);
+      try { go(m); } catch (e) { console.error('Go:', e.message); }
     });
   });
 

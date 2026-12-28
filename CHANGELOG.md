@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.5.3 - 2026-12-28
+- Fixes from a full check of the server and main window: a bad message from a phone or a damaged presentation can no longer stop LAMP
+- Chinese letters and curly quotes are never broken when a lot is saved at once
+- A new song or picture no longer takes over the background or text style of a deleted one
+- Saving a song or presentation that was deleted in the meantime keeps the work
+- Double-clicking Save makes one copy, not two
+- Changing the lines per slide keeps the same words live, and leaves a live presentation where it is
+- Next keeps working after an earlier song in the service is deleted, and passes over items that no longer exist
+- Deleting the live song takes it off the screens, with a warning first
+- Song files dropped on the Songs list no longer also go to Media
+- Fast typing in the song search always shows the results for what was typed last
+
 ## v2.5.2 - 2026-12-28
 - Slide editor on the Mac: copy, cut and paste no longer act twice
 - Shift+Cmd+Z redoes, and the Paste button in the slide editor works

@@ -15,9 +15,9 @@ LAMP (Lights, Audio, Media and Projection) is a worship presentation app (ProPre
 | Command | What it does |
 |---|---|
 | `npm install` | dependencies |
-| `npm test` | quick offline checks: run after every change |
+| `npm test` | quick offline checks, and the server on a temporary library: run after every change |
 | `npm run deckcraft` | downloads the slide editor into `public/deckcraft/` (once) |
-| `npm run test:editor` | real editor + server, temporary library (needs Playwright: see `test/editor.js`) |
+| `npm run test:editor` | real main window + editor + server, temporary library (needs Playwright: see `test/editor.js`) |
 | `LAMP_NO_AUTOPUBLISH=1 npm start` | run the app from source |
 
 ## Safety rules

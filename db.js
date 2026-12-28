@@ -23,10 +23,24 @@ module.exports = file => {
   CREATE VIRTUAL TABLE IF NOT EXISTS bible_fts USING fts5(text, content='bible_verses', content_rowid='rowid');
   CREATE TRIGGER IF NOT EXISTS bible_ai AFTER INSERT ON bible_verses BEGIN INSERT INTO bible_fts(rowid,text) VALUES(new.rowid,new.text); END;
   CREATE TRIGGER IF NOT EXISTS bible_ad AFTER DELETE ON bible_verses BEGIN INSERT INTO bible_fts(bible_fts,rowid,text) VALUES('delete',old.rowid,old.text); END;`);
-  const ins = db.prepare('INSERT INTO songs(title,author,skey,tempo,tags,body,updated,ccli,timesig) VALUES(?,?,?,?,?,?,?,?,?)');
+  const ins = db.prepare('INSERT INTO songs(title,author,skey,tempo,tags,body,updated,ccli,timesig,id) VALUES(?,?,?,?,?,?,?,?,?,?)');
   const upd = db.prepare('UPDATE songs SET title=?,author=?,skey=?,tempo=?,tags=?,body=?,updated=?,ccli=?,timesig=? WHERE id=?');
   const v = s => [s.title || 'Untitled', s.author || '', s.key || '', s.tempo || '', s.tags || '', s.body || '', Date.now(), s.ccli || '', s.timesig || ''];
-  const save = s => s.id ? (upd.run(...v(s), s.id), s.id) : Number(ins.run(...v(s)).lastInsertRowid);
+  // An id is never used twice, or a new song or picture would take over what was set for a deleted one.
+  // lastIds = the highest id ever used in each table, kept on this computer only (it is not synced).
+  const setGet = (k, d) => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); try { return r ? JSON.parse(r.v) : d; } catch { return d; } };
+  const setSet = (k, v) => db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
+  const top = t => Math.max(setGet('lastIds', {})[t] || 0, db.prepare('SELECT MAX(id) FROM ' + t).pluck().get() || 0);
+  const noteId = (t, n = 0) => { const l = setGet('lastIds', {}), m = Math.max(top(t), n); if (m !== l[t]) setSet('lastIds', { ...l, [t]: m }); };
+  const noteIds = () => {   // counts ids that are still mentioned somewhere although the item has gone
+    const most = a => Math.max(0, ...a.map(Number).filter(Number.isSafeInteger)), bg = setGet('songBg', {}), seen = [];
+    for (const { data } of db.prepare('SELECT data FROM pres').all()) try { JSON.parse(data, (k, x) => { if (/^(img|fimg|bgi|bg|poster|deck)$/.test(k)) seen.push(x); return x; }); } catch {}
+    noteId('songs', most([...Object.keys(bg), ...Object.keys(setGet('styles', {}).songs || {})])); noteId('media', most([...Object.values(bg), setGet('bg', 0), ...seen])); noteId('pres');
+  };
+  noteIds();
+  // the id to insert under: a deleted item that is saved again gets its own id back, so the save is not lost
+  const newId = (t, id) => { const n = top(t); return Number.isSafeInteger(+id) && +id > 0 && +id <= n ? +id : n + 1; };
+  const save = s => { if (s.id && upd.run(...v(s), s.id).changes) return s.id; const id = newId('songs', s.id); ins.run(...v(s), id); return id; };
   return {
     save,
     // v1.2 Drive sync: the library as plain rows. core = songs, media, presentations, shared settings; bible = Bible text
@@ -36,6 +50,7 @@ module.exports = file => {
         : { songs: all('songs'), media: all('media'), pres: all('pres'), settings: db.prepare("SELECT k,v FROM settings WHERE k IN ('bg','songBg','styles','service') ORDER BY k").all() };
     },
     importLib: lib => db.transaction(() => {
+      noteIds();
       for (const [t, rows] of Object.entries(lib)) {
         const cols = db.prepare('PRAGMA table_info(' + t + ')').all().map(c => c.name);
         if (t === 'settings') db.prepare("DELETE FROM settings WHERE k IN ('bg','songBg','styles','service')").run(); else db.prepare('DELETE FROM ' + t).run();
@@ -43,32 +58,43 @@ module.exports = file => {
         const use = Object.keys(rows[0]).filter(c => cols.includes(c)), ins = db.prepare(`INSERT OR REPLACE INTO ${t}(${use}) VALUES(${use.map(() => '?')})`);
         for (const r of rows) ins.run(...use.map(c => r[c]));
       }
+      noteIds();
     })(),
     isEmpty: part => !db.prepare(part === 'bible' ? 'SELECT 1 FROM bible_verses LIMIT 1' : 'SELECT 1 FROM songs UNION SELECT 1 FROM pres LIMIT 1').get(),
     mediaNames: () => Object.fromEntries(db.prepare('SELECT file, name FROM media').all().map(r => [r.file, r.name])),
     backup: dest => db.backup(dest),
     saveMany: db.transaction(a => a.map(save)),
     get: id => db.prepare('SELECT id,title,author,skey AS key,tempo,tags,body,ccli,timesig FROM songs WHERE id=?').get(id),
-    remove: id => db.prepare('DELETE FROM songs WHERE id=?').run(id),
+    remove: id => {   // its own background and text style go with it
+      noteId('songs'); db.prepare('DELETE FROM songs WHERE id=?').run(id);
+      const bg = setGet('songBg', {}), st = setGet('styles', {});
+      if (id in bg) { delete bg[id]; setSet('songBg', bg); }
+      if (st.songs && id in st.songs) { delete st.songs[id]; setSet('styles', st); }
+    },
     songIndex: () => db.prepare('SELECT id,title,ccli FROM songs').all(),   // every song, for spotting duplicates when importing many files
     // ---- media library (files live in the media folder; this is the index)
     // scope: 'media' (Media tab), 'bg' (Backgrounds tab), 'pres' (pictures that belong to one presentation; owner = its id, null while a draft)
     mediaList: () => db.prepare("SELECT id,name,type,file,COALESCE(scope,'media') AS scope,owner FROM media ORDER BY added DESC, id DESC").all(),
     mediaGet: id => db.prepare("SELECT id,name,type,file,COALESCE(scope,'media') AS scope,owner FROM media WHERE id=?").get(id),
-    mediaAdd: (name, type, file, scope = 'media') => Number(db.prepare('INSERT INTO media(name,type,file,added,scope) VALUES(?,?,?,?,?)').run(name, type, file, Date.now(), scope).lastInsertRowid),
+    mediaAdd: (name, type, file, scope = 'media') => Number(db.prepare('INSERT INTO media(id,name,type,file,added,scope) VALUES(?,?,?,?,?,?)').run(newId('media'), name, type, file, Date.now(), scope).lastInsertRowid),
     mediaOwned: owner => db.prepare("SELECT id,file FROM media WHERE scope='pres' AND owner=?").all(owner),
     mediaOrphans: () => db.prepare("SELECT id,file FROM media WHERE scope='pres' AND owner IS NULL").all(),
     mediaSetOwner: (id, owner) => db.prepare("UPDATE media SET owner=? WHERE id=? AND scope='pres'").run(owner, id),
     mediaRename: (id, name) => db.prepare('UPDATE media SET name=? WHERE id=?').run(name, id),
-    mediaRemove: id => db.prepare('DELETE FROM media WHERE id=?').run(id),
+    mediaRemove: id => {   // songs that used it as their background go back to the default one
+      noteId('media'); db.prepare('DELETE FROM media WHERE id=?').run(id);
+      const bg = setGet('songBg', {}), keep = Object.entries(bg).filter(([, m]) => m !== id);
+      if (keep.length < Object.keys(bg).length) setSet('songBg', Object.fromEntries(keep));
+      if (setGet('bg', null) === id) setSet('bg', null);
+    },
     // ---- presentations: data = JSON {bg, tr, slides:[{text, img, bg, tr, trd, loop}]}
     presList: () => db.prepare('SELECT id,title,data FROM pres ORDER BY title COLLATE NOCASE').all().map(r => { let n = 0, b = 0; try { const d = JSON.parse(r.data); n = d.slides.length; b = d.bible; } catch {} return { id: r.id, title: r.title, n, b }; }).filter(r => !r.b).map(({ id, title, n }) => ({ id, title, n })),   // Bible passages are presentations too, but not listed
     presBibleId: title => { for (const r of db.prepare('SELECT id,data FROM pres WHERE title=?').all(title)) { try { if (JSON.parse(r.data).bible) return r.id; } catch {} } return undefined; },
     presGet(id) { const r = db.prepare('SELECT id,title,data FROM pres WHERE id=?').get(id); if (!r) return null; let d = {}; try { d = JSON.parse(r.data); } catch {} return { id: r.id, title: r.title, ...(d.deck ? { deck: d.deck } : {}), bg: d.bg == null ? null : d.bg, tr: d.tr || '', slides: d.slides || [], ...(d.bible ? { bible: 1 } : {}) }; },
     presSave(p) { const d = JSON.stringify({ bg: p.bg == null ? null : p.bg, tr: p.tr || '', slides: p.slides || [], ...(p.bible ? { bible: 1 } : {}), ...(p.deck ? { deck: +p.deck } : {}) }), t = p.title || 'Untitled';
-      if (p.id) { db.prepare('UPDATE pres SET title=?,data=?,updated=? WHERE id=?').run(t, d, Date.now(), p.id); return p.id; }
-      return Number(db.prepare('INSERT INTO pres(title,data,updated) VALUES(?,?,?)').run(t, d, Date.now()).lastInsertRowid); },
-    presRemove: id => db.prepare('DELETE FROM pres WHERE id=?').run(id),
+      if (p.id && db.prepare('UPDATE pres SET title=?,data=?,updated=? WHERE id=?').run(t, d, Date.now(), p.id).changes) return p.id;
+      return Number(db.prepare('INSERT INTO pres(id,title,data,updated) VALUES(?,?,?,?)').run(newId('pres', p.id), t, d, Date.now()).lastInsertRowid); },
+    presRemove: id => { noteId('pres'); db.prepare('DELETE FROM pres WHERE id=?').run(id); },
     // ---- Bible: books are shared by every version; verses belong to a version (ESV, ...)
     bibleVersions: () => db.prepare('SELECT ver, COUNT(*) AS n FROM bible_verses GROUP BY ver ORDER BY ver').all(),
     bibleBooks: () => db.prepare('SELECT id,name,abbr,testament FROM bible_books ORDER BY id').all(),
@@ -94,8 +120,7 @@ module.exports = file => {
       return out.slice(0, limit);
     },
     // ---- settings: bg = global background media id (or null), songBg = {songId: mediaId | 'none'}
-    setGet(k, d) { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); try { return r ? JSON.parse(r.v) : d; } catch { return d; } },
-    setSet: (k, v) => db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)),
+    setGet, setSet,
     search(q, f = {}) {
       const w = [], p = [];
       if (f.key) { w.push('s.skey=?'); p.push(f.key); }

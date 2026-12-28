@@ -1,6 +1,6 @@
 # LAMP handover (source of truth)
 
-**Current version: v2.5.2.** Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
+**Current version: v2.5.3.** Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
 
 ## What it is
 Songs, Bible, presentations, media and backgrounds on a projector and extra screens; chords and remote control on phones. Long-term vision: one hub, later with sound and lighting. Desktop shell is **Tauri** (Rust, `src-tauri/`), which starts a bundled Node running the local server; the windows are web pages in the system web view (WebKit on Mac). Without Rust, `npm start` opens the browser version (library then in `~/lamp.db`).
@@ -31,7 +31,8 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 | `gemini.js`, `localllm.js`, `geminiquota.js`, `mcp.js`, `public/assistant.js` | Ask LAMP and MCP |
 | `desktop.js`, `shell.js`, `platform.js`, `web.js`, `start.js` | launchers and desktop bridge |
 | `publish.command`, `mac-release.command`, `autopublish.sh`, `.github/workflows/build.yml` | releasing |
-| `test/smoke.js`, `test/editor.js` | `npm test`, `npm run test:editor` |
+| `test/smoke.js`, `test/server.js` | `npm test`: helpers; the real server and library |
+| `test/window.js`, `test/editor.js` | `npm run test:editor`: the main window; the slide editor |
 
 ## The slide editor
 - A presentation with `deck` (media id of a .pptx) is opened from that file; otherwise `deckmake.js` builds one from the slides. Saving (`POST /api/deck`) re-reads it with `pptx.js`.
@@ -60,7 +61,8 @@ Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel
 - Editing a presentation resets per-slide background and loop settings.
 - Canva's API gives PowerPoint only for some designs; refused pages arrive as still pictures. Canva animations do not come across as editable ones.
 - Fonts that exist only inside a PowerPoint under another internal name may be substituted in the editor.
-- A repository-wide bug sweep of `server.js` and `operator.html` has not been done since 2.0.
+- Found in the v2.5.3 sweep of `server.js` and `operator.html`, not changed: Escape closes the song editor without asking; clicks are ignored without a message while the window has lost the server; an interrupted upload leaves a stray file in the media folder; `go` accepts slide numbers that do not exist.
+- Ids are never reused (`lastIds` in settings, per computer, not synced). Two computers that both delete and add between syncs can still pick the same id.
 
 ## Backlog (ask Ben for priorities)
 1. Draw tables and charts on the projector (in `pptx.js`, or render slides with DeckCraft).

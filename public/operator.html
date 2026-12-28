@@ -307,7 +307,7 @@ new MutationObserver(move).observe(r,{subtree:true,attributes:true,attributeFilt
 <script src="screens.js"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],api=(u,o)=>fetch(u,o).then(r=>r.json()).then(j=>{if(o&&o.method&&/^\/api\/(songs|pres)/.test(u)){cache.clear();setTimeout(redraw)}return j}),E=Chords.esc;
-let songs=[],svc=JSON.parse(localStorage.gset||'[]'),pv=null,pvs=0,pvChords=localStorage.gpvc!=='0',cur=null,idx=0,blank=false,clr=false,desk=false,phones=0,ws,editing=null,lastChord='',info={},secs=[],act=-1,tgt=null,media=[],allm=[],bgs=[],pres=[],gset={bg:null,songBg:{},styles:{}},vid={play:true,loop:false,mute:false},bgNow=null,pe=null,fadeS=0;
+let songs=[],svc=JSON.parse(localStorage.gset||'[]'),pv=null,pvs=0,pvChords=localStorage.gpvc!=='0',cur=null,idx=0,blank=false,clr=false,desk=false,phones=0,ws,editing=null,lastChord='',info={},secs=[],act=-1,tgt=null,media=[],allm=[],mediaIn=false,bgs=[],pres=[],gset={bg:null,songBg:{},styles:{}},vid={play:true,loop:false,mute:false},bgNow=null,pe=null,fadeS=0;
 const LPS=()=>localStorage.glps===undefined?2:+localStorage.glps;Chords.lps=LPS();
 let lc={k:'',t:0};const dbl=k=>{const n=Date.now(),r=lc.k===k&&n-lc.t<400;lc={k,t:r?0:n};return r};
 const keyOf=k=>k?'Key of '+k:'',sub=s=>[s.author,keyOf(s.key)].filter(Boolean).join(' · ');
@@ -329,6 +329,8 @@ const setHtml=(el,h)=>{if(el._h!==h){el.innerHTML=h;el._h=h}};
 const svcT=s=>s.t||'song',svcSub=s=>svcT(s)==='song'?['Song',keyOf(s.key)].filter(Boolean).join(' · '):svcT(s)==='media'?'Media':s.sub==='Bible'?'Bible':'Presentation';
 const svcIdx=()=>cur?svc.findIndex(s=>svcT(s)===kind(cur)&&s.id===cur.id):-1;
 const notSvc=(t,id)=>s=>!(svcT(s)===t&&s.id===id);
+const svcKeep=f=>{const was=svc[svcAt];svc=svc.filter(f);svcAt=svc.indexOf(was)};   // the item that is live stays current wherever it moves
+const once=f=>{let busy=false;return async e=>{if(busy)return;busy=true;try{return await f(e)}finally{busy=false}}};   // a double-click counts as one click
 // every lyric card uses the same font size; only a line too long for the column is narrowed, so line counts stay true
 const fitCards=g=>{$$(g+' .card').forEach(el=>{const f=el.closest('.fi'),s=f&&svc[+f.dataset.s];
   const it=g==='#pvgrid'?pv:!s||matches(s,cur)?cur:itemData(svcT(s),s.id);if(!it)return;const st=styleFor(it),ly=el.querySelector('.ly');
@@ -369,7 +371,8 @@ function presSub(k){$$('#psub button').forEach(b=>b.classList.toggle('on',b.data
 $('#psub').onclick=e=>{const b=e.target.closest('button');if(b)presSub(b.dataset.s)};
 // ---- songs
 const fv=()=>({key:$('#fk').value,theme:$('#fth').value,time:$('#ft').value});
-async function load(){const f=fv();songs=await api('/api/songs?q='+encodeURIComponent($('#q').value)+'&key='+encodeURIComponent(f.key)+'&theme='+encodeURIComponent(f.theme)+'&time='+encodeURIComponent(f.time));facets();
+let loadN=0;
+async function load(){const f=fv(),n=++loadN,got=await api('/api/songs?q='+encodeURIComponent($('#q').value)+'&key='+encodeURIComponent(f.key)+'&theme='+encodeURIComponent(f.theme)+'&time='+encodeURIComponent(f.time));if(n!==loadN)return;songs=got;facets();   // a slow answer to an older search is dropped
   $('#list').innerHTML=songs.map(s=>`<div class="row${isK(pv,'song',s.id)?' on':''}" data-id="${s.id}"><div><b>${E(s.title)}</b><small>${E(sub(s))}</small></div><span><button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button></span></div>`).join('')||'<p class="m">No songs yet. Add or import some.</p>'}
 let fsig='';
 async function facets(){const f=await api('/api/facets'),sg=JSON.stringify(f);if(sg===fsig)return;fsig=sg;
@@ -391,12 +394,15 @@ $('#svc').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const i=+r.d
   if(a==='rm'){svc.splice(i,1);svcAt=svcAt===i?-1:svcAt>i?svcAt-1:svcAt}else if(a==='up'&&i>0)swap(i,i-1);else if(a==='dn'&&i<svc.length-1)swap(i,i+1);renderLive()};
 $('#clr').onclick=async ()=>{if(svc.length&&await askYesNo('Clear the service order?')){svc=[];svcAt=-1;renderLive()}};
 // ---- preview (songs, presentations or media)
-async function preview(id,useQ){pv=await api('/api/songs/'+id);const q=useQ?$('#q').value.trim():'';pvs=q?Chords.matchSlide(pv.body,q):0;renderPv();load();renderPres();renderMedia();const c=$('#pvgrid .sel');c&&c.scrollIntoView({block:'center'})}
+async function preview(id,useQ){const got=await api('/api/songs/'+id);if(!got.id)return toast('That song is no longer in the library',1);pv=got;const q=useQ?$('#q').value.trim():'';pvs=q?Chords.matchSlide(pv.body,q):0;renderPv();load();renderPres();renderMedia();const c=$('#pvgrid .sel');c&&c.scrollIntoView({block:'center'})}
 async function previewPres(id){const r=await api('/api/pres/'+id);if(!r.id)return;pv=r;pvs=0;renderPv();load();renderPres();renderMedia()}
 function previewMedia(id){pv=mById(id);pvs=0;renderPv();load();renderPres();renderMedia()}
 function renderPv(){const k=kind(pv),sl=SL(pv);$('#pvt').textContent=ttl(pv);$('#pvc').classList.toggle('on',pvChords);$('#pvc').hidden=$('#lps').hidden=!!pv&&k!=='song';
   $('#pvgrid').innerHTML=(k==='song'?sl.map((s,i)=>card(s,i,i===pvs?' sel':'',pvChords,first(sl,i))).join(''):k==='pres'?sl.map((s,i)=>pcard(s,i,i===pvs?' sel':'',pv)).join(''):k==='media'?mcard(pv,' sel',true):'')||'<p class="m">Click a song, presentation or media item to preview it. Double-click to send it live.</p>';fitCards('#pvgrid')}
-$('#lps').onchange=e=>{const v=+e.target.value;localStorage.glps=v;Chords.lps=v;pvs=0;renderPv();go({lps:v,slide:0})};
+// the same words stay live and selected when songs are split differently; presentations are not affected
+$('#lps').onchange=e=>{const v=+e.target.value,isS=x=>kind(x)==='song',at=(x,i)=>SL(x).slice(0,i).reduce((n,s)=>n+s.lines.length,0);
+  const find=(x,line)=>{let n=0;const i=SL(x).findIndex(s=>(n+=s.lines.length)>line);return Math.max(0,i)},a=isS(cur)?at(cur,idx):0,b=isS(pv)?at(pv,pvs):0;
+  localStorage.glps=v;Chords.lps=v;if(isS(pv))pvs=find(pv,b);renderPv();const i=isS(cur)?find(cur,a):idx;go({lps:v,...(i!==idx?{slide:i,clear:clr}:{})})};
 $('#pvc').onclick=()=>{pvChords=!pvChords;localStorage.gpvc=pvChords?'1':'0';renderPv()};
 $('#pvgrid').onclick=e=>{const c=e.target.closest('.card');if(!c)return;const i=+c.dataset.i;pvs=i;
   if(dbl('p'+i))return sendPv();$$('#pvgrid .card').forEach((x,j)=>x.classList.toggle('sel',j===i))};
@@ -468,18 +474,21 @@ async function setMode(m){if(m==='desktop'){if(!window.lamp)return alert('Deskto
   if(window.lamp&&desk)desk=await lamp.setDesktop(false);go({blank:m==='black',clear:m==='clear'});blank=m==='black';clr=m==='clear';renderMode();renderOut()}
 $('#mode').onclick=e=>{const m=e.target.dataset.m;if(m)setMode(m)};
 // Go to slide i of service item n
-function goItem(n,i,st){const s=svc[n];if(!s)return;svcAt=n;const t=svcT(s);go({[t==='song'?'songId':t==='pres'?'presId':'mediaId']:s.id,slide:i,step:st||0,blank:false})}
+const gone=s=>svcT(s)==='media'?mediaIn&&!mById(s.id):cache.get(svcT(s)+':'+s.id)===false;
+const near=(n,d)=>{while(svc[n]&&gone(svc[n])){sayGone(svc[n]);n+=d}return n};   // the next item in that direction that can be shown
+function sayGone(s){if(svcT(s)!=='media'){cache.delete(svcT(s)+':'+s.id);itemData(svcT(s),s.id)}toast('“'+s.title+'” is no longer in the library',1)}   // looked up again, in case it has come back
+function goItem(n,i,st){const s=svc[n];if(!s)return;if(gone(s))return sayGone(s);svcAt=n;const t=svcT(s);go({[t==='song'?'songId':t==='pres'?'presId':'mediaId']:s.id,slide:i,step:st||0,blank:false})}
 const clicks=(x,i)=>kind(x)==='pres'?Chords.steps(x.slides[i]):0;
-function next(){if(!cur){if(flowOn&&svc.length&&(!pv||!$('#v_serv').hidden))return goItem(0,0);return sendPv()}
+function next(){if(!cur){if(flowOn&&svc.length&&(!pv||!$('#v_serv').hidden))return goItem(near(0,1),0);return sendPv()}
   if(lvStep<clicks(cur,idx))return go({step:lvStep+1,blank:false});   // animation clicks come first
   if(idx<SL(cur).length-1)return go({slide:idx+1,blank:false});
-  if(matches(svc[svcAt],cur)&&svc[svcAt+1])goItem(svcAt+1,0)}
+  if(matches(svc[svcAt],cur))goItem(near(svcAt+1,1),0)}
 let backing=false;
 async function prev(){if(!cur||backing)return;
   if(lvStep>0&&clicks(cur,idx))return go({step:lvStep-1,blank:false});
   if(idx>0)return go({slide:idx-1,step:clicks(cur,idx-1),blank:false});
-  const n=svcAt-1,s=svc[n];if(!matches(svc[svcAt],cur)||!s)return;backing=true;   // back into the previous item, at its end
-  try{const x=svcT(s)==='media'?mById(s.id):await api(`/api/${svcT(s)==='song'?'songs':'pres'}/${s.id}`),last=Math.max(0,SL(x).length-1);goItem(n,last,clicks(x,last))}finally{backing=false}}
+  if(!matches(svc[svcAt],cur))return;const n=near(svcAt-1,-1),s=svc[n];if(!s)return;backing=true;   // back into the previous item, at its end
+  try{const x=svcT(s)==='media'?mById(s.id):await api(`/api/${svcT(s)==='song'?'songs':'pres'}/${s.id}`),last=x&&x.id?Math.max(0,SL(x).length-1):0;if(x&&x.id)goItem(n,last,clicks(x,last));else sayGone(s)}finally{backing=false}}
 (function conn(){ws=new WebSocket('ws://'+location.host);ws.onopen=()=>go({fade:+(localStorage.gfade||0),lps:LPS()});
   ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state'){if(window.ScreensUI)ScreensUI.state(m);const ch=Chords.lps!==(m.lps||0);Chords.lps=m.lps||0;$('#lps').value=String(Chords.lps);if(ch){pvs=0;renderPv()}fadeS=+m.fade||0;cur=m.song||m.pres||m.media||null;bgNow=m.bg||null;vid=m.vid||vid;idx=m.slide;lvStep=m.step||0;if(cur&&!matches(svc[svcAt],cur))svcAt=svcIdx();blank=m.blank;clr=!!m.clear;if(document.activeElement!==$('#fade'))$('#fade').value=m.fade||0;renderLive()}else if(m.type==='phones'){phones=m.n;renderOut()}};
   ws.onclose=()=>setTimeout(conn,1000)})();
@@ -593,7 +602,8 @@ const am=$('#addmenu');$('#new').onclick=e=>{e.stopPropagation();am.hidden=!am.h
 am.onclick=async e=>{const b=e.target.closest('button');if(!b)return;am.hidden=true;if(b.dataset.a==='imp')imp.click();else if(b.dataset.a==='dir')impdir.click();else{await edit(0);if(b.dataset.a==='paste'){$('#pft').value='';$('#pf').showModal()}}};
 {const vs=$('#v_songs'),ok=e=>[...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files');   // drop song files anywhere on the Songs list
 vs.ondragover=e=>{if(ok(e)){e.preventDefault();vs.classList.add('drop')}};vs.ondragleave=e=>{if(!vs.contains(e.relatedTarget))vs.classList.remove('drop')};
-vs.ondrop=async e=>{vs.classList.remove('drop');if(!ok(e))return;e.preventDefault();const ens=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean),fb=[...e.dataTransfer.files];importSongs(await dropped(ens,fb))}}
+vs.ondrop=async e=>{vs.classList.remove('drop');if(!ok(e))return;e.preventDefault();e.stopPropagation();   // otherwise the whole column adds the files to Media as well
+  const ens=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean),fb=[...e.dataTransfer.files];importSongs(await dropped(ens,fb))}}
 F('root').onchange=F('mode').onchange=pal;
 function showPage(p){$$('.tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.p===p));$('#pg1').hidden=p!==1;$('#pg2').hidden=p!==2;$('#pg3').hidden=p!==3;$('#back').hidden=p===1;$('#nextp').hidden=p===3;$('#nextp').textContent=p===1?'Next: Details →':'Next: Style →';if(p===3)tsShow('se')}
 $('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)showPage(+b.dataset.p)};const curPage=()=>+$('.tabs button.on').dataset.p;$('#nextp').onclick=()=>showPage(curPage()+1);$('#back').onclick=()=>showPage(curPage()-1);
@@ -611,13 +621,13 @@ $('#secs').onpaste=e=>{if(!e.target.matches('textarea'))return;const t=e.clipboa
   e.preventDefault();document.execCommand('insertText',false,Chords.toChordPro(t));$('#msg').textContent='✓ Converted '+n+' chord line(s).'};
 $('#pastefull').onclick=()=>{$('#pft').value='';$('#pf').showModal()};
 $('#pfok').onclick=()=>{const n=toEd(Chords.toSections($('#pft').value));if(!n.length)return;secs=secs.filter(s=>s.text.trim()).concat(n);$('#pf').close();renderSecs();$('#msg').textContent='✓ Added '+n.length+' section(s). Check the labels.'};
-$('#save').onclick=async()=>{addArt();const body=fromEd();
+$('#save').onclick=once(async()=>{addArt();const body=fromEd();
   const r=await api('/api/songs',{method:'POST',body:JSON.stringify({id:editing.id,title:F('title').value.trim()||'Untitled',author:F('author').value,ccli:F('ccli').value,timesig:F('time').value,tags:F('tags').value,tempo:F('tempo').value,key:keyStr(),body})});
   const sid=editing.id||r.id,bv=F('bg').value;if(bv!==(gset.songBg[sid]==null?'':String(gset.songBg[sid])))await api('/api/settings',{method:'POST',body:JSON.stringify({songId:sid,songBg:bgVal(bv)})});
   const had=((gset.styles||{}).songs||{})[sid],on=$('#se_on').checked;
   if(on||had)await api('/api/settings',{method:'POST',body:JSON.stringify({style:{scope:String(sid),value:{...tsRead('se'),on}}})});
-  dlg.close();await load();await loadSettings();if(isK(pv,'song',editing.id))preview(pv.id,false);if(isK(cur,'song',editing.id))go({songId:cur.id,slide:Math.min(idx,Math.max(0,Chords.slides(body).length-1))})};
-$('#del').onclick=async()=>{if(await askYesNo('Delete this song?')){await api('/api/songs/'+editing.id,{method:'DELETE'});svc=svc.filter(notSvc('song',editing.id));if(isK(pv,'song',editing.id)){pv=null;renderPv()}dlg.close();load();renderSvc()}};
+  dlg.close();await load();await loadSettings();if(isK(pv,'song',editing.id))preview(pv.id,false);if(isK(cur,'song',editing.id))go({songId:cur.id,slide:Math.min(idx,Math.max(0,Chords.slides(body).length-1))})});
+$('#del').onclick=async()=>{if(await askYesNo('Delete this song?'+(isK(cur,'song',editing.id)?' It is live now and will leave the screens.':''))){await api('/api/songs/'+editing.id,{method:'DELETE'});svcKeep(notSvc('song',editing.id));if(isK(pv,'song',editing.id)){pv=null;renderPv()}dlg.close();load();renderSvc()}};
 $('#imp').onchange=e=>{const fs=[...e.target.files];e.target.value='';importSongs(fs)};
 // ---- importing many song files at once: SongSelect PDFs, OpenLP / OpenLyrics .xml, chord charts and ChordPro, in any mix, from files or a whole folder
 const IMPORT_EXT=/\.(pdf|txt|pro|cho|crd|chordpro|chopro|onsong|xml)$/i;
@@ -653,8 +663,8 @@ $('#impdir').onchange=e=>{const fs=[...e.target.files];e.target.value='';importS
 async function dropped(ens,fallback){const out=[];const walk=async en=>{if(en.isFile)out.push(await new Promise((ok,no)=>en.file(ok,no)));else if(en.isDirectory){const rd=en.createReader();let all=[];for(;;){const b=await new Promise((ok,no)=>rd.readEntries(ok,no));if(!b.length)break;all=all.concat(b)}for(const c of all)await walk(c)}};
   if(ens.length)for(const en of ens)await walk(en);else out.push(...fallback);return out}
 // ---- right-click menu on songs
-async function delSong(id){const s=songs.find(x=>x.id===id);if(!await askYesNo('Delete “'+(s?s.title:'this song')+'”? This cannot be undone.'))return;
-  await api('/api/songs/'+id,{method:'DELETE'});svc=svc.filter(notSvc('song',id));if(isK(pv,'song',id)){pv=null;renderPv()}renderSvc();load()}
+async function delSong(id){const s=songs.find(x=>x.id===id);if(!await askYesNo('Delete “'+(s?s.title:'this song')+'”? This cannot be undone.'+(isK(cur,'song',id)?' It is live now and will leave the screens.':'')))return;
+  await api('/api/songs/'+id,{method:'DELETE'});svcKeep(notSvc('song',id));if(isK(pv,'song',id)){pv=null;renderPv()}renderSvc();load()}
 $('#list').oncontextmenu=e=>{const r=e.target.closest('.row');if(!r)return;e.preventDefault();const id=+r.dataset.id,s=songs.find(x=>x.id===id),cm=$('#cm');
   cm.innerHTML=[['Preview','p'],['Send live','l'],['Add to service','a'],['Edit…','e'],['Delete…','d']].map(([t,a])=>`<button data-a="${a}"${a==='d'?' class="danger"':''}>${a==='d'?TRASH+' ':''}${t}</button>`).join('');
   cm.hidden=false;cm.style.left=Math.min(e.clientX,innerWidth-200)+'px';cm.style.top=Math.min(e.clientY,innerHeight-190)+'px';
@@ -742,8 +752,8 @@ async function bulkDelete(k,ids){const n=ids.length,one=n===1?(k==='pres'?pres:a
   if(k!=='pres'){const u=await api('/api/media/used',{method:'POST',body:JSON.stringify({ids})}).catch(()=>({})),t=u.titles||[];
     if(t.length)warn='\n\nStill used in: '+t.join(', ')+'. Those slides will be left blank.'}
   if(!await askYesNo((one?'Delete “'+(one.title||one.name)+'”? This cannot be undone.':'Delete '+n+' '+(k==='pres'?'presentations':'items')+'? This cannot be undone.')+warn))return;
-  if(k==='pres'){await api('/api/pres/delete',{method:'POST',body:JSON.stringify({ids})});svc=svc.filter(s=>!(s.t==='pres'&&ids.includes(s.id)));if(pv&&kind(pv)==='pres'&&ids.includes(pv.id)){pv=null;renderPv()}S.pres.set.clear();await Promise.all([loadPres(),loadMedia()])}
-  else{await api('/api/media/delete',{method:'POST',body:JSON.stringify({ids})});svc=svc.filter(s=>!(s.t==='media'&&ids.includes(s.id)));if(pv&&kind(pv)==='media'&&ids.includes(pv.id)){pv=null;renderPv()}S[k].set.clear();if(ids.includes(gset.bg))await api('/api/settings',{method:'POST',body:JSON.stringify({bg:null})});await loadMedia();await loadSettings()}
+  if(k==='pres'){await api('/api/pres/delete',{method:'POST',body:JSON.stringify({ids})});svcKeep(s=>!(s.t==='pres'&&ids.includes(s.id)));if(pv&&kind(pv)==='pres'&&ids.includes(pv.id)){pv=null;renderPv()}S.pres.set.clear();await Promise.all([loadPres(),loadMedia()])}
+  else{await api('/api/media/delete',{method:'POST',body:JSON.stringify({ids})});svcKeep(s=>!(s.t==='media'&&ids.includes(s.id)));if(pv&&kind(pv)==='media'&&ids.includes(pv.id)){pv=null;renderPv()}S[k].set.clear();if(ids.includes(gset.bg))await api('/api/settings',{method:'POST',body:JSON.stringify({bg:null})});await loadMedia();await loadSettings()}
   renderSvc()}
 const addSvc=(k,id,quiet)=>{const x=k==='pres'?pres.find(p=>p.id===id):mById(id);if(!x)return;svcAdd(k==='pres'?{t:'pres',id,title:x.title,sub:'Presentation'}:{t:'media',id,title:x.name,sub:x.type==='video'?'Video':'Image'},quiet)};
 async function renameMedia(id){const m=mById(id),n=m&&await ask('Rename',m.name);if(!n||!n.trim())return;await api('/api/media/'+id,{method:'PUT',body:JSON.stringify({name:n.trim()})});svc.forEach(s=>{if(s.t==='media'&&s.id===id)s.title=n.trim()});await loadMedia();if(isK(pv,'media',id))previewMedia(id);renderSvc()}
@@ -774,7 +784,7 @@ async function ytGo(){const q=$('#yt_q').value.trim();if(!q)return;$('#yt_res').
 $('#ytb').onclick=()=>{ytSay('');ytd.showModal()};$('#yt_go').onclick=ytGo;$('#yt_q').onkeydown=e=>{if(e.key==='Enter')ytGo()};
 $('#yt_res').onclick=e=>{const id=e.target.dataset.id;if(id)ytAdd('https://youtu.be/'+id)};
 $('#yt_ks').onclick=async()=>{await ytPost('key',{key:$('#yt_key').value});$('#yt_key').value='';ytSay('Key saved.')};
-async function loadMedia(){allm=await api('/api/media');media=allm.filter(m=>m.scope==='media');bgs=allm.filter(m=>m.scope==='bg');renderMedia();renderPv();renderLive()}   // renderLive/Pv too: after a reload the slides draw before the media list arrives
+async function loadMedia(){allm=await api('/api/media');mediaIn=true;media=allm.filter(m=>m.scope==='media');bgs=allm.filter(m=>m.scope==='bg');renderMedia();renderPv();renderLive()}   // renderLive/Pv too: after a reload the slides draw before the media list arrives
 function renderGrid(k,btns,empty){setHtml($(GR[k].el),GR[k].list().map(m=>`<div class="mc${same(pv,m)||same(cur,m)?' on':''}" data-id="${m.id}"><div class="tw">${thumb(m)}${m.type==='video'?'<b>▶ video</b>':m.type==='youtube'?'<b>▶ YouTube</b>':''}${k==='bg'&&m.id===gset.bg?'<b class="df">★ Default</b>':''}</div><div class="nm" title="${E(m.name)}">${E(m.name)}</div><div class="ab">${k==='bg'?(m.id===gset.bg?'<button class="wide on" data-a="bgoff" title="Click to stop using this as the default background">★ Default</button>':'<button class="wide" data-a="bg" title="Show this behind every song (a song can still choose its own)">☆ Set as default</button>'):''}${btns}</div></div>`).join('')||`<p class="m" style="grid-column:1/-1">${empty}</p>`);paintSel(k)}
 function renderMedia(){const g=mById(gset.bg);
   setHtml($('#bgcur'),g?`<div class="tw">${thumb(g)}</div><div style="margin-top:4px">${E(g.name)}</div>`:'None. Songs show on black.');
@@ -875,9 +885,9 @@ $('#padd').onclick=()=>{pe.slides.push({text:'',img:null,bg:null});renderPe(pe.s
 $('#paddd').onclick=()=>{pe.slides.push(blankSlide());renderPe();toEnd();openSd(pe.slides.length-1)};
 $('#paddi').onclick=()=>$('#ppics').click();
 $('#ppics').onchange=async e=>{const f=natural(e.target.files);e.target.value='';try{for(const x of f)pe.slides.push({text:'',img:await putAsset(x,x.name,'pres'),bg:null});await loadMedia();renderPe();toEnd()}catch(err){alert(err.message)}};
-$('#psave').onclick=async()=>{pe.title=$('#p_title').value.trim()||'Untitled';const r=await api('/api/pres',{method:'POST',body:JSON.stringify(pe)}),id=pe.id||r.id;psaved=true;pd.close();await Promise.all([loadPres(),loadMedia()]);
+$('#psave').onclick=once(async()=>{pe.title=$('#p_title').value.trim()||'Untitled';const r=await api('/api/pres',{method:'POST',body:JSON.stringify(pe)}),id=pe.id||r.id;psaved=true;pd.close();await Promise.all([loadPres(),loadMedia()]);
   if(!pe.id||isK(pv,'pres',id))await previewPres(id);if(isK(cur,'pres',id))go({presId:id,slide:Math.min(idx,Math.max(0,pe.slides.length-1))});
-  svc.forEach(s=>{if(s.t==='pres'&&s.id===id)s.title=pe.title});renderSvc()};
+  svc.forEach(s=>{if(s.t==='pres'&&s.id===id)s.title=pe.title});renderSvc()});
 $('#pdel').onclick=async()=>{const id=pe.id;await bulkDelete('pres',[id]);if(!pres.some(p=>p.id===id))pd.close()};
 $('#pnew').onclick=()=>editPres(0);
 // ---- designed slides: shared helpers (the slide editor itself is in editor.js)

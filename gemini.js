@@ -12,7 +12,7 @@ const why = e => (e && ((e.cause && (e.cause.code || e.cause.message)) || e.code
 function viaHttps(method, p, key, data, ms) {
   return new Promise((ok, no) => {
     const r = (TEST ? require('http') : https).request({ host: TEST ? TEST.hostname : HOST, ...(TEST ? { port: TEST.port } : { family: 4 }), path: p, method, timeout: ms, headers: { 'x-goog-api-key': key, ...(data ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}) } }, res => {
-      let b = ''; res.on('data', d => b += d); res.on('end', () => { let j = {}; try { j = JSON.parse(b); } catch {} ok({ status: res.statusCode, json: j }); });
+      let b = ''; res.setEncoding('utf8'); res.on('data', d => b += d); res.on('end', () => { let j = {}; try { j = JSON.parse(b); } catch {} ok({ status: res.statusCode, json: j }); });
     });
     r.on('timeout', () => r.destroy(Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' })));
     r.on('error', no); if (data) r.write(data); r.end();
