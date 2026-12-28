@@ -882,7 +882,6 @@
 "Second language, line by line": "Bahasa kedua, baris demi baris",
 "Shown smaller, under each line, on the main screen": "Dipaparkan lebih kecil di bawah setiap baris pada skrin utama",
 "Paste the same song in the second language here. Each line goes under the matching line on the left. Type - to leave a line without.": "Tampal lagu yang sama dalam bahasa kedua di sini. Setiap baris diletakkan di bawah baris yang sepadan di sebelah kiri. Taip - untuk membiarkan sesuatu baris tanpa bahasa kedua.",
-"Remove the second language from this song?": "Buang bahasa kedua daripada lagu ini?",
 "Second version": "Versi kedua",
 "Shown under the first, on the same slide": "Dipaparkan di bawah yang pertama, pada slaid yang sama",
 "Run sheet": "Helaian aturan",
@@ -902,7 +901,6 @@
 "Nothing in the service yet.": "Belum ada apa-apa dalam ibadah.",
 "LAMP cannot be reached.": "LAMP tidak dapat dihubungi.",
 "Paste the words below, or": "Tampal lirik di bawah, atau",
-"Language to translate into": "Bahasa terjemahan",
 "Translate to fit the tune": "Terjemah ikut melodi",
 "Translating…": "Sedang menterjemah…",
 "Replace the second language with a new translation?": "Gantikan bahasa kedua dengan terjemahan baharu?",
@@ -914,5 +912,9 @@
 "Apple’s model does not know this language well enough. Add a free Gemini key in Settings, AI, or paste a translation.": "Model Apple tidak cukup mahir dalam bahasa ini. Tambah kunci Gemini percuma dalam Tetapan, AI, atau tampal terjemahan.",
 "To translate, first set up AI in Settings, AI: a free Gemini key is enough.": "Untuk menterjemah, sediakan AI dahulu dalam Tetapan, AI: kunci Gemini percuma sudah memadai.",
 "Apple’s model on this Mac could not do this. Try again, or add a free Gemini key in Settings, AI.": "Model Apple pada Mac ini tidak dapat melakukannya. Cuba lagi, atau tambah kunci Gemini percuma dalam Tetapan, AI.",
-"The answer had lines missing. Try again.": "Jawapan itu kekurangan beberapa baris. Cuba lagi."
+"The answer had lines missing. Try again.": "Jawapan itu kekurangan beberapa baris. Cuba lagi.",
+"Choose which language to edit and show": "Pilih bahasa untuk disunting dan dipaparkan",
+"Other language": "Bahasa lain",
+"Kept with this song: {}. The screens show the language chosen here.": "Disimpan bersama lagu ini: {}. Skrin memaparkan bahasa yang dipilih di sini.",
+"Not shown any more. The words stay with the song.": "Tidak lagi dipaparkan. Liriknya kekal bersama lagu."
 }

@@ -48,7 +48,8 @@ function core(base, m, t) {
     const B = base[n] || {}, M = new Map(m[n].map(r => [r.id, r])), T = new Map(t[n].map(r => [r.id, r])), rows = [];
     for (const id of [...new Set([...M.keys(), ...T.keys()])].sort((a, b) => a - b)) {
       const x = M.get(id), y = T.get(id), hx = x && hash(x), hy = y && hash(y), was = B[id];
-      if (x && y) { const mine = hx === hy || hy === was || (hx !== was && (x.updated || 0) > (y.updated || 0)); rows.push(mine ? x : y); if (hx !== hy && hx !== was && hy !== was && n !== 'media') lost.push({ table: n, row: mine ? y : x }); }
+      if (x && y) { const mine = hx === hy || hy === was || (hx !== was && (x.updated || 0) > (y.updated || 0)); { const [a, o] = mine ? [x, y] : [y, x]; rows.push(n === 'songs' && !('langs' in a) && 'langs' in o ? { ...a, langs: o.langs } : a); }   // a laptop with an older LAMP knows nothing of the other languages
+        if (hx !== hy && hx !== was && hy !== was && n !== 'media') lost.push({ table: n, row: mine ? y : x }); }
       else if (!was || (x ? hx : hy) !== was) rows.push(x || y);
     }
     out[n] = rows;

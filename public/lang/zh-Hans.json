@@ -882,7 +882,6 @@
 "Second language, line by line": "第二语言，逐行输入",
 "Shown smaller, under each line, on the main screen": "在主屏幕上以较小的字显示在每一行下面",
 "Paste the same song in the second language here. Each line goes under the matching line on the left. Type - to leave a line without.": "在此粘贴同一首歌的第二语言歌词。每一行会放在左边对应行的下面。输入 - 可让某行没有第二语言。",
-"Remove the second language from this song?": "要从这首歌中移除第二语言吗？",
 "Second version": "第二译本",
 "Shown under the first, on the same slide": "显示在同一张幻灯片上第一译本的下面",
 "Run sheet": "流程单",
@@ -902,7 +901,6 @@
 "Nothing in the service yet.": "聚会中还没有内容。",
 "LAMP cannot be reached.": "无法连接到 LAMP。",
 "Paste the words below, or": "在下面粘贴歌词，或",
-"Language to translate into": "翻译成的语言",
 "Translate to fit the tune": "翻译成可唱的歌词",
 "Translating…": "正在翻译…",
 "Replace the second language with a new translation?": "用新的翻译替换第二语言吗？",
@@ -914,5 +912,9 @@
 "Apple’s model does not know this language well enough. Add a free Gemini key in Settings, AI, or paste a translation.": "苹果的模型对这种语言掌握得不够好。请在“设置”的 AI 中添加免费的 Gemini 密钥，或粘贴译文。",
 "To translate, first set up AI in Settings, AI: a free Gemini key is enough.": "要翻译，请先在“设置”的 AI 中设置：一个免费的 Gemini 密钥就够了。",
 "Apple’s model on this Mac could not do this. Try again, or add a free Gemini key in Settings, AI.": "这台 Mac 上的苹果模型无法完成。请重试，或在“设置”的 AI 中添加免费的 Gemini 密钥。",
-"The answer had lines missing. Try again.": "回答缺少了几行，请重试。"
+"The answer had lines missing. Try again.": "回答缺少了几行，请重试。",
+"Choose which language to edit and show": "选择要编辑和显示的语言",
+"Other language": "其他语言",
+"Kept with this song: {}. The screens show the language chosen here.": "随这首歌保存：{}。屏幕显示此处选择的语言。",
+"Not shown any more. The words stay with the song.": "不再显示。歌词仍随歌曲保存。"
 }

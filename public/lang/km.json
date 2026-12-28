@@ -882,7 +882,6 @@
 "Second language, line by line": "ភាសាទីពីរ មួយបន្ទាត់ម្តងៗ",
 "Shown smaller, under each line, on the main screen": "បង្ហាញតូចជាងនៅក្រោមបន្ទាត់នីមួយៗ លើអេក្រង់មេ",
 "Paste the same song in the second language here. Each line goes under the matching line on the left. Type - to leave a line without.": "បិទភ្ជាប់បទចម្រៀងដដែលជាភាសាទីពីរនៅទីនេះ។ បន្ទាត់នីមួយៗនៅក្រោមបន្ទាត់ដែលត្រូវគ្នានៅខាងឆ្វេង។ វាយ - ដើម្បីទុកបន្ទាត់មួយដោយគ្មានភាសាទីពីរ។",
-"Remove the second language from this song?": "ដកភាសាទីពីរចេញពីបទចម្រៀងនេះឬ?",
 "Second version": "កំណែទីពីរ",
 "Shown under the first, on the same slide": "បង្ហាញនៅក្រោមកំណែទីមួយ លើស្លាយតែមួយ",
 "Run sheet": "សន្លឹកកម្មវិធី",
@@ -902,7 +901,6 @@
 "Nothing in the service yet.": "មិនទាន់មានអ្វីក្នុងកម្មវិធីទេ។",
 "LAMP cannot be reached.": "មិនអាចភ្ជាប់ទៅ LAMP បានទេ។",
 "Paste the words below, or": "បិទភ្ជាប់ពាក្យខាងក្រោម ឬ",
-"Language to translate into": "ភាសាដែលត្រូវបកប្រែ",
 "Translate to fit the tune": "បកប្រែឱ្យត្រូវបទភ្លេង",
 "Translating…": "កំពុងបកប្រែ…",
 "Replace the second language with a new translation?": "ជំនួសភាសាទីពីរដោយការបកប្រែថ្មីឬ?",
@@ -914,5 +912,9 @@
 "Apple’s model does not know this language well enough. Add a free Gemini key in Settings, AI, or paste a translation.": "ម៉ូដែលរបស់ Apple មិនចេះភាសានេះគ្រប់គ្រាន់ទេ។ បន្ថែមកូនសោ Gemini ឥតគិតថ្លៃក្នុងការកំណត់ AI ឬបិទភ្ជាប់ការបកប្រែ។",
 "To translate, first set up AI in Settings, AI: a free Gemini key is enough.": "ដើម្បីបកប្រែ សូមរៀបចំ AI ក្នុងការកំណត់ AI ជាមុន៖ កូនសោ Gemini ឥតគិតថ្លៃគឺគ្រប់គ្រាន់។",
 "Apple’s model on this Mac could not do this. Try again, or add a free Gemini key in Settings, AI.": "ម៉ូដែល Apple លើ Mac នេះធ្វើមិនបាន។ សាកម្ដងទៀត ឬបន្ថែមកូនសោ Gemini ឥតគិតថ្លៃក្នុងការកំណត់ AI។",
-"The answer had lines missing. Try again.": "ចម្លើយខ្វះបន្ទាត់ខ្លះ។ សាកម្ដងទៀត។"
+"The answer had lines missing. Try again.": "ចម្លើយខ្វះបន្ទាត់ខ្លះ។ សាកម្ដងទៀត។",
+"Choose which language to edit and show": "ជ្រើសភាសាដែលត្រូវកែ និងបង្ហាញ",
+"Other language": "ភាសាផ្សេង",
+"Kept with this song: {}. The screens show the language chosen here.": "រក្សាទុកជាមួយបទនេះ៖ {}។ អេក្រង់បង្ហាញភាសាដែលជ្រើសនៅទីនេះ។",
+"Not shown any more. The words stay with the song.": "មិនបង្ហាញទៀតទេ។ ពាក្យនៅតែរក្សាទុកជាមួយបទ។"
 }

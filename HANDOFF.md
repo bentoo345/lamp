@@ -1,6 +1,6 @@
 # LAMP handover (source of truth)
 
-**Current version: v2.9.1** (2026-12-28, released; it holds v2.9.0 too, which had no release of its own). The release before it: v2.8.2 (**its Windows download is missing**, see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
+**Current version: v2.9.2** (2026-12-28, released). The release before it: v2.9.1 (it holds v2.9.0 too). v2.8.2 has no Windows download (see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
 
 ## What it is
 Songs, Bible, presentations, media and backgrounds on a projector and extra screens; chords and remote control on phones. Long-term vision: one hub, later with sound and lighting. Desktop shell is **Tauri** (Rust, `src-tauri/`), which starts a bundled Node running the local server; the windows are web pages in the system web view (WebKit on Mac). Without Rust, `npm start` opens the browser version (library then in `~/lamp.db`).
@@ -16,6 +16,8 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 - **Installer and app together under 500 MB**, and light on CPU, GPU and memory, to leave room for his own AI later.
 
 - **Licence: GPL-3.0-only from v2.9.0** (Ben's decision, 2026-12-28); up to v2.8.2 it was MIT. Before adding a dependency, check that its licence allows this (MIT, BSD, ISC, Apache-2.0, MPL-2.0 and OFL fonts do). `prepare.js` puts `LICENSE` and `THIRD-PARTY.md` in the app. The licences of the 186 Rust parts used only on other systems than the Mac were not checked, as they are not on Ben's Mac.
+
+- **Several languages per song (v2.9.2):** `songs.langs` holds all of them as `{ on, last, t: { ms: [[section, words], …] } }`; the one on the slides is also in `body` as `{tr: …}` lines, and `body` counts if they differ. In the editor they live on each section (`s.tr`). `db.save` without `langs` leaves them alone. A row without `langs` came from a song that never had any or from an older LAMP, so `merge.core` keeps this side's.
 
 ## File map
 | File | Role |
@@ -132,9 +134,9 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 ## Status
 Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel, reopen, Spin/Teeter/Grow, themes, clean `npm install`. v2.5.0 and v2.5.1 built all downloads. `npm run test:editor` also passes on Ben's Mac in Playwright's WebKit (not the Mac app itself). Checked by hand in the Mac app (28 Dec 2026, debug build, temporary library): the editor opens, type, ⌘C/X/V/Z, ⌘Y, ⇧⌘Z, ribbon Paste, copying boxes and slides, title, Done, reopen.
 
-**v2.8.2's GitHub build failed on Windows**, so that release has no `.exe` and `latest.json` has no Windows entry. LAMP passed every check there; `test/service.js` then failed to delete its temporary folder, because Windows keeps an open database locked. Fixed in v2.9.0 (all tests now ignore that), but only a real Windows build will prove it.
+**v2.8.2's GitHub build failed on Windows**, so that release has no `.exe` and `latest.json` has no Windows entry. LAMP passed every check there; `test/service.js` then failed to delete its temporary folder, because Windows keeps an open database locked. Fixed in v2.9.0 (all tests now ignore that), and proven: the v2.9.1 build made its `.exe`. `latest.json` gets its Windows and Linux entries only when both GitHub builds have finished.
 
-**Not yet verified (v2.9.1):** translation with a real Gemini key (only a stand-in and Apple's real model were tried); real phones; a real printer; Windows; the new app wording by fluent speakers; GPU use. The Mac app itself was clicked through on 2026-12-28 as a separate `LAMP Test` build (`npx tauri build --debug --bundles app --config '{"identifier":"com.lamp.desktop.test","productName":"LAMP Test"}'`, opened with `open --env HOME=<temporary folder>`), in a window 1249 points wide: check layouts at that size, because 1440 hides faults.
+**Not yet verified (v2.9.2):** several languages in the Mac app itself and over a real Google Drive (tested in WebKit and in the merge code); translation with a real Gemini key (only a stand-in and Apple's real model were tried); real phones; a real printer; Windows; the new app wording by fluent speakers; GPU use. The Mac app itself was clicked through on 2026-12-28 as a separate `LAMP Test` build (`npx tauri build --debug --bundles app --config '{"identifier":"com.lamp.desktop.test","productName":"LAMP Test"}'`, opened with `open --env HOME=<temporary folder>`), in a window 1249 points wide: check layouts at that size, because 1440 hides faults.
 
 **Not yet verified (v2.8.2):** a release build with the new `server/` folder packed in it; the new translations. Ben ran it from source in the Mac app and Spotify works. (The split server gave the same answers as the old one to 363 requests sent to both.)
 

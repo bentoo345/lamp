@@ -13,6 +13,7 @@ module.exports = file => {
   CREATE TRIGGER IF NOT EXISTS au AFTER UPDATE ON songs BEGIN INSERT INTO fts(fts,rowid,title,author,tags,body) VALUES('delete',old.id,old.title,old.author,old.tags,old.body); INSERT INTO fts(rowid,title,author,tags,body) VALUES(new.id,new.title,new.author,new.tags,new.body); END;`);
   try { db.exec("ALTER TABLE songs ADD COLUMN ccli TEXT DEFAULT ''"); } catch {}
   try { db.exec("ALTER TABLE songs ADD COLUMN timesig TEXT DEFAULT ''"); } catch {}
+  try { db.exec('ALTER TABLE songs ADD COLUMN langs TEXT'); } catch {}   // v2.9.2: the song in other languages, { on, last, t: { ms: [[section, words], …] } }. The one on the slides is also in body, as {tr: …} lines
   db.exec(`
   CREATE TABLE IF NOT EXISTS media(id INTEGER PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, file TEXT NOT NULL, added INTEGER);
   CREATE TABLE IF NOT EXISTS pres(id INTEGER PRIMARY KEY, title TEXT NOT NULL, data TEXT DEFAULT '{}', updated INTEGER);
@@ -31,9 +32,9 @@ module.exports = file => {
   CREATE VIRTUAL TABLE IF NOT EXISTS bible_fts USING fts5(text, content='bible_verses', content_rowid='rowid');
   CREATE TRIGGER IF NOT EXISTS bible_ai AFTER INSERT ON bible_verses BEGIN INSERT INTO bible_fts(rowid,text) VALUES(new.rowid,new.text); END;
   CREATE TRIGGER IF NOT EXISTS bible_ad AFTER DELETE ON bible_verses BEGIN INSERT INTO bible_fts(bible_fts,rowid,text) VALUES('delete',old.rowid,old.text); END;`);
-  const ins = db.prepare('INSERT INTO songs(title,author,skey,tempo,tags,body,updated,ccli,timesig,id) VALUES(?,?,?,?,?,?,?,?,?,?)');
-  const upd = db.prepare('UPDATE songs SET title=?,author=?,skey=?,tempo=?,tags=?,body=?,updated=?,ccli=?,timesig=? WHERE id=?');
-  const v = s => [s.title || 'Untitled', s.author || '', s.key || '', s.tempo || '', s.tags || '', s.body || '', Date.now(), s.ccli || '', s.timesig || ''];
+  const ins = db.prepare('INSERT INTO songs(title,author,skey,tempo,tags,body,updated,ccli,timesig,langs,id) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
+  const upd = db.prepare('UPDATE songs SET title=?,author=?,skey=?,tempo=?,tags=?,body=?,updated=?,ccli=?,timesig=?,langs=COALESCE(?,langs) WHERE id=?');
+  const v = s => [s.title || 'Untitled', s.author || '', s.key || '', s.tempo || '', s.tags || '', s.body || '', Date.now(), s.ccli || '', s.timesig || '', s.langs && typeof s.langs === 'object' ? JSON.stringify(s.langs) : null];   // langs not given = left as they are
   // An id is never used twice, or a new song or picture would take over what was set for a deleted one.
   // lastIds = the highest id ever used in each table, kept on this computer only (it is not synced).
   const setGet = (k, d) => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); try { return r ? JSON.parse(r.v) : d; } catch { return d; } };
@@ -108,7 +109,7 @@ module.exports = file => {
     exportLib: part => {
       const all = n => db.prepare('SELECT * FROM ' + n).all();
       return part === 'bible' ? { bible_books: all('bible_books'), bible_verses: all('bible_verses') }
-        : { songs: all('songs'), media: all('media'), pres: all('pres'), settings: db.prepare("SELECT k,v FROM settings WHERE k IN ('bg','bibleBg','songBg','styles','service') ORDER BY k").all() };
+        : { songs: all('songs').map(({ langs, ...s }) => langs === null ? s : { ...s, langs }), media: all('media'), pres: all('pres'), settings: db.prepare("SELECT k,v FROM settings WHERE k IN ('bg','bibleBg','songBg','styles','service') ORDER BY k").all() };
     },
     // bin: whatever this takes away goes to Recently deleted
     importLib: (lib, bin) => db.transaction(() => {
@@ -119,8 +120,8 @@ module.exports = file => {
         const cols = db.prepare('PRAGMA table_info(' + t + ')').all().map(c => c.name);
         if (t === 'settings') db.prepare("DELETE FROM settings WHERE k IN ('bg','bibleBg','songBg','styles','service')").run(); else db.prepare('DELETE FROM ' + t).run();
         if (!rows.length) continue;
-        const use = Object.keys(rows[0]).filter(c => cols.includes(c)), ins = db.prepare(`INSERT OR REPLACE INTO ${t}(${use}) VALUES(${use.map(() => '?')})`);
-        for (const r of rows) ins.run(...use.map(c => r[c]));
+        const given = new Set(rows.flatMap(r => Object.keys(r))), use = cols.filter(c => given.has(c)), ins = db.prepare(`INSERT OR REPLACE INTO ${t}(${use}) VALUES(${use.map(() => '?')})`);
+        for (const r of rows) ins.run(...use.map(c => r[c] === undefined ? null : r[c]));
       }
       noteIds();
     })(),
@@ -129,6 +130,7 @@ module.exports = file => {
     backup: dest => db.backup(dest),
     saveMany: db.transaction(a => a.map(save)),
     get: id => db.prepare('SELECT id,title,author,skey AS key,tempo,tags,body,ccli,timesig FROM songs WHERE id=?').get(id),
+    langs: id => { try { return JSON.parse(db.prepare('SELECT langs FROM songs WHERE id=?').pluck().get(id)) || {}; } catch { return {}; } },
     remove: id => {   // its own background and text style go with it
       noteId('songs'); db.prepare('DELETE FROM songs WHERE id=?').run(id);
       const bg = setGet('songBg', {}), st = setGet('styles', {});

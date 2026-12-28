@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.9.2 - 2026-12-28
+- A song can keep several languages, and you choose which one the screens show
+- Song editor: with Second language ticked, the language list shows a tick beside each language the song has. Choose another to see it, or to paste or translate one more. The language chosen when you press Save is the one on the slides
+- Unticking Second language now only hides it. The words stay with the song. To remove a language, choose it and clear its boxes
+- Translations move with their verse or chorus when you rename, move or copy it, and are included in Google Drive sync, backups and Recently deleted
+- If you paste words under the wrong language, such as Chinese under Tamil, LAMP moves them to the right one
+- With Google Drive, update LAMP on every laptop: older versions do not know about the extra languages
+
 ## v2.9.1 - 2026-12-28
 - Second language: paste a translation, or let LAMP write a draft that fits the tune. This version also brings everything listed under v2.9.0
 - Song editor: with Second language ticked, choose a language and press Translate to fit the tune. The AI is told how many syllables each line has, and lines that are too long or too short are written again. It is a draft: change any line, and ask someone who speaks the language to check it

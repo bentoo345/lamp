@@ -882,7 +882,6 @@
 "Second language, line by line": "இரண்டாம் மொழி, வரிக்கு வரி",
 "Shown smaller, under each line, on the main screen": "முதன்மைத் திரையில் ஒவ்வொரு வரியின் கீழும் சிறியதாகக் காட்டப்படும்",
 "Paste the same song in the second language here. Each line goes under the matching line on the left. Type - to leave a line without.": "அதே பாடலை இரண்டாம் மொழியில் இங்கே ஒட்டவும். ஒவ்வொரு வரியும் இடதுபுறத்தில் உள்ள அதே வரியின் கீழ் வரும். ஒரு வரிக்கு வேண்டாம் என்றால் - என தட்டச்சு செய்யவும்.",
-"Remove the second language from this song?": "இந்தப் பாடலிலிருந்து இரண்டாம் மொழியை அகற்றவா?",
 "Second version": "இரண்டாம் மொழிபெயர்ப்பு",
 "Shown under the first, on the same slide": "முதலாவதன் கீழ், அதே ஸ்லைடில் காட்டப்படும்",
 "Run sheet": "நிகழ்ச்சி நிரல் தாள்",
@@ -902,7 +901,6 @@
 "Nothing in the service yet.": "ஆராதனையில் இன்னும் எதுவும் இல்லை.",
 "LAMP cannot be reached.": "LAMP-ஐ அணுக முடியவில்லை.",
 "Paste the words below, or": "கீழே வரிகளை ஒட்டவும், அல்லது",
-"Language to translate into": "மொழிபெயர்க்க வேண்டிய மொழி",
 "Translate to fit the tune": "மெட்டுக்கு ஏற்ப மொழிபெயர்",
 "Translating…": "மொழிபெயர்க்கிறது…",
 "Replace the second language with a new translation?": "இரண்டாம் மொழியைப் புதிய மொழிபெயர்ப்பால் மாற்றவா?",
@@ -914,5 +912,9 @@
 "Apple’s model does not know this language well enough. Add a free Gemini key in Settings, AI, or paste a translation.": "Apple மாடலுக்கு இந்த மொழி போதுமான அளவு தெரியாது. அமைப்புகள், AI இல் இலவச Gemini விசையைச் சேர்க்கவும், அல்லது மொழிபெயர்ப்பை ஒட்டவும்.",
 "To translate, first set up AI in Settings, AI: a free Gemini key is enough.": "மொழிபெயர்க்க, முதலில் அமைப்புகள், AI இல் அமைக்கவும்: இலவச Gemini விசை போதும்.",
 "Apple’s model on this Mac could not do this. Try again, or add a free Gemini key in Settings, AI.": "இந்த Mac இல் உள்ள Apple மாடலால் இதைச் செய்ய முடியவில்லை. மீண்டும் முயலவும், அல்லது அமைப்புகள், AI இல் இலவச Gemini விசையைச் சேர்க்கவும்.",
-"The answer had lines missing. Try again.": "பதிலில் சில வரிகள் விடுபட்டன. மீண்டும் முயலவும்."
+"The answer had lines missing. Try again.": "பதிலில் சில வரிகள் விடுபட்டன. மீண்டும் முயலவும்.",
+"Choose which language to edit and show": "திருத்தவும் காட்டவும் மொழியைத் தேர்ந்தெடுக்கவும்",
+"Other language": "வேறு மொழி",
+"Kept with this song: {}. The screens show the language chosen here.": "இந்தப் பாடலுடன் சேமிக்கப்பட்டவை: {}. இங்கே தேர்ந்தெடுத்த மொழியைத் திரைகள் காட்டும்.",
+"Not shown any more. The words stay with the song.": "இனி காட்டப்படாது. வரிகள் பாடலுடன் இருக்கும்."
 }

@@ -165,6 +165,15 @@ const google = http.createServer(async (q, r) => {
     during = { on: 'get', fn: () => D.song('Written meanwhile') }; await D.sync(); assert.ok(!during, 'the edit was made during the download'); for (const L of [D, A, D]) await L.sync();
     for (const L of [A, D]) { assert.strictEqual(await author(L), 'two'); assert.ok(/Written meanwhile/.test(await songs(L))); }
   });
+  await t('the languages of a song reach the other laptop, survive other edits, and come back from Recently deleted', async () => {
+    const L1 = { on: 'zh', last: 'zh', t: { zh: [['Verse 1', '一']], ms: [['Verse 1', 'satu']] } }, plain = await A.song('No languages'), id = +(await A.api('/api/songs', { title: 'Languages', body: BODY, langs: L1 })).id, get = L => L.api('/api/songs/' + id);
+    for (const L of [A, D]) await L.sync(); assert.deepStrictEqual((await get(D)).langs, L1); assert.deepStrictEqual((await D.api('/api/songs/' + plain)).langs, {});
+    const { langs, ...rest } = await get(D); await D.api('/api/songs', { ...rest, author: 'New' }); await D.api('/api/songs/bulk', { ids: [id], add: ['grace'] }); for (const L of [D, A]) await L.sync(); const a = await get(A); assert.deepStrictEqual([a.author, a.langs], ['New', L1]);
+    await A.api('/api/songs/delete', { ids: [id] }); const b = (await A.api('/api/deleted')); const x = (b.list || b).find(x => x.title === 'Languages'); await A.api('/api/deleted', { restore: x.id }); assert.deepStrictEqual((await get(A)).langs, L1);
+    const row = { id: 1, title: 'a', updated: 1 }, lib = s => ({ songs: [s], media: [], pres: [], settings: [] }), mine = { ...row, langs: '{"t":{}}' }, base = merge.rowsBase(lib(mine));   // a laptop with an older LAMP sends the song without them
+    assert.deepStrictEqual(merge.core(base, lib(mine), lib({ ...row, title: 'b', updated: 2 })).lib.songs, [{ ...row, title: 'b', updated: 2, langs: mine.langs }]);
+    assert.strictEqual(merge.core(base, lib(mine), lib({ ...mine, langs: '{"t":{"ms":[]}}', updated: 2 })).lib.songs[0].langs, '{"t":{"ms":[]}}');
+  });
   await t('nothing changes under a service that is live', async () => { const id = (await D.api('/api/songs?q=Ordered'))[0].id; await D.api('/api/go', { songId: id }); await A.api('/api/services', { name: 'While live', day: '', items: [] }); await A.sync(); await D.api('/api/drive/sync', { pull: true }); await wait(400); assert.ok(!/While live/.test(await svcs(D))); await D.api('/api/go', { songId: 0 }); await D.sync(); assert.ok(/While live/.test(await svcs(D))); });
   console.log(n + ' service checks passed'); google.close(); try { fs.rmSync(home, { recursive: true, force: true }); } catch {} process.exit();   // Windows keeps the open library locked
 })();

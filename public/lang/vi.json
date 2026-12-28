@@ -882,7 +882,6 @@
 "Second language, line by line": "Ngôn ngữ thứ hai, từng dòng một",
 "Shown smaller, under each line, on the main screen": "Hiển thị nhỏ hơn, dưới mỗi dòng, trên màn hình chính",
 "Paste the same song in the second language here. Each line goes under the matching line on the left. Type - to leave a line without.": "Dán cùng bài hát bằng ngôn ngữ thứ hai vào đây. Mỗi dòng nằm dưới dòng tương ứng bên trái. Gõ - để một dòng không có ngôn ngữ thứ hai.",
-"Remove the second language from this song?": "Xóa ngôn ngữ thứ hai khỏi bài hát này?",
 "Second version": "Bản dịch thứ hai",
 "Shown under the first, on the same slide": "Hiển thị dưới bản thứ nhất, trên cùng một slide",
 "Run sheet": "Bảng chương trình",
@@ -902,7 +901,6 @@
 "Nothing in the service yet.": "Buổi lễ chưa có gì.",
 "LAMP cannot be reached.": "Không kết nối được với LAMP.",
 "Paste the words below, or": "Dán lời vào bên dưới, hoặc",
-"Language to translate into": "Ngôn ngữ cần dịch sang",
 "Translate to fit the tune": "Dịch cho khớp giai điệu",
 "Translating…": "Đang dịch…",
 "Replace the second language with a new translation?": "Thay ngôn ngữ thứ hai bằng bản dịch mới?",
@@ -914,5 +912,9 @@
 "Apple’s model does not know this language well enough. Add a free Gemini key in Settings, AI, or paste a translation.": "Mô hình của Apple chưa đủ giỏi ngôn ngữ này. Hãy thêm khóa Gemini miễn phí trong Cài đặt, AI, hoặc dán bản dịch.",
 "To translate, first set up AI in Settings, AI: a free Gemini key is enough.": "Để dịch, trước hết hãy thiết lập AI trong Cài đặt, AI: một khóa Gemini miễn phí là đủ.",
 "Apple’s model on this Mac could not do this. Try again, or add a free Gemini key in Settings, AI.": "Mô hình của Apple trên máy Mac này không làm được. Hãy thử lại, hoặc thêm khóa Gemini miễn phí trong Cài đặt, AI.",
-"The answer had lines missing. Try again.": "Câu trả lời bị thiếu dòng. Hãy thử lại."
+"The answer had lines missing. Try again.": "Câu trả lời bị thiếu dòng. Hãy thử lại.",
+"Choose which language to edit and show": "Chọn ngôn ngữ để sửa và hiển thị",
+"Other language": "Ngôn ngữ khác",
+"Kept with this song: {}. The screens show the language chosen here.": "Đã lưu cùng bài hát này: {}. Màn hình hiển thị ngôn ngữ chọn ở đây.",
+"Not shown any more. The words stay with the song.": "Không còn hiển thị. Lời vẫn được giữ cùng bài hát."
 }
