@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.5.2 - 2026-12-28
+- Slide editor on the Mac: copy, cut and paste no longer act twice
+- Shift+Cmd+Z redoes, and the Paste button in the slide editor works
+- New presentations have their title and text boxes centred on the wide slide
+- The slide editor opens without the red font message and loads fewer fonts
+- The editor test now runs on a Mac without extra settings
+- package-lock.json is up to date and includes the font library
+
 ## v2.5.1 - 2026-12-28
 - Six colour schemes with previews; Sunday Coffee's dark side is now plum
 - Canva editable import carries on page by page when Canva refuses the whole design

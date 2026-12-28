@@ -47,7 +47,10 @@ function pick(all, wanted, text) {
     const whole = all.find(f => variable(f) && norm(f.typo || f.family) === norm(name));
     if (inside.length) inside.forEach(f => renamed(f, name, STYLE[lower(f.style).replace(/\s/g, '')] || 'Regular'));   // carried by the PowerPoint itself
     else if (whole) { cut(whole, name, 400, italic ? 'Italic' : 'Regular'); cut(whole, name, 700, italic ? 'Bold Italic' : 'Bold'); }
-    else if (exact.length) exact.forEach(f => add(f.file, async () => fs.readFileSync(f.file)));
+    else if (exact.length) {   // Word, Excel, PowerPoint and the system each keep a copy: the editor refuses a second one
+      const seen = new Set();
+      for (const f of exact) { const face = lower(f.full || f.style); if (!seen.has(face)) { seen.add(face); add(f.file, async () => fs.readFileSync(f.file)); } }
+    }
     else {
       const one = all.find(f => !f.variable && (norm(f.full) === norm(name) || norm(f.family + f.style) === norm(name)));
       const base = m && all.find(f => variable(f) && norm(f.typo || f.family) === norm(m[1]));

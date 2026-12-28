@@ -1,6 +1,6 @@
 # LAMP handover (source of truth)
 
-**Current version: v2.5.1.** Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
+**Current version: v2.5.2.** Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
 
 ## What it is
 Songs, Bible, presentations, media and backgrounds on a projector and extra screens; chords and remote control on phones. Long-term vision: one hub, later with sound and lighting. Desktop shell is **Tauri** (Rust, `src-tauri/`), which starts a bundled Node running the local server; the windows are web pages in the system web view (WebKit on Mac). Without Rust, `npm start` opens the browser version (library then in `~/lamp.db`).
@@ -40,6 +40,7 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 - DeckCraft matches fonts by family name only, so `deckfonts.js` renames faces ("Poppins Bold") and cuts variable fonts (`subset-font`).
 - The iframe is preloaded and kept, hidden with `#dkd:not([open])`.
 - Video slides (Canva animations) are a still picture plus a `LAMP-KEEP-id` marker just off the slide; untouched, the video comes back.
+- `dkKeys` in `deckhost.js` works round DeckCraft in a web view: the Mac app sends a key and then a copy, cut or paste event about 25 ms later and DeckCraft acted on both; ⇧⌘Z was not redo; the ribbon Paste never read the clipboard.
 - Embed protocol: DeckCraft's `packaging/web/README.md`; commands via `iframe.contentWindow.deckcraft.execute`.
 - Upgrading DeckCraft: change `VER` in `scripts/deckcraft.js`, then run `npm run test:editor`.
 
@@ -49,11 +50,12 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 `autopublish.sh` (run by `npm start` on the owner's Mac) commits and pushes, and releases an unreleased version. It skips when `CLAUDECODE` or `LAMP_NO_AUTOPUBLISH` is set, or `~/.lamp-no-autopublish` exists.
 
 ## Status
-Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel, reopen, Spin/Teeter/Grow, themes, clean `npm install`. v2.5.0 built all downloads.
+Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel, reopen, Spin/Teeter/Grow, themes, clean `npm install`. v2.5.0 and v2.5.1 built all downloads. `npm run test:editor` also passes on Ben's Mac in Playwright's WebKit (not the Mac app itself). Checked by hand in the Mac app (28 Dec 2026, debug build, temporary library): the editor opens, type, ⌘C/X/V/Z, ⌘Y, ⇧⌘Z, ribbon Paste, copying boxes and slides, title, Done, reopen.
 
-**Not yet verified:** the editor in the Mac app (WebKit) including ⌘C/V/Z; phone remote fonts on a real phone; Canva editable import with a real account (tested with a stand-in); Intel Mac and Linux builds in use.
+**Not yet verified:** phone remote fonts on a real phone; Canva editable import with a real account (tested with a stand-in); Intel Mac and Linux builds in use.
 
 ## Known bugs and limits
+- The ribbon Paste fix in `deckhost.js` (`dkKeys`) goes by the button's position on the Home tab: check it when upgrading DeckCraft (`npm run test:editor` covers the button, not its list).
 - Projector cannot draw tables, charts, SmartArt, freeform shapes, EMF/WMF/SVG pictures (the import and save messages say so).
 - Editing a presentation resets per-slide background and loop settings.
 - Canva's API gives PowerPoint only for some designs; refused pages arrive as still pictures. Canva animations do not come across as editable ones.

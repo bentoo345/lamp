@@ -52,6 +52,34 @@ async function dkStore(bytes) {
   await Promise.all([loadPres(), loadMedia()]);
   return true;
 }
+// Things the editor gets wrong in a web view: ⌘C, ⌘X and ⌘V acting twice, ⇧⌘Z for redo, and the ribbon's Paste button (it never asks for the clipboard)
+function dkKeys() {
+  const w = dkf.contentWindow; let ui = null, menu = false;   // menu: the list under Paste is open
+  const at = (e, s, x1, y1, x2, y2) => e.clientX > x1 * s && e.clientX < x2 * s && e.clientY > y1 * s && e.clientY < y2 * s;
+  const paste = text => deckCall('edit.paste', text ? { text } : {}).catch(() => {});
+  let late = 0;
+  w.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase(); if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+    if (k === 'z' && e.shiftKey) { e.preventDefault(); e.stopImmediatePropagation(); deckCall('edit.redo', {}).catch(() => {}); }   // nothing to redo is fine
+    // the Mac app sends the key and, a moment later, a copy, cut or paste: the editor would act on both, so it only sees the second
+    const does = !e.shiftKey && { c: 'edit.copy', x: 'edit.cut', v: 'edit.paste' }[k];
+    if (does) { e.stopImmediatePropagation(); clearTimeout(late); late = setTimeout(() => deckCall(does, {}).catch(() => {}), 300); }   // nothing followed: do it here
+  }, true);
+  for (const n of ['copy', 'cut']) w.addEventListener(n, () => clearTimeout(late), true);
+  w.addEventListener('paste', e => {
+    clearTimeout(late); const d = e.clipboardData;
+    if (d && !d.getData('text/plain') && !d.files.length) { e.preventDefault(); e.stopImmediatePropagation(); paste(); }   // a copied picture or shape has no text
+  }, true);
+  w.addEventListener('pointerdown', e => { ui = e.button === 0 && e.clientX < 450 && e.clientY < 360 ? w.deckcraft.uiInspect().catch(() => null) : (menu = false, null); }, true);
+  w.addEventListener('pointerup', async e => {
+    const u = await ui; ui = null;
+    if (!u || u.ui.tab !== 'Home' || u.ui.ribbonCollapsed || u.home || u.backstage || u.palette || u.dialogs.length) { menu = false; return; }
+    const s = u.ui.uiScale || 1, listed = menu && at(e, s, 20, 156, 224, 179);   // where Paste sits on the Home tab: the button, and the first line of its list
+    menu = !menu && at(e, s, 20, 112, 80, 150);
+    if (!listed && !at(e, s, 20, 72, 80, 112)) return;
+    paste(await w.navigator.clipboard.readText().catch(() => ''));
+  }, true);
+}
 let dkTurn = 0;   // a newer open cancels an older one that is still loading
 async function dkStart() {
   const turn = ++dkTurn;
@@ -82,7 +110,7 @@ function dkClose() { dkTurn++; dkd.close(); if (dkDirty) { dkDirty = false; dkRe
 addEventListener('message', async e => {
   if (e.origin !== location.origin || e.source !== dkf.contentWindow || !e.data) return;
   const d = e.data;
-  if (d.type === 'deckcraft:ready') dkReadyOk && dkReadyOk();
+  if (d.type === 'deckcraft:ready') { dkKeys(); dkReadyOk && dkReadyOk(); }
   else if (d.type === 'deckcraft:dirty') { if (d.dirty) { dkDirty = true; dkSay(''); } }
   else if (d.type === 'deckcraft:failed') { dkReady = null; dkSay('The editor could not start: ' + d.error); }
   else if (d.type === 'deckcraft:save') {   // ⌘S, or an export from the File menu

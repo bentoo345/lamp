@@ -210,4 +210,9 @@ t('Song search: results are read from the search page, video and social pages sk
   const w = require('../webimport.js'), html = '<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.chordsite.com%2Famazing-grace&amp;rut=abc">Amazing Grace <b>Chords</b> &amp; Lyrics</a><a class="result__a" href="https://www.youtube.com/watch?v=1">video</a><a class="result__a" href="https://max.com/song">max</a><a class="result__a" href="https://www.chordsite.com/amazing-grace">dup</a>';
   assert.deepStrictEqual(w.parseResults(html).map(r => r.site + ' ' + r.title), ['chordsite.com Amazing Grace Chords & Lyrics', 'max.com max']);
 });
+t('Slide editor fonts: copies kept by several Office apps are sent once (v2.5.2)', () => {
+  const f = (file, style) => ({ file, at: 0, family: 'Arial', style, full: 'Arial' + (style === 'Regular' ? '' : ' ' + style) });
+  const all = ['word/', 'excel/', 'system/'].flatMap(d => [f(d + 'a.ttf', 'Regular'), f(d + 'b.ttf', 'Bold')]);
+  assert.deepStrictEqual(require('../deckfonts.js').pick(all, ['Arial'], '').map(x => x.key), ['word/a.ttf', 'word/b.ttf']);
+});
 Promise.all(pending).then(() => console.log(n + ' checks passed' + (process.exitCode ? ' (with failures)' : '')));
