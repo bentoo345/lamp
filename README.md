@@ -21,7 +21,7 @@ One hub for running a service. Projection and media are here today; sound mixing
 - **Empty first slide:** a song without an *Intro* section goes live on its background with no words; press **Next** for the first words. Add an Intro section to leave it out. If you searched for words, a double-click still jumps to the slide that has them.
 - **Canva:** import a presentation as editable slides, still pictures or animated videos (only editable slides can be changed, and they do not bring Canva's animations).
 - **Drive mirrors your library:** songs are kept in one library file; deleted media and backgrounds are removed from Drive at the next sync (the visible folder’s copies go to the Drive bin).
-- **Type:** Inter for the interface and lyrics, with Plus Jakarta Sans headings, JetBrains Mono clocks, Geist in the dark console, Roboto on the phone remote and SF Pro on Apple control bars. Song and slide fonts can still be changed.
+- **Type:** Inter for the interface and lyrics, with Plus Jakarta Sans headings, JetBrains Mono clocks, Geist in the dark console, and SF Pro on Apple devices. Song and slide fonts can still be changed.
 - **Coloured messages:** send band messages in yellow (default), red or blue.
 - **Look:** a short loading window on start-up, and on macOS a Dock icon that follows light and dark mode while LAMP is open.
 
@@ -33,7 +33,7 @@ One hub for running a service. Projection and media are here today; sound mixing
 - **Bible:** import your own Bible from CSV. The Bible tab opens on the list of all books; click a book to see its chapters. The version picker and Import button sit at the top. Or search by reference or abbreviation (John 3:16, Jn 3:16-18, 1 Cor 13, Ps 23, Rom 8:28,31) or by any words. Click a verse to preview it and double-click to send it live, like everywhere else in LAMP. Shift-click selects a range, and the buttons stay greyed out until something is selected. No Bible text is included with LAMP.
 - **Two languages on one slide:** a second language under each line of a song, or two Bible versions together. Paste the translation, or let AI draft one that fits the tune.
 - **Run sheet:** the service on one printable page, with keys, song sections and notes.
-- **Setlist on phones:** musicians can open any song in the service to practise, without changing what is live.
+- **The service on phones:** musicians can open any song in the service to practise, without changing what is live.
 - **Saved services:** start from a template, or keep a list of your services, like folders. Name and date each one, give it its own background (or one for each part), open or copy an earlier one, and add headings, notes, countdowns and music. Several people can plan on their own laptops (see [Google Drive sync](#google-drive-sync)).
 - **Song order:** arrange a song for one service (V1 C V2 C B C) and still change it on the spot with a key.
 - **Timers:** a countdown on the main screen, and a speaker's timer that only confidence screens show.
@@ -133,8 +133,8 @@ You can say:
 |---|---|
 | Sections | "chorus", "verse two", "bridge now", "chorus after this", "again", "from the top" |
 | Slides | "next", "go back" |
-| Chords | "six minor", "one five six minor four", "E over G sharp", "four to six minor", "original chords" |
-| The band | "lower", "higher", "speed up", "slow down", "last time", "wrap up" |
+| Chords | "six minor", "one five six minor four", "E over G sharp", "four to six minor", "original chords"; choose a chord on the page, then say the new one, or "change this chord to six minor"; "change the first D to G", "all the Ds to G", "flat 7", "diminished 2" |
+| The band | "lower" or "play less", "higher" or "play more", "speed up", "slow down", "last time", "wrap up" |
 | Songs | "go to Morning Light", then "go" or tap **Go** |
 | Others | "stop the metronome", "undo" |
 
@@ -147,13 +147,15 @@ Connect a pedal, pad or keyboard to the Mac by USB or Bluetooth, then tick **Use
 
 ## Phone remote and messages
 
-**Phone remote:** open **Settings › Connections**, choose **Remote**, tick **Allow remotes**, then scan the QR code on a phone on the same network and enter the PIN. The menu at the bottom of the phone has:
+**Phone remote:** open **Settings › Connections**, choose **Remote**, tick **Allow remotes**, then scan the QR code on a phone on the same network and enter the PIN. You see every slide of the live item from top to bottom: tap one to jump to it, or use **Prev**, **Black** and **Next**. Everything else comes out of the round button in the corner. To the left:
 
-- **Remote:** the live item with coloured section headings; tap a slide, or use Prev, Next and Black.
+- **Service:** the open service; tap an item to show it.
 - **Songs:** the whole library, with search.
 - **Bible:** browse books and chapters, or search a reference or word; show a verse or a passage.
-- **Slides:** all presentations, with search. Live slides show as pictures. An animated slide has one card before clicking and one per click, so you can see what Next will bring (new items are outlined in orange; video slides show the frame each click stops on); tap any card to jump there.
-- **Chords:** switches to the musician view. **Remote**, in its corner button, switches back (PIN needed).
+- **Presentations:** all of them, with search. Live slides show as pictures. An animated slide has one card before clicking and one per click, so you can see what Next will bring (new items are outlined in orange; video slides show the frame each click stops on); tap any card to jump there.
+- **Media:** videos and pictures, with search.
+
+Upwards: **Message**, **Text size**, **Chords** and **Music director**. **Remote**, in the round button there, switches back (PIN needed).
 
 The remote is off by default and **New PIN** replaces the old one. The connection is not encrypted, so use a network you trust.
 
@@ -257,7 +259,7 @@ While a video or YouTube link from the Media tab is live, phones and added scree
 Press **Edit** on the **Main screen** tile to move the words and add a title, key, clock, text labels and borders. Font, size and colour stay in **Aa Text**. Tick **Separate layout for slides and media** to arrange slides differently from songs. In an added screen's options, **Use this font on slides too** and **Use this text size on slides too** make PowerPoint and Canva slides match the screen.
 
 ## Musicians' phones
-**Setlist**, in the corner button of the phone page, lists the open service. Tap a song to read and practise it on that phone only; **Back to live** returns. Phones can read only the songs in the open service, never your notes or the rest of the library. Untick **Setlist button** in the window below to turn it off.
+**Service**, in the corner button of the phone page, lists the open service. Tap a song to read and practise it on that phone only; **Back to live** returns. Phones can read only the songs in the open service, never your notes or the rest of the library. Untick **Setlist button** in the window below to turn it off.
 
 Press **Edit** on the **Musicians' phones** tile to choose what every phone shows: title, key, clock, section names, next slide, chords, the key, capo, numbers, view and text size buttons, and the metronome. A preview updates as you tick; press **Save** to apply.
 

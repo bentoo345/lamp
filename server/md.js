@@ -13,7 +13,7 @@ module.exports = ({ db, live }) => {
     live.go({ part, ...(t === 'song' ? { order: x.order || null, lang: x.lang || '' } : {}), [t === 'song' ? 'songId' : t === 'pres' ? 'presId' : 'mediaId']: x.id, slide: 0, blank: false });
   };
   const exists = x => (x.t || 'song') === 'song' ? !!db.get(x.id) : x.t === 'pres' ? !!db.presGet(x.id) : x.t === 'media' ? !!db.mediaGet(x.id) : true;
-  return {
+  const MD = {
     list: () => { const s = service(); return { name: s ? s.name : '', items: s ? live.setlist(s) : [] }; },
     tell, say: b => { const t = QUICK[+b.n]; if (t) tell(t); },
     // start, stop, or another tempo for this song until the next one; the song in the library keeps its own
@@ -37,13 +37,19 @@ module.exports = ({ db, live }) => {
       const next = s.items.slice(at + 1).find(x => shown(x) && exists(x)); if (next) item(next);
     },
     // a chord of the section that is live (or of sec) becomes another one, in everybody's chart. at: only that one, counted from the start of the section
-    swap: b => {
-      if (!S.song || !CHORD.test(b.to)) return; const sl = C.live(S.song.body, S.lps), sec = b.sec ? String(b.sec) : (sl.slice(S.slide).find(x => !x.empty) || {}).name, all = C.chordsIn(sl).filter(x => x.sec === sec), root = c => C.tr(c, 0, false);
+    // find: where that chord is in the section, each place once: { sec, from, l: [{ n, t: the words after it }] }
+    find: b => {
+      if (!S.song) return { error: 'No song is live.' }; const sl = C.live(S.song.body, S.lps), sec = b.sec ? String(b.sec) : (sl.slice(S.slide).find(x => !x.empty) || {}).name, all = C.chordsIn(sl).filter(x => x.sec === sec), root = c => C.tr(c, 0, false);
       const from = all.some(x => x.c === b.from) ? b.from : (all.find(x => root(x.c) === root(String(b.from))) || all.find(x => /^[A-G][#b]?m?(?!aj)/.exec(root(x.c))[0] === /^[A-G]?[#b]?m?(?!aj)/.exec(root(String(b.from)))[0]) || {}).c; if (!from) return { error: 'That chord is not in this section.' };
-      live.swap({ sec, from, to: b.to, ...(Number.isInteger(b.at) ? { at: b.at } : {}) });
+      return { sec, from, l: all.filter((x, i) => x.c === from && all.findIndex(y => y.n === x.n && y.c === x.c) === i).map(x => ({ n: x.n, t: x.t })) };
+    },
+    swap: b => {
+      if (!S.song || !CHORD.test(b.to)) return; const f = MD.find(b); if (f.error) return f;
+      live.swap({ sec: f.sec, from: f.from, to: b.to, ...(Number.isInteger(b.at) ? { at: b.at } : {}) });
     },
     original: () => live.chart(),
     // list: the chords called, in the key given; row: they are played round and round. Nothing = back to the chart
     chords: b => { const l = (Array.isArray(b.list) ? b.list : []).map(String).filter(c => CHORD.test(c)).slice(0, 8), key = /^[A-G][#b]?m?$/.test(b.key) ? b.key : ''; live.call(l.length && key ? { key, list: b.row ? l : l.slice(-1), row: !!b.row } : null); },
   };
+  return MD;
 };

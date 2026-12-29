@@ -7,6 +7,7 @@
   const NCH = /^\(?N\.?C\.?\)?$/i;   // "no chord": never transposed
   const tr = (c, n, fl) => NCH.test(c.trim()) ? c : c.replace(/[A-G][#b]?/g, m => I[m] === undefined ? m : (fl ? F : S)[((I[m] + n) % 12 + 12) % 12]);
   const keyInfo = k => { const m = /^([A-G][#b]?)(m(?!aj))?/.exec(k || ''); return m && I[m[1]] !== undefined ? ((I[m[1]] + (m[2] ? 3 : 0)) % 12) : null; };
+  const lent = (c, n, fl) => tr(c, n, fl || /^[A-G]b/.test(c));   // a chord the MD puts in: a flat 6 in G stays Eb, also in a key with sharps
   const useFlat = (key, n) => { const i = keyInfo(key); return i !== null && FLATKEYS.includes(F[((i + n) % 12 + 12) % 12]); };
   const diatonic = key => {
     const m = /^([A-G][#b]?)(m(?!aj))?/.exec(key || ''); if (!m || I[m[1]] === undefined) return [];
@@ -280,7 +281,7 @@
       if (!show) return '<div class="ln">' + esc(g.map(x => x.t).join('').trim()) + '</div>' + under;
       const items = [];
       g.forEach(x => (x.t.match(/\S+\s*|\s+/g) || ['']).forEach((p, k) => items.push([k ? '' : x.c, p])));
-      return '<div class="ln c">' + items.map(([c, t]) => '<span class="sg"><i class="ch' + (c[0] === NEW ? ' nw' : '') + '">' + (c ? fmt(nk ? nash(c.replace(NEW, ''), nk) : tr(c.replace(NEW, ''), n, flat)) : '&nbsp;') + '</i><b class="tx">' + (esc(t) || '&nbsp;') + '</b></span>').join('') + '</div>' + under;
+      return '<div class="ln c">' + items.map(([c, t]) => '<span class="sg"><i class="ch' + (c[0] === NEW ? ' nw' : '') + '">' + (c ? fmt(nk ? nash(c.replace(NEW, ''), nk) : (c[0] === NEW ? lent : tr)(c.replace(NEW, ''), n, flat)) : '&nbsp;') + '</i><b class="tx">' + (esc(t) || '&nbsp;') + '</b></span>').join('') + '</div>' + under;
     }).join('');
   }
 
@@ -755,5 +756,5 @@
   function joinLoop(v, since, now) { const go = () => { const d = v.duration; if (!d || !isFinite(d) || !since) return; const t = ((now || Date.now()) - since + (Date.now() - t0)) / 1000 % d, off = Math.abs(v.currentTime - t); if (Math.min(off, d - off) > .4) v.currentTime = t; }, t0 = Date.now(); if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true }); }
   // a slide as a whole again: everything on it, whatever `build` had hidden or moved
   function whole(root) { root.querySelectorAll('[data-e],[data-p],[data-l]').forEach(n => { n.getAnimations().forEach(x => x.cancel()); for (const k of ['visibility', 'rotate', 'scale', 'translate', 'filter']) n.style[k] = ''; }); }
-  r.Chords = { chordsIn, swap, bare, reword, inLang, langPair, setPair, said, plain, plan, hasTongue, files, picture, joinLoop, whole, live, parts, short, bgOf, slideKey, slideBg, arrange, readOrder, starts, sections, place, findPlace, left, cdHtml, cdSlide, off: 0, HEADING, toWhole, fromWhole, giveSecond, ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { lent, chordsIn, swap, bare, reword, inLang, langPair, setPair, said, plain, plan, hasTongue, files, picture, joinLoop, whole, live, parts, short, bgOf, slideKey, slideBg, arrange, readOrder, starts, sections, place, findPlace, left, cdHtml, cdSlide, off: 0, HEADING, toWhole, fromWhole, giveSecond, ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

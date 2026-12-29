@@ -4,13 +4,15 @@ const { spawn } = require('child_process'), { C } = require('../pdf'), ears = re
 const NUM = { one: 1, won: 1, two: 2, too: 2, three: 3, four: 4, five: 5, six: 6, sick: 6, seven: 7, for: 4, free: 3, first: 1, second: 2, third: 3, fourth: 4, last: 0 };
 const KIND = { verse: /^V\d*$/, 'pre-chorus': /^Pre-C\d*$/, chorus: /^C\d*$/, bridge: /^B\d*$/, tag: /^Tag\d*$/i, intro: /^Intro\d*$/i, outro: /^(Outro|End)\d*$/i, interlude: /^(Int|Inst|Turn)\d*$/, turnaround: /^Turn\d*$/, refrain: /^Ref\d*$/ };
 const FILL = /\b(okay|ok|so|lets|let us|please|everybody|everyone|band|guys|were|we are|we|will|going|gonna|go|take it|take|sing|play|do|hit|the|to|into|in|it|us|just|and|then|after this|after that|after|now|straight away|right away)\b/g;
-const SAY = [[/^(lower|soft|softer|quiet|quieter|smaller|bring down|come down|drop|drop down|pull back|down)$/, 'Lower'], [/^(higher|loud|louder|bigger|lift|bring up|build|build up|up)$/, 'Higher'], [/^(speed up|fast|faster|quicker|pick up)$/, 'Speed up'], [/^(slow down|slower|slow)$/, 'Slow down'], [/^(last time|one last time|last one)$/, 'Last time'], [/^(wrap up|wrap|finish|end|end here|end song)$/, 'Wrap up']];
+const SAY = [[/^(lower|soft|softer|quiet|quieter|smaller|bring down|come down|drop|drop down|pull back|down|(a )?(bit |little |lot )?less|play less)$/, 'Lower'], [/^(higher|loud|louder|bigger|lift|bring up|build|build up|up|(a )?(bit |little |lot )?more|play more)$/, 'Higher'], [/^(speed up|fast|faster|quicker|pick up)$/, 'Speed up'], [/^(slow down|slower|slow)$/, 'Slow down'], [/^(last time|one last time|last one)$/, 'Last time'], [/^(wrap up|wrap|finish|end|end here|end song)$/, 'Wrap up']];
 
 // text -> { do, ... } or null. at: { parts, now (the section that is live), key, songs: [{ k, title }], later }
 function understand(text, at) {
-  let s = ' ' + String(text || '').toLowerCase().replace(/['’]/g, '').replace(/♯/g, ' sharp').replace(/♭/g, ' flat').replace(/\b([a-g])#/g, '$1 sharp').replace(/[^a-z0-9/]+/g, ' ').trim() + ' ';
+  let s = ' ' + String(text || '').toLowerCase().replace(/['’]/g, '').replace(/♯/g, ' sharp ').replace(/♭/g, ' flat ').replace(/\b([a-g])#/g, '$1 sharp').replace(/\b([a-g])(\d)\b/g, '$1 $2').replace(/\b([a-g])2([a-g])\b/g, '$1 to $2').replace(/[^a-z0-9/]+/g, ' ').trim() + ' ';
   for (const [a, b] of [[/\b(pre|free|3) ?(chorus|course|corus)\b/g, 'pre-chorus'], [/\b(score us|core us|course|corus|chorous|cores|choruses)\b/g, 'chorus'], [/\b(versus|vs|verses|worse)\b/g, 'verse'], [/\b(bridges|british)\b/g, 'bridge'], [/\b(target|tar it|t it|tagged)\b/g, 'tag'], [/\b(minor|miner|mynah|mina)\b/g, 'minor'], [/\b(minima|minimum|miners)\b/g, 'minor'], [/\bturn(ed)? around\b/g, 'turnaround'], [/^ pre $/, 'pre-chorus'], [/^ (oh true|all true|out row|outer|outre) $/, 'outro'], [/^ (under|and do|un do) $/, 'undo'], [/^ (rap|red|wake|rip) up $/, 'wrap up']]) s = s.replace(a, b);
-  s = s.trim(); if (!s) return null;
+  s = s.trim().replace(/\b(diminish|diminishes|diminishing|dim)\b/g, 'diminished').replace(/\b(flap|flats|flatten)\b/g, 'flat').replace(/\b(flat|sharp) (sixth|seventh)\b/g, (m, a, b) => a + ' ' + (b === 'sixth' ? 6 : 7)); if (!s) return null;
+  // LAMP has just asked which of several chords is meant: "the first one", "second and third", "number two", "all of them"
+  if (at.which) { const n = order(s.replace(/ (one|ones|chord|chords)$/, '')); if (/^(all|both|every|everywhere)( of)?( them| the)?( ones?)?$/.test(s) || n) return { do: 'nth', ...(n ? { nth: n } : { all: true }) }; }
   if (/^(undo|undo that|cancel|cancel that|never mind|scratch that)$/.test(s)) return { do: 'undo' };
   if (/^(go|yes|go ahead|do it|confirm)$/.test(s)) return { do: 'yes' };
   if (/^((back to )?(the )?(original|normal) chords?|(back )?to (the )?chart|(the )?chart)$/.test(s)) return { do: 'chart' };
@@ -18,14 +20,25 @@ function understand(text, at) {
   const digits = x => x.replace(/\b[a-z]+\b/g, w => w in NUM && NUM[w] ? String(NUM[w]) : w), pad = {}; for (const c of C.diatonic(at.key || 'C')) pad[parseInt(C.nash(c, at.key || 'C'))] = c;
   // one chord: a number in the key, or a letter -> [the chord, how many words it took]
   const chord = w => {
-    let i = 1, root = '', q; if (/^[1-7]$/.test(w[0] || '')) { const c = pad[w[0]], m = /^([A-G][#b]?)(m|dim)?/.exec(c); root = m[1]; q = m[2] || ''; }
+    let i = 1, root = '', q, odd = ''; w = [...w]; let took = 0; if (['flat', 'sharp', 'diminished'].includes(w[0]) && (/^[1-7]$/.test(w[1] || '') || (w[0] === 'diminished' && /^[a-g]$/.test(w[1] || '')))) { odd = w.shift(); took = 1; }   // "flat 7", "diminished 2"
+    if (/^[1-7]$/.test(w[0] || '')) { const c = pad[w[0]], m = /^([A-G][#b]?)(m|dim)?/.exec(c); root = m[1]; q = m[2] || ''; if (!odd && w[1] === 'flat' && !/^[1-7]$/.test(w[2] || '')) { odd = 'flat'; i++; } if (odd === 'flat' || odd === 'sharp') { root = C.tr(root, odd === 'flat' ? -1 : 1, odd === 'flat'); q = ''; } }
     else if (/^[a-g]$/.test(w[0] || '')) { root = w[0].toUpperCase(); if (w[i] === 'sharp' || w[i] === 'flat') root += w[i++] === 'sharp' ? '#' : 'b'; q = ''; } else return null;
     let said = false; if (w[i] === 'minor' || w[i] === 'major') { q = w[i++] === 'minor' ? 'm' : ''; said = true; }
-    let x = ''; if (w[i] === 'seventh' || (said && w[i] === '7')) { x = '7'; i++; } else if (w[i] === 'sus' || w[i] === 'suspended') { i++; x = 'sus4'; q = ''; if (w[i] === '4') i++; else if (w[i] === '2') { x = 'sus2'; i++; } }
+    if (odd === 'diminished') q = 'dim'; else if (w[i] === 'diminished') { q = 'dim'; i++; }
+    let x = ''; if (w[i] === 'seventh' || ((said || /^[a-g]$/.test(w[0])) && w[i] === '7')) { x = w[i - 1] === 'major' ? 'maj7' : '7'; i++; } else if (w[i] === 'sus' || w[i] === 'suspended') { i++; x = 'sus4'; q = ''; if (w[i] === '4') i++; else if (w[i] === '2') { x = 'sus2'; i++; } }
     let b = ''; if (w[i] === 'over' || w[i] === 'slash') { const y = chord([w[i + 1], ...(['sharp', 'flat'].includes(w[i + 2]) ? [w[i + 2]] : [])]); if (y) { b = /^[A-G][#b]?/.exec(y[0])[0]; i += 1 + y[1]; } }
-    return [root + q + x + (b && b !== root ? '/' + b : ''), i];
+    return [root + q + x + (b && b !== root ? '/' + b : ''), i + took];
   };
-  { const m = /^(?:change|swap|make|replace|turn|play)(?: the)? (.+?) (?:to|two|2|for|into|with|as) (.+)$/.exec(s) || /^(?:the )?(.+?) (?:to|into|becomes) (?:the )?(.+)$/.exec(s); if (m) { const w = digits(m[1]).split(' '), v = digits(m[2]).split(' '), a = chord(w), b = chord(v); if (a && b && a[1] === w.length && b[1] === v.length) return { do: 'swap', from: a[0], to: b[0] }; } }
+  // the chord that is chosen on the MD's page: "change this chord", "change this chord to six minor", "make it a five"
+  { const m = /^(?:(?:change|swap|replace|make|turn) )?(?:(?:this|that|the) (?:chord|cord|one)|it|this|that|(?:change|swap|replace) (?:chord|cord|a chord))(?: (?:to|two|2|for|into|with|as)?(?: ?(?:a|the))? ?(.+))?$/.exec(s); if (m && /chord|cord|one|change|make|swap|replace|turn/.test(s)) { if (!m[1]) return { do: 'which' }; const v = digits(m[1]).split(' '), b = chord(v); if (b && b[1] === v.length) return { do: 'this', to: b[0] }; } }
+  // one chord for another: "change the first D to G", "last D to G", "change all the Ds to G", "change the D on mountains to G", "D to G in the chorus"
+  { const o = {}; let q = s.replace(/ (?:in|of) (?:the )?(verse|pre-chorus|chorus|bridge|tag|intro|outro|interlude|turnaround|refrain)(?: (?:number )?(\w+))?$/, (m, k, n) => { const v = n ? +digits(n) : 0, p = (!v && KIND[k].test(C.short(at.now || '')) && { name: at.now }) || pick(k, v, at); if (!p) return m; o.sec = p.name; return ''; });
+    q = q.replace(/ (everywhere|every time|all of them)$/, () => { o.all = true; return ''; });
+    const m = /^(?:change|swap|make|replace|turn|play)(?: the)? (.+?) (?:to|into|with|becomes) (?:the |a )?(.+)$/.exec(q) || /^(?:change|swap|make|replace|turn|play)(?: the)? (.+?) (?:two|2|for|as) (?:the |a )?(.+)$/.exec(q) || /^(?:the )?(.+?) (?:to|into|becomes) (?:the )?(.+)$/.exec(q); if (m) {
+    let f = m[1].replace(/^(all|every|each)(?: of)?(?: the| those)? /, () => { o.all = true; return ''; }); if (o.all) f = f.replace(/^([a-g])s\b/, '$1');
+    f = f.replace(/ (?:on|at|under|above) (?:the )?(?:words? )?(.+)$/, (x, t) => { o.word = t; return ''; }).replace(/ number (\w+)$/, (x, t) => { const n = order(t); if (n) o.nth = n; return n ? '' : x; });
+    f = f.replace(/^((?:first|second|third|fourth|fifth|last|final|1st|2nd|3rd|4th|5th)(?: and (?:the )?(?:first|second|third|fourth|fifth|last|final|1st|2nd|3rd|4th|5th))*)(?: one)? /, (x, t) => { o.nth = order(t); return ''; }).replace(/ chords?$/, '');
+    const w = digits(f).split(' '), v = digits(m[2]).split(' '), a = chord(w), b = chord(v); if (a && b && a[1] === w.length && b[1] === v.length) return { do: 'swap', from: a[0], to: b[0], ...o }; } }
   const now = /\b(now|straight away|right away)\b/.test(s), later = /\b(after this|after that|then|after)\b/.test(s), when = now ? true : later ? false : !at.later;
   const r = s.replace(FILL, ' ').replace(/\s+/g, ' ').trim();
   for (const [re, t] of SAY) if (re.test(r)) return { do: 'say', t };
@@ -41,6 +54,9 @@ function understand(text, at) {
     const near = (at.songs || []).map(x => { const t = words(x.title); return { x, s: w.filter(y => t.includes(y)).length / Math.max(w.length, t.length * .6) }; }).filter(o => o.s >= .6).sort((a, b) => b.s - a.s); if (near.length && (near.length === 1 || near[0].s > near[1].s)) return { do: 'song', k: near[0].x.k, title: near[0].x.title }; }
   return null;
 }
+// "first", "second and last", "number two" -> [1], [2, 0], [2]; 0 is the last one
+const ORD = { first: 1, '1st': 1, one: 1, second: 2, '2nd': 2, two: 2, third: 3, '3rd': 3, three: 3, fourth: 4, '4th': 4, four: 4, fifth: 5, '5th': 5, five: 5, last: 0, final: 0 };
+const order = t => { const l = t.replace(/\b(the|number|one(?= (and|$)))\b/g, w => w === 'one' && /^(the |number )*one$/.test(t) ? w : '').trim().split(/ +and +| +/).filter(Boolean).map(w => /^[1-9]$/.test(w) ? +w : ORD[w]); return l.length && l.length < 5 && l.every(n => n !== undefined) ? l : null; };
 // the section meant by its kind: by number if one was said; otherwise the next verse, or the chorus (bridge, tag…) that is sung or was sung last
 function pick(kind, n, at) {
   const all = (at.parts || []).filter(p => KIND[kind] && KIND[kind].test(C.short(p.name))); if (!all.length) return null;
@@ -51,23 +67,37 @@ function pick(kind, n, at) {
 // Two recognisers listen (listener/listen.swift), and each may offer several ways to hear the same words. list: [[text, weight]]; the meaning with the most behind it wins, so that a word one of them missed is saved by the other
 const WHOLE = ['chorus', 'verse', 'bridge', 'minor', 'intro', 'interlude', 'outro', 'turnaround', 'pre-chorus', 'instrumental'];
 const mend = t => String(t).toLowerCase().replace(/[a-z-]{3,}/g, w => WHOLE.find(v => v !== w && v.startsWith(w)) || w);   // cut off by letting go too soon: "last chor"
+// a word or phrase that sounds like one LAMP knows ("change discord" = "change this chord"). Only tried when nothing was understood as it was heard
+const KNOWN = ['change', 'chorus', 'verse', 'bridge', 'tag', 'intro', 'outro', 'interlude', 'turnaround', 'pre-chorus', 'instrumental', 'this chord', 'chord', 'again', 'minor', 'major', 'after this', 'two minor', 'three minor', 'six minor', 'verse one', 'verse two', 'verse three', 'last chorus', 'chorus again', 'original', 'original chords', 'metronome', 'slow down', 'speed up', 'wrap up', 'last time', 'next', 'undo', 'lower', 'higher', 'play more', 'play less', 'diminished', 'flat seven', 'flat six'];
+const PLAIN = new Set([...KNOWN.flatMap(k => k.split(' ')), 'to', 'the', 'a', 'now', 'go', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'stop', 'start', 'back', 'from', 'top', 'into', 'and', 'with']);
+const sound = w => w.replace(/^ch(?=or|r)|(?<=\W|s)ch(?=or)/g, 'k').replace(/dge?|sh|ch|[jszx]/g, 's').replace(/x/g, 'ks').replace(/th|[dt]/g, 't').replace(/[ckqg]/g, 'k').replace(/[bpfv]/g, 'p').replace(/[mn]/g, 'n').replace(/[^skptnlr]/g, '').replace(/(.)\1+/g, '$1');
+const apart = (a, b) => { let r = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(r[j] + 1, n[j - 1] + 1, r[j - 1] + (a[i - 1] !== b[j - 1])); r = n; } return r[b.length]; };
+const like = (a, b) => { const x = sound(a), y = sound(b), p = a.replace(/\W/g, ''), q = b.replace(/\W/g, ''); return y.length < 2 ? 0 : (1 - apart(x, y) / Math.max(x.length, y.length)) / 2 + (1 - apart(p, q) / Math.max(p.length, q.length)) / 2; };
+function guess(text) {
+  const w = String(text).toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9-]+/g, ' ').trim().split(' '), out = []; if (w.length > 7) return ''; let i = 0, n = 0;
+  while (i < w.length) {
+    let top = null; for (let k = 1; k <= 3 && i + k <= w.length; k++) { const s = w.slice(i, i + k); if (s.every(x => PLAIN.has(x) || /\d/.test(x))) continue; for (const v of KNOWN) { const q = like(s.join(' '), v) + k * .01; if (q > .7 && (!top || q > top.q)) top = { q, k, v }; } }
+    if (top) { out.push(top.v); i += top.k; n++; } else out.push(w[i++]);
+  } return n ? out.join(' ') : '';
+}
 function best(list, at) {
   const by = new Map(); let top = null;
   for (const [text, weight] of list) for (const [t, k] of [[text, 1], [mend(text), .5]]) {
     if (k < 1 && t === String(text).toLowerCase()) continue; const p = understand(t, at); if (!p) continue;
     const id = JSON.stringify(p), o = by.get(id) || { p, n: 0 }; o.n += weight * k * (/^\W*[a-g](\W+(do|go|to))*\W*$/i.test(t) ? .3 : p.do === 'swap' ? 1.3 : 1); by.set(id, o); if (!top || o.n > top.n) top = o;   // one letter alone may be the start of a longer word: "B" of "bridge"
   }
+  if (!top) for (const [text] of list) { const g = guess(text), p = g && understand(g, at); if (p && p.do !== 'song') return p; }
   return top && top.p;
 }
 
 // ---- the button. tell(message): to every device that is signed in as the MD
 function make({ db, live, md, tell }) {
-  const S = live.state, can = ears.canHold; let child = null, ready = false, why = '', here = 0, away = false, alone = false, idle = 0, cur = null, back = null, ask = null;
+  const S = live.state, can = ears.canHold; let child = null, ready = false, why = '', here = 0, away = false, alone = false, idle = 0, cur = null, back = null, ask = null, choose = null;
   const wanted = () => { const c = db.setGet('remote', {}); return !!(can && c.md && c.voice); }, status = () => ({ can, ready, why });
   const write = o => { try { child.stdin.write(JSON.stringify(o) + '\n'); } catch {} };
   const at = later => {
     const s = S.song, sl = s ? C.live(s.body, S.lps) : [], sung = sl.slice(0, S.slide + 1).filter(x => !x.empty).map(x => x.name).reverse();
-    return { parts: s ? C.parts(s.src || s.body) : [], now: sung[0], sung, key: s && (s.key || C.guessKey(s.body)) || 'C', songs: md.list().items.filter(x => x.t === 'song').map(x => ({ k: x.k, title: x.title })), later };
+    return { parts: s ? C.parts(s.src || s.body) : [], now: sung[0], sung, key: s && (s.key || C.guessKey(s.body)) || 'C', songs: md.list().items.filter(x => x.t === 'song').map(x => ({ k: x.k, title: x.title })), later, which: !!choose && choose.until > Date.now() };
   };
   function stop() { const c = child; child = null; ready = false; cur = null; if (c) { try { c.stdin.end(); } catch {} c.kill(); } }
   function start(get) {
@@ -98,9 +128,9 @@ function make({ db, live, md, tell }) {
     const o = cur; if (!o) return; if (!f) o.soft = t; else if (o.shut && o.soft) return void (o.alt = t); else { o.sure = (o.sure + ' ' + (t.length >= o.soft.length * .7 ? t : o.soft)).trim(); o.soft = ''; }   // when the button is let go, Apple's settled words are often worse than those just before ("Go to verse 2." became ". to."): kept as a second opinion only
     tell({ type: 'voice', on: !o.shut, text: words(o) });
   }
-  function open() { const o = cur; if (o.opened) return; o.opened = true; const s = at(); write({ words: ['chorus', 'pre-chorus', 'verse', 'verse two', 'bridge', 'tag', 'intro', 'outro', 'turnaround', 'one', 'four', 'five', 'six minor', 'two minor', 'four to six minor', 'chorus again', 'last chorus', 'again', 'slow down', 'undo', ...s.parts.map(p => p.name), ...s.songs.map(x => x.title)] }); write({ open: true, ...(o.far ? { far: true } : {}) }); for (const m of o.snd) write(m); o.snd = []; tell({ type: 'voice', on: true, text: '' }); if (o.tap) o.t = setTimeout(() => cur === o && close(), 2600); }
+  function open() { const o = cur; if (o.opened) return; o.opened = true; const s = at(); write({ words: ['chorus', 'pre-chorus', 'verse', 'verse two', 'bridge', 'tag', 'intro', 'outro', 'turnaround', 'one', 'four', 'five', 'six minor', 'two minor', 'four to six minor', 'chorus again', 'last chorus', 'again', 'slow down', 'undo', 'change this chord', 'first', 'second', 'last', 'all', 'flat seven', 'flat six', 'two diminished', 'play more', 'play less', ...(s.key ? NOTES(s.key) : []), ...s.parts.map(p => p.name), ...s.songs.map(x => x.title)] }); write({ open: true, ...(o.far ? { far: true } : {}) }); for (const m of o.snd) write(m); o.snd = []; tell({ type: 'voice', on: true, text: '' }); if (o.tap) o.t = setTimeout(() => cur === o && close(), 2600); }
   function close() { const o = cur; if (!o || o.shut) return; if (!o.opened) { cur = null; return tell({ type: 'voice', on: false }); } o.shut = true; clearTimeout(o.t); write({ open: false }); o.t = setTimeout(() => cur === o && act(), 1200); }
-  const fresh = b => ({ sure: '', soft: '', kept: '', two: [], more: [], snd: [], far: !!b.far, later: !!b.later, tap: !!b.tap });
+  const fresh = b => ({ sure: '', soft: '', kept: '', two: [], more: [], snd: [], far: !!b.far, pick: b.pick && typeof b.pick === 'object' ? { sec: String(b.pick.sec || ''), from: String(b.pick.from || ''), ...(Number.isInteger(b.pick.at) ? { at: b.pick.at } : {}) } : null, later: !!b.later, tap: !!b.tap });
   // on: the button goes down (tap: it was only touched, so listen for a moment and stop by itself); !on: it is let go; drop: the finger slid away
   function talk(b) {
     if (!wanted()) return; if (b.drop) { const o = cur; cur = null; if (o) { clearTimeout(o.t); if (o.opened && !o.shut) write({ open: false }); } return tell({ type: 'voice', on: false }); }
@@ -108,22 +138,35 @@ function make({ db, live, md, tell }) {
     if (!b.on) return close(); if (cur) return cur.tap ? close() : undefined;
     cur = fresh(b); if (why || (alone && !b.far)) { if (alone && !b.far) away = false; stop(); cur = fresh(b); } start(); if (ready) open(); else tell({ type: 'voice', on: true, wait: true, text: '' });
   }
-  function act() { const o = cur; cur = null; if (!o) return; clearTimeout(o.t); done(words(o), o.later, [...o.two.map((x, i) => [x, i ? .8 : 2.5]), ...(o.alt ? [[o.alt, 1]] : []), ...o.more.map(x => [x, .5])]); }
-  function done(text, later, others = []) {
-    const p = best([...(text ? [[text, 3]] : []), ...others], at(later)); if (!text && others.length) text = others[0][0]; const say = (a, b, x = {}) => tell({ type: 'voice', on: false, text, a, b, ...x }); if (!p) return say(text ? 'Not understood' : 'Nothing was heard', '', { miss: true });
+  function act() { const o = cur; cur = null; if (!o) return; clearTimeout(o.t); done(words(o), o.later, [...o.two.map((x, i) => [x, i ? .8 : 2.5]), ...(o.alt ? [[o.alt, 1]] : []), ...o.more.map(x => [x, .5])], o.pick); }
+  function done(text, later, others = [], pick = null) {
+    let p = best([...(text ? [[text, 3]] : []), ...others], at(later)); if (!text && others.length) text = others[0][0]; const say = (a, b, x = {}) => tell({ type: 'voice', on: false, text, a, b, ...x }); if (!p) return say(text ? 'Not understood' : 'Nothing was heard', '', { miss: true });
+    if (pick && p.do === 'chords' && !p.row) p = { do: 'this', to: p.list[0] };   // a chord is chosen on the page: the one that is said takes its place
+    if (p.do === 'nth') { p = { ...choose, ...p, do: 'swap' }; }
+    if (p.do === 'swap' && S.song) {   // the same chord may be there several times: only the one that is meant changes, and LAMP asks when it cannot tell
+      const f = md.find(p), low = x => x.toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, '').trim(); if (f.error) return say(f.error, '', { miss: true }); let l = f.l;
+      if (p.word) { const t = low(p.word).split(' ')[0], y = l.filter(x => low(x.t).split(' ')[0] === t); if (y.length === 1) p.nth = [l.indexOf(y[0]) + 1]; }
+      if (p.nth) { const y = p.nth.map(n => l[n ? n - 1 : l.length - 1]); if (y.some(x => !x)) return say('There are only {} of them', String(l.length), { miss: true, open: 'chords' }); l = y; }
+      else if (l.length > 1 && !p.all) { choose = { sec: f.sec, from: f.from, to: p.to, until: Date.now() + 20000 }; return say('Which {}? First, last, all…', f.from, { open: 'chords', which: { sec: f.sec, from: f.from, to: p.to } }); }
+      p = { ...p, sec: f.sec, from: f.from, at: p.all ? [undefined] : l.map(x => x.n) };
+    }
+    choose = null;
+    if (p.do === 'which' || (p.do === 'this' && !pick)) return say(pick ? 'Now say the new chord' : 'Tap the chord first', '', { open: 'chords' });
     if (p.do === 'yes') { const x = ask && ask.until > Date.now() && ask; ask = null; if (!x) return say('Not understood', '', { miss: true }); back = null; const r = md.item({ k: x.k }); return r && r.error ? say(r.error, '', { miss: true }) : say('Now', x.title); }
     if (p.do === 'undo') { if (undo()) say('Undone', ''); else say('Nothing to undo', '', { miss: true }); return; }
     if (p.do === 'song') { ask = { k: p.k, title: p.title, until: Date.now() + 15000 }; return say('Go to {}?', p.title, { ask: p.k }); }
-    if (!S.song && ['cue', 'swap'].includes(p.do)) return say('No song is live.', '', { miss: true });
+    if (!S.song && ['cue', 'swap', 'this'].includes(p.do)) return say('No song is live.', '', { miss: true });
     ask = null; const was = live.snap(); let a = '', b = '';
     if (p.do === 'cue') { if (!p.now && S.cued && S.cued.tok === p.tok) { a = 'After this'; b = p.name; } else { live.cue(p.tok, p.now); a = p.now ? 'Now' : 'After this'; b = p.name; } }
     else if (p.do === 'step') { md.step(p); a = p.d > 0 ? 'Next slide' : 'Previous slide'; } else if (p.do === 'say') { md.tell(p.t); a = 'Told the band'; b = p.t; } else if (p.do === 'metro') { live.setMetro(p.on); live.bcast(); a = p.on ? 'Metronome on' : 'Metronome off'; }
     else if (p.do === 'chart') { live.chart(); a = 'Original chords'; } else if (p.do === 'chords') { md.chords({ key: at().key, list: p.list, row: p.row }); a = 'Chords'; b = p.list.join(' '); }
-    else if (p.do === 'swap') { const r = md.swap({ from: p.from, to: p.to }); if (r && r.error) return say(r.error, '', { miss: true }); a = 'Chords'; b = p.from + ' → ' + p.to; }
+    else if (p.do === 'this') { const r = md.swap({ ...pick, to: p.to }); if (r && r.error) return say(r.error, '', { miss: true }); a = 'Chords'; b = pick.from + ' → ' + p.to; }
+    else if (p.do === 'swap') { for (const n of p.at) { const r = md.swap({ sec: p.sec, from: p.from, to: p.to, at: n }); if (r && r.error) return say(r.error, '', { miss: true }); } a = 'Chords'; b = p.from + ' → ' + p.to; }
     back = { was, until: Date.now() + 30000 }; say(a, b, { undo: true });
   }
   const undo = () => { const x = back && back.until > Date.now() && back; back = null; if (x) x.was(); return !!x; };
   process.on('exit', () => { if (child) child.kill(); });
   return { status, sync, connected, talk, sound, undo, done, on: wanted };
 }
-module.exports = make; Object.assign(module.exports, { understand, best });
+module.exports = make; const NOTES = key => C.diatonic(key).map(c => c.replace('dim', ' diminished').replace('m', ' minor').replace('#', ' sharp').replace(/b(?= |$)/, ' flat'));
+Object.assign(module.exports, { understand, best, guess });

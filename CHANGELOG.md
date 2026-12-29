@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.13.1 - 2026-12-30
+- The remote has a new design: the words from top to bottom, and everything else springs out of the round button. To the left are the service, songs, Bible, presentations and media; upwards are messages, text size, chords and the music director
+- The remote can show anything in the service, and media
+- Key, capo, chords and text size are in a card that springs out of the corner button, for musicians and the music director, so the top of the chord page is clear
+- Voice commands understand words that were misheard, such as "change discord" for "change this chord"
+- "Change the first D to G", "the last D to G", "all the Ds to G", "the D on mountains to G". When a chord is there several times and you do not say which, nothing changes and LAMP asks: say first, last or all, or tap it
+- Voice commands know "flat 7", "flat 6" and "diminished 2", and "play more" and "play less" for higher and lower
+- Choose a chord on the MD's page, then say the new one. "Change this chord" opens the chords
+- The tempo button on the MD's page shows a metronome that swings with the beat
+- The MD's corner button also opens the remote
+- "Setlist" is now "Service" everywhere, as in the rest of LAMP
+
 ## v2.13.0 - 2026-12-29
 - The music director can speak into their own phone or tablet, with no app to install
 - On the MD's page, open the corner button and choose Use this device's microphone. LAMP opens at a secure address on your computer; the browser warns about the certificate the first time, because your own computer made it. Then tap the voice button once and allow the microphone

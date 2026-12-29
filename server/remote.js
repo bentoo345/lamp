@@ -24,11 +24,14 @@ module.exports = ({ db, live, md: MD }) => {
     biblelive: async b => { const r = await askBible('/api/bible/passage', '', { ver: b.ver, bookId: b.bookId, verses: Array.isArray(b.verses) ? b.verses : [] }, 'POST'); if (r.id) live.go({ presId: r.id }); },
     preslive: b => { if (!db.presGet(+b.id)) return; live.go({ presId: +b.id }); if (count(b.slide) && b.slide) live.go({ slide: b.slide }); if (count(b.step) && b.step) live.go({ step: b.step }); },
     live: b => { if (db.get(+b.id)) live.go({ songId: +b.id }); },
+    medialist: () => ({ k: key(), list: db.mediaList().filter(m => m.scope === 'media').map(({ id, name, type, file }) => ({ id, name, type, file })) }),
+    medialive: b => { if (db.mediaGet(+b.id)) live.go({ mediaId: +b.id }); },
+    list: b => MD.list(b), item: b => MD.item(b),   // the open service, as on the MD's page
     go: b => { const m = {}; if (count(b.slide)) m.slide = b.slide; if (count(b.step)) m.step = b.step; if (typeof b.blank === 'boolean') m.blank = b.blank; live.go(m); },
   };
   const now = () => {
     const { song, pres, media, slide, step, blank, lps } = live.state;
-    return { now: Date.now(), md: cfg().md, lang: live.genCfg().lang, slide, step, blank, lps, k: key(), title: (song || pres || {}).title || (media || {}).name || '', song: song && { body: song.body }, pres: pres && shown(pres) };   // with pictures, or image slides are blank
+    return { now: Date.now(), md: cfg().md, lang: live.genCfg().lang, slide, step, blank, lps, k: key(), part: live.state.part || '', title: (song || pres || {}).title || (media || {}).name || '', song: song && { body: song.body }, media: media && { type: media.type, file: media.file }, pres: pres && shown(pres) };   // with pictures, or image slides are blank
   };
 
   async function answer(b, ip) {

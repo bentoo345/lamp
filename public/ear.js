@@ -15,11 +15,11 @@ window.Ear = (() => {
       if (!ac.ear) { const u = URL.createObjectURL(new Blob([WORK], { type: 'text/javascript' })); await ac.audioWorklet.addModule(u); ac.ear = true; }
       const src = ac.createMediaStreamSource(m), w = new AudioWorkletNode(ac, 'ear', { numberOfOutputs: 1 }), hush = ac.createGain(); hush.gain.value = 0; src.connect(w); w.connect(hush); hush.connect(ac.destination);   // joined to the loudspeaker, silently, or Safari does not run it
       w.port.onmessage = e => { if (live) out(e.data); else { ring.push(e.data); if (ring.length > 8) ring.shift(); } };
-      m.getTracks()[0].onended = () => { w.disconnect(); src.disconnect(); set(''); }; set('on'); awake();
+      m.getTracks()[0].onended = () => { w.disconnect(); src.disconnect(); set(''); }; ac.resume(); set('on'); awake();   // again: while a microphone is open the browser allows it
     } catch (e) { console.error('Microphone:', e.name); set(e.name === 'NotAllowedError' ? 'no' : 'none'); }
   }
   // the screen stays on while the MD's page is open: also only on the secure address
   async function awake() { try { if (state === 'on' && !document.hidden && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch {} }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(); if (ac && state === 'on') ac.resume(); } });
-  return { can, start, get on() { return state === 'on'; }, get state() { return state; }, use(send, changed) { out = send; tell = changed; }, down() { if (state !== 'on') return; for (const b of ring) out(b); ring = []; live = true; }, up() { live = false; } };
+  return { can, start, get on() { return state === 'on'; }, get state() { return state; }, use(send, changed) { out = send; tell = changed; }, down() { if (state !== 'on') return; if (ac.state !== 'running') ac.resume(); for (const b of ring) out(b); ring = []; live = true; }, up() { live = false; } };
 })();
