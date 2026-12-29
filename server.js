@@ -6,7 +6,7 @@
 //   server/pages.js    everything else: LAMP's pages, fonts and uploaded files
 const http = require('http'), fs = require('fs'), path = require('path'), { WebSocketServer } = require('ws');
 const openDb = require('./db'), makeFonts = require('./fonts'), makeCanva = require('./canva'), makeDrive = require('./drive'), net = require('./net');
-const makeLive = require('./server/live'), makeFiles = require('./server/files'), makeRemote = require('./server/remote'), makeMd = require('./server/md'), makeMidi = require('./server/midi'), makeVoice = require('./server/voice'), makeApi = require('./server/api'), makePages = require('./server/pages');
+const makeLive = require('./server/live'), makeFiles = require('./server/files'), makeRemote = require('./server/remote'), makeMd = require('./server/md'), makeMidi = require('./server/midi'), makeVoice = require('./server/voice'), secureLine = require('./server/secure'), makeApi = require('./server/api'), makePages = require('./server/pages');
 
 const isLocal = a => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(a);
 // The operator is this Mac addressed as this Mac: a website that points its own name at 127.0.0.1 does not count
@@ -31,39 +31,46 @@ function start(dbFile, base = 8000) {
   const port = () => server.address().port;
 
   // ---- everyone connected. to: which of them (all, unless given)
-  const send = (m, to = () => true) => { const s = JSON.stringify(m); for (const c of wss.clients) if (c.readyState === 1 && to(c)) c.send(s); }, windows = c => c.local, phones = c => !c.local;
-  const tellPhones = () => send({ type: 'phones', n: [...wss.clients].filter(phones).length });
+  const all = () => [...wss.clients, ...secureLine.clients()];
+  const send = (m, to = () => true) => { const s = JSON.stringify(m); for (const c of all()) if (c.readyState === 1 && to(c)) c.send(s); }, windows = c => c.local, phones = c => !c.local;
+  const tellPhones = () => send({ type: 'phones', n: all().filter(phones).length });
   const changed = () => send({ type: 'library' }, windows);   // the library or the services changed underneath the main window (Google Drive, or something restored)
 
   // nothing is sent while the parts are being put together: the server does not listen yet
   require('./listen').tell(m => send(m, windows));
   const live = makeLive({ db, fonts, send }), canva = makeCanva(db, port), md = makeMd({ db, live }), remote = makeRemote({ db, live, md }), mds = c => c.md && remote.isMd(c.md), voice = makeVoice({ db, live, md, tell: m => send(m, mds) }), midi = makeMidi({ db, live, md, voice: () => voice, tell: m => send(m, windows) }); live.setVoice(voice.on);
-  const tellVoice = () => voice.connected([...wss.clients].filter(c => c.readyState === 1 && mds(c)).length);
+  const tellVoice = () => { const l = all().filter(c => c.readyState === 1 && mds(c)); voice.connected(l.length, l.length > 0 && l.every(c => c.mic)); };
   const server = http.createServer(), wss = new WebSocketServer({ server, maxPayload: 1e6, verifyClient: ({ req }) => sameOrigin(req) }); wss.on('error', () => {});
   const files = makeFiles({ db, MEDIA, fonts, live });
   const drive = makeDrive({ db, changed, dir: path.dirname(dbFile), MEDIA, FONTS, port, isLive: live.busy, backup: () => db.backup(path.join(BACKUPS, 'lamp-before-sync.db')) });
   setTimeout(() => drive.run({ pull: true }), 8000).unref();   // on start: take a newer library if nothing is live
   setInterval(() => drive.run({}), 120000).unref();   // then check every two minutes; newer libraries wait for the person
 
-  const api = makeApi({ db, live, files, fonts, remote, midi, voice, drive, canva, changed, port, addresses, BACKUPS, phones: () => [...wss.clients].filter(phones).map(c => c._socket.remoteAddress) });
+  const api = makeApi({ db, live, files, fonts, remote, midi, voice, drive, canva, changed, port, addresses, BACKUPS, phones: () => all().filter(phones).map(c => c._socket.remoteAddress) });
   const pages = makePages({ files, fonts, live, remote, canva });
-  server.on('request', async (req, res) => {
+  const handle = async (req, res) => {
     try {
       const url = new URL(req.url, 'http://x'), local = isOperator(req);
       if (!['GET', 'HEAD'].includes(req.method) && !sameOrigin(req)) return makeApi.json(res, 403, { error: 'Blocked: this request came from another website.' });
+      if (url.pathname === '/api/line' && req.socket.encrypted) return secureLine.line(req, res, url, join);
       await (url.pathname.startsWith('/api/') ? api : pages)(req, res, url, local);
     } catch (e) { if (res.headersSent) res.destroy(); else makeApi.json(res, 500, { error: String(e) }); }   // a reply already begun can only be cut off
-  });
-  wss.on('connection', (ws, req) => {
+  };
+  server.on('request', handle);
+  // the secure address, for the MD's own microphone: open only while voice commands are ticked
+  const secure = secureLine.make({ dir: path.dirname(dbFile), handler: handle, base: 8443, changed: () => live.bcast() }), { sync } = voice; live.setMic(secure.port);
+  voice.sync = get => { sync(get); secure.sync(voice.on()); }; server.once('listening', () => secure.sync(voice.on()));
+  const join = (ws, req) => {
     const local = ws.local = isOperator(req);
     ws.on('error', () => {});   // a malformed message closes that connection, not LAMP
     ws.on('close', () => { if (ws.md) { if (ws.talks) voice.talk({ drop: true }); tellVoice(); } tellPhones(); }); setTimeout(tellPhones, 50);
     ws.send(JSON.stringify({ type: 'state', ...live.view() }));
-    ws.on('message', async data => {
+    ws.on('message', async (data, bin) => {
+      if (bin) { await ws.asked; if (ws.mic && mds(ws)) voice.sound(data); return; }   // the MD's own microphone (public/ear.js)
       let m; try { m = JSON.parse(data); } catch { return; } if (!m || typeof m !== 'object') return;
       if (m.type === 'time') return ws.send(JSON.stringify({ type: 'time', t: m.t, now: Date.now() }));   // any screen may ask the time, to keep the beat
       // the music director's page: signs in with the PIN, then says when the voice button goes down and up. Everything else it asks goes through /api/remote
-      if (m.type === 'md') { ws.asked = (async () => { ws.md = m.pin && !(await remote.answer({ as: 'md', pin: m.pin, do: 'here' }, req.socket.remoteAddress)).denied ? String(m.pin) : ''; tellVoice(); })(); return; }
+      if (m.type === 'md') { ws.asked = (async () => { ws.md = m.pin && !(await remote.answer({ as: 'md', pin: m.pin, do: 'here' }, req.socket.remoteAddress)).denied ? String(m.pin) : ''; ws.mic = !!m.mic; tellVoice(); })(); return; }
       if (m.type === 'talk') { await ws.asked;   // pressed while the PIN was still being checked
         if (mds(ws)) { ws.talks = !!m.on && !m.tap; voice.talk(m); } return; }
       if (m.type === 'unvoice') { if (mds(ws)) voice.undo(); return; }
@@ -71,7 +78,8 @@ function start(dbFile, base = 8000) {
       if (m.type === 'metro') { live.setMetro(!!m.on); live.bcast(); return; }
       try { if (m.type === 'vpos') live.videoAt(m.t); else if (m.type === 'go') live.go(m); } catch (e) { console.error('Go:', e.message); }
     });
-  });
+  };
+  wss.on('connection', join);
   // the Mac joined another network, or its own Wi-Fi started: the main window shows the new address at once
   let at = addresses().join(); setInterval(() => { const now = addresses().join(); if (now !== at) { at = now; send({ type: 'net', ips: addresses() }, windows); } }, 2000).unref();
 

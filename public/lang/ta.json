@@ -1107,7 +1107,6 @@
 "Scan with the camera": "கேமராவால் ஸ்கேன் செய்யவும்",
 "On the same Wi-Fi as this computer.": "இந்தக் கணினியின் அதே Wi-Fi-இல்.",
 "Voice commands": "குரல் கட்டளைகள்",
-"Through this computer’s microphone. LAMP only listens to the words while the music director holds the button.": "இந்தக் கணினியின் மைக்ரோஃபோன் மூலம். இசை இயக்குநர் பொத்தானை அழுத்திப் பிடிக்கும்போது மட்டுமே LAMP கேட்கும்.",
 "The microphone is ready.": "மைக்ரோஃபோன் தயார்.",
 "LAMP may not use the microphone. Allow it in System Settings › Privacy & Security › Microphone, then tick this again.": "LAMP மைக்ரோஃபோனைப் பயன்படுத்த முடியாது. System Settings › Privacy & Security › Microphone-இல் அனுமதித்து, மீண்டும் குறியிடவும்.",
 "No microphone was found.": "மைக்ரோஃபோன் இல்லை.",
@@ -1156,5 +1155,15 @@
 "Key and text size": "சுருதி மற்றும் எழுத்து அளவு",
 "Tempo": "வேகம்",
 "Song’s own tempo": "பாடலின் சொந்த வேகம்",
-"Click on this device": "இந்தச் சாதனத்தில் கிளிக் ஒலி"
+"Click on this device": "இந்தச் சாதனத்தில் கிளிக் ஒலி",
+"Through this computer’s microphone, or the music director’s own phone or tablet. LAMP only listens to the words while the music director holds the button.": "இந்தக் கணினியின் மைக்ரோஃபோன் அல்லது இசை இயக்குநரின் சொந்த தொலைபேசி அல்லது டேப்லெட் வழியாக. இசை இயக்குநர் பொத்தானை அழுத்திப் பிடிக்கும்போது மட்டுமே LAMP கேட்கும்.",
+"Use this device’s microphone": "இந்தச் சாதனத்தின் மைக்ரோஃபோனைப் பயன்படுத்து",
+"Tap to use this device’s microphone": "இந்தச் சாதனத்தின் மைக்ரோஃபோனைப் பயன்படுத்த தட்டவும்",
+"The browser does not allow the microphone. Tap to ask again.": "உலாவி மைக்ரோஃபோனை அனுமதிக்கவில்லை. மீண்டும் கேட்க தட்டவும்.",
+"No microphone was found. Tap to try again.": "மைக்ரோஃபோன் கிடைக்கவில்லை. மீண்டும் முயற்சிக்க தட்டவும்.",
+"LAMP opens at a secure address on your computer. The browser warns that it does not know the certificate, because your own computer made it. Go on only if you are on your own Wi-Fi.": "LAMP உங்கள் கணினியில் பாதுகாப்பான முகவரியில் திறக்கும். சான்றிதழை உங்கள் கணினியே உருவாக்கியதால், அது தெரியாது என்று உலாவி எச்சரிக்கும். உங்கள் சொந்த Wi-Fi இல் இருந்தால் மட்டும் தொடரவும்.",
+"Show Details, then visit this website": "Show Details, பிறகு visit this website",
+"Advanced, then Proceed": "Advanced, பிறகு Proceed",
+"Then tap the voice button once and allow the microphone.": "பிறகு குரல் பொத்தானை ஒருமுறை தட்டி மைக்ரோஃபோனை அனுமதிக்கவும்.",
+"Continue": "தொடரவும்"
 }

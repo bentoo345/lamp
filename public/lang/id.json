@@ -1107,7 +1107,6 @@
 "Scan with the camera": "Pindai dengan kamera",
 "On the same Wi-Fi as this computer.": "Di Wi-Fi yang sama dengan komputer ini.",
 "Voice commands": "Perintah suara",
-"Through this computer’s microphone. LAMP only listens to the words while the music director holds the button.": "Lewat mikrofon komputer ini. LAMP hanya mendengarkan saat pengarah musik menahan tombol.",
 "The microphone is ready.": "Mikrofon siap.",
 "LAMP may not use the microphone. Allow it in System Settings › Privacy & Security › Microphone, then tick this again.": "LAMP tidak boleh memakai mikrofon. Izinkan di System Settings › Privacy & Security › Microphone, lalu centang lagi.",
 "No microphone was found.": "Mikrofon tidak ditemukan.",
@@ -1156,5 +1155,15 @@
 "Key and text size": "Nada dasar dan ukuran teks",
 "Tempo": "Tempo",
 "Song’s own tempo": "Tempo asli lagu",
-"Click on this device": "Bunyi klik di perangkat ini"
+"Click on this device": "Bunyi klik di perangkat ini",
+"Through this computer’s microphone, or the music director’s own phone or tablet. LAMP only listens to the words while the music director holds the button.": "Melalui mikrofon komputer ini, atau ponsel atau tablet pengarah musik sendiri. LAMP hanya mendengarkan saat pengarah musik menahan tombol.",
+"Use this device’s microphone": "Gunakan mikrofon perangkat ini",
+"Tap to use this device’s microphone": "Ketuk untuk memakai mikrofon perangkat ini",
+"The browser does not allow the microphone. Tap to ask again.": "Browser tidak mengizinkan mikrofon. Ketuk untuk meminta lagi.",
+"No microphone was found. Tap to try again.": "Mikrofon tidak ditemukan. Ketuk untuk mencoba lagi.",
+"LAMP opens at a secure address on your computer. The browser warns that it does not know the certificate, because your own computer made it. Go on only if you are on your own Wi-Fi.": "LAMP terbuka di alamat aman di komputer Anda. Browser memperingatkan bahwa sertifikatnya tidak dikenal, karena dibuat oleh komputer Anda sendiri. Lanjutkan hanya jika Anda memakai Wi-Fi sendiri.",
+"Show Details, then visit this website": "Tampilkan Detail, lalu kunjungi situs web ini",
+"Advanced, then Proceed": "Lanjutan, lalu Lanjutkan",
+"Then tap the voice button once and allow the microphone.": "Lalu ketuk tombol suara sekali dan izinkan mikrofon.",
+"Continue": "Lanjutkan"
 }

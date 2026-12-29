@@ -68,7 +68,7 @@ body.mdo :is(#ctl,#cued,#mb){display:none}body.mdo #top{margin:0}body.mdo #bandm
   const pad = () => Chords.diatonic(key).map(c => ({ c, n: Chords.nash(c, key) })).sort((a, b) => parseInt(a.n) - parseInt(b.n));
   const look = c => { if (P.nash) return Chords.fmt(Chords.nash(c, key)); const n = (P.t || 0) - (P.cp || 0); return Chords.fmt(Chords.tr(c, n, Chords.useFlat(key, n))); };   // as this musician reads chords, with capo and own key
   const send = () => { done = null; return act({ do: 'chords', key, list, row }); }, sect = kind => () => { act({ do: 'section', kind, now: when === 'now' }); when = 'next'; };
-  const ACTS = { next: ['Next slide', () => act({ do: 'step', d: 1 })], prev: ['Previous slide', () => act({ do: 'step', d: -1 })], again: ['This section again', () => act({ do: 'again' })], chorus: ['Chorus', sect('chorus')], verse: ['Verse', sect('verse')], bridge: ['Bridge', sect('bridge')], talk: ['Voice command', () => { line({ type: 'talk', on: true, tap: true, later: when === 'next' }); }], chart: ['Back to the chart', () => chart()], none: ['Nothing', () => {}] };
+  const ACTS = { next: ['Next slide', () => act({ do: 'step', d: 1 })], prev: ['Previous slide', () => act({ do: 'step', d: -1 })], again: ['This section again', () => act({ do: 'again' })], chorus: ['Chorus', sect('chorus')], verse: ['Verse', sect('verse')], bridge: ['Bridge', sect('bridge')], talk: ['Voice command', () => { if (Ear.can && !Ear.on) return Ear.start(); line({ type: 'talk', on: true, tap: true, later: when === 'next', far: Ear.on }); Ear.down(); }], chart: ['Back to the chart', () => chart()], none: ['Nothing', () => {}] };
   const chart = () => { list = []; row = bass = edit = false; return send(); };
 
   // ---- the chords of the section that is live, each once, to change one of them in everybody's chart
@@ -104,21 +104,23 @@ body.mdo :is(#ctl,#cued,#mb){display:none}body.mdo #top{margin:0}body.mdo #bandm
   // ---- the voice button: hold it, speak, let go. Slide the finger off it to cancel. A short tap listens for a moment and stops by itself
   const K = box.querySelector('#mdk'), U = box.querySelector('#mdu'); let voice = null, voiceT = 0, downAt = 0, off = false, greeted = null;
   const line = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
-  const greet = () => { const on = !box.hidden && ok && !!st.voice, k = on ? ws : null; if (k === greeted) return; if (ws && ws.readyState === 1) { greeted = k; line({ type: 'md', pin: on ? pin : '' }); } };
-  K.onpointerdown = e => { if (e.button) return; e.preventDefault(); K.setPointerCapture(e.pointerId); downAt = Date.now(); off = false; if (navigator.vibrate) navigator.vibrate(12); clearTimeout(voiceT); voice = { on: true, wait: true, text: '' }; say(); line({ type: 'talk', on: true, later: when === 'next' }); };
+  const greet = () => { const on = !box.hidden && ok && !!st.voice, k = on ? ws : null; if (k === greeted) return; if (ws && ws.readyState === 1) { greeted = k; line({ type: 'md', pin: on ? pin : '', mic: Ear.on }); } };
+  Ear.use(b => { if (ws && ws.readyState === 1) ws.send(b); }, () => { greeted = null; if (st) greet(); say(); });
+  K.onpointerdown = e => { if (e.button) return; e.preventDefault(); if (Ear.can && !Ear.on) return Ear.start(); K.setPointerCapture(e.pointerId); downAt = Date.now(); off = false; if (navigator.vibrate) navigator.vibrate(12); clearTimeout(voiceT); voice = { on: true, wait: true, text: '' }; say(); line({ type: 'talk', on: true, later: when === 'next', far: Ear.on }); Ear.down(); };
   K.onpointermove = e => { if (!downAt) return; const r = K.getBoundingClientRect(), o = e.clientX < r.left - 40 || e.clientX > r.right + 40 || e.clientY < r.top - 40 || e.clientY > r.bottom + 40; if (o !== off) { off = o; say(); } };
-  K.onpointerup = () => { if (!downAt) return; const short = Date.now() - downAt < 350; downAt = 0; line(off ? { type: 'talk', drop: true } : short ? { type: 'talk', tap: true } : { type: 'talk', on: false }); off = false; say(); clearTimeout(voiceT); voiceT = setTimeout(() => { if (voice && voice.on) { voice = null; say(); } }, 6000); };   // no answer: the line was broken
-  K.onpointercancel = () => { if (downAt) { downAt = 0; off = false; line({ type: 'talk', drop: true }); } }; K.oncontextmenu = e => e.preventDefault();
+  K.onpointerup = () => { if (!downAt) return; const short = Date.now() - downAt < 350; downAt = 0; if (off) { Ear.up(); line({ type: 'talk', drop: true }); } else if (short) line({ type: 'talk', tap: true }); else if (Ear.on) setTimeout(() => { Ear.up(); line({ type: 'talk', on: false }); }, 150); else line({ type: 'talk', on: false }); off = false; say(); clearTimeout(voiceT); voiceT = setTimeout(() => { if (voice && voice.on) { voice = null; say(); } }, 6000); };   // no answer: the line was broken
+  K.onpointercancel = () => { if (downAt) { downAt = 0; off = false; Ear.up(); line({ type: 'talk', drop: true }); } }; K.oncontextmenu = e => e.preventDefault();
   K.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); e.stopPropagation(); ACTS.talk[1](); } };
   U.onclick = () => { const v = voice; voice = null; say(); if (v && v.ask) return act({ do: 'item', k: v.ask }); line({ type: 'unvoice' }); };
+  const EAR = { '': 'Tap to use this device’s microphone', ask: 'One moment…', no: 'The browser does not allow the microphone. Tap to ask again.', none: 'No microphone was found. Tap to try again.' };
   const WHY = { mic: 'LAMP may not use the microphone. Allow it on the computer.', device: 'No microphone was found on the computer.', old: 'This computer cannot recognise speech.', language: 'The computer needs Apple’s speech file. See Settings, Connections.' };
   function say() {
     $q('#mdr').hidden = !(st && st.voice); const v = voice, s = K.querySelector('span'), live = v && v.on; K.className = off ? 'off' : live ? 'live' : !v ? 'idle' : v.miss || v.bad ? 'miss' : 'said';
-    s.textContent = off ? T('Let go to cancel') : live ? v.text || T(v.wait ? 'One moment…' : 'Listening…') : !v ? T('Hold and speak') : v.bad ? T(WHY[v.bad] || WHY.device) : v.miss && v.text ? T('Not understood') + ': “' + v.text + '”' : v.ask ? T('Go to {}?').replace('{}', () => v.b) : T(v.a) + (v.b ? ': ' + (v.a === 'Told the band' ? T(v.b) : v.a === 'Chords' ? v.b.split(' ').map(c => c === '→' ? c : plainLook(c)).join(' ') : v.b) : ''); s.dataset.raw = '';
+    s.textContent = off ? T('Let go to cancel') : live ? v.text || T(v.wait ? 'One moment…' : 'Listening…') : !v ? T(Ear.can && !Ear.on ? EAR[Ear.state] : 'Hold and speak') : v.bad ? T(WHY[v.bad] || WHY.device) : v.miss && v.text ? T('Not understood') + ': “' + v.text + '”' : v.ask ? T('Go to {}?').replace('{}', () => v.b) : T(v.a) + (v.b ? ': ' + (v.a === 'Told the band' ? T(v.b) : v.a === 'Chords' ? v.b.split(' ').map(c => c === '→' ? c : plainLook(c)).join(' ') : v.b) : ''); s.dataset.raw = '';
     U.hidden = !(v && (v.undo || v.ask)); U.textContent = T(v && v.ask ? 'Go' : 'Undo'); U.className = v && v.ask ? 'on' : '';
   }
   const plainLook = c => { const x = document.createElement('i'); x.innerHTML = look(c); return x.textContent; };
-  function heard(m) { if (!m.on && !m.a && !m.bad && m.text !== undefined && voice && voice.on) { voice.text = m.text; return say(); } voice = m.on || m.a || m.bad ? m : null; clearTimeout(voiceT); if (voice && !voice.on) voiceT = setTimeout(() => { voice = null; say(); }, m.ask ? 15000 : m.bad ? 9000 : 6000); say(); }
+  function heard(m) { if (!m.on) Ear.up(); if (!m.on && !m.a && !m.bad && m.text !== undefined && voice && voice.on) { voice.text = m.text; return say(); } voice = m.on || m.a || m.bad ? m : null; clearTimeout(voiceT); if (voice && !voice.on) voiceT = setTimeout(() => { voice = null; say(); }, m.ask ? 15000 : m.bad ? 9000 : 6000); say(); }
 
   // ---- drawing
   const b = (a, text, cls = '', more = '') => `<button data-a="${a}" class="${cls}" ${more}>${text}</button>`, opts = v => Object.entries(ACTS).filter(([k]) => k !== 'talk' || st.voice).map(([k, x]) => `<option value="${k}"${k === v ? ' selected' : ''}>${T(x[0])}</option>`).join('');
@@ -144,6 +146,8 @@ body.mdo :is(#ctl,#cued,#mb){display:none}body.mdo #top{margin:0}body.mdo #bandm
     },
     // the metronome of the whole band: turn the ring, tap the tempo, or one beat at a time
     metro: () => `<div class="mt"><div id="dial"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="arc" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="100 200"/><circle class="halo" cx="50" cy="50" r="44"/></svg><div><b data-raw></b><small data-raw></small><span class="bts"></span></div></div><div class="mc">${b('q:-1', '−', 'f', `aria-label="${T('Slower')}"`)}${b('tap', T('Tap'), 'f')}${b('q:1', '+', 'f', `aria-label="${T('Faster')}"`)}${b('beat', '', 'w')}${b('own', '', '', 'style="grid-column:1/-1"')}${ph().metro ? b('click', '', '', 'style="grid-column:1/-1"') : ''}</div></div>`,
+    // to the secure address, where the browser lets a page use the microphone
+    ear: () => `<div class="li"><p style="margin:0;font-weight:700">${T('Use this device’s microphone')}</p><p class="m">${T('LAMP opens at a secure address on your computer. The browser warns that it does not know the certificate, because your own computer made it. Go on only if you are on your own Wi-Fi.')}</p><p class="m"><b style="margin:0">iPhone, iPad:</b> ${T('Show Details, then visit this website')}<br><b style="margin:0">Android:</b> ${T('Advanced, then Proceed')}</p><p class="m">${T('Then tap the voice button once and allow the microphone.')}</p>${b('earyes', T('Continue'), 'on', 'style="text-align:center"')}${b('tab:cue', T('Cancel'), '', 'style="text-align:center"')}</div>`,
     pedal: () => `<div class="li"><p class="m">${T('Bluetooth pedal on this device')}</p><label>${T('Right')}<select data-p="r">${opts(pedal.r)}</select></label><label>${T('Left')}<select data-p="l">${opts(pedal.l)}</select></label>${b('tab:cue', T('Done'), 'on', 'style="text-align:center"')}</div>`,
   };
   // ---- the metronome. turn: the tempo while the ring is being turned or tapped, before the computer has answered
@@ -183,12 +187,12 @@ body.mdo :is(#ctl,#cued,#mb){display:none}body.mdo #top{margin:0}body.mdo #bandm
     if (document.activeElement && document.activeElement.matches('#mdp select')) return;   // a list that is open is left alone
     const g = $q('#mdg'), h = (err ? `<p class="err" role="alert">${E(T(err))}</p>` : '') + VIEW[tab]() + '\0' + [['cue', 'Sections'], ['chords', 'Chords'], ['songs', 'Service']].map(([t, n]) => b('tab:' + t, T(n), tab === t ? 'on' : '', `aria-pressed="${tab === t}"`)).join('');
     if (h !== last) { const top = g.scrollTop; [g.innerHTML, $q('#mdt').innerHTML] = h.split('\0'); last = h; g.scrollTop = top; } fitNames(); beat();
-    box.classList.toggle('busy', !!pick || tab === 'metro'); box.classList.toggle('cue', tab === 'cue' && !!parts().length); room();
+    box.classList.toggle('busy', !!pick || tab === 'metro' || tab === 'ear'); box.classList.toggle('cue', tab === 'cue' && !!parts().length); room();
   }
   let wide = 0; const room = () => { const side = !box.hidden && box.offsetTop === 0 && box.offsetLeft > 0; document.body.style.paddingBottom = (side ? 16 : box.hidden ? 76 : box.offsetHeight + 16) + 'px'; const w = $q('#body').clientWidth; if (w !== wide) { wide = w; fit(); } };   // the chart keeps clear of the panel
 
   // the corner menu while the panel is open
-  Corner.items(mode => box.hidden ? null : [['back', 'Back to chords', 'chart', leave], ['mine', small() ? 'My key' : 'My key and text size', 'key', () => { tab = 'mine'; draw(); }], ['pedal', 'Pedal', 'pedal', () => { tab = 'pedal'; draw(); }], mode(), ['out', 'Sign out', 'out', () => { pin = ''; ok = open = false; tab = 'cue'; pick = null; keep('lmdp', null); keep('lmdo', '0'); draw(); render(); }]]);
+  Corner.items(mode => box.hidden ? null : [['back', 'Back to chords', 'chart', leave], ['mine', small() ? 'My key' : 'My key and text size', 'key', () => { tab = 'mine'; draw(); }], !Ear.can && st.voice && st.mic && ['ear', 'Use this device’s microphone', 'mic', () => { tab = 'ear'; draw(); }], ['pedal', 'Pedal', 'pedal', () => { tab = 'pedal'; draw(); }], mode(), ['out', 'Sign out', 'out', () => { pin = ''; ok = open = false; tab = 'cue'; pick = null; keep('lmdp', null); keep('lmdo', '0'); draw(); render(); }]]);
   box.addEventListener('change', e => { const t = e.target; if (!t.dataset.p) return; pedal[t.dataset.p] = t.value; keep('lmdf', JSON.stringify(pedal)); t.blur(); last = ''; draw(); });
   box.querySelector('#mdm').onclick = () => { tab = tab === 'metro' ? 'cue' : 'metro'; pick = null; taps = []; mark(); $q('#mdg').scrollTop = 0; draw(); };
   box.addEventListener('click', async e => {
@@ -203,6 +207,7 @@ body.mdo :is(#ctl,#cued,#mb){display:none}body.mdo #top{margin:0}body.mdo #bandm
     else if (a === 'v') { const d = v.endsWith('-') ? -1 : 1, k = v.slice(0, -1); if (v[0] === 'n') P.nash = +v[1]; else if (k === 't') P.t = Math.max(-11, Math.min(11, (P.t || 0) + d)); else if (k === 'cp') P.cp = Math.max(0, Math.min(7, (P.cp || 0) + d)); else P.z = Math.max(.6, Math.min(1.8, +(P.z + d * .1).toFixed(1))); save(); }
     else if (a === 'one') { pick = { ...pick, one: v === '1' }; mark(); }
     else if (a === 'k') tap(v); else if (a === 'm') change(v); else if (a === 'bass') bass = !bass && !!lastOne(); else if (a === 'edit') { edit = !edit; bass = false; } else if (a === 'follow') act({ do: 'follow', on: !st.follow });
+    else if (a === 'earyes') { location.href = 'https://' + location.hostname + ':' + st.mic + '/stage.html#md=' + pin; return; }
     else if (a === 'orig') { done = null; act({ do: 'original' }); }
     else if (a === 'row') { row = !row; done = null; if (list.length) { if (!row) list = list.slice(-1); send(); } }
     else if (ACTS[a]) ACTS[a][1]();

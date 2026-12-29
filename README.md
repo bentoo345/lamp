@@ -123,7 +123,11 @@ In **Settings › Connections**, choose **Music Director**, tick the switch and 
 
 Only a device signed in with the MD's PIN, or the computer, can start, stop or change the metronome. The MD's phone cannot open your library or black the screens. On the computer, whatever the MD called is shown over Live.
 
-**Voice commands (Mac with an Apple chip, macOS 26 or later):** tick **Voice commands** under **Music Director** in Settings › Connections. On the MD's page, hold the button, speak and let go; a short tap also works, and LAMP then listens for about two seconds. Slide your finger off the button to cancel. LAMP shows what it understood, with **Undo**. It uses the computer's microphone (the one chosen in System Settings › Sound), not the phone's, so the MD must be heard there. English only. You can say:
+**Voice commands (Mac with an Apple chip, macOS 26 or later):** tick **Voice commands** under **Music Director** in Settings › Connections. On the MD's page, hold the button, speak and let go; a short tap also works, and LAMP then listens for about two seconds. Slide your finger off the button to cancel. LAMP shows what it understood, with **Undo**. English only.
+
+**Which microphone:** the computer's (the one chosen in System Settings › Sound), or the MD's own phone or tablet. For the second, open the corner button on the MD's page, choose **Use this device's microphone** and press **Continue**. The browser warns that it does not know the certificate, because your own computer made it: on an iPhone or iPad press **Show Details**, then **visit this website**; on Android press **Advanced**, then **Proceed**. Do this only on your own Wi-Fi. Then tap the voice button once and allow the microphone.
+
+You can say:
 
 | | |
 |---|---|
@@ -134,7 +138,7 @@ Only a device signed in with the MD's PIN, or the computer, can start, stop or c
 | Songs | "go to Morning Light", then "go" or tap **Go** |
 | Others | "stop the metronome", "undo" |
 
-The microphone is open while an MD's page is connected, but what it hears is thrown away except while the button is held. No sound is kept or sent anywhere.
+The microphone is open while an MD's page is connected (only the MD's own, if every MD uses their own), but what it hears is thrown away except while the button is held. No sound is kept or sent anywhere.
 
 ## MIDI (Mac)
 Connect a pedal, pad or keyboard to the Mac by USB or Bluetooth, then tick **Use MIDI pedals, pads and keyboards** in **Settings › Hotkeys**. Click an action (next slide, verse, chorus, bridge, black and others), then press the pad: from then on the pad does it, at once. In Ableton Live, choose the MIDI output called **LAMP**.

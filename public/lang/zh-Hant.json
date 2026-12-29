@@ -1107,7 +1107,6 @@
 "Scan with the camera": "用相機掃描",
 "On the same Wi-Fi as this computer.": "與此電腦使用相同的 Wi-Fi。",
 "Voice commands": "語音指令",
-"Through this computer’s microphone. LAMP only listens to the words while the music director holds the button.": "通過此電腦的麥克風。只有在樂隊指揮按住按鈕時，LAMP 才會聽取話語。",
 "The microphone is ready.": "麥克風已就緒。",
 "LAMP may not use the microphone. Allow it in System Settings › Privacy & Security › Microphone, then tick this again.": "LAMP 無法使用麥克風。請在“系統設定”›“隱私與安全性”›“麥克風”中允許，然後重新勾選。",
 "No microphone was found.": "找不到麥克風。",
@@ -1156,5 +1155,15 @@
 "Key and text size": "調和文字大小",
 "Tempo": "速度",
 "Song’s own tempo": "歌曲原速",
-"Click on this device": "此設備上的節拍聲"
+"Click on this device": "此設備上的節拍聲",
+"Through this computer’s microphone, or the music director’s own phone or tablet. LAMP only listens to the words while the music director holds the button.": "通過這台電腦的麥克風，或樂隊指揮自己的手機或平板。只有在樂隊指揮按住按鈕時，LAMP 才會聽取內容。",
+"Use this device’s microphone": "使用此設備的麥克風",
+"Tap to use this device’s microphone": "點按以使用此設備的麥克風",
+"The browser does not allow the microphone. Tap to ask again.": "瀏覽器不允許使用麥克風。點按可再次詢問。",
+"No microphone was found. Tap to try again.": "找不到麥克風。點按重試。",
+"LAMP opens at a secure address on your computer. The browser warns that it does not know the certificate, because your own computer made it. Go on only if you are on your own Wi-Fi.": "LAMP 會在您電腦上的安全地址開啟。瀏覽器會警告它不認識該證書，因為證書是您自己的電腦生成的。請只在使用自己的 Wi-Fi 時繼續。",
+"Show Details, then visit this website": "顯示詳細訊息，然後訪問此網站",
+"Advanced, then Proceed": "高級，然後繼續前往",
+"Then tap the voice button once and allow the microphone.": "然後點按一次語音按鈕並允許使用麥克風。",
+"Continue": "繼續"
 }

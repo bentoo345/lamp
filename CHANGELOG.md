@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.13.0 - 2026-12-29
+- The music director can speak into their own phone or tablet, with no app to install
+- On the MD's page, open the corner button and choose Use this device's microphone. LAMP opens at a secure address on your computer; the browser warns about the certificate the first time, because your own computer made it. Then tap the voice button once and allow the microphone
+- The computer's own microphone stays closed while every MD uses their own, and the screen of the MD's device stays on
+- The secure address is open only while Voice commands are ticked
+
 ## v2.12.4 - 2026-12-29
 - An easier music director's page, a readable chord sheet on phones, and voice commands that catch short phrases. This version also brings everything listed under v2.12.0, v2.12.1 and v2.12.3
 - MD: sections go in **After this** by itself. **Now** counts for one press, then it is After this again. On a phone the two buttons are always in view, above Hold and speak

@@ -74,7 +74,7 @@ module.exports = ({ db, fonts, send }) => {
     const o = {}, s = state.song, want = s ? [...new Set(screens().map(x => x.lang).filter(Boolean))] : []; if (!want.length) return o; const L = db.langs(s.id);
     for (const l of want) if (l === 'orig' || l === L.on || (L.t || {})[l]) { const x = inOrder(s.id, s.order, l); if (x) o[l] = x.body; } return o;
   };
-  const view = () => ({ ...state, ...(state.song ? { song: { ...state.song, alt: otherWords() } } : {}), metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), gen: genCfg(), md: !!db.setGet('remote', {}).md, voice: voiceOn(), keys, main: mainCfg(), fontsV: fonts.v, ...bgNow(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
+  const view = () => ({ ...state, ...(state.song ? { song: { ...state.song, alt: otherWords() } } : {}), metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), gen: genCfg(), md: !!db.setGet('remote', {}).md, voice: voiceOn(), mic: micAt(), keys, main: mainCfg(), fontsV: fonts.v, ...bgNow(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
   // files on screen now: the slide (and the next one, for "Next slide"), and the background or media item
   const liveFiles = () => {
     const v = view(), slides = new Set(), other = new Set();
@@ -138,7 +138,7 @@ module.exports = ({ db, fonts, send }) => {
   const snap = () => { const k = { ...state }, id = k.song && k.song.id, m = db.setGet('metroOn', true); return () => {
     if (id !== (state.song && state.song.id) || k.part !== state.part || (state.pres && state.pres.id) !== (k.pres && k.pres.id)) return bcast();
     if (id) state.song = inOrder(id, k.song.order, k.song.lang); for (const x of ['slide', 'step', 'blank', 'clear', 'cued', 'call', 'follow', 'swaps']) state[x] = k[x]; setMetro(m); if (state.msg !== k.msg) setMsg({}); else bcast(); }; };
-  let voiceOn = () => false; const setVoice = f => { voiceOn = f; };
+  let voiceOn = () => false; const setVoice = f => { voiceOn = f; }; let micAt = () => 0; const setMic = f => { micAt = f; };   // the port of the secure address, server/secure.js
   let keys = 0; const setKeys = n => { if (n !== keys) { keys = n; bcast(); } };   // MIDI devices connected: the MD's phone then offers to follow the keyboard
 
   // ---- a countdown is a slide like any other, whose time is filled in by each screen (chords.js, class cd)
@@ -225,5 +225,5 @@ module.exports = ({ db, fonts, send }) => {
     bcast();
   };
 
-  return { state, go, cue, call, swap, chart, snap, setVoice, follow, setKeys, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, setlist, phoneList, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
+  return { state, go, cue, call, swap, chart, snap, setVoice, setMic, follow, setKeys, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, setlist, phoneList, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
 };

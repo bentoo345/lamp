@@ -1107,7 +1107,6 @@
 "Scan with the camera": "ស្កេនដោយកាមេរ៉ា",
 "On the same Wi-Fi as this computer.": "លើ Wi-Fi ដូចកុំព្យូទ័រនេះ។",
 "Voice commands": "ពាក្យបញ្ជាជាសំឡេង",
-"Through this computer’s microphone. LAMP only listens to the words while the music director holds the button.": "តាមមីក្រូហ្វូនរបស់កុំព្យូទ័រនេះ។ LAMP ស្ដាប់តែពេលអ្នកដឹកនាំតន្ត្រីសង្កត់ប៊ូតុង។",
 "The microphone is ready.": "មីក្រូហ្វូនរួចរាល់។",
 "LAMP may not use the microphone. Allow it in System Settings › Privacy & Security › Microphone, then tick this again.": "LAMP មិនអាចប្រើមីក្រូហ្វូនបានទេ។ អនុញ្ញាតក្នុង System Settings › Privacy & Security › Microphone រួចធីកម្ដងទៀត។",
 "No microphone was found.": "រកមិនឃើញមីក្រូហ្វូន។",
@@ -1156,5 +1155,15 @@
 "Key and text size": "គន្លឹះ និងទំហំអក្សរ",
 "Tempo": "ល្បឿន",
 "Song’s own tempo": "ល្បឿនដើមរបស់ចម្រៀង",
-"Click on this device": "សំឡេងគោះចង្វាក់លើឧបករណ៍នេះ"
+"Click on this device": "សំឡេងគោះចង្វាក់លើឧបករណ៍នេះ",
+"Through this computer’s microphone, or the music director’s own phone or tablet. LAMP only listens to the words while the music director holds the button.": "តាមមីក្រូហ្វូនរបស់កុំព្យូទ័រនេះ ឬទូរស័ព្ទ ឬថេប្លេតផ្ទាល់របស់អ្នកដឹកនាំតន្ត្រី។ LAMP ស្តាប់តែពេលអ្នកដឹកនាំតន្ត្រីសង្កត់ប៊ូតុងប៉ុណ្ណោះ។",
+"Use this device’s microphone": "ប្រើមីក្រូហ្វូនរបស់ឧបករណ៍នេះ",
+"Tap to use this device’s microphone": "ប៉ះដើម្បីប្រើមីក្រូហ្វូនរបស់ឧបករណ៍នេះ",
+"The browser does not allow the microphone. Tap to ask again.": "កម្មវិធីរុករកមិនអនុញ្ញាតមីក្រូហ្វូនទេ។ ប៉ះដើម្បីសុំម្តងទៀត។",
+"No microphone was found. Tap to try again.": "រកមិនឃើញមីក្រូហ្វូន។ ប៉ះដើម្បីព្យាយាមម្តងទៀត។",
+"LAMP opens at a secure address on your computer. The browser warns that it does not know the certificate, because your own computer made it. Go on only if you are on your own Wi-Fi.": "LAMP បើកនៅអាសយដ្ឋានសុវត្ថិភាពលើកុំព្យូទ័ររបស់អ្នក។ កម្មវិធីរុករកព្រមានថាមិនស្គាល់វិញ្ញាបនបត្រទេ ព្រោះកុំព្យូទ័ររបស់អ្នកផ្ទាល់បានបង្កើតវា។ បន្តតែពេលអ្នកប្រើ Wi-Fi ផ្ទាល់ខ្លួនប៉ុណ្ណោះ។",
+"Show Details, then visit this website": "Show Details រួច visit this website",
+"Advanced, then Proceed": "Advanced រួច Proceed",
+"Then tap the voice button once and allow the microphone.": "បន្ទាប់មក ប៉ះប៊ូតុងសំឡេងម្តង ហើយអនុញ្ញាតមីក្រូហ្វូន។",
+"Continue": "បន្ត"
 }

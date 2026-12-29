@@ -1107,7 +1107,6 @@
 "Scan with the camera": "Quét bằng máy ảnh",
 "On the same Wi-Fi as this computer.": "Cùng Wi-Fi với máy tính này.",
 "Voice commands": "Lệnh giọng nói",
-"Through this computer’s microphone. LAMP only listens to the words while the music director holds the button.": "Qua micrô của máy tính này. LAMP chỉ nghe khi trưởng ban nhạc giữ nút.",
 "The microphone is ready.": "Micrô đã sẵn sàng.",
 "LAMP may not use the microphone. Allow it in System Settings › Privacy & Security › Microphone, then tick this again.": "LAMP không được dùng micrô. Hãy cho phép trong System Settings › Privacy & Security › Microphone, rồi đánh dấu lại.",
 "No microphone was found.": "Không tìm thấy micrô.",
@@ -1156,5 +1155,15 @@
 "Key and text size": "Tông và cỡ chữ",
 "Tempo": "Nhịp độ",
 "Song’s own tempo": "Nhịp độ gốc của bài",
-"Click on this device": "Tiếng gõ nhịp trên thiết bị này"
+"Click on this device": "Tiếng gõ nhịp trên thiết bị này",
+"Through this computer’s microphone, or the music director’s own phone or tablet. LAMP only listens to the words while the music director holds the button.": "Qua micro của máy tính này, hoặc điện thoại hay máy tính bảng của trưởng ban nhạc. LAMP chỉ nghe khi trưởng ban nhạc giữ nút.",
+"Use this device’s microphone": "Dùng micro của thiết bị này",
+"Tap to use this device’s microphone": "Chạm để dùng micro của thiết bị này",
+"The browser does not allow the microphone. Tap to ask again.": "Trình duyệt không cho phép dùng micro. Chạm để hỏi lại.",
+"No microphone was found. Tap to try again.": "Không tìm thấy micro. Chạm để thử lại.",
+"LAMP opens at a secure address on your computer. The browser warns that it does not know the certificate, because your own computer made it. Go on only if you are on your own Wi-Fi.": "LAMP mở ở một địa chỉ bảo mật trên máy tính của bạn. Trình duyệt cảnh báo rằng không nhận ra chứng chỉ, vì chính máy tính của bạn đã tạo ra nó. Chỉ tiếp tục khi bạn dùng Wi-Fi của mình.",
+"Show Details, then visit this website": "Hiện chi tiết, rồi truy cập trang web này",
+"Advanced, then Proceed": "Nâng cao, rồi Tiếp tục",
+"Then tap the voice button once and allow the microphone.": "Sau đó chạm nút giọng nói một lần và cho phép dùng micro.",
+"Continue": "Tiếp tục"
 }

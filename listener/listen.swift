@@ -2,7 +2,7 @@
 // Started and stopped by listen.js. Writes one JSON object a line:
 //   {"ready":"en_GB"}   {"t":"words so far"} (may still change)   {"t":"words","f":true} (settled)   {"level":0.2} (loudness)   {"error":"mic|language|old|device", "say":"..."}
 // Reads one a line: {"words":["names and lines to expect"]}. When LAMP goes, its input closes and this program ends.
-// listen <language> [get] [hold] [file <sound file>]: hold = for the music director's button (server/voice.js): the microphone is open, but its sound is thrown away except between {"open":true} and {"open":false}; {"done":true} follows once those words are settled; {"d":["other ways","to hear it"]} is a second opinion, with "e" when that part is settled. get = may fetch Apple's speech file for that language; file = for tests, in place of the microphone
+// listen <language> [get] [hold] [far] [file <sound file>]: hold = for the music director's button (server/voice.js): the microphone is open, but its sound is thrown away except between {"open":true} and {"open":false}; {"done":true} follows once those words are settled; {"d":["other ways","to hear it"]} is a second opinion, with "e" when that part is settled. far = the sound comes from the MD's own phone or tablet, so this computer's microphone stays closed: {"open":true,"far":true}, then {"pcm":"base64"} (16 kHz, 16 bits, one channel). get = may fetch Apple's speech file for that language; file = for tests, in place of the microphone
 import Speech
 import AVFoundation
 
@@ -16,8 +16,8 @@ func stop(_ error: String, _ say: String = "") -> Never { put(["error": error, "
 final class Feed {   // sound in any format -> the format the recogniser wants
   let to: AVAudioFormat, out: AsyncStream<AnalyzerInput>.Continuation
   var conv: AVAudioConverter?, said = Date.distantPast
-  let gate = NSLock(); var hold = false, open = false, before: [AVAudioPCMBuffer] = []   // hold: only the last moment is kept, so that a word begun as the button goes down is whole
-  func pass(_ on: Bool) { gate.lock(); if on && !open { quiet(0.3); for b in before { out.yield(AnalyzerInput(buffer: b)) }; before = [] }; open = on; gate.unlock() }
+  let gate = NSLock(); var hold = false, open = false, far = false, before: [AVAudioPCMBuffer] = []   // hold: only the last moment is kept, so that a word begun as the button goes down is whole
+  func pass(_ on: Bool, _ away: Bool = false) { gate.lock(); if on { far = away; if away { before = [] } }; if on && !open { quiet(0.3); for b in before { out.yield(AnalyzerInput(buffer: b)) }; before = [] }; open = on; gate.unlock() }
   // a little silence first: without it, a single short word ("verse", "bridge") often comes back as nothing at all. It is handed over at once, so nobody waits for it. None after: finalize() then sometimes never returns
   func quiet(_ secs: Double) {
     let n = AVAudioFrameCount(to.sampleRate * secs); guard let b = AVAudioPCMBuffer(pcmFormat: to, frameCapacity: n) else { return }; b.frameLength = n
@@ -26,6 +26,12 @@ final class Feed {   // sound in any format -> the format the recogniser wants
   func give(_ b: AVAudioPCMBuffer) {
     gate.lock(); defer { gate.unlock() }; if !hold || open { out.yield(AnalyzerInput(buffer: b)); return }
     before.append(b); var n = before.reduce(0) { $0 + Double($1.frameLength) }; while n > to.sampleRate * 0.4, let f = before.first { n -= Double(f.frameLength); before.removeFirst() }
+  }
+  func mic(_ b: AVAudioPCMBuffer) { gate.lock(); let skip = open && far; gate.unlock(); if !skip { add(b) } }   // this computer's own microphone: not while the MD's is used
+  static let sent = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true)!
+  func pcm(_ d: Data) {
+    let n = d.count / 2; guard far, n > 0, let b = AVAudioPCMBuffer(pcmFormat: Feed.sent, frameCapacity: AVAudioFrameCount(n)) else { return }
+    b.frameLength = AVAudioFrameCount(n); d.copyBytes(to: UnsafeMutableRawBufferPointer(start: b.int16ChannelData![0], count: n * 2), count: n * 2); add(b)
   }
   init(_ to: AVAudioFormat, _ out: AsyncStream<AnalyzerInput>.Continuation) { self.to = to; self.out = out }
   func add(_ b: AVAudioPCMBuffer) {
@@ -60,7 +66,8 @@ final class Feed {   // sound in any format -> the format the recogniser wants
         put(["getting": true]); try await ask.downloadAndInstall()
       }
     } catch { stop("language", error.localizedDescription) }
-    if file == nil {
+    let away = a.contains("far")
+    if file == nil && !away {
       if AVCaptureDevice.default(for: .audio) == nil { stop("device") }
       if !(await AVCaptureDevice.requestAccess(for: .audio)) { stop("mic") }
     }
@@ -75,10 +82,11 @@ final class Feed {   // sound in any format -> the format the recogniser wants
       while let l = readLine() {
         guard let o = try? JSONSerialization.jsonObject(with: Data(l.utf8)) as? [String: Any] else { continue }
         if let on = o["open"] as? Bool, feed.hold {
-          if on { feed.pass(true); if let file { Task { try? await play(file) } } }
-          else { Task { try? await Task.sleep(for: .seconds(0.15)); feed.pass(false); try? await an.finalize(through: nil); put(["done": true]) } }   // the end of the last word still counts
+          if on { feed.pass(true, o["far"] as? Bool ?? false); if let file { Task { try? await play(file) } } }
+          else { Task { if !feed.far { try? await Task.sleep(for: .seconds(0.15)) }; feed.pass(false); try? await an.finalize(through: nil); put(["done": true]) } }   // the end of the last word still counts (the MD's own device waits for it by itself)
           continue
         }
+        if let p = o["pcm"] as? String { if let d = Data(base64Encoded: p) { feed.pcm(d) }; continue }
         guard let w = o["words"] as? [String] else { continue }
         Task { let c = AnalysisContext(); c.contextualStrings[.general] = w; try? await an.setContext(c) }
       }
@@ -90,7 +98,7 @@ final class Feed {   // sound in any format -> the format the recogniser wants
     func open() throws {   // the microphone chosen in System Settings; opened again when another one is plugged in
       let i = engine.inputNode; i.removeTap(onBus: 0); let f = i.outputFormat(forBus: 0)
       if f.sampleRate == 0 || f.channelCount == 0 { stop("device") }
-      i.installTap(onBus: 0, bufferSize: 2048, format: f) { b, _ in feed.add(b) }
+      i.installTap(onBus: 0, bufferSize: 2048, format: f) { b, _ in feed.mic(b) }
       engine.prepare(); try engine.start()
     }
     do {
@@ -100,6 +108,7 @@ final class Feed {   // sound in any format -> the format the recogniser wants
         try await play(file)
         out.finish(); try await an.finalizeAndFinishThroughEndOfInput(); await read.value; second.cancel(); exit(0)
       }
+      if away { put(["ready": locale.identifier]); while true { try await Task.sleep(for: .seconds(3600)) } }
       try open(); put(["ready": locale.identifier])
       for await _ in NotificationCenter.default.notifications(named: .AVAudioEngineConfigurationChange, object: engine).map({ _ in 0 }) { try open() }
     } catch { stop("device", error.localizedDescription) }

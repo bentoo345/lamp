@@ -1,4 +1,4 @@
-// The music director's voice: hold the button (or tap it once), say a few words, let go. LAMP listens through this computer's microphone and only while the button is down (listener/listen.swift, "hold").
+// The music director's voice: hold the button (or tap it once), say a few words, let go. LAMP listens through this computer's microphone, or the one of the MD's own phone or tablet (public/ear.js), and only while the button is down (listener/listen.swift, "hold").
 // understand() turns the words into one of the things the MD could also press. It knows a small, fixed list, and does nothing when it is not sure.
 const { spawn } = require('child_process'), { C } = require('../pdf'), ears = require('../listen');
 const NUM = { one: 1, won: 1, two: 2, too: 2, three: 3, four: 4, five: 5, six: 6, sick: 6, seven: 7, for: 4, free: 3, first: 1, second: 2, third: 3, fourth: 4, last: 0 };
@@ -62,7 +62,7 @@ function best(list, at) {
 
 // ---- the button. tell(message): to every device that is signed in as the MD
 function make({ db, live, md, tell }) {
-  const S = live.state, can = ears.canHold; let child = null, ready = false, why = '', here = 0, idle = 0, cur = null, back = null, ask = null;
+  const S = live.state, can = ears.canHold; let child = null, ready = false, why = '', here = 0, away = false, alone = false, idle = 0, cur = null, back = null, ask = null;
   const wanted = () => { const c = db.setGet('remote', {}); return !!(can && c.md && c.voice); }, status = () => ({ can, ready, why });
   const write = o => { try { child.stdin.write(JSON.stringify(o) + '\n'); } catch {} };
   const at = later => {
@@ -72,7 +72,7 @@ function make({ db, live, md, tell }) {
   function stop() { const c = child; child = null; ready = false; cur = null; if (c) { try { c.stdin.end(); } catch {} c.kill(); } }
   function start(get) {
     if (child || !can) return; why = '';
-    const c = child = spawn(ears.FILE, ['en', 'hold', ...(get ? ['get'] : [])], { stdio: ['pipe', 'pipe', 'ignore'] }); let rest = ''; c.stdout.setEncoding('utf8'); c.stdin.on('error', () => {});
+    alone = away; const c = child = spawn(ears.FILE, ['en', 'hold', ...(alone ? ['far'] : []), ...(get ? ['get'] : [])], { stdio: ['pipe', 'pipe', 'ignore'] }); let rest = ''; c.stdout.setEncoding('utf8'); c.stdin.on('error', () => {});
     const failed = w => { if (child !== c) return; stop(); why = w; tell({ type: 'voice', on: false, bad: w.split(':')[0] }); };
     c.stdout.on('data', d => {
       if (child !== c) return; const l = (rest + d).split('\n'); rest = l.pop();
@@ -86,7 +86,10 @@ function make({ db, live, md, tell }) {
   }
   // the microphone is open only while MD voice is on and an MD's device is connected (and for a moment after it is ticked, so that macOS can ask for permission)
   function sync(get) { clearTimeout(idle); if (!wanted()) return stop(); if (get) { if (why) stop(); start(get === 'get'); } else if (here) start(); if (!here) { idle = setTimeout(() => !here && stop(), 30000); idle.unref(); } }
-  const connected = n => { if (n !== here) { here = n; sync(); } };
+  // n: how many MD's devices; app: all of them use their own microphone, so this computer's is left alone
+  const connected = (n, app = false) => { if (app !== away && n) { away = app; if (child && !cur) stop(); } if (n !== here || (n && !child)) { here = n; sync(); } };
+  // sound from the MD's own microphone: 16 kHz, 16 bits, one channel
+  function sound(b) { const o = cur; if (!o || !o.far || o.shut || b.length > 64000) return; const m = { pcm: b.toString('base64') }; if (o.opened) write(m); else if (o.snd.length < 80) o.snd.push(m); }
 
   const words = o => (o.sure + ' ' + o.soft).trim();
   // the second opinions: the other recogniser's words (settled so far + ways to hear the rest), and other ways to hear Apple's settled words
@@ -95,15 +98,15 @@ function make({ db, live, md, tell }) {
     const o = cur; if (!o) return; if (!f) o.soft = t; else if (o.shut && o.soft) return void (o.alt = t); else { o.sure = (o.sure + ' ' + (t.length >= o.soft.length * .7 ? t : o.soft)).trim(); o.soft = ''; }   // when the button is let go, Apple's settled words are often worse than those just before ("Go to verse 2." became ". to."): kept as a second opinion only
     tell({ type: 'voice', on: !o.shut, text: words(o) });
   }
-  function open() { const o = cur; if (o.opened) return; o.opened = true; const s = at(); write({ words: ['chorus', 'pre-chorus', 'verse', 'verse two', 'bridge', 'tag', 'intro', 'outro', 'turnaround', 'one', 'four', 'five', 'six minor', 'two minor', 'four to six minor', 'chorus again', 'last chorus', 'again', 'slow down', 'undo', ...s.parts.map(p => p.name), ...s.songs.map(x => x.title)] }); write({ open: true }); tell({ type: 'voice', on: true, text: '' }); if (o.tap) o.t = setTimeout(() => cur === o && close(), 2600); }
+  function open() { const o = cur; if (o.opened) return; o.opened = true; const s = at(); write({ words: ['chorus', 'pre-chorus', 'verse', 'verse two', 'bridge', 'tag', 'intro', 'outro', 'turnaround', 'one', 'four', 'five', 'six minor', 'two minor', 'four to six minor', 'chorus again', 'last chorus', 'again', 'slow down', 'undo', ...s.parts.map(p => p.name), ...s.songs.map(x => x.title)] }); write({ open: true, ...(o.far ? { far: true } : {}) }); for (const m of o.snd) write(m); o.snd = []; tell({ type: 'voice', on: true, text: '' }); if (o.tap) o.t = setTimeout(() => cur === o && close(), 2600); }
   function close() { const o = cur; if (!o || o.shut) return; if (!o.opened) { cur = null; return tell({ type: 'voice', on: false }); } o.shut = true; clearTimeout(o.t); write({ open: false }); o.t = setTimeout(() => cur === o && act(), 1200); }
-  const fresh = b => ({ sure: '', soft: '', kept: '', two: [], more: [], later: !!b.later, tap: !!b.tap });
+  const fresh = b => ({ sure: '', soft: '', kept: '', two: [], more: [], snd: [], far: !!b.far, later: !!b.later, tap: !!b.tap });
   // on: the button goes down (tap: it was only touched, so listen for a moment and stop by itself); !on: it is let go; drop: the finger slid away
   function talk(b) {
     if (!wanted()) return; if (b.drop) { const o = cur; cur = null; if (o) { clearTimeout(o.t); if (o.opened && !o.shut) write({ open: false }); } return tell({ type: 'voice', on: false }); }
     if (b.tap && cur && !cur.shut && !b.on) { const o = cur; o.tap = true; if (o.opened) { clearTimeout(o.t); o.t = setTimeout(() => cur === o && close(), 2300); } return; }   // it turned out to be a tap
     if (!b.on) return close(); if (cur) return cur.tap ? close() : undefined;
-    cur = fresh(b); if (why) stop(), cur = fresh(b); start(); if (ready) open(); else tell({ type: 'voice', on: true, wait: true, text: '' });
+    cur = fresh(b); if (why || (alone && !b.far)) { if (alone && !b.far) away = false; stop(); cur = fresh(b); } start(); if (ready) open(); else tell({ type: 'voice', on: true, wait: true, text: '' });
   }
   function act() { const o = cur; cur = null; if (!o) return; clearTimeout(o.t); done(words(o), o.later, [...o.two.map((x, i) => [x, i ? .8 : 2.5]), ...(o.alt ? [[o.alt, 1]] : []), ...o.more.map(x => [x, .5])]); }
   function done(text, later, others = []) {
@@ -121,6 +124,6 @@ function make({ db, live, md, tell }) {
   }
   const undo = () => { const x = back && back.until > Date.now() && back; back = null; if (x) x.was(); return !!x; };
   process.on('exit', () => { if (child) child.kill(); });
-  return { status, sync, connected, talk, undo, done, on: wanted };
+  return { status, sync, connected, talk, sound, undo, done, on: wanted };
 }
 module.exports = make; Object.assign(module.exports, { understand, best });

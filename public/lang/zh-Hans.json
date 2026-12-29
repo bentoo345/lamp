@@ -1107,7 +1107,6 @@
 "Scan with the camera": "用相机扫描",
 "On the same Wi-Fi as this computer.": "与此电脑使用相同的 Wi-Fi。",
 "Voice commands": "语音指令",
-"Through this computer’s microphone. LAMP only listens to the words while the music director holds the button.": "通过此电脑的麦克风。只有在乐队指挥按住按钮时，LAMP 才会听取话语。",
 "The microphone is ready.": "麦克风已就绪。",
 "LAMP may not use the microphone. Allow it in System Settings › Privacy & Security › Microphone, then tick this again.": "LAMP 无法使用麦克风。请在“系统设置”›“隐私与安全性”›“麦克风”中允许，然后重新勾选。",
 "No microphone was found.": "找不到麦克风。",
@@ -1156,5 +1155,15 @@
 "Key and text size": "调和文字大小",
 "Tempo": "速度",
 "Song’s own tempo": "歌曲原速",
-"Click on this device": "此设备上的节拍声"
+"Click on this device": "此设备上的节拍声",
+"Through this computer’s microphone, or the music director’s own phone or tablet. LAMP only listens to the words while the music director holds the button.": "通过这台电脑的麦克风，或乐队指挥自己的手机或平板。只有在乐队指挥按住按钮时，LAMP 才会听取内容。",
+"Use this device’s microphone": "使用此设备的麦克风",
+"Tap to use this device’s microphone": "点按以使用此设备的麦克风",
+"The browser does not allow the microphone. Tap to ask again.": "浏览器不允许使用麦克风。点按可再次询问。",
+"No microphone was found. Tap to try again.": "找不到麦克风。点按重试。",
+"LAMP opens at a secure address on your computer. The browser warns that it does not know the certificate, because your own computer made it. Go on only if you are on your own Wi-Fi.": "LAMP 会在您电脑上的安全地址打开。浏览器会警告它不认识该证书，因为证书是您自己的电脑生成的。请只在使用自己的 Wi-Fi 时继续。",
+"Show Details, then visit this website": "显示详细信息，然后访问此网站",
+"Advanced, then Proceed": "高级，然后继续前往",
+"Then tap the voice button once and allow the microphone.": "然后点按一次语音按钮并允许使用麦克风。",
+"Continue": "继续"
 }
