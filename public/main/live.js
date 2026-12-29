@@ -28,7 +28,7 @@ function renderSvc() {
     if (t === 'head') return `<div class="row rt hd" data-i="${i}"><div class="ti"><b>${E(s.title)}</b>${note}</div>${more}</div>`;
     const lv = isLv(i);
     return `<div class="row rt${lv?' on':''}" data-i="${i}"><span class="no">${++no}</span><div class="ti"><b>${E(s.title||'Countdown')}</b><small>${E(svcSub(s))}</small>${note}</div>${lv?'<i class="tg lv">Live</i>':i===nx?'<i class="tg nx">Next</i>':''}${more}</div>`
-  }).join('') || '<p class="m">Nothing here yet. Open Songs, Bible, Presentations, Media or Music and press + on what you want, or press “+ Add”.</p>')
+  }).join('') || '<p class="m">Nothing here yet. Drag songs, Bible verses, presentations, media or music here, or press + beside them.</p>')
 }
 // the parts of a service that can have a background of their own; a heading's goes behind everything under it
 const hasBg = s => ['song', 'timer', 'head'].includes(svcT(s)) || svcT(s) === 'pres' && s.sub === 'Bible';
@@ -50,57 +50,87 @@ $('#svc').onclick = e => {
   const f = $(`#lvgrid .fi[data-s="${i}"]`);
   if (f) f.scrollIntoView({ block: 'start' })
 };
+// Every drag in the window: with a mouse after 6 pixels, with a finger after holding still for a moment, so that lists can still be scrolled. Pointer events, as a web view does not always pass on the browser's own drag and drop.
+// begin() -> what to show beside the pointer (words or a picture), or false for no drag; move(event); end(dropped); scroll() -> a list that scrolls by itself near its top and bottom. Esc gives up
+function grab(e, { begin, move, end, scroll }) {
+  if (e.button) return;
+  const x0 = e.clientX, y0 = e.clientY, finger = e.pointerType === 'touch';
+  let on = false, last = e, g = null, hold = 0, tm = 0;
+  const start = () => {
+    const what = begin();
+    if (what === false) return stop();
+    on = true;
+    g = document.createElement('div');
+    g.id = 'dragged';
+    if (typeof what === 'string') g.textContent = what; else g.append(what);
+    document.body.append(g);
+    document.body.classList.add('dragging1');
+    tm = setInterval(() => {
+      let p = scroll && scroll();
+      while (p && !(p.scrollHeight > p.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+      if (!p) return;
+      const q = p.getBoundingClientRect(), y = last.clientY, d = last.clientX < q.left || last.clientX > q.right ? 0 : y < q.top + 36 ? -9 : y > q.bottom - 36 ? 9 : 0;
+      if (d) { p.scrollTop += d; move(last) }
+    }, 16);
+    go1(last)
+  };
+  const go1 = ev => { g.style.transform = `translate(${ev.clientX + 12}px,${ev.clientY + 12}px)`; move(ev) };
+  const mv = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    if (!finger && !ev.buttons) return done(false);   // let go where the window could not see it (losing the focus is no sign of that: the slide editor takes it while it loads)
+    last = ev;
+    if (on) { ev.preventDefault(); return go1(ev) }
+    if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+    finger ? stop() : start()   // a finger that moves at once is scrolling
+  };
+  const still = ev => { if (on) ev.preventDefault() }, esc = ev => { if (on && ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); done(false) } };
+  const stop = () => {
+    clearTimeout(hold);
+    clearInterval(tm);
+    removeEventListener('pointermove', mv);
+    removeEventListener('pointerup', up);
+    removeEventListener('pointercancel', off);
+    removeEventListener('touchmove', still);
+    removeEventListener('contextmenu', still, true);
+    removeEventListener('keydown', esc, true)
+  };
+  const done = ok => {
+    stop();
+    if (!on) return;
+    on = false;
+    g.remove();
+    document.body.classList.remove('dragging1');
+    const eat = c => { c.stopPropagation(); c.preventDefault() };   // the click that follows is not a click on the row
+    addEventListener('click', eat, { capture: true, once: true });
+    setTimeout(() => removeEventListener('click', eat, true), 0);
+    end(ok)
+  };
+  const up = () => done(true), off = () => done(false);
+  addEventListener('pointermove', mv);
+  addEventListener('pointerup', up);
+  addEventListener('pointercancel', off);
+  addEventListener('keydown', esc, true);
+  if (finger) { hold = setTimeout(start, 350); addEventListener('touchmove', still, { passive: false }); addEventListener('contextmenu', still, true) }
+}
 // drag a row of `box` to another place: a line shows where it will land; move(from, to) does it
 function dragList(box, sel, move) {
   box.addEventListener('pointerdown', e => {
     const r = e.target.closest(sel);
-    if (!r || e.button || e.target.closest('button')) return;
-    const from = +r.dataset.i, x0 = e.clientX, y0 = e.clientY;
-    let to = -1, on = false, y = y0, tm = 0;
-    const rows = () => [...box.querySelectorAll(sel)],
-      wipe = () => rows().forEach(x => x.classList.remove('dropb', 'dropa', 'dragging')),
-      scr = () => {
-        let p = box;
-        while (p && !(p.scrollHeight > p.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
-        return p
+    if (!r || e.target.closest('button')) return;
+    const from = +r.dataset.i, rows = () => [...box.querySelectorAll(sel)], wipe = () => rows().forEach(x => x.classList.remove('dropb', 'dropa', 'dragging'));
+    let to = -1;
+    grab(e, {
+      begin: () => (r.querySelector('b') || r).textContent,
+      scroll: () => box,
+      move: ev => {
+        const l = rows();
+        wipe();
+        if (l[from]) l[from].classList.add('dragging');
+        to = l.filter((x, i) => { const q = x.getBoundingClientRect(); return i !== from && ev.clientY > q.top + q.height / 2 }).length;
+        if (to !== from) l[to].classList.add(to < from ? 'dropb' : 'dropa')
       },
-      sc = scr();
-    const mark = () => {
-      const l = rows();
-      wipe();
-      if (l[from]) l[from].classList.add('dragging');
-      to = l.filter((x, i) => { const q = x.getBoundingClientRect(); return i !== from && y > q.top + q.height / 2 }).length;
-      if (to !== from) l[to].classList.add(to < from ? 'dropb' : 'dropa')
-    };
-    const mv = ev => {
-      y = ev.clientY;
-      if (!on) {
-        if (Math.hypot(ev.clientX - x0, y - y0) < 6) return;
-        on = true;
-        tm = setInterval(() => {
-          if (!sc) return;
-          const q = sc.getBoundingClientRect(), d = y < q.top + 36 ? -9 : y > q.bottom - 36 ? 9 : 0;
-          if (d) { sc.scrollTop += d; mark() }
-        }, 16)
-      }
-      ev.preventDefault();
-      mark()
-    };
-    const end = ev => {
-      clearInterval(tm);
-      removeEventListener('pointermove', mv);
-      removeEventListener('pointerup', end);
-      removeEventListener('pointercancel', end);
-      wipe();
-      if (!on) return;
-      const eat = c => { c.stopPropagation(); c.preventDefault() };
-      addEventListener('click', eat, { capture: true, once: true });
-      setTimeout(() => removeEventListener('click', eat, true), 0);
-      if (ev.type === 'pointerup' && to >= 0 && to !== from) move(from, to)
-    };
-    addEventListener('pointermove', mv);
-    addEventListener('pointerup', end);
-    addEventListener('pointercancel', end)
+      end: ok => { wipe(); if (ok && to >= 0 && to !== from) move(from, to) }
+    })
   })
 }
 const svcMove = (a, b) => {
@@ -114,10 +144,11 @@ dragList($('#svc'), '.row', svcMove);
 async function preview(id, useQ, order, at) {
   const got = await api('/api/songs/' + id);
   if (!got.id) return toast('That song is no longer in the library', 1);
-  pv = inPlan(at ? asPart(got, at) : got, order !== undefined ? order : at ? at.order || null : planOf(id));
+  pv = inPlan(at ? asPart(got, at) : got, order !== undefined ? order : at ? at.order || null : planOf(id), at ? at.lang : planOf(id, 'lang'));
   const q = useQ ? $('#q').value.trim() : '';
   pvs = q ? Chords.matchSlide(pv.body, q) : 0;
   renderPv();
+  if (window.View) View.look();
   load();
   renderPres();
   renderMedia();
@@ -130,6 +161,7 @@ async function previewPres(id, at) {
   pv = at ? asPart(r, at) : r;
   pvs = 0;
   renderPv();
+  if (window.View) View.look();
   load();
   renderPres();
   renderMedia()
@@ -138,6 +170,7 @@ function previewMedia(id, at) {
   pv = at ? asPart(mById(id), at) : mById(id);
   pvs = 0;
   renderPv();
+  if (window.View) View.look();
   load();
   renderPres();
   renderMedia()
@@ -147,9 +180,10 @@ function renderPv() {
   $('#pvt').textContent = ttl(pv);
   $('#pvc').classList.toggle('on', pvChords);
   $('#pvc').hidden = $('#lps').hidden = !!pv && k !== 'song';
-  $('#pvgrid').innerHTML = (k === 'song' ? sl.map((s, i) => card(s, i, i === pvs ? ' sel' : '', pvChords, first(sl, i))).join('') : k === 'pres' ? sl.map((s, i) => pcard(s, i, i === pvs ? ' sel' : '', pv)).join('') : k === 'media' ? mcard(pv, ' sel', true) : '') || '<p class="m">Click a song, presentation or media item to preview it. Double-click to send it live.</p>';
+  $('#pvgrid').innerHTML = (k === 'song' ? sl.map((s, i) => card(s, i, i === pvs ? ' sel' : '', pvChords && !(window.View && View.side), first(sl, i), false, pv)).join('') : k === 'pres' ? sl.map((s, i) => pcard(s, i, i === pvs ? ' sel' : '', pv)).join('') : k === 'media' ? mcard(pv, ' sel', true) : '') || '<p class="m">Click a song, presentation or media item to preview it. Double-click to send it live.</p>';
   fitCards('#pvgrid');
-  paintStills()
+  paintStills();
+  if (window.View) View.shot()
 }
 // the same words stay live and selected when songs are split differently; presentations are not affected
 $('#lps').onchange = e => {
@@ -179,22 +213,23 @@ $('#pvgrid').onclick = e => {
   if (!c) return;
   const i = +c.dataset.i;
   pvs = i;
-  if (dbl('p' + i)) return sendPv();
-  $$('#pvgrid .card').forEach((x, j) => x.classList.toggle('sel', j === i))
+  if (dbl('p' + i) || window.View && View.click) return sendPv();
+  $$('#pvgrid .card').forEach((x, j) => x.classList.toggle('sel', j === i));
+  if (window.View) View.shot()
 };
 function sendPv() {
   if (!pv) return;
   const k = kind(pv), part = pv.part && svc.some(s => s.k === pv.part) ? pv.part : '';
   if (part) svcAt = svc.findIndex(s => s.k === part);
-  go(k === 'media' ? { mediaId: pv.id, part, blank: false } : same(cur, pv) && part === lvPart && (k !== 'song' || cur.body === pv.body) ? { slide: pvs, blank: false } : k === 'pres' ? { presId: pv.id, part, slide: pvs, blank: false } : { songId: pv.id, part, order: pv.order || null, slide: pvs, blank: false })
+  go(k === 'media' ? { mediaId: pv.id, part, blank: false } : same(cur, pv) && part === lvPart && (k !== 'song' || cur.body === pv.body) ? { slide: pvs, blank: false } : k === 'pres' ? { presId: pv.id, part, slide: pvs, blank: false } : { songId: pv.id, part, order: pv.order || null, lang: pv.lang || '', slide: pvs, blank: false })
 }
 // straight from the library: these have the default background, also when the same song is in the open service
 async function liveSong(id, useQ) {
-  const s = isK(pv, 'song', id) && !pv.part ? pv : inPlan(await api('/api/songs/' + id), planOf(id)), q = useQ ? $('#q').value.trim() : '';
+  const s = isK(pv, 'song', id) && !pv.part ? pv : inPlan(await api('/api/songs/' + id), planOf(id), planOf(id, 'lang')), q = useQ ? $('#q').value.trim() : '';
   pv = s;
   pvs = q ? Chords.matchSlide(s.body, q) : 0;
   renderPv();
-  go({ songId: id, order: s.order || null, slide: pvs })
+  go({ songId: id, order: s.order || null, lang: s.lang || '', slide: pvs })
 }
 async function livePres(id) {
   const r = await api('/api/pres/' + id);
@@ -219,7 +254,7 @@ const go = o => {
 };
 const cardsOf = (x, hk) => {
   const k = kind(x), sl = SL(x), h = hk && HK();
-  return k === 'song' ? sl.map((s, i) => card(s, i, '', false, first(sl, i), h && h.sec && h.tags ? h : false)).join('') : k === 'pres' ? sl.map((s, i) => pcard(s, i, '', x)).join('') : k === 'media' ? mcard(x, '') : ''
+  return k === 'song' ? sl.map((s, i) => card(s, i, '', false, first(sl, i), h && h.sec && h.tags ? h : false, x)).join('') : k === 'pres' ? sl.map((s, i) => pcard(s, i, '', x)).join('') : k === 'media' ? mcard(x, '') : ''
 };
 // small tags on the live slide (and the next one) naming the screens that display it
 function screenTags() {
@@ -235,20 +270,21 @@ function screenTags() {
   if (ni !== idx) put([...a.parentNode.querySelectorAll('.card')].find(c => +c.dataset.i === ni), sc.filter(x => x.next && !(blank && x.black)), 'nx')
 }
 let lvAt = '';
+const itemX = s => inPlan(asPart(itemData(svcT(s), svcT(s) === 'timer' ? s.k : s.id), s), s.order, s.lang);   // an item of the service, as it will be shown
 function renderLive() {
-  const inSvc = matches(svc[svcAt], cur), flow = flowOn && svc.length > 0 && (!cur || inSvc), g = $('#lvgrid');
+  const inSvc = matches(svc[svcAt], cur), g = $('#lvgrid'), flow = flowOn && svc.length > 0 && (window.View && View.split ? View.one && (inSvc || !cur || View.inService) : !cur || inSvc);
   $('#lvt').textContent = ttl(cur);
   $('#flow').classList.toggle('on', flowOn);
   const nx = nextOf(),
     h = flow ? (window.Services && Services.open ? `<div class="fs"><b data-raw>${E(Services.label(1))}</b></div>` : '') + svc.map((s, n) => {
       if (svcT(s) === 'head') return `<div class="fi hd" data-s="${n}"><b data-raw>${E(s.title)}</b>${s.note?`<div class="nt" data-raw>${E(s.note)}</div>`:''}</div>`;
-      const x = inSvc && n === svcAt ? cur : inPlan(asPart(itemData(svcT(s), svcT(s) === 'timer' ? s.k : s.id), s), s.order);
+      const x = inSvc && n === svcAt ? cur : itemX(s);
       return `<div class="fi t-${svcT(s)}" data-s="${n}"><div class="fh">${svc.slice(0,n+1).filter(x=>svcT(x)!=='head').length}. <span data-raw>${E(s.title)}</span><small>${E(svcSub(s))}</small>${inSvc&&n===svcAt?'<i class="tg lv">Live</i>':n===nx?'<i class="tg nx">Next</i>':''}${svcT(s)==='track'?`<button data-play="${n}">▶</button>`:''}</div>${s.note?`<div class="nt" data-raw>${E(s.note)}</div>`:''}${x?cardsOf(x,inSvc&&n===svcAt):''}</div>`
     }).join('') : cardsOf(cur, true) || '<p class="m">Nothing live yet.</p>';
   setHtml(g, h);   // same slides: no rebuild, so thumbnails do not reload
   $$('#lvgrid .fi').forEach(f => f.classList.toggle('cur', inSvc && +f.dataset.s === svcAt));
   $$('#lvgrid .card').forEach(c => {
-    const f = c.closest('.fi'), i = +c.dataset.i, on = !!cur && i === idx && (!f || +f.dataset.s === svcAt);
+    const f = c.closest('.fi'), i = +c.dataset.i, on = !!cur && i === idx && (!f || inSvc && +f.dataset.s === svcAt);
     c.classList.toggle('on', on);
     const p = f ? (inSvc && +f.dataset.s === svcAt ? cur : itemData(svcT(svc[+f.dataset.s]), svc[+f.dataset.s].id)) : cur;
     if (kind(p) === 'pres' && !p.timer) {
@@ -263,6 +299,7 @@ function renderLive() {
   if (a && at !== lvAt) a.scrollIntoView({ block: 'nearest' });
   lvAt = at;
   if (window.Services) Services.live();
+  if (window.View) View.drawn();
   renderOut();
   syncLive();
   renderSvc();
@@ -277,13 +314,14 @@ function syncCard() {
   $$('#lvgrid .card').forEach(c => {
     if (c === on) return;
     if (c._st !== undefined) { c._st = undefined; Chords.whole(c) }
-    c.querySelectorAll('canvas.mir').forEach(x => x.remove())
+    c.querySelectorAll('canvas.mir.ct').forEach(x => x.remove())   // a background stays as it was when the slide left the screen: going back to its first picture looks as if the video starts again
   });
   if (on && ps && !ps.img && (on._st !== lvStep || at !== scAt)) {
     Chords.build(on, ps, lvStep, on._st === undefined || at !== scAt ? at !== scAt && !lvStep : lvStep === on._st + 1);
     on._st = lvStep
   }
-  scAt = at
+  scAt = at;
+  if (on) mirror()
 }
 // Runs with the screen only while a video is showing; otherwise it looks four times a second, which costs next to nothing
 let mirT = 0;
@@ -493,6 +531,7 @@ async function setMode(m) {
   if (m === 'desktop') {
     if (!window.lamp) return alert('Desktop mode works in the LAMP app: it hides the output window so your wallpaper shows on the projector display.');
     desk = await lamp.setDesktop(true);
+    if (!desk) toast(I18N.t('Open the main screen first. Desktop then shows your wallpaper there.'), 1);
     return renderMode()
   }
   if (window.lamp && desk) desk = await lamp.setDesktop(false);
@@ -522,12 +561,12 @@ function goItem(n, i, st) {
   if (t === 'track') return Music.play(s.id);
   svcAt = n;
   if (t === 'timer') return go({ timer: { k: s.k, title: s.title, mins: s.mins, until: s.until, bg: s.bg, auto: s.auto, font: s.font, size: s.size, color: s.color }, part: s.k, blank: false });
-  go({ part: s.k, ...(t === 'song' ? { order: s.order || null } : {}), [t === 'song' ? 'songId' : t === 'pres' ? 'presId' : 'mediaId']: s.id, slide: i, step: st || 0, blank: false })
+  go({ part: s.k, ...(t === 'song' ? { order: s.order || null, lang: s.lang || '' } : {}), [t === 'song' ? 'songId' : t === 'pres' ? 'presId' : 'mediaId']: s.id, slide: i, step: st || 0, blank: false })
 }
 const clicks = (x, i) => kind(x) === 'pres' ? Chords.steps(x.slides[i]) : 0;
 function next() {
   if (!cur) {
-    if (flowOn && svc.length && (!pv || !$('#v_serv').hidden)) return goItem(near(0, 1), 0);
+    if (flowOn && svc.length && (!pv || $('#rail [data-v=serv]').classList.contains('on'))) return goItem(near(0, 1), 0);
     return sendPv()
   }
   if (lvStep < clicks(cur, idx)) return go({ step: lvStep + 1, blank: false });   // animation clicks come first
@@ -545,7 +584,7 @@ async function prev() {
   backing = true;   // back into the previous item, at its end
   try {
     if (svcT(s) === 'timer') return goItem(n, 0);
-    const x = svcT(s) === 'media' ? mById(s.id) : inPlan(await api(`/api/${svcT(s)==='song'?'songs':'pres'}/${s.id}`), s.order),
+    const x = svcT(s) === 'media' ? mById(s.id) : inPlan(await api(`/api/${svcT(s)==='song'?'songs':'pres'}/${s.id}`), s.order, s.lang),
       last = x && x.id ? Math.max(0, SL(x).length - 1) : 0;
     if (x && x.id) goItem(n, last, clicks(x, last)); else sayGone(s)
   } finally { backing = false }
@@ -619,7 +658,7 @@ $('#lvgrid').onclick = e => {
   const c = e.target.closest('.card');
   if (!c) return;
   const f = c.closest('.fi'), i = +c.dataset.i;
-  if (f && (!cur || +f.dataset.s !== svcAt)) return goItem(+f.dataset.s, i);
+  if (f && (+f.dataset.s !== svcAt || !matches(svc[svcAt], cur))) return goItem(+f.dataset.s, i);
   if (cur && i === idx && !blank && clicks(cur, i)) { if (lvStep < clicks(cur, i)) go({ step: ++lvStep }); return }   // the live slide clicked again: next animation click, no restart
   go({ slide: i, blank: false });
   idx = i;

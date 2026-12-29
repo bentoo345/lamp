@@ -50,23 +50,27 @@ module.exports = ({ db, fonts, send }) => {
   const withPic = s => { for (const e of s.els || []) for (const p of e.paras || []) for (const r of p.runs) if (r.f) sent.add(r.f); return { ...s, im: mediaOf(s.img) }; };
   const picsOf = s => [s.bgi, ...(s.els || []).map(e => e.img || e.fimg)].filter(Boolean);
   const presFiles = p => { const o = {}; for (const s of p.slides) for (const id of picsOf(s)) { const m = mediaOf(id); if (m) o[id] = m.file; } return o; };   // media id -> file, for designed slides
-  // What was sent live from a service has the background planned there (chords.js, partBg). Everything else, such as a song from the song list, has the default one
+  // the background of what is live, by the rule in chords.js (bgOf). Something sent live from a service also looks at what is planned there
   const baseBg = () => {
-    const s = state.part && db.service(state.svc), i = s ? s.items.findIndex(x => x.k === state.part) : -1, p = state.pres;
-    if (p && !p.timer && !(p.bible && (db.setGet('bibleBg', true) || s && C.partBg({ items: s.items }, i, mediaOf) != null))) return null;   // presentations: no background unless chosen; Bible passages and countdowns have one, like songs
-    const b = s ? C.partBg(s, i, mediaOf) : null; return mediaOf(b == null ? db.setGet('bg', null) : b);
+    const p = state.pres, tab = !p || p.timer ? 'songs' : p.bible ? 'bible' : 'pres', s = tab !== 'pres' && state.part && db.service(state.svc);   // slides keep their own look in a service too
+    return mediaOf(C.bgOf({ tab, song: state.song && state.song.id, ...(s ? { sv: s, i: s.items.findIndex(x => x.k === state.part) } : {}) }, { bg: db.setGet('bg', null), bibleBg: db.setGet('bibleBg', true), presBg: db.setGet('presBg', null), songBg: db.setGet('ownBg', {}) }, mediaOf).bg);
   };
   const effBg = () => {
-    if (state.song) return baseBg();
+    if (state.song) { const m = C.slideBg(songSlides(), state.slide, db.setGet('slideBg', {})[state.song.id], mediaOf); return m ? mediaOf(m.bg) : baseBg(); }   // put on this slide, or on one before it
     if (!state.pres) return null;
     const sl = state.pres.slides[state.slide]; if (!sl || sl.img) return null;
-    const own = [sl.bg, state.pres.bg].find(v => v != null && v !== ''); return own != null ? mediaOf(own) : baseBg();
+    const own = [sl.bg, state.pres.bg].find(v => v != null && v !== ''); return own != null ? mediaOf(own) : sl.els && !sl.clear ? null : baseBg();   // a designed slide has a background of its own
   };
   let bgFile = '', bgAt = 0;   // since when this background has been playing: every screen, and the preview, picks a looping video up at the same moment
   const bgNow = () => { const bg = effBg(), f = bg ? bg.file : ''; if (f !== bgFile) { bgFile = f; bgAt = Date.now(); } return { bg, bgAt, base: baseBg() }; };
 
   // ---- what the screens are told, and what they may fetch
-  const view = () => ({ ...state, metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), gen: genCfg(), main: mainCfg(), fontsV: fonts.v, ...bgNow(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
+  // the live song in the languages that added screens ask for: { zh: its words }. A song without that language is shown as on the main screen
+  const otherWords = () => {
+    const o = {}, s = state.song, want = s ? [...new Set(screens().map(x => x.lang).filter(Boolean))] : []; if (!want.length) return o; const L = db.langs(s.id);
+    for (const l of want) if (l === 'orig' || l === L.on || (L.t || {})[l]) { const x = inOrder(s.id, s.order, l); if (x) o[l] = x.body; } return o;
+  };
+  const view = () => ({ ...state, ...(state.song ? { song: { ...state.song, alt: otherWords() } } : {}), metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), gen: genCfg(), main: mainCfg(), fontsV: fonts.v, ...bgNow(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
   // files on screen now: the slide (and the next one, for "Next slide"), and the background or media item
   const liveFiles = () => {
     const v = view(), slides = new Set(), other = new Set();
@@ -86,7 +90,7 @@ module.exports = ({ db, fonts, send }) => {
   // ---- the order of a song. The live song's words are laid out in the order it is sung, so every screen and phone follows that order without knowing about it.
   // order = section names (chords.js, parts); src = the song as written
   const songSlides = () => state.song ? C.live(state.song.body, state.lps) : [];
-  const inOrder = (id, order) => { const s = db.get(id); if (!s || !Array.isArray(order) || !order.length) return s || null; order = order.slice(0, 200).map(String); return { ...s, order, src: s.body, body: C.arrange(s.body, order) }; };
+  const inOrder = (id, order, lang) => { const s = db.get(id); return s ? C.plan({ ...s, langs: db.langs(id) }, Array.isArray(order) ? order.slice(0, 200).map(String) : null, String(lang || '')) : null; };   // lang: which languages, see chords.js inLang
   // the service as a list for reading: on the run sheet (notes too) and on musicians' phones
   const setlist = (s, notes) => s.items.map(x => {
     const t = x.t || 'song', g = t === 'song' ? db.get(x.id) : null, ps = g && Array.isArray(x.order) && x.order.length ? C.parts(g.body) : [];
@@ -97,17 +101,17 @@ module.exports = ({ db, fonts, send }) => {
   const phoneList = k => {
     const s = phoneCfg().setlist && db.service(db.setGet('service.open', '')); if (!s) return { items: [] };
     if (!k) return { name: s.name, day: s.day, uid: s.uid, items: setlist(s) };
-    const x = s.items.find(x => x.k === k && (x.t || 'song') === 'song'), g = x && inOrder(x.id, x.order); return g ? { song: { id: g.id, title: g.title, key: g.key, body: g.body } } : {};
+    const x = s.items.find(x => x.k === k && (x.t || 'song') === 'song'), g = x && inOrder(x.id, x.order, x.lang); return g ? { song: { id: g.id, title: g.title, key: g.key, body: g.body } } : {};
   };
   // the order planned for a song in the service that is open
-  const planned = id => { const s = db.service(db.setGet('service.open', '')), it = s && s.items.find(x => (x.t || 'song') === 'song' && x.id === id && x.order); return it ? it.order : null; };
-  const reorder = order => { const p = C.place(songSlides(), state.slide); state.song = inOrder(state.song.id, order); state.slide = C.findPlace(songSlides(), p); };
+  const planned = id => { const s = db.service(db.setGet('service.open', '')), l = s ? s.items.filter(x => (x.t || 'song') === 'song' && x.id === id) : []; return { order: (l.find(x => x.order) || {}).order || null, lang: (l.find(x => x.lang) || {}).lang || '' }; };
+  const reorder = order => { const p = C.place(songSlides(), state.slide); state.song = inOrder(state.song.id, order, state.song.lang); state.slide = C.findPlace(songSlides(), p); };
   // on the spot: sing this section after the one that is live now (or go straight to it)
   const insert = (tok, jump) => {
     const src = state.song.src || state.song.body, have = C.parts(src).map(p => p.tok); if (!have.includes(tok)) return;
-    const order = (state.song.order || have).filter(t => have.includes(t)); state.song = inOrder(state.song.id, order);   // the same slides as before, now with every section marked
+    const order = (state.song.order || have).filter(t => have.includes(t)); state.song = inOrder(state.song.id, order, state.song.lang);   // the same slides as before, now with every section marked
     const sung = () => C.sections(songSlides()).filter(s => !s.empty), at = sung().filter(s => s.i <= state.slide).length;
-    order.splice(at, 0, tok); state.song = inOrder(state.song.id, order);
+    order.splice(at, 0, tok); state.song = inOrder(state.song.id, order, state.song.lang);
     if (jump) { state.slide = sung()[at].i; state.step = 0; state.blank = state.clear = false; }
   };
 
@@ -145,7 +149,7 @@ module.exports = ({ db, fonts, send }) => {
       state.song = state.pres = state.media = null; Object.assign(state, o, { slide: 0, step: 0, blank: false, clear: false, vid: { ...state.vid, play: true, rs: state.vid.rs + 1 } }); reset = true;
       state.part = String(m.part || ''); state.svc = state.part ? db.setGet('service.open', '') : '';   // looking at another service later does not change what is on screen
     };
-    if (m.songId !== undefined) { const was = state.song && state.song.id; show({ song: m.songId ? inOrder(+m.songId, m.order === undefined ? planned(+m.songId) : m.order) : null }); if (state.song && state.song.id !== was) songTempo(state.song, true); }
+    if (m.songId !== undefined) { const was = state.song && state.song.id; const p = planned(+m.songId); show({ song: m.songId ? inOrder(+m.songId, m.order === undefined ? p.order : m.order, m.lang === undefined ? p.lang : m.lang) : null }); if (state.song && state.song.id !== was) songTempo(state.song, true); }
     if (m.presId !== undefined) show({ pres: m.presId ? db.presGet(m.presId) : null });
     if (m.timer && typeof m.timer === 'object') {
       const on = state.pres && state.pres.timer, add = m.timer.add;
@@ -157,7 +161,7 @@ module.exports = ({ db, fonts, send }) => {
       const v = m.vid, o = state.vid, is = k => v[k] === undefined ? o[k] : !!v[k];
       state.vid = { play: is('play'), loop: is('loop'), mute: is('mute'), rs: v.restart ? o.rs + 1 : o.rs }; if (v.restart) { state.vid.play = true; reset = true; }
     }
-    if (state.song && m.songId === undefined) { if (m.order !== undefined) reorder(m.order); else if (m.insert !== undefined) insert(String(m.insert), m.jump); }
+    if (state.song && m.songId === undefined) { if (m.lang !== undefined) state.song = inOrder(state.song.id, state.song.order, m.lang); if (m.order !== undefined) reorder(m.order); else if (m.insert !== undefined) insert(String(m.insert), m.jump); }
     if (m.slide !== undefined) { state.slide = m.slide; state.step = 0; state.clear = false; }   // a new slide ends Clear
     if (m.step !== undefined) state.step = Math.max(0, Math.round(+m.step) || 0);   // clicks made on an animated slide
     if (m.blank !== undefined) state.blank = m.blank;
@@ -177,7 +181,7 @@ module.exports = ({ db, fonts, send }) => {
   // edited song: the same slide stays, also when its empty first slide comes or goes
   const songEdited = ids => {
     if (!state.song || !ids.includes(state.song.id)) return; const led = () => +!!(songSlides()[0] || {}).empty, was = led();
-    state.song = inOrder(state.song.id, state.song.order); if (state.slide) state.slide += led() - was; state.slide = Math.max(0, Math.min(state.slide, songSlides().length - 1)); songTempo(state.song); bcast();
+    state.song = inOrder(state.song.id, state.song.order, state.song.lang); if (state.slide) state.slide += led() - was; state.slide = Math.max(0, Math.min(state.slide, songSlides().length - 1)); songTempo(state.song); bcast();
   };
   const presEdited = id => { if (!state.pres || state.pres.id !== id) return; state.pres = db.presGet(id); state.slide = Math.max(0, Math.min(state.slide, state.pres.slides.length - 1)); state.step = 0; bcast(); };
   // deleted: it leaves the screens. kind: song, pres or media

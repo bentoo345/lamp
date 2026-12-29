@@ -1,0 +1,170 @@
+/* The layouts (views.js). Everything here is under html[data-view], so LAMP's own layout is untouched. Loaded last. */
+.vwo{display:none}
+#vw_l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#vw_l button{display:flex;flex-direction:column;gap:4px;padding:8px;text-align:left;white-space:normal;background:none;border:2px solid var(--b)}
+#vw_l button.now{border-color:var(--a)}
+#vw_l svg{width:100%;background:var(--bg);border-radius:5px}
+#vw_l .m{font-size:11.5px;line-height:1.35}
+#vw_l rect{fill:var(--b2)}#vw_l .s{fill:#4f8cff}#vw_l .o{fill:var(--a)}#vw_l .v{fill:#2fb8a0}#vw_l .l{fill:#a678e8}
+html[data-view] main{display:grid;gap:0;height:100%}
+html[data-view] main>.grip{display:none}
+html[data-view] main>section{width:auto!important;min-height:0;min-width:0;border:0;border-right:1px solid var(--b);border-bottom:1px solid var(--b)}
+html[data-view] [data-col=lib]{grid-area:lib}
+html[data-view] [data-col=pv]{grid-area:pv}
+html[data-view] [data-col=live]{grid-area:live}
+html[data-view] [data-col=scr]{grid-area:scr}
+html[data-view] #vw_serv{grid-area:serv}
+html[data-view] #vw_bg{grid-area:bgs}
+html:is([data-view=openlp],[data-view=simple]) #flow{display:none}
+html[data-view] #vw_go{display:inline-block}
+html[data-view] [data-col=scr]>h3{margin-bottom:6px}
+/* the tabs, as one row or a few at the top of the library */
+html[data-view]:root #rail{position:sticky;top:-10px;z-index:4;width:auto;margin:0 0 8px;padding:3px;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;border:1px solid var(--b);border-radius:10px;background:var(--bg);box-shadow:none}
+html[data-view]:root #rail button{padding:6px 2px;margin:0!important;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;text-align:center}
+html[data-view] #rail button>i{display:none}
+html[data-view]:root #rail [data-v=serv]{display:none}
+html[data-view]:root .glide{border-radius:8px}
+/* slides as pictures in a grid. A row is as tall as its slides: without max-content WebKit squeezes the rows and the slides lie over each other */
+html:is([data-view=freeshow],[data-view=churchfront]) :is(#lvgrid,#pvgrid){display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));grid-auto-rows:max-content;gap:10px;align-content:start;align-items:start;padding:3px;counter-reset:sl}
+html:is([data-view=freeshow],[data-view=churchfront]) :is(#lvgrid,#pvgrid)>p{grid-column:1/-1}
+html:is([data-view=freeshow],[data-view=churchfront]) :is(#lvgrid,#pvgrid) .card{margin:0;padding:0 0 24px;border:1px solid var(--b);border-bottom:3px solid var(--c);border-radius:6px;counter-increment:sl}
+html:is([data-view=freeshow],[data-view=churchfront]) .card::before{content:counter(sl);position:absolute;left:8px;bottom:4px;font-size:11.5px;color:var(--m)}
+html:is([data-view=freeshow],[data-view=churchfront]) .card>.chip{position:absolute;left:30px;right:8px;bottom:3px;margin:0;padding:0;background:none;color:var(--t);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:is([data-view=freeshow],[data-view=churchfront]) .card>.mon{aspect-ratio:auto;height:0;padding:56.25% 0 0;border-radius:0}
+html:is([data-view=freeshow],[data-view=churchfront]) .card>.mon>.in:not(.full){position:absolute;inset:4%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+html:is([data-view=freeshow],[data-view=churchfront]):not([data-mid=pv]) [data-col=pv],html:is([data-view=freeshow],[data-view=churchfront])[data-mid=pv] [data-col=live]{display:none}
+html:is([data-view=freeshow],[data-view=churchfront]) :is([data-col=pv],[data-col=live]){grid-area:mid}
+html:is([data-view=freeshow],[data-view=churchfront]) #vw_back{display:inline-block;order:-1}
+html[data-view] #pvt{order:0;flex:1 1 0}
+html[data-view] .bar{position:static;margin:0 0 12px;padding:0}
+/* FreeShow: service, slides, what is live; the library below */
+html[data-view=freeshow] main{grid-template:"serv mid scr" minmax(0,1fr) "serv lib scr" var(--vlib,minmax(230px,47%))/minmax(210px,1fr) minmax(0,3fr) minmax(270px,1.15fr)}
+html[data-view=freeshow] .card>.chip{text-align:center;right:30px;color:color-mix(in srgb,var(--c) 65%,var(--t))}
+html[data-view=freeshow]:root #rail{display:flex;flex-direction:row;flex-wrap:wrap;width:max-content;max-width:100%}
+html[data-view=freeshow]:root #rail button{flex:1 1 auto;padding:8px 9px;font-size:12.5px}
+html[data-view=freeshow] #lib{padding-top:8px}
+html[data-view=freeshow] #vw_lib{float:left;margin:10px 14px 0 2px}
+html[data-view=freeshow] :is(#list,#plist){clear:both;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 12px}
+html[data-view=freeshow] #bgrid,html[data-view=freeshow] #mgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+html[data-view=freeshow] #bgdef{grid-template-columns:repeat(3,1fr)}
+html[data-view=freeshow] #v_songs>div:first-child{float:left;margin-right:8px;z-index:3}
+html[data-view=freeshow] :is(#new,#lib>div>button.on:first-child){width:auto!important}
+/* Churchfront: the buttons on top; service or library, slides, screens */
+html[data-view=churchfront] main{grid-template:"top top top" auto "left mid scr" minmax(0,1fr)/var(--vleft,minmax(330px,1.5fr)) minmax(0,3fr) minmax(240px,1fr)}
+html[data-view=churchfront] :is(#vw_serv,[data-col=lib]){grid-area:left}
+html[data-view=churchfront][data-left=lib] #vw_serv,html[data-view=churchfront]:not([data-left=lib]) [data-col=lib]{display:none}
+html[data-view=churchfront] :is(#vw_serv>h3,#vw_lib){display:none}
+html[data-view=churchfront] #vw_top{grid-area:top;overflow:visible;padding:8px 10px}
+html[data-view=churchfront] .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0;background:none}
+html[data-view=churchfront] .big{margin:0;flex:0 1 430px}
+html[data-view=churchfront] .big button{padding:6px}
+html[data-view=churchfront] .bar>:is(#vbar,#tmbar,#mub){margin:0}
+html[data-view=churchfront] #vw_tabs{display:flex;margin-bottom:10px}
+html[data-view=churchfront] #vw_tabs button{flex:1}
+html[data-view=churchfront]:root #rail{position:relative;top:0;display:flex;flex-direction:row;flex-wrap:wrap}
+html[data-view=churchfront]:root #rail button{flex:1 1 auto;padding:8px 10px;font-size:13px}
+html[data-view=churchfront] #lvgrid .card.on{outline-color:#e5383b;background:var(--p)}
+html[data-view=churchfront] [data-col=scr]{display:flex;flex-direction:column}
+html[data-view=churchfront] [data-col=scr]>*{flex:none}
+html[data-view=churchfront] [data-col=scr]>.tile:not([data-id]){order:2}
+html[data-view=churchfront] #sc_add{margin-bottom:12px}
+/* OpenLP: library with its tabs as bars, Preview, Live; service, backgrounds and screens on the right */
+html[data-view=openlp] main{grid-template:"lib pv live serv" minmax(0,1.1fr) "lib pv live bgs" var(--rb,minmax(0,1fr)) "lib pv live scr" var(--rs,minmax(0,1fr))/minmax(230px,1fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(250px,1.1fr)}
+html[data-nobg] main{--rb:auto}
+html[data-noscr] main{--rs:auto}
+html[data-nobg] #vw_bg>:not(h3),html[data-noscr] [data-col=scr]>:not(h3){display:none!important}
+html[data-nobg] #vw_bg,html[data-noscr] [data-col=scr]{overflow:hidden;padding-bottom:4px}
+html[data-view=openlp] :is(#vw_bg,[data-col=scr])>h3{cursor:pointer;position:sticky;top:-10px;z-index:3;background:var(--bg);margin:-10px -10px 6px;padding:8px 10px}
+html[data-view=openlp] .vwt{display:inline-block;border:0;background:none;padding:0 6px;font-size:16px;color:var(--m)}
+html[data-view=openlp] :is(#tsb,#pvc,#lps,.fade,#ordb,.lbar,#mse){display:none}
+html[data-view=openlp] #lib{display:flex;flex-direction:column;overflow:hidden}
+html[data-view=openlp] #vw_lib{order:-1;flex:none}
+html[data-view=openlp] #lib>div[id^=v_]:not([hidden]){flex:1;min-height:0;overflow:auto;margin:6px 0}
+html[data-view=openlp]:root #rail{display:contents}
+html[data-view=openlp] #rail .glide{display:none}
+html[data-view=openlp]:root #rail button{order:2;flex:none;display:flex;flex-direction:row;align-items:center;gap:9px;padding:6px 10px;margin:0 0 3px!important;font-size:12.5px;text-align:left;color:var(--t);background:var(--s1);border:1px solid var(--b);border-radius:6px}
+html[data-view=openlp]:root #rail button.on{color:var(--a);font-weight:600}
+html[data-view=openlp] #rail button>i{display:inline-block;width:16px;text-align:center;font-size:14px}
+html[data-view=openlp]:root #rail :is(#ask_btn,[data-v=music],[data-v=msg],[data-v=bg],[data-v=serv]){display:none}
+html[data-view=openlp] [data-col=pv]{display:flex;flex-direction:column;overflow:hidden}
+html[data-view=openlp] #pvgrid{flex:1;min-height:0;overflow:auto}
+html[data-view=openlp] #vw_pic,html[data-view=openlp] [data-id=main]{flex:none;margin:8px 0 0}
+html[data-view=openlp] [data-col=pv]>h3{min-height:0}
+/* the backgrounds as a list, as they are chosen here and not looked at */
+html[data-view=openlp] #v_bg>.m,html[data-view=openlp] #v_bg>.tile>p{display:none}
+html[data-view=openlp] #v_bg>#bst:not(:empty){display:block}
+html[data-view=openlp] #bgdef{grid-template-columns:repeat(3,minmax(0,1fr))}
+html[data-view=openlp] #bgdef button{flex-direction:column;align-items:stretch;gap:4px;font-size:11.5px}
+html[data-view=openlp] #bgdef .mon{flex:none}
+html[data-view=openlp] #bgrid{grid-template-columns:minmax(0,1fr);gap:4px}
+html[data-view=openlp] #bgrid .mc{display:grid;grid-template-columns:84px minmax(0,1fr);gap:2px 8px;align-items:center}
+html[data-view=openlp] #bgrid .tw{grid-row:1/3}
+html[data-view=openlp] #bgrid .tw b.df{display:none}
+html[data-view=openlp] #bgrid .ab{flex-wrap:nowrap}
+html[data-view=openlp] #bgrid .ab .wide{flex:1 1 0}
+html[data-view=openlp] #bgrid .ab button:not(.wide){flex:none;padding:2px 7px}
+
+/* each tab stays where it is, and what is in it opens under it */
+html[data-view=openlp]:root #rail [data-v=songs]{order:10}html[data-view=openlp] #lib>#v_songs{order:11}
+html[data-view=openlp]:root #rail [data-v=bible]{order:20}html[data-view=openlp] #lib>#v_bible{order:21}
+html[data-view=openlp]:root #rail [data-v=pres]{order:30}html[data-view=openlp] #lib>#v_pres{order:31}
+html[data-view=openlp]:root #rail [data-v=media]{order:40}html[data-view=openlp] #lib>#v_media{order:41}
+html[data-view=openlp]:root #rail [data-v=settings]{order:90}
+/* the first words of the slides before and after, and a mark on the next one */
+.big small{display:none}
+html:is([data-view=freeshow],[data-view=churchfront]) .big button{min-width:0;padding:6px 8px}
+html:is([data-view=freeshow],[data-view=churchfront]) .big small{display:block;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:400;opacity:.8;min-height:1.3em}
+html:is([data-view=freeshow],[data-view=churchfront]) .card.nx{outline:2px dashed color-mix(in srgb,var(--a) 70%,transparent);outline-offset:1px}
+html:is([data-view=freeshow],[data-view=churchfront]) .card.nx::after{content:attr(data-nx);position:absolute;left:6px;top:6px;padding:1px 7px;border-radius:5px;background:var(--a);color:var(--on,#fff);font-size:11px;font-weight:700}
+/* a background on its way to a slide */
+#lvgrid .card.dropbg,#pvgrid .card.dropbg{outline:3px solid var(--a);outline-offset:2px}
+/* the edge that changes the size of the library */
+#vw_sz{display:none}
+html:is([data-view=freeshow],[data-view=churchfront]) #vw_sz{display:block;z-index:5;touch-action:none;border-radius:4px}
+html[data-view=freeshow] #vw_sz{grid-area:lib;align-self:start;height:7px;margin-top:-4px;cursor:row-resize}
+html[data-view=churchfront] #vw_sz{grid-area:left;justify-self:end;width:7px;margin-right:-3px;cursor:col-resize}
+#vw_sz:hover,#vw_sz:focus-visible{background:var(--a);outline:0}
+/* Simple: what to do now along the top; the service or a song on the left; this slide, the next slide and four buttons */
+html[data-view=simple] main{grid-template:"say say" auto "left live" minmax(0,1fr)/minmax(330px,1fr) minmax(0,2.1fr)}
+html[data-view=simple] :is([data-col=pv],[data-col=scr],#vw_top){display:none}
+html[data-view=simple] :is(#vw_serv,[data-col=lib]){grid-area:left;padding:14px}
+html[data-view=simple][data-left=lib] #vw_serv,html[data-view=simple]:not([data-left=lib]) [data-col=lib]{display:none}
+html[data-view=simple] :is(#vw_serv>h3,#vw_lib,header>.m,header button){display:none}
+html[data-view=simple] #vw_say{grid-area:say;display:flex;align-items:center;gap:10px;padding:14px 18px;overflow:visible}
+html[data-view=simple] #vw_tip{flex:1;margin:0;font-size:21px;font-weight:600;line-height:1.3}
+html[data-view=simple] #vw_say button{font-size:16px;padding:10px 16px;white-space:nowrap}
+html[data-view=simple] #vw_tabs{display:flex;margin-bottom:14px}
+html[data-view=simple] #vw_tabs button{flex:1;font-size:17px;padding:11px}
+html[data-view=simple] :is(#v_serv,#lib>div[id^=v_]){zoom:1.25}
+html[data-view=simple]:root #rail{position:relative;top:0;margin-bottom:12px;grid-template-columns:repeat(4,auto)}
+html[data-view=simple]:root #rail button{font-size:14.5px;padding:9px 4px}
+html[data-view=simple]:root #rail :is([data-v=bg],[data-v=music],[data-v=msg],[data-v=settings],#ask_btn){display:none}
+html[data-view=simple] [data-col=live]{display:flex;flex-direction:column;padding:14px 18px}
+html[data-view=simple] [data-col=live]>:not(#vw_ctl){display:none}
+html[data-view=simple] #vw_ctl{display:grid;flex:1;min-height:0;grid-template:auto minmax(84px,170px) auto/repeat(6,minmax(0,1fr));align-content:start;gap:14px 12px}
+html[data-view=simple] #vw_ctl>div:nth-of-type(1){grid-column:span 4}
+html[data-view=simple] #vw_ctl>div:nth-of-type(2){grid-column:span 2}
+html[data-view=simple] #vw_ctl h3{font-size:16px;margin:0 0 8px}
+html[data-view=simple] #vw_ctl .tile{margin:0;padding:0;border:0;background:none;box-shadow:none}
+html[data-view=simple] #vw_ctl [data-id=main]>:not(#mon_out){display:none}
+html[data-view=simple] #vw_nt{font-size:17px;margin:10px 0 0}
+html[data-view=simple] #vw_ctl>button{font-size:19px;padding:14px 8px;grid-column:span 2}
+html[data-view=simple] #vw_ctl>:is(#vw_pr,#vw_ne){font-size:28px;font-weight:700;padding:22px 8px}
+html[data-view=simple] #vw_ctl>#vw_pr{grid-column:span 2}
+html[data-view=simple] #vw_ctl>#vw_ne{grid-column:span 4}
+html[data-view=simple] #bat{margin-left:auto}
+/* only what is needed to choose something: nothing here can change a song or the service */
+html[data-view=simple] :is(#sv_add,#sv_more,#sv_new,#sv_bin,#svc .mo,#svc .nt,#list .row button:not([data-a=edit]),#plist .row button,#mgrid .ab,#lsel,#lexp,#fbtn,#b_pv,#b_add,#psub),html[data-view=simple] #v_songs>div:first-child,html[data-view=simple] .svr button{display:none!important}
+/* FreeShow and Churchfront: the whole service, one item under another, each with its slides */
+html:is([data-view=freeshow],[data-view=churchfront]) #lvgrid>:is(.fi,.fs){grid-column:1/-1}
+html:is([data-view=freeshow],[data-view=churchfront]) #lvgrid>.fi{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));grid-auto-rows:max-content;gap:10px;counter-reset:sl;scroll-margin-top:0}
+html:is([data-view=freeshow],[data-view=churchfront]) #lvgrid>.fi>:not(.card){grid-column:1/-1}
+/* Simple: the words of a song in large letters */
+#sed{width:min(680px,94vw)}
+#sed_t{font-size:20px}
+#sed .m{font-size:16px;margin:6px 0 12px}
+#sed_l{max-height:56vh;overflow:auto;padding:2px 6px 2px 2px}
+#sed_l label{display:block;margin-bottom:14px}
+#sed_l span{display:block;font-weight:600;font-size:15px;margin-bottom:4px;color:var(--m)}
+#sed_l textarea{width:100%;font-size:20px;line-height:1.45;padding:10px;resize:none;overflow:hidden}
+#sed .foot button{font-size:18px;padding:12px 26px}

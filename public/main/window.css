@@ -48,6 +48,18 @@ html.mac #st_tabs .glide{border-radius:16px}
 #adp_l{max-height:56vh;overflow:auto;padding:2px}
 #adp_l h4,#adp_l summary{margin:10px 4px 5px;font-size:11.5px;color:var(--m);font-weight:600;text-transform:none;letter-spacing:0}
 #adp_l summary{cursor:pointer}
+#sw_t{width:100%;border-collapse:collapse}
+#sw_t th{font-size:12px;font-weight:600;color:var(--m);padding:6px 8px;text-align:center}
+#sw_t th:first-child{text-align:left;color:var(--t);font-size:14px}
+#sw_t td{text-align:center;padding:6px 8px;border-top:1px solid var(--b)}
+#sw_t tr+tr th{border-top:1px solid var(--b)}
+#sw_t input{width:18px;height:18px}
+#bgdef{display:grid;gap:6px}
+#bgdef button{display:flex;align-items:center;gap:10px;padding:5px;text-align:left;font-weight:400}
+#bgdef .mon{flex:0 0 72px;padding:0}
+#bgdef span:last-child{min-width:0}
+#bgdef b,#bgdef small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bgdef small{color:var(--m)}
 .lk3{border:0;background:none;color:var(--m);font-size:12px;padding:8px 4px}
 .lk3:hover{color:var(--t)}
 #sv_list h4{margin:12px 4px 4px;font-size:11.5px;color:var(--m);font-weight:600}
@@ -76,6 +88,16 @@ html.mac #st_tabs .glide{border-radius:16px}
 #svc .mo:hover,#svc .mo:focus-visible{color:var(--t);background:var(--s3)}
 #svc .row{touch-action:pan-y}
 .dragging{opacity:.4}
+/* what is being dragged, beside the pointer, and where it can go */
+#dragged{position:fixed;left:0;top:0;z-index:99;pointer-events:none;max-width:240px;padding:7px 12px;border-radius:8px;background:var(--a);color:var(--on,#1c1500);font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45);opacity:.94}
+#dragged:has(.tw){width:120px;padding:0;background:none}
+body.dragging1,body.dragging1 *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+body.dragadd :is(#rail [data-v=serv],#vw_tabs [data-l=serv]){outline:2px dashed var(--a);outline-offset:-2px}
+.dropin{outline:2px solid var(--a)!important;outline-offset:-2px;border-radius:8px}
+#svc.dropin{min-height:90px}
+/* a row of the service shows a handle under the mouse, as it can be dragged */
+#svc .row{cursor:grab}
+@media (hover:hover){#svc .row:hover .no{font-size:0}#svc .row:hover .no::before{content:"⠿";font-size:15px;color:var(--t)}}
 .dropb{box-shadow:0 -2px 0 var(--a)}
 .dropa{box-shadow:0 2px 0 var(--a)}
 .fs{padding:6px 9px;margin-bottom:4px;font-size:12.5px;color:var(--m);border-bottom:1px solid var(--b)}

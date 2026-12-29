@@ -74,6 +74,10 @@ async function dkStore(bytes) {
 // Things the editor gets wrong in a web view: ⌘C, ⌘X and ⌘V acting twice, ⇧⌘Z for redo, and the ribbon's Paste button (it never asks for the clipboard)
 function dkKeys() {
   const w = dkf.contentWindow; let ui = null, menu = false;   // menu: the list under Paste is open
+  // Present would start a show inside the editor and not on the projector, so it is covered. The editor draws everything on one picture and has no setting for this
+  const cov = w.document.createElement('div'); cov.id = 'lamp_np'; w.document.body.append(cov);
+  const cover = async () => { const u = await w.deckcraft.uiInspect().catch(() => null), s = u && u.ui.uiScale || 1; cov.style.cssText = `position:fixed;z-index:9;right:${46 * s}px;top:${5 * s}px;width:${84 * s}px;height:${28 * s}px;background:${getComputedStyle(document.documentElement).getPropertyValue('--bg')}`; };
+  let cv = 0; for (const n of ['pointerup', 'keyup', 'resize']) w.addEventListener(n, () => { clearTimeout(cv); cv = setTimeout(cover, 120); }, true); new MutationObserver(cover).observe(document.documentElement, { attributeFilter: ['data-theme'] }); cover();
   const at = (e, s, x1, y1, x2, y2) => e.clientX > x1 * s && e.clientX < x2 * s && e.clientY > y1 * s && e.clientY < y2 * s;
   const paste = text => deckCall('edit.paste', text ? { text } : {}).catch(() => {});
   let late = 0;

@@ -92,10 +92,10 @@
   // For editing it is one text beside the section: its lines go under the lines with words, slide by slide; "-" leaves a line without.
   const TR = /^\{tr: ?(.*)\}$/, sung = l => !/^\{.*\}$/.test(l) && parseLine(l).some(x => x.t.trim());
   const groups = (lines, ok) => { const out = []; let cur = []; lines.forEach((l, i) => { if (!l.trim()) { if (cur.length) out.push(cur); cur = []; } else if (ok(l)) cur.push(i); }); if (cur.length) out.push(cur); return out; };
-  function weave(text, second) {
+  function weave(text, second, as) {
     const T = text.split('\n'), S = String(second || '').replace(/\r/g, '').split('\n'), under = {}; let a = groups(T, sung), b = groups(S, () => true); if (!a.length || !b.length) return text;
     if (a.length !== b.length) { a = [a.flat()]; b = [b.flat()]; }   // the breaks do not match: line by line from the top
-    b.forEach((g, k) => g.forEach((i, j) => { const w = S[i].trim(), at = a[k][Math.min(j, a[k].length - 1)]; if (w !== '-') (under[at] = under[at] || []).push('{tr: ' + w + '}'); }));
+    b.forEach((g, k) => g.forEach((i, j) => { const w = S[i].trim(), at = a[k][Math.min(j, a[k].length - 1)]; if (w !== '-') (under[at] = under[at] || []).push('{' + (as || 'tr') + ': ' + w + '}'); }));
     return T.flatMap((l, i) => [l, ...(under[i] || [])]).join('\n');
   }
   function unweave(lines) {   // -> { text, second }
@@ -116,18 +116,49 @@
     if (parts.length && out.length) out[out.length - 1].second += '\n\n' + parts.join('\n\n');
     return out;
   }
+  // ---- which languages a song is shown in: one on its own ('zh'), or one with a second under it ('orig+zh', 'zh+orig', 'zh+ms'). 'orig' = the original, '' = as set in the song (langs in db.js).
+  // Musicians with chords on always get the original. {only} at the top of a body: the {tr:} words are shown in place of the original; {swap}: with the original under them; {tr2:} = a second translation
+  const plain = l => parseLine(l).map(x => x.t).join('').trim();
+  const noTongue = body => String(body || '').split('\n').filter(l => !TR.test(l)).join('\n'), hasTongue = body => String(body || '').split('\n').some(l => TR.test(l));
+  // -> [first, second or '']. '1:zh' and '2:zh' are how the first 2.10 wrote it
+  function langPair(L, sel, body) {
+    L = L || {}; const m = /^([12]):(.+)$/.exec(sel || ''); if (m) return m[1] === '1' ? [m[2], ''] : ['orig', m[2]];
+    if (sel) { const [a, b] = String(sel).split('+'); return [a || 'orig', b && b !== a ? b : '']; }
+    if (!hasTongue(body)) return ['orig', '']; const on = L.on || '?'; return L.show === 'one' ? [on, ''] : /\+/.test(L.show || '') ? langPair(L, L.show) : ['orig', on];
+  }
+  function inLang(body, L, sel) {
+    L = L || {}; body = String(body || ''); let [a, b] = langPair(L, sel, body); const secs = parseSections(body), woven = hasTongue(body), all = L.t || {}, here = l => woven && (l === L.on || l === '?' || !L.on && !all[l]);
+    const words = l => {   // the words of each section in language l, by heading and otherwise in the order written
+      if (!l || l === 'orig') return null; if (here(l)) return secs.map(s => s.second || ''); if (!all[l]) return null;
+      const left = all[l].map(x => [...x]), out = secs.map(s => { const i = left.findIndex(x => x[0].toLowerCase() === s.label.toLowerCase()); return i >= 0 ? left.splice(i, 1)[0][1] : ''; }); return out.map(w => w || (left.length ? left.shift()[1] : ''));
+    };
+    let A = words(a), B = words(b); if (!A && a !== 'orig') { a = 'orig'; if (b === 'orig') b = ''; } if (!B && b !== 'orig') b = '';
+    if (!A && !B) return { body: noTongue(body) }; const lead = A || B, second = A && B, mode = !A ? '' : b === 'orig' ? 'swap' : 'only';
+    return { body: here(A ? a : b) && !second ? body : fromSections(secs.map((s, i) => ({ label: s.label, text: second ? weave(s.text, B[i], 'tr2') : s.text, second: lead[i] }))), mode };
+  }
+  // the same choice as it is kept with a song: `on` is the language woven into the body, and what LAMP 2.9 shows under the original
+  const setPair = (a, b) => ({ on: a !== 'orig' ? a : b && b !== 'orig' ? b : '', show: a === 'orig' ? '' : b ? a + '+' + b : 'one' });
+  // the lines of a slide as they are read, when a translation comes first: [{ t, u: [what goes under it] }]
+  const said = s => s.lines.flatMap((l, i) => { const w = (s.two || [])[i] || [], under = s.swap ? [plain(l)] : (s.three || [])[i] || []; return w.length ? w.map((t, k) => ({ t, u: k === w.length - 1 ? under : [] })) : under.map(t => ({ t, u: [] })); });
+  // a song as it goes live: in the order it is sung (src = as written) and the languages chosen
+  function plan(s, order, sel) {
+    if (!s) return null; const { langs, ...rest } = s, { body, mode } = inLang(s.body, langs, sel), o = Array.isArray(order) && order.length ? order : null;
+    return { ...rest, ...(o ? { order: o, src: body } : {}), ...(sel ? { lang: sel } : {}), body: (mode ? '{' + mode + '}\n' : '') + (o ? arrange(body, o) : body) };
+  }
   function slides(text, n) {
     n = n === undefined ? ((r.Chords && r.Chords.lps) || 0) : n;   // lines per slide, 0 = keep as written
-    const out = []; let name = '', cur = [], two = [], again = false;
+    const out = []; let name = '', cur = [], two = [], three = [], again = false, only = false, swap = false;
     const flush = () => {
       if (cur.length) { const per = n > 0 ? n : cur.length;
-        for (let i = 0; i < cur.length; i += per) { const tw = Array.from({ length: Math.min(per, cur.length - i) }, (_, k) => two[i + k] || []); out.push({ name, lines: cur.slice(i, i + per), ...(tw.some(x => x.length) ? { two: tw } : {}), ...(again ? { new: true } : {}) }); again = false; } }   // exactly n lines per slide; the last may be shorter
-      cur = []; two = [];
+        for (let i = 0; i < cur.length; i += per) { const at = a => Array.from({ length: Math.min(per, cur.length - i) }, (_, k) => a[i + k] || []), tw = at(two), th = at(three), has = a => a.some(x => x.length); out.push({ name, lines: cur.slice(i, i + per), ...(has(tw) ? { two: tw, ...(only ? { only } : {}), ...(swap ? { swap } : {}), ...(has(th) ? { three: th } : {}) } : has(th) ? { two: th } : {}), ...(again ? { new: true } : {}) }); again = false; } }   // exactly n lines per slide; the last may be shorter
+      cur = []; two = []; three = [];
     };
     for (const raw of text.replace(/\r/g, '').split('\n')) {
       const h = raw.match(/^\{(?:c|comment|sov|start_of_\w+):?\s*(.*)\}$/i);
       if (h) { flush(); name = h[1] || name; continue; }
       if (raw === '{new}') { flush(); again = true; continue; }   // from arrange(): a section starts here, even if the one before has the same name
+      if (raw === '{only}' || raw === '{swap}') { only = true; swap = raw === '{swap}'; continue; }
+      const t2 = /^\{tr2: ?(.*)\}$/.exec(raw); if (t2) { if (cur.length) (three[cur.length - 1] = three[cur.length - 1] || []).push(t2[1]); continue; }
       const tr = TR.exec(raw); if (tr) { if (cur.length) (two[cur.length - 1] = two[cur.length - 1] || []).push(tr[1]); continue; }
       if (/^\{.*\}$/.test(raw)) continue;
       if (!raw.trim()) { flush(); continue; }
@@ -141,16 +172,17 @@
   // ---- the order a song is sung in. A song is written once; an order is a list of section names, such as ['Verse 1', 'Chorus', 'Verse 2', 'Chorus'].
   // A second section written under the same name is called "Chorus~2".
   const SHORT = { verse: 'V', chorus: 'C', 'pre-chorus': 'Pre-C', 'post-chorus': 'Post-C', bridge: 'B', interlude: 'Int', instrumental: 'Inst', turnaround: 'Turn', refrain: 'Ref', ending: 'End' };
-  const TYPED = { i: 'intro', p: 'pre-c', pc: 'post-c', t: 'tag', il: 'int', in: 'inst', ta: 'turn', r: 'ref', e: 'end', o: 'outro', x: 'other', co: 'coda' };   // still understood when typed (the short forms before v2.8.2)
+  const TYPED = { i: 'intro', p: 'pre-c', pc: 'post-c', t: 'tag', il: 'int', in: 'inst', ta: 'turn', r: 'ref', e: 'end', o: 'outro', x: 'o', co: 'coda' };   // still understood when typed (the short forms before v2.8.2)
+  const OWN = /^(tag|intro|outro|coda)$/;   // written in full. Anything else is an Other section: O1, O2
   // "Pre-Chorus 2" -> "Pre-C2", "Chorus / Bridge" -> "C/B"
-  const short = name => String(name || '').replace(/\(.*?\)/g, '').split(/\s*[\/&+]\s*/).map(x => { const m = /^(.*?)\s*(\d+[a-z]?)?$/i.exec(x.trim()); return (SHORT[m[1].toLowerCase().replace(/^(pre|post)[- ]?chorus$/, '$1-chorus')] || m[1].replace(/\s+/g, '').slice(0, 8)) + (m[2] || ''); }).join('/');
+  const short = name => String(name || '').replace(/\(.*?\)/g, '').split(/\s*[\/&+]\s*/).map(x => { const m = /^(.*?)\s*(\d+[a-z]?)?$/i.exec(x.trim()); const w = m[1].toLowerCase().replace(/^(pre|post)[- ]?chorus$/, '$1-chorus'); return (SHORT[w] || (!w || OWN.test(w) ? m[1].replace(/\s+/g, '') : 'O')) + (m[2] || ''); }).join('/');
   function parts(text) {   // [{tok, name, code, text}] as written; code is the short form musicians write: V1, C, B
     const out = [], seen = {}, codes = {}; let name = '', cur = [];
     const end = () => { if (cur.some(l => l.trim() && !/^\{.*\}$/.test(l))) { const k = seen[name] = (seen[name] || 0) + 1; out.push({ tok: name + (k > 1 ? '~' + k : ''), name, text: cur.join('\n').replace(/^\n+|\s+$/g, '') }); } cur = []; };
     for (const raw of String(text || '').replace(/\r/g, '').split('\n')) { const h = raw.match(/^\{(?:c|comment|sov|start_of_\w+):?\s*(.*)\}$/i); if (h && h[1]) { if (h[1] !== name || !cur.length) end(); else { cur.push(''); continue; } name = h[1]; } else cur.push(raw); }
     end();
     for (const p of out) {
-      let c = short(p.name) || 'S', k = 1; const base = c; while (codes[c.toLowerCase()]) c = base + "'".repeat(k++); codes[c.toLowerCase()] = 1; p.code = c;
+      let c = short(p.name) || 'S', k = 1; if (c === 'O') { while (codes['o' + k]) k++; c = 'O' + k; k = 1; } const base = c; while (codes[c.toLowerCase()]) c = base + "'".repeat(k++); codes[c.toLowerCase()] = 1; p.code = c;
     }
     return out;
   }
@@ -167,15 +199,32 @@
     }
     return { order, bad };
   }
-  // the background chosen for part i of a service: its own, else that of the heading it is under, else the service's. null = the default one, 'none' = black.
-  // has(id): is that picture still in the library?
-  const partBg = (sv, i, has) => { const l = sv.items || []; let h = i; while (h >= 0 && (l[h] || {}).t !== 'head') h--;
-    for (const x of [l[i], l[h], sv]) if (x && (x.bg === 'none' || (x.bg && has(x.bg)))) return x.bg; return null; };
+  // Which background goes behind something: the first of these that has been chosen. This part of the service, the song's own, the heading it is under, the whole service, then the default of its tab.
+  // x: { tab: 'songs' | 'bible' | 'pres', song: its id, sv: the service and i: the part of it }. g: the settings. has(id): is that picture still in the library? -> { bg: an id or 'none', from }
+  function bgOf(x, g, has) {
+    if (x.slide) return { bg: x.slide.bg, from: 'slide' };
+    const l = x.sv ? x.sv.items || [] : []; let h = x.i; while (h >= 0 && (l[h] || {}).t !== 'head') h--;
+    const tab = x.tab === 'pres' ? g.presBg || 'none' : x.tab === 'bible' ? (g.bibleBg === false ? 'none' : g.bibleBg === true ? null : g.bibleBg) : null;
+    for (const [from, bg] of [['part', (l[x.i] || {}).bg], ['song', x.song && (g.songBg || {})[x.song]], ['head', (l[h] || {}).bg], ['service', x.sv && x.sv.bg], ['tab', tab], ['songs', g.bg]]) if (bg === 'none' || (bg && has(bg))) return { bg, from };
+    return { bg: 'none', from: 'songs' };
+  }
   const starts = (a, i) => i === 0 || a[i - 1].name !== a[i].name || !!a[i].new;   // is this the first slide of a section?
   const sections = sl => sl.map((s, i) => ({ i, name: s.name, empty: s.empty })).filter(x => starts(sl, x.i));
   // where a slide is (which section, which time round, how far in), and the same place after the order has changed
   const place = (sl, i) => { const ss = sections(sl), s = ss.filter(x => x.i <= i).pop(); return s ? { name: s.name, nth: ss.filter(x => x.name === s.name && x.i <= i).length - 1, off: i - s.i } : null; };
   const findPlace = (sl, p) => { if (!p) return 0; const ss = sections(sl), l = ss.filter(x => x.name === p.name), s = l[Math.min(p.nth, l.length - 1)]; if (!s) return 0; const nx = ss[ss.indexOf(s) + 1]; return Math.min(s.i + p.off, (nx ? nx.i : sl.length) - 1); };
+  // A background put on one slide of a song goes on until the next slide with one. Kept by place in the song (section, which time round, line), so it stays put when songs are split differently.
+  // marks: { 'Chorus|0|0': a media number or 'none' } -> { at: the slide it was put on, bg }
+  const slideKey = (sl, i) => { const p = place(sl, i); let n = 0; if (!p) return ''; for (let k = i - p.off; k < i; k++) n += sl[k].lines.length; return p.name + '|' + p.nth + '|' + n; };
+  function slideBg(sl, i, marks, has) {
+    const by = {}; for (const k of Object.keys(marks || {})) { const c = k.lastIndexOf('|'), s = k.slice(0, c); (by[s] = by[s] || []).push([+k.slice(c + 1), marks[k]]); }
+    if (!Object.keys(by).length) return null;
+    for (let j = i; j >= 0; j--) {
+      const k = slideKey(sl, j), c = k.lastIndexOf('|'), n = +k.slice(c + 1), l = Math.max(1, (sl[j].lines || []).length);
+      const m = (by[k.slice(0, c)] || []).filter(([at, bg]) => at >= n && at < n + l && (bg === 'none' || has(bg))).pop(); if (m) return { at: j, bg: m[1] };
+    }
+    return null;
+  }
   // ---- time left, on a countdown slide (class cd) and on the speaker's timer. off = how far this device's clock is from the LAMP computer's
   const left = ms => { const over = ms < 0, s = over ? Math.floor(-ms / 1000) : Math.ceil(ms / 1000), h = Math.floor(s / 3600), p = x => String(x).padStart(2, '0'); return (over && s ? '+' : '') + (h ? h + ':' + p(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + p(s % 60); };
   const cdLeft = end => left(Math.max(0, end - Date.now() - (r.Chords.off || 0)));
@@ -215,6 +264,7 @@
   const transposeText = (text, n, flat) => text.replace(/\[([^\]]+)\]/g, (m, c) => '[' + tr(c, n, flat) + ']');
   // two: with the second language under each line
   function html(slide, n, show, flat, nk, two) {
+    if (two && !show && slide.only) return said(slide).map(x => '<div class="ln">' + esc(x.t) + '</div>' + x.u.map(u => '<div class="ln l2">' + esc(u) + '</div>').join('')).join('');
     return slide.lines.map((l, i) => {
       const g = parseLine(l), under = two && slide.two ? slide.two[i].map(x => '<div class="ln l2">' + esc(x) + '</div>').join('') : '';
       if (!show) return '<div class="ln">' + esc(g.map(x => x.t).join('').trim()) + '</div>' + under;
@@ -235,6 +285,34 @@
     }
     return secs.map(s => ({ label: s.label, ...unweave(s.lines) }));
   };
+  // ---- changing only the words of a section (the Simple layout). bare: its words, without chords and without lines that have chords only. reword: the new words, with every chord over the word it belonged to
+  const noWords = l => /\[[^\]]+\]/.test(l) && !parseLine(l).some(x => x.t.trim()), wordsOf = l => parseLine(l).map(x => x.t).join('').trim();
+  const bare = text => String(text || '').split('\n').filter(l => !noWords(l)).map(wordsOf).join('\n');
+  function pairs(a, b) {   // which of a is which of b: the longest run of the same things in the same order
+    const n = a.length, m = b.length, t = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1)), out = Array(n).fill(-1);
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) t[i][j] = a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+    for (let i = 0, j = 0; i < n && j < m;) if (a[i] === b[j]) out[i++] = j++; else if (t[i + 1][j] >= t[i][j + 1]) i++; else j++;
+    return out;
+  }
+  function rechord(line, words) {
+    const segs = parseLine(line), old = segs.map(x => x.t).join(''), W = s => [...s.matchAll(/\S+/g)].map(m => ({ t: m[0].toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu, '') || m[0], a: m.index, z: m.index + m[0].length })), A = W(old), B = W(words), to = pairs(A.map(x => x.t), B.map(x => x.t)), put = [];
+    let at = 0; for (const s of segs) { if (s.c) put.push([s.c, at]); at += s.t.length; }
+    let low = 0; const spots = put.map(([c, o]) => {
+      let i = A.findIndex(w => o <= w.z), n = words.length;   // the word it stands on, or the next one
+      if (i >= 0) { let j = to[i]; if (j < 0) { let p = i; while (p >= 0 && to[p] < 0) p--; let q = i; while (q < A.length && to[q] < 0) q++; j = Math.min((p < 0 ? -1 : to[p]) + i - p, q < A.length ? to[q] : B.length - 1); }
+        if (B[j]) n = to[i] >= 0 ? Math.min(B[j].z, B[j].a + Math.max(0, o - A[i].a)) : B[j].a; }
+      return [c, low = Math.max(low, n)]; });
+    let out = '', k = 0; for (const [c, n] of spots) { out += words.slice(k, n) + '[' + c + ']'; k = n; } return out + words.slice(k);
+  }
+  function reword(text, words) {
+    const all = String(text || '').split('\n'), O = [], extra = {}; for (const l of all) if (noWords(l)) (extra[O.length - 1] = extra[O.length - 1] || []).push(l); else O.push(l);   // a line with chords only stays after the line it followed
+    const N = String(words || '').replace(/\r/g, '').split('\n').map(l => l.trim()), was = O.map(wordsOf), to = pairs(was, N), from = Array(N.length).fill(-1); to.forEach((j, i) => { if (j >= 0) from[j] = i; });
+    for (let i = 0, j = 0; i <= O.length; i++) if (i === O.length || to[i] >= 0) {   // between two lines that are the same: the changed ones, in order
+      const end = i === O.length ? N.length : to[i]; let k = i - 1; while (k >= 0 && to[k] < 0) k--; const a = O.map((_, x) => x).slice(k + 1, i).filter(x => was[x]); for (; j < end; j++) if (N[j] && a.length) from[j] = a.shift(); j = end + 1; }
+    const out = [...(extra[-1] || [])], left = Object.keys(extra).map(Number).filter(i => i >= 0).sort((a, b) => a - b); let seen = -1;
+    N.forEach((l, j) => { const i = from[j]; out.push(i < 0 ? l : was[i] === l ? O[i] : rechord(O[i], l)); if (i > seen) seen = i; while (left.length && left[0] <= seen) out.push(...extra[left.shift()]); });
+    for (const i of left) out.push(...extra[i]); return out.join('\n');
+  }
   // the whole song as one text, for editing: headings are written [Verse 1]; a chord on a line of its own is not a heading
   const notHead = l => isChordLine(l) || isChordLine(l, true) || NCH.test(l) || /^x?\s*\d+\s*x?$/i.test(l);
   const toWhole = s => s.map(x => (notHead(x.label || 'Section') ? '{c: ' + x.label + '}' : '[' + (x.label || 'Section') + ']') + '\n' + x.text.trim()).join('\n\n');
@@ -248,7 +326,7 @@
   const matchSlide = (body, q) => {
     const w = norm(q).split(/\s+/).filter(Boolean); if (!w.length) return 0;
     let best = 0, bs = -1;
-    live(body).forEach((s, i) => { const t = norm([...s.lines.map(l => parseLine(l).map(x => x.t).join('')), ...(s.two || []).flat()].join(' ')), sc = w.filter(x => t.includes(x)).length; if (sc > bs) { bs = sc; best = i; } });
+    live(body).forEach((s, i) => { const t = norm([...s.lines.map(l => parseLine(l).map(x => x.t).join('')), ...(s.two || []).flat(), ...(s.three || []).flat()].join(' ')), sc = w.filter(x => t.includes(x)).length; if (sc > bs) { bs = sc; best = i; } });
     return best;
   };
 
@@ -328,6 +406,9 @@
     m._pdf=m._pdf||o._pdf;return m}
   // Text laid out from a CCLI SongSelect chord-sheet PDF -> song
   function fromSongSelect(text, filename) {
+    // a lyrics file (.txt) names the writers at the end, alone on the line above the CCLI number; a chord sheet has them at the top
+    const end = /\n[ \t]*\r?\n[ \t]*([^\n]{2,200}?)[ \t]*\r?\n(?=[ \t]*CCLI\s*Song\s*#?\s*\d)/i.exec(text);
+    if (end && !/©|\bcopyright\b|\[/.test(end[1]) && !HD.test(end[1])) { const s = fromSongSelect(text.slice(0, end.index) + '\n\n' + text.slice(end.index + end[0].length), filename); return s.author ? s : { ...s, author: end[1].split('|').map(x => x.trim()).filter(Boolean).join(', ') }; }
     const L = dropNotes(text.replace(/\r/g, '').replace(/\t/g, '    ')).split('\n');
     let ccli = '', key = '', tempo = '', timesig = '', seen = 0;
     const junk = /(©|\bcopyright\b|for use solely|ccli\s*license|www\.|songselect|all rights reserved|used by permission|administered by)/i;
@@ -664,5 +745,5 @@
   function joinLoop(v, since, now) { const go = () => { const d = v.duration; if (!d || !isFinite(d) || !since) return; const t = ((now || Date.now()) - since + (Date.now() - t0)) / 1000 % d, off = Math.abs(v.currentTime - t); if (Math.min(off, d - off) > .4) v.currentTime = t; }, t0 = Date.now(); if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true }); }
   // a slide as a whole again: everything on it, whatever `build` had hidden or moved
   function whole(root) { root.querySelectorAll('[data-e],[data-p],[data-l]').forEach(n => { n.getAnimations().forEach(x => x.cancel()); for (const k of ['visibility', 'rotate', 'scale', 'translate', 'filter']) n.style[k] = ''; }); }
-  r.Chords = { files, picture, joinLoop, whole, live, parts, short, partBg, arrange, readOrder, starts, sections, place, findPlace, left, cdHtml, cdSlide, off: 0, HEADING, toWhole, fromWhole, giveSecond, ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { bare, reword, inLang, langPair, setPair, said, plain, plan, hasTongue, files, picture, joinLoop, whole, live, parts, short, bgOf, slideKey, slideBg, arrange, readOrder, starts, sections, place, findPlace, left, cdHtml, cdSlide, off: 0, HEADING, toWhole, fromWhole, giveSecond, ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

@@ -52,7 +52,8 @@ t('a key is guessed from the chords when the file has none', () => assert.strict
 t('the same song in two files is matched and combined', () => {
   const a = { title: '10,000 Reasons (Bless The Lord)', ccli: '6016351', author: 'Jonas Myrin, Matt Redman', key: '', body: '{c: V}\n[A]x', _pdf: 1 };
   const b = { title: '10000 Reasons', ccli: '', author: 'Matt Redman', key: 'E', tags: 'praise', body: '{c: V}\nplain' };
-  assert.ok(C.sameSong(a, b)); const m = C.mergeSongs(a, b);
+  assert.ok(C.sameSong(a, b)); { const q = '{c: Verse 1}\na\n\n{c: Spoken}\nb\n\n{c: Outro}\nc\n\n{c: Other 2}\nd\n\n{c: Vamp}\ne'; assert.deepStrictEqual(C.parts(q).map(p => p.code), ['V1', 'O1', 'Outro', 'O2', 'O3']); assert.deepStrictEqual(C.readOrder(q, 'V1 O1 spoken O2 vamp outro').order, ['Verse 1', 'Spoken', 'Spoken', 'Other 2', 'Vamp', 'Outro']); }
+  const m = C.mergeSongs(a, b);
   assert.strictEqual(m.key, 'E'); assert.strictEqual(m.author, 'Jonas Myrin, Matt Redman'); assert.ok(m.body.includes('[A]')); assert.strictEqual(m.tags, 'praise');
 });
 t('SongSelect page items: wrapped line, page label, E(4) D2(no3)', () => {
@@ -248,6 +249,12 @@ t('Slide editor fonts: copies kept by several Office apps are sent once (v2.5.2)
   const all = ['word/', 'excel/', 'system/'].flatMap(d => [f(d + 'a.ttf', 'Regular'), f(d + 'b.ttf', 'Bold')]);
   assert.deepStrictEqual(require('../deckfonts.js').pick(all, ['Arial'], '').map(x => x.key), ['word/a.ttf', 'word/b.ttf']);
 });
+t('changing only the words keeps every chord over its word (v2.10.3)', () => {
+  const v = '[G]Morning is [D]here\n[C] [D]\nLight on the [Em]hill\n\nlast', b = C.bare(v); assert.strictEqual(b, 'Morning is here\nLight on the hill\n\nlast'); assert.strictEqual(C.reword(v, b), v);
+  assert.strictEqual(C.reword(v, 'A morning is here\nLight on the hill\n\nlast'), 'A [G]morning is [D]here\n[C] [D]\nLight on the [Em]hill\n\nlast');
+  assert.strictEqual(C.reword(v, 'Morning is here\nnew line\nLight on that high hill\n\nlast'), '[G]Morning is [D]here\n[C] [D]\nnew line\nLight on that high [Em]hill\n\nlast'.replace('new line\nLight on that high [Em]hill', 'new [Em]line\nLight on that high hill'));
+  assert.strictEqual(C.reword(v, 'Evening is near\nLight on the hill'), '[G]Evening is [D]near\n[C] [D]\nLight on the [Em]hill'); assert.strictEqual(C.reword('[G]ab[D]cd', 'abcd ef'), '[G]ab[D]cd ef'); assert.strictEqual(C.reword('one [G]', 'two'), 'two[G]');
+});
 t('SongSelect PDF: words past the column edge, shared headings, medley notes and the last chords (v2.6.0)', () => {
   const { pageToText } = require('../pdf.js'), i = (s, x, y, w, h = 9) => ({ s, x, y, w, h });
   // left column: a verse whose last word ends in "ending"; the word sits further right than any heading
@@ -259,6 +266,9 @@ t('SongSelect PDF: words past the column edge, shared headings, medley notes and
   assert.ok(/^CHORUS \/ BRIDGE$/m.test(a) && /\[C\]Here we go/.test(a), a);
   assert.ok(/So \[D\]morning is \[A\]near/.test(a) && !/Another Song/.test(a), a);
   assert.ok(/^\[Am\] \[C2\(no3\)\]$/m.test(a), a);
+  { const s = C.fromSongSelect('Harbour Hymn\r\n\r\nVerse 1\r\nMorning on the wall\r\n\r\nChorus\r\nSing it over\r\n\r\nAda Example | Bo Sample\r\nCCLI Song # 1234567\r\n© 2020 Example Music\r\n', 't.txt'); assert.deepStrictEqual([s.title, s.author, s.ccli], ['Harbour Hymn', 'Ada Example, Bo Sample', '1234567']); assert.ok(!/Ada|2020/.test(s.body)); }   // a lyrics file
+  { const b = '{c: Verse 1}\na\nb\nc\nd\n\n{c: Chorus}\ne\nf\ng\nh\n\n{c: Verse 2}\ni\nj', at = (n, m, has = () => true) => { const sl = C.live(b, n); return sl.map((x, i) => (C.slideBg(sl, i, m, has) || {}).bg || 0).join(''); };   // a background on one slide goes on until the next
+    assert.strictEqual(at(2, { 'Chorus|0|2': 7 }), '000077'); assert.strictEqual(at(4, { 'Chorus|0|2': 7 }), '0077'); assert.strictEqual(at(2, { 'Verse 1|0|0': 3, 'Chorus|0|0': 7 }), '033777'); assert.strictEqual(at(2, { 'Verse 1|0|0': 3, 'Chorus|0|0': 7 }, x => x !== 7), '033333'); }
   assert.ok(/\{c: Chorus \/ Bridge\}[^]*\{c: Ending\}/.test(C.fromSongSelect('T\nX\nKey - G\n' + a, 't.pdf').body));
 });
 t('Whole-song text and OpenLP export keep every section, chord and slide break (v2.6.0)', () => {

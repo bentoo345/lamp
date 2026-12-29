@@ -90,5 +90,5 @@ window.Music = (() => {
     const r = await post('/api/music/link', { url: q('#mu_u').value, name }); if (r.error) { q('#mu_m').textContent = r.error; return; } await loadMedia(); q('#mud').close(); toast('Added “' + name + '”');
   });
   for (const id of ['#mu_u', '#mu_n']) q(id).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); q('#mu_ok').click(); } };
-  return { draw, play, get playing() { return on && player().playing ? on : null; } };
+  return { draw, play, item, get playing() { return on && player().playing ? on : null; } };
 })();

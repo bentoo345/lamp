@@ -27,6 +27,7 @@ One hub for running a service. Projection and media are here today; sound mixing
 
 - **Songs:** searchable library with sections, chords, transpose, Nashville numbers, several artists per song, and import from SongSelect PDF (experimental), OpenLP song files (.xml), text chord charts and ChordPro, from the "+ Add song" menu or by dropping files or folders on the list. Filter by key, theme, time signature, BPM or chords, edit one song by section or as one text, change many at once, and export to PDF, OpenLP or CSV. Import removes copyright notes, page labels, bar lines and repeat signs, (N.C.) and directions such as (To Ch. 3), and joins split words like "Ho - ly".
 - **Added screens:** make your own stage screens, TV screens or livestream lower thirds, each with its own formatting. Open one on a connected display, or on any phone, tablet or computer on the same Wi-Fi.
+- **Layouts:** five layouts of the same window, under **Settings › General**: LAMP's own, a Simple one for somebody who has never used LAMP, and three that follow FreeShow, OpenLP and Churchfront Screens. See [Layouts](#layouts).
 - **Metronome:** follows each song's tempo and time signature, and beats together on every added screen. Choose its sound under **Settings › General**.
 - **Languages:** use LAMP in English, Vietnamese, Khmer, Simplified or Traditional Chinese, Malay, Indonesian or Tamil (**Settings › General**). The phones follow. Songs, slides, Bible text and names are never translated, and the slide editor and some technical set-up text stay in English. The translations were made with AI, so corrections are welcome: they are in `public/lang`.
 - **Bible:** import your own Bible from CSV. The Bible tab opens on the list of all books; click a book to see its chapters. The version picker and Import button sit at the top. Or search by reference or abbreviation (John 3:16, Jn 3:16-18, 1 Cor 13, Ps 23, Rom 8:28,31) or by any words. Click a verse to preview it and double-click to send it live, like everywhere else in LAMP. Shift-click selects a range, and the buttons stay greyed out until something is selected. No Bible text is included with LAMP.
@@ -121,7 +122,7 @@ The version you are running is shown at the bottom of **Settings**.
 Open **Service** in the left column to see all your services, with their dates. Click one to open it, and **All services** to go back. **⋯** beside a service renames, copies or deletes it. Changes are saved as you make them.
 
 - **Add:** press **+** beside a song, passage, slide, picture or music file. A window asks which service it goes into, or makes a new one. **+ Add** in an open service has *Heading* and *Countdown*.
-- **Background:** press **⋯** at the top and choose **Background** for the whole service, or black. **⋯** on a song or passage gives it another (for a countdown, under *Edit*); on a heading, it goes behind everything under it. Bible passages follow the service too, unless you turn that off in the **Backgrounds** tab. Songs sent live from the **Songs** tab always have the default background.
+- **Background:** press **⋯** at the top and choose **Background** for the whole service, or black. **⋯** on a song or passage gives it another (for a countdown, under *Edit*); on a heading, it goes behind everything under it. Without a choice, a song's own background is used, then the heading's, the service's, and last the default for songs or for the Bible.
 - **Private notes:** press **⋯** on an item, then **Note**. Only the main window shows them.
 - **Run sheet:** press **⋯** at the top, then **Run sheet**. LAMP saves a PDF in Downloads and opens it, ready to print: the order, keys, tempos, song sections and your notes.
 
@@ -160,6 +161,23 @@ Each laptop keeps its own full copy, so nothing is lost if the Drive copy goes.
 
 **How it works:** several people can work at the same time. LAMP checks every two minutes. If both sides changed, it puts the changes together: new songs and services from everyone are kept, and two people can plan the same service. If two people changed the same song, the later change stays and the other version goes to Recently deleted. Nothing changes while something is live. LAMP asks which library to keep only when a laptop that already has its own songs connects for the first time. Every laptop needs version 2.8 or later. A backup is made before any library is replaced. Deleting a picture or font on one laptop does not delete it from Drive. Remote and screen settings, the PIN, and sign-in details stay on each laptop.
 
+## Layouts
+**Settings › General › Layout** lays the main window out in another way. The songs, slides, services, shortcuts and menus are the same in each, and what is live stays live when you change it. The choice is kept on this computer only.
+
+| View | Layout |
+| --- | --- |
+| LAMP | columns: library, Preview, Live, screens |
+| Simple | large words and few buttons: the service or a song on the left, this slide and the next one, and Back, Next, Hide the words, Black screen and **Change the words** (chords stay in place). One click on a song is live. **Show me how** opens a one-minute tutorial; **Exit Simple** goes back |
+| FreeShow | service, one large grid of slides, screens; the library along the bottom. One click on a slide sends it live |
+| OpenLP | library, Preview, Live; on the right the service, the backgrounds and the screens. Click **Backgrounds** or **Screens** to open or close it |
+| Churchfront | buttons along the top; the service or the library on the left, a large grid of slides, all screens on the right |
+
+**Dragging** works in every layout: drag songs, Bible verses, presentations, media and music into the service, and drag its rows into order. Where the library covers the service, hold what you drag over **Service** until it opens. Esc gives up; **Undo** takes it back.
+
+FreeShow and Churchfront show the slides of the whole service, one item under another; **Whole service** above them turns this off. There, drag a background from the library onto a slide: it goes on from there until the next slide with one of its own. Drag the edge of the library to make it larger.
+
+In the last three, the **Library** panel holds your songs, Bible, presentations, backgrounds, media and music. These layouts follow the layouts of [FreeShow](https://freeshow.app), [OpenLP](https://openlp.org) and Churchfront Screens, with thanks to the people who make them. LAMP is not made by them or connected with them, and uses none of their code or artwork.
+
 ## Added screens
 Under **Screens**, press **+ Add screen** and pick a starting point:
 
@@ -174,6 +192,7 @@ Under **Screens**, press **+ Add screen** and pick a starting point:
 - **Format:** font, size, colours, alignment, bold, capitals, shadow, a box behind the words, chords or numbers, how presentation slides appear, whether it fades between slides and whether it goes black on **Black**. Fade is off for stage screens to start with.
 - **Label:** **+ Text label** and **+ Border** add your own headings and rectangles. Drag a label by its box, or a border by its name tag, and pull the corner to resize.
 - **Songs and slides:** tick **Separate layout for slides and media**, then switch between the **Songs** and **Slides and media** tabs. Each has its own items, labels and formatting.
+- **What each screen shows:** a table of all added screens, with a tick for words, next slide, backgrounds and videos, and a language for the songs. A screen for another room can show the Chinese words of a song that has them. The main screen follows the service.
 - **Organise:** drag a screen by its title to reorder the column, and double-click the title to rename it.
 - **Open** shows the screen in its own window (a spare display is filled; Esc leaves full screen). **Link** gives a QR code and address for another device on the same Wi-Fi.
 
@@ -204,7 +223,7 @@ A new song starts on beat one, at its own tempo. **Settings › General** sets t
 Each screen can show beat dots, flash its edge, or both. In a screen's window or on another device, press **Click sound** to hear it; on iPhone and iPad (iOS 16.4 or newer) it plays with the silent switch on. Each screen measures the delay to the LAMP computer. If one device still looks or sounds early or late, use **−** and **+** beside the sound button; Bluetooth speakers add delay of their own.
 
 ## Two languages on one slide
-**Songs:** edit the song and tick **Second language**. A second box opens beside the words. If you have the translation, type or paste it there. If not, choose a language and press **Translate to fit the tune**: AI writes a draft with about as many syllables in each line as the original. Sing it through, change what you like, and ask someone who speaks the language to check it before a service. A song can keep several languages: choose another in the list and paste or translate that one too. The list has a ✓ beside each language the song has, and the one chosen when you press Save is shown on the screens. Unticking *Second language* hides it but keeps the words; to remove a language, clear its boxes. Translating needs a free Gemini key (*Settings, AI*) or, on a Mac with macOS 27, Apple's own model, which does not know every language. A translation of a copyrighted song may need permission from its owner. Each line goes under the matching line, and a blank line starts a new slide in both. Type `-` to leave a line without. In *Whole song* you can paste the complete song at once; sections are matched by their headings, or in order. The second language is smaller, and shows on the main screen and audience screens. Phones and confidence screens show it when chords are off.
+**Songs:** edit the song, press **Language** and tick **Second language**. A second box opens beside the words. If you have the translation, type or paste it there. If not, choose a language and press **Translate to fit the tune**: AI writes a draft with about as many syllables in each line as the original. Sing it through, change what you like, and ask someone who speaks the language to check it before a service. A song can keep several languages: choose another in the list and paste or translate that one too. The languages the song has are at the top of each list. Under **Language**, the first list is what the screens show first; tick **Second language** and choose what goes under it. Either can be the original or a translation, and a service can choose for each song (⋯, *Languages*). The original language is in *Details*. Unticking *Second language* hides it but keeps the words; to remove a language, clear its boxes. Translating needs a free Gemini key (*Settings, AI*) or, on a Mac with macOS 27, Apple's own model, which does not know every language. A translation of a copyrighted song may need permission from its owner. Each line goes under the matching line, and a blank line starts a new slide in both. Type `-` to leave a line without. In *Whole song* you can paste the complete song at once; sections are matched by their headings, or in order. The second language is smaller, and shows on the main screen and audience screens. Phones and confidence screens show it when chords are off.
 
 **Bible:** import two versions, then choose the other one under **Second version**.
 
@@ -215,7 +234,7 @@ Song search looks at titles, artists, themes and lyrics, forgives typing mistake
 In **Media**, press **+ Add from YouTube…** and paste a link. To search inside LAMP, create a free YouTube Data API v3 key in Google Cloud Console and save it in the same window. Preview, Live and Screens play a muted copy; the projector fills the screen, trimming the edges slightly. Videos stream through YouTube's player, so internet is needed and adverts may appear. Nothing is downloaded.
 
 ## Text style
-**Aa Text** above the Preview column sets the global style (font, size, colour, alignment, position, bold, capitals, shadow) for all songs or all Bible passages. To make one song different, edit it, open the **Style** tab and tick **Use this song's own text style**. Backgrounds are chosen in the **Service** tab, or in **Backgrounds** for the default. Text that would not fit is shrunk automatically, and very long Bible verses are split over several slides.
+**Aa Text** above the Preview column sets the global style (font, size, colour, alignment, position, bold, capitals, shadow) for all songs or all Bible passages. To make one song different, edit it, open the **Style** tab and tick **Use this song's own text style**. The **Backgrounds** tab sets a default for songs, for the Bible and for presentations. A song can have its own (right-click it, *Background*), and so can a service or any part of it. Right-click a background for the same choices. Text that would not fit is shrunk automatically, and very long Bible verses are split over several slides.
 
 ## Download
 

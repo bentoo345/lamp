@@ -1,6 +1,6 @@
 # LAMP handover (source of truth)
 
-**Current version: v2.9.2** (2026-12-28, released). The release before it: v2.9.1 (it holds v2.9.0 too). v2.8.2 has no Windows download (see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
+**Current version: v2.10.3** (2026-12-29; it holds v2.10.0 to v2.10.2, which were never released on their own). The release before it: v2.9.2. v2.8.2 has no Windows download (see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
 
 ## What it is
 Songs, Bible, presentations, media and backgrounds on a projector and extra screens; chords and remote control on phones. Long-term vision: one hub, later with sound and lighting. Desktop shell is **Tauri** (Rust, `src-tauri/`), which starts a bundled Node running the local server; the windows are web pages in the system web view (WebKit on Mac). Without Rust, `npm start` opens the browser version (library then in `~/lamp.db`).
@@ -12,17 +12,34 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 - Bible slides show the whole selected range on every slide.
 - "Release immediately" was his habit. With Claude Code, he tries the change from source first, then releases.
 
-- **Do not overwhelm people** (v2.9): few features on screen at once, and the 10 usability heuristics as the test for every new one. Put a new thing where people already look (⋯, an existing card), hidden until it is useful. In much later versions: a simple mode.
+- **Do not overwhelm people** (v2.9): few features on screen at once, and the 10 usability heuristics as the test for every new one. Put a new thing where people already look (⋯, an existing card), hidden until it is useful. The Simple layout (v2.10.2) is for somebody who has never used LAMP: do not add buttons to it.
 - **Installer and app together under 500 MB**, and light on CPU, GPU and memory, to leave room for his own AI later.
 
 - **Licence: GPL-3.0-only from v2.9.0** (Ben's decision, 2026-12-28); up to v2.8.2 it was MIT. Before adding a dependency, check that its licence allows this (MIT, BSD, ISC, Apache-2.0, MPL-2.0 and OFL fonts do). `prepare.js` puts `LICENSE` and `THIRD-PARTY.md` in the app. The licences of the 186 Rust parts used only on other systems than the Mac were not checked, as they are not on Ben's Mac.
 
 - **Several languages per song (v2.9.2):** `songs.langs` holds all of them as `{ on, last, t: { ms: [[section, words], …] } }`; the one on the slides is also in `body` as `{tr: …}` lines, and `body` counts if they differ. In the editor they live on each section (`s.tr`). `db.save` without `langs` leaves them alone. A row without `langs` came from a song that never had any or from an older LAMP, so `merge.core` keeps this side's.
 
+- **Which language is shown (v2.10):** `Chords.plan(song, order, sel)` makes the words of a live song, on the server (`inOrder`) and in the window (`inPlan`) alike. `sel` is '' (as set in the song), 'orig', 'zh' (that language alone), or first + second: 'orig+zh', 'zh+orig', 'zh+ms'. `langPair` also reads '1:zh' and '2:zh', which the first 2.10 test copy wrote. A service item keeps it as `lang`; the song's own setting is `langs.on` + `langs.show` ('' | 'one' | 'zh+orig'; made by `setPair`). In a live body, `{only}` at the top puts the `{tr:}` words first, `{swap}` also puts the original under them, and `{tr2:}` is a second translation. Screens with chords on always get the original.
+- **Backgrounds (v2.10):** one rule, `Chords.bgOf`, used by the server (`baseBg`) and the window (`bgPlan`): this part of the service, the song's own, its heading, the service, the tab's default. Settings: `bg` (songs), `bibleBg` (true = as songs, false = none, or a media id), `presBg`, and `ownBg` = a song's own. `ownBg` is a new name on purpose: `songBg` holds choices from before v2.8.2 and is left unused. The API still calls it `songBg`. Presentations never take a service's background.
+- **Layouts (v2.10.2; called Views before, and still `View`, `views.js` and `data-view` in the code).** Simple: `guide()` writes the one line that says what to do, a click in a list is live (`look`), `localStorage.gfull` is the layout that All of LAMP goes back to, and `Tour.simple` is its tutorial. `step(±1)` says what comes before or after (also used for the words on Prev and Next). The library's size: `--vlib`, `--vleft`, `localStorage.gvsz`.
+- **A background on one slide (v2.10.2):** `Chords.slideBg` goes back from a slide to the last one with a mark. Marks are in the setting `slideBg` = `{ song: { 'Chorus|0|2': media } }` (section, which time round, line), so they hold when songs are split differently; they come before every other choice in `bgOf`'s order. On the first slide it is stored as the song's own instead (or this part of the service, if that has one). Choosing a background for the whole song clears the marks, unless `keep` is sent. Presentations store it in each slide's `bg`; one with a `deck` is refused, because a change outside the editor throws the .pptx away. The dragging is in `slide-bg.js`, with the pointer.
+- **No SongSelect button (v2.10.3).** Ben wants one only if LAMP can fetch songs itself. CCLI's own connection is for approved partners, so he would have to apply to CCLI first. Files downloaded from SongSelect can still be imported. He does not want LAMP to look in folders by itself.
+- **Dragging (v2.10.3):** every drag goes through `grab` in `live.js` (mouse after 6 px; finger after 350 ms, so lists still scroll). `drag.js` says what can be dragged into a service (`FROM`) and where it lands (`aim`). Do not cancel a drag on the window's `blur`: the slide editor takes the focus while it loads. The page after a drag (`back`) runs on a timer, because `grab` swallows the click that follows.
+- **Whole service in FreeShow and Churchfront (v2.10.3):** `renderLive` draws the same `flow` as LAMP's own layout; `View.inService` keeps it on view while something from the library is live. `itemX(s)` = an item of the service as it will be shown.
+- **Change the words (v2.10.3):** `simple-edit.js` shows `Chords.bare(text)`; `Chords.reword(old, words)` puts the chords back over the words they belonged to. Second-language lines and lines with chords only stay.
+- **Desktop (v2.10.2):** a full-screen window on a Mac has a Space of its own, which stays black when the window is hidden. `setDesktop` in `main.rs` leaves full screen, waits for the animation, then hides; Show does the opposite.
+- **Views (v2.10):** `views.js` moves five parts (`#rail`, `#v_serv`, `#v_bg`, `.bar`, the main screen's tile) to other places and back, by comments left as marks; `views.css` does the rest with grid areas under `html[data-view]`. Kept in `localStorage.gview`. FreeShow and Churchfront: Preview and Live take turns in one place (`data-mid`), and `card()` draws each slide as a picture; their rows need `grid-auto-rows:max-content`, or WebKit squeezes them and slides overlap. Churchfront: `data-left` = service or library. OpenLP: `#v_bg` is always open on the right, so its tab is hidden; closed panels are in `localStorage.gshut`. A new button in one of the columns must be looked at in all four views; `test/window.js` part 5 checks that nothing is cut off or overlaps.
+- **Slide lists take no colour from a text style (v2.10.1):** `fitCards` leaves `color` out for `.ly` cards, because a style's white words vanish on a light card. Pictures (`.mon`) keep it.
+- **Song editor (v2.10.1):** Ben found it messy. What is not needed for every song is folded: `panel('l' | 'c' | 'add', open)`. Language opens by itself when the song has a second language; Chords stays as last left (`localStorage.gedc`).
+- **A screen in its own language (v2.10):** a screen has `lang`; the server adds `song.alt = { zh: body }` for the languages that screens ask for (`otherWords`). The table is `who()` in `screens-ui.js`.
+
 ## File map
 | File | Role |
 |---|---|
 | `server.js` | opens the library, joins the parts in `server/`, listens; who counts as the operator |
+| `public/main/views.js`, `views.css` | the other layouts of the main window |
+| `public/main/slide-bg.js`, `drag.js` | a background dragged onto a slide; anything dragged into the service |
+| `public/main/simple-edit.js` | Simple: change the words of a song |
 | `server/live.js` | what is live: `state`, `go` (the only function that changes it), backgrounds, song order, countdown, messages |
 | `server/api.js`, `routes-library.js`, `routes-service.js`, `routes-connect.js` | `/api/*`: each routes file is a table `'METHOD /path': q => answer`; the rules are at the top of `api.js` |
 | `server/files.js`, `pages.js`, `remote.js` | media and PowerPoint files; everything that is not `/api/`; the phone remote and its PIN |
@@ -53,7 +70,7 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 | `desktop.js`, `shell.js`, `platform.js`, `web.js`, `start.js` | launchers and desktop bridge |
 | `publish.command`, `mac-release.command`, `autopublish.sh`, `.github/workflows/build.yml` | releasing |
 | `test/smoke.js`, `test/server.js`, `test/service.js` | `npm test`: helpers; the real server and library; v2.8's parts and two laptops with a stand-in Google Drive |
-| `test/window.js`, `test/editor.js` | `npm run test:editor`: the main window (four parts side by side; `LAMP_ONLY=words` runs only matching checks); the slide editor |
+| `test/window.js`, `test/editor.js` | `npm run test:editor`: the main window (eight parts side by side; `LAMP_ONLY=words` runs only matching checks); the slide editor |
 
 ## The slide editor
 - A presentation with `deck` (media id of a .pptx) is opened from that file; otherwise `deckmake.js` builds one from the slides. Saving (`POST /api/deck`) re-reads it with `pptx.js`.
@@ -63,6 +80,7 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 - DeckCraft matches fonts by family name only, so `deckfonts.js` renames faces ("Poppins Bold") and cuts variable fonts (`subset-font`).
 - The iframe is loaded when the Presentations tab is first opened (v2.9; it takes about 320 MB of memory and is ready in 0.3 s) and then kept, hidden with `#dkd:not([open])`. Emptying it later does not give the memory back (measured in WebKit).
 - Video slides (Canva animations) are a still picture plus a `LAMP-KEEP-id` marker just off the slide; untouched, the video comes back.
+- DeckCraft's Present button is covered (`#lamp_np` in `dkKeys`): it draws its window on one canvas and has no setting for it. If an update moves the button, move the cover; `test/editor.js` checks only that the cover is there.
 - `dkKeys` in `deckhost.js` works round DeckCraft in a web view: the Mac app sends a key and then a copy, cut or paste event about 25 ms later and DeckCraft acted on both; ⇧⌘Z was not redo; the ribbon Paste never read the clipboard.
 - Embed protocol: DeckCraft's `packaging/web/README.md`; commands via `iframe.contentWindow.deckcraft.execute`.
 - Colours: DeckCraft's `.wasm` holds its theme as JSON text (`"id": "craft.artcraft"`). `?look=` on the editor's page makes the server send that `.wasm` with the JSON replaced by one of the same length made from `LOOKS`; the file on disk is not touched, and an unknown version is served as it is. `dkLoad` reloads the editor when the scheme changed.
@@ -136,7 +154,7 @@ Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel
 
 **v2.8.2's GitHub build failed on Windows**, so that release has no `.exe` and `latest.json` has no Windows entry. LAMP passed every check there; `test/service.js` then failed to delete its temporary folder, because Windows keeps an open database locked. Fixed in v2.9.0 (all tests now ignore that), and proven: the v2.9.1 build made its `.exe`. `latest.json` gets its Windows and Linux entries only when both GitHub builds have finished.
 
-**Not yet verified (v2.9.2):** several languages in the Mac app itself and over a real Google Drive (tested in WebKit and in the merge code); translation with a real Gemini key (only a stand-in and Apple's real model were tried); real phones; a real printer; Windows; the new app wording by fluent speakers; GPU use. The Mac app itself was clicked through on 2026-12-28 as a separate `LAMP Test` build (`npx tauri build --debug --bundles app --config '{"identifier":"com.lamp.desktop.test","productName":"LAMP Test"}'`, opened with `open --env HOME=<temporary folder>`), in a window 1249 points wide: check layouts at that size, because 1440 hides faults.
+**Not yet verified (v2.10.3):** dragging with a real finger or pen, and on an iPad (only with made-up touch events); Desktop with a real projector (Ben tried 2.10.2 and did not mention it); a real SongSelect lyrics file. **From before:** the views, the language choices and the PIN page in the Mac app itself and on a real phone (tested in WebKit); several languages in the Mac app itself and over a real Google Drive (tested in WebKit and in the merge code); translation with a real Gemini key (only a stand-in and Apple's real model were tried); real phones; a real printer; Windows; the new app wording by fluent speakers; GPU use. The Mac app itself was clicked through on 2026-12-28 as a separate `LAMP Test` build (`npx tauri build --debug --bundles app --config '{"identifier":"com.lamp.desktop.test","productName":"LAMP Test"}'`, opened with `open --env HOME=<temporary folder>`), in a window 1249 points wide: check layouts at that size, because 1440 hides faults.
 
 **Not yet verified (v2.8.2):** a release build with the new `server/` folder packed in it; the new translations. Ben ran it from source in the Mac app and Spotify works. (The split server gave the same answers as the old one to 363 requests sent to both.)
 
@@ -157,7 +175,8 @@ Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel
 - A laptop still on v2.7.1 or older does not merge and ignores saved services: update every laptop that shares a library.
 
 ## Backlog (ask Ben for priorities)
-- **v2.10: different views** of the main window, in the style of Churchfront, OpenLP and FreeShow (Ben's plan).
+- **More views, if Ben wants them:** Quelea and LyricDisplay (both GPL-3.0). One entry in `VIEWS` and a grid in `views.css` each. OpenLP's columns cannot be dragged wider yet.
+- **CCLI:** its SongSelect API partner programme takes no new partners, according to its own Postman page (checked by web search, 2026-12-29). No signing in or automatic downloading. What is possible: import of files people download, a link to the song on SongSelect, and the usage report (there already).
 - Later: his own, stronger AI (an LLM). A useful model is itself 1 to 5 GB, so it cannot be inside the 500 MB: offer it as a separate download, as Ollama is now.
 - Much later: a simple mode.
 1. Have a fluent speaker check each language.

@@ -11,6 +11,7 @@ window.ScreensUI = (() => {
   const sorted = () => ids().sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
   const arrange = () => { const o = sorted(); [...box.children].forEach(t => t.style.order = o.indexOf(t.dataset.id)); };
   function tiles() {
+    q('#sc_who').hidden = !list.length;
     [...box.querySelectorAll('.tile[data-added]')].forEach(t => { if (!list.some(s => s.id === t.dataset.id)) t.remove(); });
     for (const s of list) {
       let t = box.querySelector(`[data-id="${s.id}"]`);
@@ -18,7 +19,7 @@ window.ScreensUI = (() => {
       t.querySelector('h4>span').textContent = s.name;
       const b = t.querySelector('[data-a=open]'); b.textContent = open.has(s.id) ? 'Close' : 'Open'; b.classList.toggle('on', open.has(s.id));
     }
-    for (const id of ['main', 'phones']) if (names[id]) box.querySelector(`[data-id=${id}] h4>span`).textContent = names[id];
+    for (const id of ['main', 'phones']) if (names[id]) q(`.tile[data-id=${id}] h4>span`).textContent = names[id];
     box.querySelectorAll('h4>span:first-child').forEach(x => x.title = 'Drag to rearrange · double-click to rename');
     arrange();
   }
@@ -126,6 +127,18 @@ window.ScreensUI = (() => {
   q('#sc_del').onclick = async () => {
     if (!await askYesNo('Delete the screen “' + draft.name + '”?')) return;
     const id = draft.id; await save(list.filter(s => s.id !== id)); if (window.lamp && lamp.closeScreen) lamp.closeScreen(id); open.delete(id); dlgS.close();
+  };
+  // ---- what each screen shows, side by side: the words in one language for the room and in another next door, no background on the livestream, and so on
+  const COLS = { words: ['Words', s => s.boxes.words], next: ['Next slide', s => s.boxes.next], media: ['Backgrounds', s => s], videos: ['Videos and pictures', s => s], black: ['Goes black', s => s] };
+  function who() {
+    const lang = s => `<select data-l aria-label="Language of the songs"${s.chords ? ' disabled title="Chords are written over the original"' : ''}><option value="">As on the main screen</option><option value="orig">The original</option>${TRL.map(([v, t]) => `<option value="${v}" data-raw>${t}</option>`).join('')}</select>`;
+    q('#sw_t').innerHTML = `<tr><th></th>${Object.values(COLS).map(c => `<th>${c[0]}</th>`).join('')}<th>Language</th></tr>` + list.map(s => `<tr data-id="${s.id}"><th data-raw>${E(s.name)}</th>${Object.entries(COLS).map(([k, [n, at]]) => { const o = at(s); return `<td><input type="checkbox" data-c="${k}" aria-label="${n}"${(k in s ? o[k] : o.on) ? ' checked' : ''}></td>`; }).join('')}<td>${lang(s)}</td></tr>`).join('');
+    list.forEach(s => { q(`#sw_t [data-id="${s.id}"] [data-l]`).value = s.lang || ''; });
+  }
+  q('#sc_who').onclick = () => { who(); q('#swd').showModal(); };
+  q('#sw_t').onchange = e => {
+    const id = e.target.closest('tr').dataset.id, k = e.target.dataset.c, on = e.target.checked, v = e.target.value;
+    save(list.map(s => { if (s.id !== id) return s; const n = JSON.parse(JSON.stringify(s)); if (!k) n.lang = v; else for (const x of [n, n.pres]) if (x) { if (k in x) x[k] = on; else x.boxes[k].on = on; } return n; }));   // also in its second layout, for slides
   };
   // ---- what the musicians' phones show
   const dlgP = q('#phd'), pf = q('#ph_frame'), phs = () => [...dlgP.querySelectorAll('[data-ph]')];

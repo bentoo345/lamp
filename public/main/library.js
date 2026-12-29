@@ -82,7 +82,8 @@ async function seFill(id) {
   await tsFonts('se');
   seOwn = ((gset.styles || {}).songs || {})[id] || null;
   $('#se_on').checked = !!seOwn && seOwn.on !== false;
-  seSync()
+  seSync();
+  seBg()
 }
 $('#se_on').onchange = () => { if (!$('#se_on').checked) seOwn = tsRead('se'); seSync() };
 // global style: all songs, or all Bible passages
@@ -111,13 +112,19 @@ $('#ts_reset').onclick = async() => { await tsPost(null); tsFill() };
 async function loadSettings() {
   gset = await api('/api/settings');
   renderMedia();
+  seBg();
   renderPv();
   renderLive()
 }
-const setBg = async id => {
-  await api('/api/settings', { method: 'POST', body: JSON.stringify({ bg: id }) });
-  await loadSettings()
-};
+const seBg = () => { $('#se_bgr').hidden = !(editing && editing.id); $('#se_bg').textContent = editing && bgSays(songBgOf(editing.id)) || I18N.t('Default background') };
+const setLook = async o => { await api('/api/settings', { method: 'POST', body: JSON.stringify(o) }); await loadSettings() }, setBg = id => setLook({ bg: id });
+// each tab has a default of its own: [key, name, what it is behind, the first choice, what that one looks like, chosen now]
+const TABBG = () => [['bg', 'Songs', 'Behind songs and countdowns.', 'No background', null, gset.bg], ['bibleBg', 'Bible', 'Behind Bible passages.', 'Same as songs', gset.bg, gset.bibleBg === true || gset.bibleBg === undefined ? null : gset.bibleBg === false ? 'none' : gset.bibleBg], ['presBg', 'Presentations', 'Behind slides without a background of their own.', 'No background', null, gset.presBg]];
+const pickTab = k => { const [, name, about, same, under, now] = TABBG().find(x => x[0] === k); Services.pick(I18N.t(name), about, now, same, under, v => setLook({ [k]: k === 'bibleBg' ? (v === 'none' ? false : v || true) : v === 'none' ? null : v }), same !== 'No background') };
+// a background of a song's own goes with it into every service, unless a part of the service has one
+const songBgOf = id => (gset.songBg || {})[id];
+const pickSong = (id, title) => Services.pick(title, 'Behind this song wherever it is used. A part of a service can still have another.', songBgOf(id), 'Default background', gset.bg, v => setLook({ songId: id, songBg: v }));
+const bgSays = v => v === 'none' ? I18N.t('No background') : (mById(v) || {}).name || '';
 // mode: song = default means the global background; part = whatever the service has there; pres = no background unless chosen; slide = same as the presentation unless chosen
 function bgOpts(sel, mode = 'song') {
   const cur = sel != null && sel !== '' && sel !== 'none' ? mById(sel) : null, list = cur && !bgs.some(b => b.id === cur.id) ? [...bgs, cur] : bgs;
@@ -160,6 +167,7 @@ $('#selbar').onclick = e => {
   else if (a === 'all') { s.set = new Set([...s.set, ...songs.map(x => x.id)]); paintSel('songs') } else if (a === 'edit') bulkEdit(ids);
   else if (a === 'exp') exportSongs(ids); else if (a === 'del') bulkDelete('songs', ids); else if (a === 'add') addMany(ids)
 };
+const presItem = x => ({ t: 'pres', id: x.id, title: x.title, sub: 'Presentation' }), mediaItem = x => ({ t: 'media', id: x.id, title: x.name, sub: x.type === 'video' ? 'Video' : 'Image' });
 const songItem = x => ({ t: 'song', id: x.id, title: x.title, key: x.key });
 async function addMany(ids) {
   const all = await api('/api/songs?all=1');
@@ -270,7 +278,7 @@ async function bulkDelete(k, ids) {
   back(n)
 }
 const addSvc = (k, ids) => Services.add(ids.map(id => k === 'pres' ? pres.find(p => p.id === id) : mById(id)).filter(Boolean)
-  .map(x => k === 'pres' ? { t: 'pres', id: x.id, title: x.title, sub: 'Presentation' } : { t: 'media', id: x.id, title: x.name, sub: x.type === 'video' ? 'Video' : 'Image' }));
+  .map(k === 'pres' ? presItem : mediaItem));
 async function renameMedia(id) {
   const m = mById(id), n = m && await ask('Rename', m.name);
   if (!n || !n.trim()) return;
@@ -291,8 +299,8 @@ function selMenu(k, e) {
     paintSel(k)
   }
   const ids = [...s.set], n = ids.length, cm = $('#cm');
-  const items = k === 'songs' ? (n > 1 ? [[`Edit ${n} songs`, 'r'], [`Export ${n} songs`, 'x'], [`Add ${n} to service`, 'a'], ['Clear selection', 'c'], [`Delete ${n} songs`, 'd']] : [['Preview', 'p'], ['Send live', 'l'], ['Add to service', 'a'], ['Edit', 'r'], ['Export', 'x'], ['Delete', 'd']]) : n > 1 ? [[`Delete ${n} items`, 'd'], ...(k === 'bg' ? [] : [[`Add ${n} to service`, 'a']]), ['Clear selection', 'c']]
-    : [['Preview', 'p'], ...(k === 'bg' ? [['Use as default background', 'b']] : [['Send live', 'l'], ['Add to service', 'a']]), [k === 'pres' ? 'Edit' : 'Rename', 'r'], ...(k === 'pres' ? [['Slide order and backgrounds', 's']] : []), ['Delete', 'd']];
+  const items = k === 'songs' ? (n > 1 ? [[`Edit ${n} songs`, 'r'], [`Export ${n} songs`, 'x'], [`Add ${n} to service`, 'a'], ['Clear selection', 'c'], [`Delete ${n} songs`, 'd']] : [['Preview', 'p'], ['Send live', 'l'], ['Add to service', 'a'], ['Edit', 'r'], ...(songs.find(y => y.id === id && y.more) ? [['Languages', 'y']] : []), ['Background', 'g'], ['Export', 'x'], ['Delete', 'd']]) : n > 1 ? [[`Delete ${n} items`, 'd'], ...(k === 'bg' ? [] : [[`Add ${n} to service`, 'a']]), ['Clear selection', 'c']]
+    : [['Preview', 'p'], ...(k === 'bg' ? [['Default for songs', 'b'], ['Default for the Bible', 'bb'], ['Default for presentations', 'bp'], ...(Services.open ? [['Behind this service', 'bs']] : [])] : [['Send live', 'l'], ['Add to service', 'a']]), [k === 'pres' ? 'Edit' : 'Rename', 'r'], ...(k === 'pres' ? [['Slide order and backgrounds', 's']] : []), ['Delete', 'd']];
   cm.innerHTML = items.map(([t, a]) => `<button data-a="${a}"${a==='d'?' class="danger"':''}>${a==='d'?TRASH+' ':''}${t}</button>`).join('');
   cm.hidden = false;
   cm.style.left = Math.min(e.clientX, innerWidth - 210) + 'px';
@@ -306,6 +314,7 @@ function selMenu(k, e) {
       if (a === 'd') n > 1 ? bulkDelete(k, ids) : delSong(id);
       else if (a === 'c') selEnd();
       else if (a === 'x') exportSongs(ids);
+      else if (a === 'y') songLang(id); else if (a === 'g') pickSong(id, x.title);
       else if (a === 'r') bulkEdit(ids);
       else if (a === 'a') n > 1 ? addMany(ids) : Services.add([songItem(x)]);
       else if (a === 'p') preview(id, false); else if (a === 'l') liveSong(id, false);
@@ -315,7 +324,7 @@ function selMenu(k, e) {
     else if (a === 'c') { s.set.clear(); paintSel(k) } else if (a === 'a') addSvc(k, ids);
       else if (a === 'p') k === 'pres' ? previewPres(id) : previewMedia(id);
     else if (a === 'l') k === 'pres' ? livePres(id) : liveMedia(id);
-    else if (a === 'b') setBg(id);
+    else if (a === 'b') setBg(id); else if (a === 'bb') setLook({ bibleBg: id }); else if (a === 'bp') setLook({ presBg: id }); else if (a === 'bs') Services.setServiceBg(id);
     else if (a === 's') api('/api/pres/' + id).then(p => {
       pdraft = new Set();
       pe = p;
@@ -385,13 +394,12 @@ async function loadMedia() {
   renderLive()
 }   // renderLive/Pv too: after a reload the slides draw before the media list arrives
 function renderGrid(k, btns, empty) {
-  setHtml($(GR[k].el), GR[k].list().map(m => `<div class="mc${same(pv,m)||same(cur,m)?' on':''}" data-id="${m.id}"><div class="tw">${thumb(m)}${m.type==='video'?'<b>▶ video</b>':m.type==='youtube'?'<b>▶ YouTube</b>':''}${k==='bg'&&m.id===gset.bg?'<b class="df">★ Default</b>':''}</div><div class="nm" title="${E(m.name)}">${E(m.name)}</div><div class="ab">${k==='bg'?(m.id===gset.bg?'<button class="wide on" data-a="bgoff" title="Click to stop using this as the default background">★ Default</button>':'<button class="wide" data-a="bg" title="Show this behind every song (a song can still choose its own)">☆ Set as default</button>'):''}${btns}</div></div>`).join('') || `<p class="m" style="grid-column:1/-1">${empty}</p>`);
+  setHtml($(GR[k].el), GR[k].list().map(m => `<div class="mc${same(pv,m)||same(cur,m)?' on':''}" data-id="${m.id}"><div class="tw">${thumb(m)}${m.type==='video'?'<b>▶ video</b>':m.type==='youtube'?'<b>▶ YouTube</b>':''}${k==='bg'&&m.id===gset.bg?'<b class="df">★ Songs</b>':''}</div><div class="nm" title="${E(m.name)}">${E(m.name)}</div><div class="ab">${k==='bg'?(m.id===gset.bg?'<button class="wide on" data-a="bgoff" title="Click to stop using this as the default background">★ Default for songs</button>':'<button class="wide" data-a="bg" title="Show this behind every song (a song can still choose its own)">☆ Default for songs</button>'):''}${btns}</div></div>`).join('') || `<p class="m" style="grid-column:1/-1">${empty}</p>`);
   paintSel(k)
 }
 function renderMedia() {
-  const g = mById(gset.bg);
-  $('#bgbib').checked = gset.bibleBg !== false;
-  setHtml($('#bgcur'), g ? `<div class="tw">${thumb(g)}</div><div data-raw style="margin-top:4px">${E(g.name)}</div>` : 'None. Songs show on black.');
+  setHtml($('#bgdef'), TABBG().map(([k, name, , same, under, now]) => { const v = now || under; return `<button data-k="${k}"><span class="mon">${mById(v) ? stillBg(mById(v)) : ''}</span><span><b>${name}</b><small${now && now !== 'none' ? ' data-raw' : ''}>${E(now && now !== 'none' ? bgSays(now) : now === 'none' ? 'No background' : same)}</small></span></button>` }).join(''));
+  paintStills();
   renderGrid('media', '<button data-a="svc" title="Add to service">+</button><button data-a="del" title="Delete">' + TRASH + '</button>', 'No media yet. Add photos, videos and other items.');
   renderGrid('bg', '<button data-a="del" title="Delete">' + TRASH + '</button>', 'No backgrounds yet. Add images or looping videos to use behind songs.')
 }
@@ -411,11 +419,8 @@ $('#bgrid').onclick = e => gridClick('bg', e);
 $('#mgrid').oncontextmenu = e => selMenu('media', e);
 $('#bgrid').oncontextmenu = e => selMenu('bg', e);
 $('#plist').oncontextmenu = e => selMenu('pres', e);
-$('#bgclr').onclick = () => setBg(null);
-$('#bgbib').onchange = async e => {
-  await api('/api/settings', { method: 'POST', body: JSON.stringify({ bibleBg: e.target.checked }) });
-  await loadSettings()
-};
+$('#bgdef').onclick = e => { const b = e.target.closest('button'); if (b) pickTab(b.dataset.k) };
+$('#se_bg').onclick = () => pickSong(editing.id, editing.title);
 async function putAsset(blob, name, scope) {
   const r = await fetch('/api/media?scope=' + scope + '&name=' + encodeURIComponent(name), { method: 'POST', body: blob }).then(r => r.json());
   if (r.error) throw new Error(r.error);

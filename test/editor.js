@@ -29,6 +29,7 @@ process.env.HOME = process.env.USERPROFILE = home;   // nothing touches the real
   await page.keyboard.press(mod + '+z'); check('undo', await shapes() === 1);
   await page.keyboard.press(mod + '+Shift+z'); check('redo with Shift', await shapes() === 2);
   if (engine === 'webkit') { await page.mouse.click(at.x + 50, at.y + 92); check('the Paste button pastes', await shapes() === 3); }
+  check('no Present button', await f.evaluate(() => { const c = document.elementFromPoint(innerWidth - 90, 19); return c.id === 'lamp_np'; }));
   const n = await shapes();
   await page.keyboard.press(mod + '+x'); check('cut', await shapes() === n - 1);
   await page.keyboard.press(mod + '+v'); check('a cut box comes back', await shapes() === n);

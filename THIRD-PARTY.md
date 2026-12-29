@@ -1,5 +1,14 @@
 # Third-party credits
 
+## The layouts (v2.10)
+Three layouts of the main window (Settings, General, Layout) follow the arrangement of other worship apps, from which we also learnt how an operator works through a service, and that each screen can be told what to show:
+
+- [FreeShow](https://github.com/ChurchApps/FreeShow), GPL-3.0
+- [OpenLP](https://gitlab.com/openlp/openlp), GPL-3.0
+- Churchfront Screens, Apache-2.0. "Churchfront" is a registered trademark of its owner
+
+`public/main/views.js` and `views.css` were written for LAMP. No code, logo or artwork of these apps is included. Their names are used only to say which arrangement a layout follows; LAMP is not made, endorsed or supported by them.
+
 ## subset-font / HarfBuzz
 Used to cut a variable font to the weight a slide asks for. [subset-font](https://github.com/papandreou/subset-font) (BSD-3-Clause), [harfbuzzjs](https://github.com/harfbuzz/harfbuzzjs) (MIT).
 

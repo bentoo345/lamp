@@ -1,5 +1,48 @@
 # Changelog
 
+## v2.10.3 - 2026-12-29
+- Drag anything into the service, see the whole service from top to bottom, and correct a song's words in Simple mode. This version also brings everything listed under v2.10.0, v2.10.1 and v2.10.2
+- In every layout: drag songs, Bible verses, presentations, media and music into the service, to the place you want. Where the library covers the service, hold what you drag over Service until it opens. Several chosen songs go together, Esc gives up, and Undo takes it back
+- Drag the rows of a service into order, in every layout. A handle shows under the mouse. Dragging is ready for a finger or a pen: hold still for a moment, then move
+- FreeShow and Churchfront: the slides of the whole service are under one another, and a click in the service goes to that item. Whole service, above the slides, turns it off. In FreeShow the service now has the full height of the window
+- Simple: Change the words shows the live song in large letters, without chords. The chords stay over their words, the screens change when you press Save, and Undo brings the old words back
+- Simple: Find a song is now called Library, and All of LAMP is Exit Simple
+- The chosen song in a list has a stronger colour
+- Fixed: in Simple and Churchfront, a white box moved along when you scrolled the songs
+
+## v2.10.2 - 2026-12-29
+- Simple mode: large words, few buttons and one line that says what to do next, for someone who has never used LAMP. This version also brings everything listed under v2.10.1 and v2.10.0
+- Settings, General: Views is now called Layout, and Simple is one of them. Click a song and it is live, press Next to go on, also from one song to the next. A tutorial of one minute opens the first time, and Show me how opens it again. All of LAMP goes back
+- FreeShow and Churchfront: drag a background onto a slide. It goes on from there until the next slide with one of its own, so the first slide is enough for the whole song. Undo takes it back. In any layout you can also right-click a slide
+- FreeShow and Churchfront: the library is larger, and you can drag its edge. Prev and Next show the first words of the slide they go to, and the next slide has a mark
+- OpenLP: the library's tabs keep their order, and each opens in its own place
+- Fixed: with a moving background, the slide you left jumped back to the start of the video in the operator's window
+- Fixed: Desktop left the projector black on a Mac instead of showing the wallpaper. If the main screen is not open, LAMP now says so
+- Slide editor: the Present button is gone, as it did not show anything on the projector
+- Imported SongSelect lyrics files (.txt) now give the writers and the CCLI number too
+
+## v2.10.1 - 2026-12-29
+- Views closer to FreeShow, OpenLP and Churchfront Screens, and a tidier song editor. This version also brings everything listed under v2.10.0
+- FreeShow and Churchfront views: every slide is a small picture with its own background, a number and its section. Fixed: with a longer song, the slides lay over each other
+- Churchfront view: the buttons are along the top, Service and Library take turns on the left, and all screens are on the right
+- OpenLP view: the backgrounds are on the right, under the service, as a list with small pictures. Screens is below them; click a name to open or close it. The library's tabs are bars, one under the other
+- Backgrounds: right-click one and choose Behind this service
+- Fixed: in light mode, a song with its own text style had white words on a light card in Preview and Live
+- Song editor: Language, Chords (with Transpose) and + Add section open when you press them. Move, duplicate and delete are under ⋯ on each section. The dashed lines in the preview show only when you point at a slide
+
+## v2.10.0 - 2026-12-29
+- Views: lay LAMP out in the manner of FreeShow, OpenLP or Churchfront Screens, choose the language of each song, and give each tab its own background
+- Settings, General, Views: four layouts of the same window. FreeShow: one large grid of slides, where a click goes live, with the library along the bottom. OpenLP: Preview beside Live, with few buttons. Churchfront: the service or the library, a grid of slides, and the screens. Changing the view never changes what is live
+- In those three views the service has a place of its own, and songs, Bible, presentations, backgrounds and media are together in one panel, the Library
+- Languages: choose a language from a list, tick Second language, then choose that one from a second list. It is the same in the song editor, in the Songs list (right-click) and in a service (⋯). A translation can now also come first, with the original or another translation under it. Musicians with chords on still see the original, where the chords belong
+- Backgrounds: Songs, Bible and Presentations each have a default, in the Backgrounds tab. A song can have its own (right-click it, or Edit, Style). The most particular choice counts: this part of the service, the song, its heading, the whole service, then the tab's default. The window for choosing one says where the present one comes from
+- Bible passages in a service now show the service's background also when the Bible default is No background
+- What each screen shows: once you have added a screen, one table (under Screens) sets what each of them shows, and in which language. A second room can have the song in Chinese while the main screen has it in English
+- Songs know their original language (Edit, Details). A Chinese song is recognised as Chinese by its letters, and English is offered for its translation
+- Search finds words in every language a song has
+- Phone remote: six boxes for the PIN, and the sixth digit connects. Chords is now a button at the top, away from the tabs
+- Song order: Other sections are called O1, O2 and so on
+
 ## v2.9.2 - 2026-12-28
 - A song can keep several languages, and you choose which one the screens show
 - Song editor: with Second language ticked, the language list shows a tick beside each language the song has. Choose another to see it, or to paste or translate one more. The language chosen when you press Save is the one on the slides

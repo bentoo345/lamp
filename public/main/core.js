@@ -69,18 +69,17 @@ addEventListener('load', e => {
 const monBg = (b, c, play) => b ? (b.type === 'youtube' ? (play ? ytFrame(b) : `<img class="mb ${c||''}" src="${ytImg(b)}">`) : b.type === 'image' ? `<img class="mb ${c||''}" src="/media/${b.file}"${play ? '' : ' loading="lazy"'}>` : play ? `<video class="mb ${c||''}" src="/media/${b.file}" autoplay loop muted playsinline></video>` : `<video class="mb ${c||''}" src="/media/${b.file}#t=0.1" preload="metadata" muted></video>`) : '';
 // the same choice as the server's effBg. `dflt`: what is in a service (x.part = its key there) has the background planned there; anything else has the default one
 const itemOf = x => x && x.part ? svc.find(s => s.k === x.part) : undefined;   // its item in the open service
-const planBg = i => {
-  const b = Chords.partBg({ items: svc, bg: window.Services && Services.open && Services.open.bg }, i, mById);
-  return b === 'none' ? null : mById(b) || mById(gset.bg)
-};
-const dflt = p => itemOf(p) ? planBg(svc.indexOf(itemOf(p))) : mById(gset.bg);
-const ownBg = p => itemOf(p) && Chords.partBg({ items: svc }, svc.indexOf(itemOf(p)), mById) != null;
-const effBgOf = (s, p) => {
+const tabOf = p => kind(p) !== 'pres' || p.timer ? 'songs' : p.bible ? 'bible' : 'pres';
+const bgPlan = (p, i) => Chords.bgOf({ tab: tabOf(p), song: kind(p) === 'song' ? p.id : 0, ...(i >= 0 && tabOf(p) !== 'pres' ? { sv: { items: svc, bg: window.Services && Services.open && Services.open.bg }, i } : {}) }, gset, mById).bg;
+const dflt = p => mById(bgPlan(p, itemOf(p) ? svc.indexOf(itemOf(p)) : -1));
+const effBgOf = (s, p, i) => {   // i: which slide it is, for a song: one put on a slide goes on until the next
+  const m = i >= 0 && kind(p) === 'song' && Chords.slideBg(SL(p), i, (gset.slideBg || {})[p.id], mById);
+  if (m) return mById(m.bg);
   if (s.img) return null;
   for (const x of[s.bg, p && p.bg]) if (x != null && x !== '') return x === 'none' ? null : mById(x);
-  if (p === cur) return baseBg;
-  return p && (p.timer || p.bible && (gset.bibleBg !== false || ownBg(p))) ? dflt(p) : null
-};   // other presentations: no background unless chosen
+  if (s.els && !s.clear) return null;
+  return !p ? null : p === cur ? baseBg : dflt(p)
+};
 // a moving background on a card is one still picture, made once for each file; the live card moves with the projector (mirror)
 const stills = new Map(), stillBg = b => b && b.type === 'video' ? `<img class="mb" data-still="${b.file}" alt="">` : monBg(b);
 function paintStills() {
@@ -138,16 +137,21 @@ const once = f => {
   }
 };   // a double-click counts as one click
 // every lyric card uses the same font size; only a line too long for the column is narrowed, so line counts stay true
+let fontsIn = 0;
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { fontsIn++; fitCards('#pvgrid'); fitCards('#lvgrid') });
 const fitCards = g => {
   $$(g + ' .card').forEach(el => {
     const f = el.closest('.fi'), s = f && svc[+f.dataset.s];
     const it = g === '#pvgrid' ? pv : !s || matches(s, cur) ? cur : itemData(svcT(s), s.id);
     if (!it) return;
     const st = styleFor(it), ly = el.querySelector('.ly');
-    if (ly) { Chords.textStyle(ly, st); return }
+    if (ly) { Chords.textStyle(ly, { ...st, color: '', shadow: true }); return }   // a list, not a picture: white words would vanish on a light card
     const b = st && el.querySelector('.mon .in');
     if (!b || b.classList.contains('full')) return;
     if (!b.classList.contains('tx')) { b.classList.add('tx'); b.innerHTML = `<div>${b.innerHTML}</div>`}
+    const key = JSON.stringify(st) + b.clientWidth + ':' + fontsIn;   // measured once, and again when the style, the width or the fonts change
+    if (b._fit === key) return;
+    b._fit = key;
     Chords.textStyle(b, st);
     Chords.fitLines(b, 5.06 * Chords.styleSize(st), .8, 'cqw')
   })
@@ -174,8 +178,8 @@ const redraw = () => { clearTimeout(rdT); rdT = setTimeout(renderLive, 30) };
 const matches = (s, x) => !!s && !!x && (svcT(s) === 'timer' ? !!x.timer && x.timer.k === s.k : !x.timer && svcT(s) === kind(x) && s.id === x.id);
 // a song laid out in the order it is sung (src = as written); planOf = the order planned for it in this service
 const asPart = (x, s) => x && x.id ? { ...x, part: s.k } : x;   // something in the library, as it is used in this service
-const inPlan = (s, order) => s && order && order.length ? { ...s, order, src: s.body, body: Chords.arrange(s.body, order) } : s,
-  planOf = id => { const s = svc.find(x => svcT(x) === 'song' && x.id === id && x.order); return s ? s.order : null };
+const inPlan = (s, order, lang) => s && typeof s.body === 'string' ? { ...Chords.plan(s, order, lang), langs: s.langs } : s,
+  planOf = (id, what = 'order') => { const s = svc.find(x => svcT(x) === 'song' && x.id === id && x[what]); return s ? s[what] : null };
 const presThumb = id => { const x = itemData('pres', id); return `<div class="tm">${x && x.slides[0] ? slideMon(x.slides[0], x) : '<div class="mon"></div>'}</div>` };
 const ACT = [['chorus', 'Chorus (again: next chorus)', 'chorus', 'c'], ['pre', 'Pre-Chorus', 'pre-chorus', 'p'], ['bridge', 'Bridge', 'bridge', 'b'], ['tag', 'Tag', 'tag', 't'], ['post', 'Post-Chorus', 'post-chorus', 'h'], ['intro', 'Intro, Interlude, Instrumental, Turnaround (again: next one)', 'intro|interlude|instrumental|turnaround', 'i'], ['ending', 'Ending', 'ending', 'e'], ['outro', 'Outro, Other (again: next one)', 'outro|other', 'o'], ['again', 'Start this section again', '', 'r'], ['clear', 'Clear (no words, background stays)', '', '0'], ['black', 'Black screen', '', '.']];
 const DEFK = Object.fromEntries(ACT.map(a => [a[0], a[3]]));
@@ -194,7 +198,7 @@ const secMap = h => {
   return m
 };
 const keyName = k => !k ? '—' : k === '.' ? '.' : k.toUpperCase();
-const card = (s, i, cls, show, lab = true, hk = false) => `<div class="card${cls}${lab?'':' cont'}${s.empty?' mt':''}" data-i="${i}" style="--c:${Chords.color(s.name)}">${lab?`<i class="chip">${E(s.empty?I18N.t(s.name):s.name)}</i>${hk&&tagOf(s.name,hk)?`<b class="hkt2" title="Hotkey">${E(tagOf(s.name,hk))}</b>`:''}`:''}<div class="ly">${Chords.html(s,0,show,false,'',true)}</div></div>`;
+const card = (s, i, cls, show, lab = true, hk = false, x = null) => `<div class="card${cls}${lab?'':' cont'}${s.empty?' mt':''}" data-i="${i}" style="--c:${Chords.color(s.name)}">${lab?`<i class="chip">${E(s.empty?I18N.t(s.name):s.name)}</i>${hk&&tagOf(s.name,hk)?`<b class="hkt2" title="Hotkey">${E(tagOf(s.name,hk))}</b>`:''}`:''}${x&&window.View&&View.one?`<div class="mon">${stillBg(effBgOf(s,x,i))}<div class="in tx"><div>${Chords.html(s,0,show,false,'',true)}</div></div></div>`:`<div class="ly">${Chords.html(s,0,show,false,'',true)}</div>`}</div>`;   // x: the song, for the views that draw each slide as a picture
 
 const url = () => info.ips && info.ips[0] ? `http://${info.ips[0]}:${info.port}` : '';
 // Clock: redraw just after each new second starts (a plain 1 s timer can lag by most of a second)
@@ -246,8 +250,11 @@ $('#rail').onclick = e => {
   const b = e.target.closest('button');
   if (!b || b.id === 'ask_btn') return;
   if (b.dataset.v === 'settings') return openSettings();
+  const V = window.View && View.split;   // there the service has its own place, always open
+  if (V && b.dataset.v === 'serv') return Services.dock();
+  if (V && View.library(b.dataset.v)) return;
   $$('#rail button').forEach(x => x.classList.toggle('on', x === b));
-  for (const k of['songs', 'serv', 'bible', 'pres', 'bg', 'media', 'music', 'msg']) $('#v_' + k).hidden = k !== b.dataset.v;
+  for (const k of['songs', ...(V ? [] : ['serv']), 'bible', 'pres', ...(V && View.side ? [] : ['bg']), 'media', 'music', 'msg']) $('#v_' + k).hidden = k !== b.dataset.v;
   if (b.dataset.v === 'pres' && !$('#v_canva').hidden) cvOpen();
   if (b.dataset.v === 'bible') bOpen();
   if (window.Services) Services.tab(b.dataset.v)

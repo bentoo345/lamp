@@ -41,10 +41,11 @@ module.exports = ({ db, live, files, fonts, exported }) => {
 
   // ---- backgrounds and text styles
   const looks = {
-    'GET /api/settings': () => ({ bg: db.setGet('bg', null), bibleBg: db.setGet('bibleBg', true), songBg: db.setGet('songBg', {}), styles: db.setGet('styles', {}) }),
+    'GET /api/settings': () => ({ bg: db.setGet('bg', null), bibleBg: db.setGet('bibleBg', true), presBg: db.setGet('presBg', null), songBg: db.setGet('ownBg', {}), slideBg: db.setGet('slideBg', {}), styles: db.setGet('styles', {}) }),
     'POST /api/settings': async q => {
-      const b = await q.body(); if ('bg' in b) db.setSet('bg', b.bg || null); if ('bibleBg' in b) db.setSet('bibleBg', !!b.bibleBg);
-      if (b.songId) { const l = db.setGet('songBg', {}); if (b.songBg == null) delete l[b.songId]; else l[b.songId] = b.songBg; db.setSet('songBg', l); }   // a background of a song's own: no longer used since v2.8.2 (services have them), but kept
+      const b = await q.body(); if ('bg' in b) db.setSet('bg', b.bg || null); if ('bibleBg' in b) db.setSet('bibleBg', typeof b.bibleBg === 'number' ? b.bibleBg : !!b.bibleBg); if ('presBg' in b) db.setSet('presBg', b.presBg || null);
+      if (b.songId && 'slides' in b) { const l = db.setGet('slideBg', {}); if (b.slides && Object.keys(b.slides).length) l[b.songId] = b.slides; else delete l[b.songId]; db.setSet('slideBg', l); }   // backgrounds on single slides of a song: { place in the song: a media number }
+      if (b.songId && !('slides' in b)) { const l = db.setGet('ownBg', {}); if (b.songBg == null) delete l[b.songId]; else l[b.songId] = b.songBg; db.setSet('ownBg', l); const m = db.setGet('slideBg', {}); if (!b.keep && m[b.songId]) { delete m[b.songId]; db.setSet('slideBg', m); } }   // a song's own background, wherever it is used
       if (b.style) {   // { scope: 'song' | 'bible' | a song id, value: style or null }
         const st = db.setGet('styles', {}), { scope, value } = b.style;
         if (scope === 'song' || scope === 'bible') st[scope] = value || {};

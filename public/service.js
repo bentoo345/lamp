@@ -11,7 +11,7 @@ window.Services = (() => {
   // ---- which service is open. The page holds its items (svc); every change is saved a moment later
   let open = null, list = [], templates = [], saved = '', timer = 0, ready = false, saving = null;
   const sig = () => JSON.stringify(svc);
-  const told = (what, where) => toast(I18N.t('Added {} to {}').replace('{}', () => what).replace('{}', () => where)), quoted = s => '“' + s.name + (s.day ? ' · ' + day(s.day) : '') + '”';
+  const told = (what, where, undo) => toast(I18N.t('Added {} to {}').replace('{}', () => what).replace('{}', () => where), 0, undo), quoted = s => '“' + s.name + (s.day ? ' · ' + day(s.day) : '') + '”';
   const label = plain => { const s = open || { name: I18N.t('New service'), day: open ? '' : sunday() }, x = s.name + (s.day ? ' · ' + day(s.day) : ''); return plain ? x : '“' + x + '”'; };
   const byDay = (a, b) => (a.day || '9') < (b.day || '9') ? -1 : (a.day || '9') > (b.day || '9') ? 1 : 0;
   const head = () => { if (open) { const i = list.findIndex(s => s.uid === open.uid), me = { ...open, n: svc.filter(s => svcT(s) !== 'head').length }; delete me.items; if (i < 0) list.push(me); else list[i] = me; }
@@ -26,7 +26,7 @@ window.Services = (() => {
   // take what the library has: at the start, after switching, and when another laptop has changed this service
   function take(d, fresh) {
     list = d.list; templates = d.templates || []; if (localStorage.gsvd && !fresh && d.open && open && d.open.uid === open.uid) return head();   // a change here is still on its way
-    open = d.open; if (!open) show(false); const was = svc[svcAt]; if (open || fresh) { svc = open ? open.items : []; svcAt = lvPart ? svcIdx() : was ? svc.findIndex(s => s.k === was.k) : -1; }
+    open = d.open; if (!open || window.View && View.split) show(!!open); const was = svc[svcAt]; if (open || fresh) { svc = open ? open.items : []; svcAt = lvPart ? svcIdx() : was ? svc.findIndex(s => s.k === was.k) : -1; }
     saved = sig(); if (!open) saved = '[]'; head(); renderLive();
   }
   async function start() {
@@ -71,26 +71,28 @@ window.Services = (() => {
   q('#adp_n').onclick = () => form('New service', 'Sunday service', freeSunday(), async o => {
     const s = await post('/api/services', { ...o, items: adding, open: !open }), d = await api('/api/services'); if (open) { list = d.list; drawList(); } else take(d, true); q('#adp').close(); told(what(adding), quoted(s)); });
   const enter = async uid => { if (!open || open.uid !== uid) await switchTo(uid); show(true); };
+  const dock = () => { show(!!open); if (!open) refresh(); };   // views.js: the service in a place of its own
   const tab = v => { if (v === 'serv') { show(false); refresh(); } };
   q('#sv_back').onclick = () => { show(false); refresh(); };
   // the background of a service
   const swatch = b => `<span class="mon">${b ? stillBg(b) : ''}</span>`, real = id => id === 'none' ? null : mById(id);
   const bgName = v => v === 'none' ? I18N.t('No background') : (real(v) || {}).name || '';   // '' = nothing chosen
-  const serviceBg = () => { pick(label(1), 'Behind the songs, Bible passages and countdowns of this service.', open.bg, 'Default background', gset.bg, async bg => {
-    const n = await post('/api/services', { uid: open.uid, bg }); if (open.uid === n.uid) open = { ...open, bg: n.bg }; head(); renderLive(); renderPv(); }); };
+  const serviceBg = () => { pick(label(1), 'Behind the songs, Bible passages and countdowns of this service.', open.bg, 'Default background', gset.bg, setServiceBg); };
+  const setServiceBg = async bg => { const n = await post('/api/services', { uid: open.uid, bg }); if (open.uid === n.uid) open = { ...open, bg: n.bg }; head(); renderLive(); renderPv(); };
   // a window with a picture of each background. same, under: the first choice and what it looks like
   let picked = null, bgCur = null, bgSame = null;
-  function pick(title, about, now, same, under, fn) { q('#bgp_t').textContent = I18N.t('Background') + ': ' + title; q('#bgp_m').textContent = about; bgCur = now; bgSame = [same, under]; picked = fn; drawPick(); if (!q('#bgp').open) q('#bgp').showModal(); }
+  function pick(title, about, now, same, under, fn, none = same !== 'No background') { q('#bgp_t').textContent = I18N.t('Background') + ': ' + title; q('#bgp_m').textContent = about; bgCur = now; bgSame = [same, under, none]; picked = fn; drawPick(); if (!q('#bgp').open) q('#bgp').showModal(); }
   function drawPick() {
     const tile = (v, pic, name, raw) => `<button data-v="${v}"${String(bgCur || '') === String(v) ? ' class="on"' : ''}>${swatch(pic)}<span${raw ? ' data-raw' : ''}>${E(name)}</span></button>`;
-    setHtml(q('#bgp_l'), tile('', real(bgSame[1]), bgSame[0]) + tile('none', null, 'No background') + bgs.map(b => tile(b.id, b, b.name, 1)).join('')); paintStills();
+    setHtml(q('#bgp_l'), tile('', real(bgSame[1]), bgSame[0]) + (bgSame[2] ? tile('none', null, 'No background') : '') + bgs.map(b => tile(b.id, b, b.name, 1)).join('')); paintStills();
   }
   q('#bgp_l').onclick = async e => { const b = e.target.closest('button'); if (!b) return; q('#bgp').close(); await picked(b.dataset.v === 'none' ? 'none' : +b.dataset.v || null); };
   q('#bgp_a').onclick = () => q('#bgp_f').click(); q('#bgp_f').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; await upload(f, 'bg'); drawPick(); };
   // what part i has when it has none of its own
-  const under = i => { const items = svc.map((s, n) => n === i ? { ...s, bg: null } : s), b = Chords.partBg({ items, bg: open && open.bg }, i, mById); return b == null ? gset.bg : b; };
+  const FROM = { song: 'From the song', head: 'From the heading', service: 'From this service', tab: 'From the Bible default', songs: 'Default background' };
+  const under = i => { const s = svc[i], t = svcT(s), items = svc.map((s, n) => n === i ? { ...s, bg: null } : s); return Chords.bgOf({ tab: t === 'pres' ? 'bible' : 'songs', song: t === 'song' ? s.id : 0, sv: { items, bg: open && open.bg }, i }, gset, mById); };
   function pickBg(s) {
-    pick(s.title, svcT(s) === 'head' ? 'Behind everything under this heading, up to the next one.' : 'Only for this part of the service.', s.bg, 'Same as the service', under(svc.indexOf(s)), bg => { const me = svc.find(x => x.k === s.k); if (!me) return; if (bg) me.bg = bg; else delete me.bg; renderLive(); renderPv(); });
+    pick(s.title, svcT(s) === 'head' ? 'Behind everything under this heading, up to the next one.' : 'Only for this part of the service.', s.bg, FROM[under(svc.indexOf(s)).from], under(svc.indexOf(s)).bg, bg => { const me = svc.find(x => x.k === s.k); if (!me) return; if (bg) me.bg = bg; else delete me.bg; renderLive(); renderPv(); });
   }
   let job = null;
   // tpl: offer the templates to start from
@@ -125,10 +127,10 @@ window.Services = (() => {
     if (b.dataset.a === 'head') { const t = await ask('Heading', ''); if (t && t.trim()) svcAdd({ t: 'head', title: t.trim() }); } else timerForm(null); };
   function itemMenu(i, e) {
     const s = svc[i], t = svcT(s);
-    const items = [...(t === 'head' ? [['Rename', 'r']] : [[t === 'track' ? 'Play' : 'Send live', 'l'], ...(t === 'timer' ? [['Edit', 't']] : [])]), ...(t === 'song' ? [['Song order', 'o']] : []), ...(hasBg(s) && t !== 'timer' ? [['Background', 'g', bgName(s.bg)]] : []), ['Note', 'n'],
+    const items = [...(t === 'head' ? [['Rename', 'r']] : [[t === 'track' ? 'Play' : 'Send live', 'l'], ...(t === 'timer' ? [['Edit', 't']] : [])]), ...(t === 'song' ? [['Song order', 'o'], ...(tonguesOf(itemData('song', s.id)).length ? [['Languages', 'y', s.lang ? langName(s.lang, itemData('song', s.id)) : '']] : [])] : []), ...(hasBg(s) && t !== 'timer' ? [['Background', 'g', bgName(s.bg)]] : []), ['Note', 'n'],
       ...(i ? [['Move up', 'u']] : []), ...(i < svc.length - 1 ? [['Move down', 'w']] : []), ['Duplicate', 'c'], ['Remove', 'd']];
     pop(e, items, async a => { const j = () => svc.findIndex(x => x.k === s.k), me = () => svc[j()];
-      if (a === 'o') order(s); else if (a === 'g') pickBg(s); else if (a === 'u' || a === 'w') svcMove(j(), j() + (a === 'u' ? -1 : 1)); else if (a === 'l') goItem(j(), 0); else if (a === 't') timerForm(s);
+      if (a === 'o') order(s); else if (a === 'y') pickLang(itemData('song', s.id), s.lang || '', v => { if (!me()) return; if (v) me().lang = v; else delete me().lang; renderLive(); if (j() === svcAt && matches(s, cur)) go({ lang: v }); if (pv && pv.part === s.k) previewSvc(me()); }, true); else if (a === 'g') pickBg(s); else if (a === 'u' || a === 'w') svcMove(j(), j() + (a === 'u' ? -1 : 1)); else if (a === 'l') goItem(j(), 0); else if (a === 't') timerForm(s);
       else if (a === 'n') { const v = await ask('A note for this item. It shows here and on the run sheet, never on the screens or phones. Leave it empty to remove it.', s.note || ''); if (v === null || !me()) return; if (v.trim()) me().note = v.trim(); else delete me().note; renderLive(); }
       else if (a === 'r') { const v = await ask('Heading', s.title); if (v && v.trim() && me()) { me().title = v.trim(); renderLive(); } }
       else if (a === 'c') { const n = j(); svc.splice(n + 1, 0, { ...JSON.parse(JSON.stringify(s)), k: key() }); if (svcAt > n) svcAt++; renderLive(); }
@@ -188,7 +190,7 @@ window.Services = (() => {
     const sl = SL(cur), ps = Chords.parts(cur.src || cur.body), secs = Chords.sections(sl).filter(s => !s.empty), here = secs.filter(s => s.i <= idx).pop(); if (secs.length < 2) { bar.hidden = true; return; }
     toks = cur.order ? cur.order.filter(t => ps.some(p => p.tok === t)) : ps.map(p => p.tok); if (toks.length !== secs.length) toks = secs.map(s => (ps.find(p => p.name === s.name) || {}).tok);
     const plan = matches(svc[svcAt], cur) ? svc[svcAt].order || null : planOf(cur.id), off = JSON.stringify(cur.order || null) !== JSON.stringify(plan) && !(!plan && cur.order && JSON.stringify(cur.order) === JSON.stringify(ps.map(p => p.tok)));
-    setHtml(bar, secs.map((s, n) => { const p = ps.find(p => p.tok === toks[n]); return `<button class="oc1${here && s.i === here.i ? ' on' : ''}" data-i="${s.i}" data-n="${n}" style="--c:${Chords.color(s.name)}" title="${E(s.name)}" data-raw>${E(Chords.short(s.name))}</button>`; }).join('') + (off ? btn('plan', 'Back to the plan', ' class="lk2"') : '') + btn('edit', 'Change order', ' class="lk2"'));
+    setHtml(bar, secs.map((s, n) => { const p = ps.find(p => p.tok === toks[n]); return `<button class="oc1${here && s.i === here.i ? ' on' : ''}" data-i="${s.i}" data-n="${n}" style="--c:${Chords.color(s.name)}" title="${E(s.name)}" data-raw>${E(p && /^O\d/.test(p.code) ? p.code : Chords.short(s.name))}</button>`; }).join('') + (off ? btn('plan', 'Back to the plan', ' class="lk2"') : '') + btn('edit', 'Change order', ' class="lk2"'));
   }
   bar.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'edit') return order(cur, true); if (b.dataset.a === 'plan') return go({ order: matches(svc[svcAt], cur) ? svc[svcAt].order || null : planOf(cur.id) });
     if (e.shiftKey) return then(+b.dataset.n); go({ slide: +b.dataset.i, step: 0, blank: false }); };
@@ -244,5 +246,5 @@ window.Services = (() => {
   const up = q('#up_ver'); (up ? up.closest('.stc') : q('#st_ge').lastElementChild).before(card); q('#lb_his').onclick = openHis; q('#lb_bin').onclick = openBin;
 
   start();
-  return { tab, label, told, add, order, changed, menu: itemMenu, state, library, undo, live() { strip(); if (!q('#v_serv').hidden && !q('#sv_home').hidden) drawList(); q('#tmbar').hidden = !(cur && cur.timer); }, get open() { return open; } };
+  return { tab, dock, put: (uid, items) => { adding = items; return into(uid); }, setServiceBg, pop, pick, label, told, add, order, changed, menu: itemMenu, state, library, undo, live() { strip(); if (!q('#v_serv').hidden && !q('#sv_home').hidden) drawList(); q('#tmbar').hidden = !(cur && cur.timer); }, get open() { return open; } };
 })();

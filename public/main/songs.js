@@ -94,5 +94,5 @@ $('#list').onclick = e => {
   if (!r) return;
   const id = +r.dataset.id, a = e.target.dataset.a, s = songs.find(x => x.id === id);
   if (a === 'add') Services.add([songItem(s)]);
-  else if (a === 'edit') edit(id); else if (selClick('songs', id, e)) {} else if (dbl('s' + id)) liveSong(id, true); else preview(id, true)
+  else if (a === 'edit') window.View && View.now === 'simple' ? SimpleEdit.open(id) : edit(id); else if (selClick('songs', id, e)) {} else if (dbl('s' + id)) liveSong(id, true); else preview(id, true)
 };

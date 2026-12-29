@@ -42,9 +42,9 @@ module.exports = file => {
   const top = t => Math.max(setGet('lastIds', {})[t] || 0, db.prepare('SELECT MAX(id) FROM ' + t).pluck().get() || 0);
   const noteId = (t, n = 0) => { const l = setGet('lastIds', {}), m = Math.max(top(t), n); if (m !== l[t]) setSet('lastIds', { ...l, [t]: m }); };
   const noteIds = () => {   // counts ids that are still mentioned somewhere although the item has gone
-    const most = a => Math.max(0, ...a.map(Number).filter(Number.isSafeInteger)), bg = setGet('songBg', {}), seen = [];
+    const most = a => Math.max(0, ...a.map(Number).filter(Number.isSafeInteger)), bg = setGet('ownBg', {}), was = setGet('songBg', {}), seen = [];
     for (const { data } of db.prepare('SELECT data FROM pres').all()) try { JSON.parse(data, (k, x) => { if (/^(img|fimg|bgi|bg|poster|deck)$/.test(k)) seen.push(x); return x; }); } catch {}
-    noteId('songs', most([...Object.keys(bg), ...Object.keys(setGet('styles', {}).songs || {})])); noteId('media', most([...Object.values(bg), setGet('bg', 0), ...seen])); noteId('pres');
+    noteId('songs', most([...Object.keys(bg), ...Object.keys(was), ...Object.keys(setGet('styles', {}).songs || {})])); noteId('media', most([...Object.values(bg), ...Object.values(was), setGet('bg', 0), setGet('presBg', 0), setGet('bibleBg', 0), ...Object.values(setGet('slideBg', {})).flatMap(m => Object.values(m || {})), ...seen])); noteId('pres');
   };
   noteIds();
   // With Google Drive, laptops must not give two different songs the same number: each laptop then numbers its new items from its own block
@@ -56,9 +56,9 @@ module.exports = file => {
   const row = (t, id) => db.prepare(`SELECT * FROM ${t} WHERE id=?`).get(id);
   // ---- Recently deleted: what was deleted is kept as it was, with its background, text style and pictures
   const toBin = (kind, r, more = {}) => r && db.prepare('INSERT INTO bin(kind,title,at,data) VALUES(?,?,?,?)').run(kind, r.title || r.name || '', Date.now(), JSON.stringify({ row: r, ...more }));
-  const binSong = (id, r = row('songs', id)) => toBin('song', r, { bg: setGet('songBg', {})[id], style: (setGet('styles', {}).songs || {})[id] });
+  const binSong = (id, r = row('songs', id)) => toBin('song', r, { bg: setGet('ownBg', {})[id], slides: setGet('slideBg', {})[id], style: (setGet('styles', {}).songs || {})[id] });
   const binPres = (id, r = row('pres', id)) => toBin('pres', r, { media: db.prepare("SELECT * FROM media WHERE scope='pres' AND owner=?").all(id) });
-  const binMedia = (id, r = row('media', id)) => toBin('media', r, { songs: Object.entries(setGet('songBg', {})).filter(([, m]) => m === id).map(([s]) => s), def: setGet('bg', null) === id });
+  const binMedia = (id, r = row('media', id)) => toBin('media', r, { songs: Object.entries(setGet('ownBg', {})).filter(([, m]) => m === id).map(([s]) => s), def: setGet('bg', null) === id });
   // ---- services
   const svcRow = r => { let items = []; try { items = JSON.parse(r.items); } catch {} return { uid: r.uid, name: r.name, day: r.day || '', items: Array.isArray(items) ? items : [], ...(r.bg ? { bg: r.bg === 'none' ? 'none' : +r.bg } : {}), ...(r.tpl ? { tpl: true } : {}), updated: r.updated }; };
   const services = () => db.prepare('SELECT * FROM services ORDER BY day DESC, updated DESC').all().map(svcRow);
@@ -71,8 +71,8 @@ module.exports = file => {
       if (row(t, r.id)) r.id = own(t);   // the other version of something that is still there
       if ('updated' in r) r.updated = Date.now(); put(t, r);
       if (b.kind === 'pres') for (const m of d.media || []) if (!row('media', m.id)) put('media', { ...m, owner: r.id });
-      if (b.kind === 'song') { if (d.bg != null) setSet('songBg', { ...setGet('songBg', {}), [r.id]: d.bg }); if (d.style) { const st = setGet('styles', {}); setSet('styles', { ...st, songs: { ...st.songs, [r.id]: d.style } }); } }
-      if (b.kind === 'media') { const bg = setGet('songBg', {}); for (const s of d.songs || []) if (!(s in bg)) bg[s] = r.id; setSet('songBg', bg); if (d.def && setGet('bg', null) == null) setSet('bg', r.id); }
+      if (b.kind === 'song') { if (d.bg != null) setSet('ownBg', { ...setGet('ownBg', {}), [r.id]: d.bg }); if (d.slides) setSet('slideBg', { ...setGet('slideBg', {}), [r.id]: d.slides }); if (d.style) { const st = setGet('styles', {}); setSet('styles', { ...st, songs: { ...st.songs, [r.id]: d.style } }); } }
+      if (b.kind === 'media') { const bg = setGet('ownBg', {}); for (const s of d.songs || []) if (!(s in bg)) bg[s] = r.id; setSet('ownBg', bg); if (d.def && setGet('bg', null) == null) setSet('bg', r.id); }
     }
     db.prepare('DELETE FROM bin WHERE id=?').run(id); return { kind: b.kind, title: b.title, id: r.id || r.uid };
   });
@@ -109,7 +109,7 @@ module.exports = file => {
     exportLib: part => {
       const all = n => db.prepare('SELECT * FROM ' + n).all();
       return part === 'bible' ? { bible_books: all('bible_books'), bible_verses: all('bible_verses') }
-        : { songs: all('songs').map(({ langs, ...s }) => langs === null ? s : { ...s, langs }), media: all('media'), pres: all('pres'), settings: db.prepare("SELECT k,v FROM settings WHERE k IN ('bg','bibleBg','songBg','styles','service') ORDER BY k").all() };
+        : { songs: all('songs').map(({ langs, ...s }) => langs === null ? s : { ...s, langs }), media: all('media'), pres: all('pres'), settings: db.prepare("SELECT k,v FROM settings WHERE k IN ('bg','bibleBg','presBg','ownBg','slideBg','styles','service') ORDER BY k").all() };
     },
     // bin: whatever this takes away goes to Recently deleted
     importLib: (lib, bin) => db.transaction(() => {
@@ -118,7 +118,7 @@ module.exports = file => {
         gone('songs').forEach(id => binSong(id)); gone('pres').forEach(id => binPres(id)); gone('media', "WHERE COALESCE(scope,'media')<>'pres'").forEach(id => binMedia(id)); }
       for (const [t, rows] of Object.entries(lib)) {
         const cols = db.prepare('PRAGMA table_info(' + t + ')').all().map(c => c.name);
-        if (t === 'settings') db.prepare("DELETE FROM settings WHERE k IN ('bg','bibleBg','songBg','styles','service')").run(); else db.prepare('DELETE FROM ' + t).run();
+        if (t === 'settings') db.prepare("DELETE FROM settings WHERE k IN ('bg','bibleBg','presBg','ownBg','slideBg','styles','service')").run(); else db.prepare('DELETE FROM ' + t).run();
         if (!rows.length) continue;
         const given = new Set(rows.flatMap(r => Object.keys(r))), use = cols.filter(c => given.has(c)), ins = db.prepare(`INSERT OR REPLACE INTO ${t}(${use}) VALUES(${use.map(() => '?')})`);
         for (const r of rows) ins.run(...use.map(c => r[c] === undefined ? null : r[c]));
@@ -133,8 +133,9 @@ module.exports = file => {
     langs: id => { try { return JSON.parse(db.prepare('SELECT langs FROM songs WHERE id=?').pluck().get(id)) || {}; } catch { return {}; } },
     remove: id => {   // its own background and text style go with it
       noteId('songs'); db.prepare('DELETE FROM songs WHERE id=?').run(id);
-      const bg = setGet('songBg', {}), st = setGet('styles', {});
-      if (id in bg) { delete bg[id]; setSet('songBg', bg); }
+      const bg = setGet('ownBg', {}), sb = setGet('slideBg', {}), st = setGet('styles', {});
+      if (id in bg) { delete bg[id]; setSet('ownBg', bg); }
+      if (id in sb) { delete sb[id]; setSet('slideBg', sb); }
       if (st.songs && id in st.songs) { delete st.songs[id]; setSet('styles', st); }
     },
     // the same details for many songs: only what is given changes. add / drop = themes
@@ -161,9 +162,9 @@ module.exports = file => {
     mediaRename: (id, name) => db.prepare('UPDATE media SET name=? WHERE id=?').run(name, id),
     mediaRemove: id => {   // songs that used it as their background go back to the default one
       noteId('media'); db.prepare('DELETE FROM media WHERE id=?').run(id);
-      const bg = setGet('songBg', {}), keep = Object.entries(bg).filter(([, m]) => m !== id);
-      if (keep.length < Object.keys(bg).length) setSet('songBg', Object.fromEntries(keep));
-      if (setGet('bg', null) === id) setSet('bg', null);
+      const bg = setGet('ownBg', {}), keep = Object.entries(bg).filter(([, m]) => m !== id);
+      if (keep.length < Object.keys(bg).length) setSet('ownBg', Object.fromEntries(keep));
+      if (setGet('bg', null) === id) setSet('bg', null); if (setGet('presBg', null) === id) setSet('presBg', null); if (setGet('bibleBg', true) === id) setSet('bibleBg', true);
     },
     // ---- presentations: data = JSON {bg, tr, slides:[{text, img, bg, tr, trd, loop}]}
     presList: () => db.prepare('SELECT id,title,data FROM pres ORDER BY title COLLATE NOCASE').all().map(r => { let n = 0, b = 0; try { const d = JSON.parse(r.data); n = d.slides.length; b = d.bible; } catch {} return { id: r.id, title: r.title, n, b }; }).filter(r => !r.b).map(({ id, title, n }) => ({ id, title, n })),   // Bible passages are presentations too, but not listed
@@ -197,7 +198,7 @@ module.exports = file => {
       for (const m of [...(w.length > 1 ? ['"' + w.join(' ') + '"'] : []), w.map(x => `"${x}"*`).join(' ')]) for (const r of st.all(m, ver, limit)) { const k = r.bookId + ':' + r.chapter + ':' + r.verse; if (!seen.has(k)) { seen.add(k); out.push(r); } }
       return out.slice(0, limit);
     },
-    // ---- settings: bg = global background media id (or null), songBg = {songId: mediaId | 'none'}
+    // ---- settings: bg = global background media id (or null), ownBg = {songId: mediaId | 'none'} (called songBg before v2.8.2), slideBg = {songId: {place in the song: mediaId}} (see slideBg in chords.js), bibleBg = true (as songs) | false | a media id, presBg = a media id or null
     setGet, setSet,
     search(q, f = {}) {
       const w = [], p = [];
@@ -207,10 +208,10 @@ module.exports = file => {
       if (f.chords) w.push("s.body " + (f.chords === 'no' ? 'NOT ' : '') + "LIKE '%[%]%'");
       if (f.min) { w.push('CAST(s.tempo AS REAL)>=?'); p.push(+f.min || 0); }
       if (f.max) { w.push("s.tempo<>'' AND CAST(s.tempo AS REAL)<=?"); p.push(+f.max || 0); }
-      const rows = db.prepare("SELECT s.id,s.title,s.author,s.skey AS key,s.tempo,s.body LIKE '%[%]%' AS chords FROM songs s" + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY s.title COLLATE NOCASE').all(...p);
+      const rows = db.prepare("SELECT s.id,s.title,s.author,s.skey AS key,s.tempo,s.body LIKE '%[%]%' AS chords, (s.langs LIKE '%\"t\":{\"%' OR s.body LIKE '%{tr:%') AS more FROM songs s" + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY s.title COLLATE NOCASE').all(...p);
       if (!q.trim()) return f.all ? rows : rows.slice(0, 500);
       const ver = db.prepare('SELECT total_changes()').pluck().get();   // rebuild the word index only after something changed
-      if (!index || index.ver !== ver) index = { ver, ...songSearch.makeIndex(db.prepare('SELECT id,title,author,tags,body FROM songs').all()) };
+      if (!index || index.ver !== ver) index = { ver, ...songSearch.makeIndex(db.prepare('SELECT id,title,author,tags,body,langs FROM songs').all().map(s => { let t = {}; try { t = JSON.parse(s.langs).t || {}; } catch {} return { ...s, body: s.body + '\n' + Object.values(t).flat().map(x => x[1]).join('\n') }; })) };
       const byId = new Map(rows.map(r => [r.id, r]));
       return songSearch.find(index, q).map(id => byId.get(id)).filter(Boolean).slice(0, 200);
     },

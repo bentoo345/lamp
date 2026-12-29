@@ -57,7 +57,8 @@ function core(base, m, t) {
   const get = (s, k) => { try { return JSON.parse(s[k]); } catch { return undefined; } }, asMap = l => Object.fromEntries(l.map(r => [r.k, r.v])), S = [base.settings || {}, asMap(m.settings), asMap(t.settings)], three = k => S.map(s => get(s, k));
   const res = {}, st = three('styles').map(x => x || {});
   for (const k of ['bg', 'bibleBg', 'service']) res[k] = value(...three(k));
-  res.songBg = map(...three('songBg').map(x => x || {}));
+  const newer = (k, f) => { const [b, x, y] = three(k); if (x !== undefined || y !== undefined) res[k] = x === undefined ? y : y === undefined ? x : f(b, x, y); };   // a laptop with a LAMP from before v2.10 does not send these
+  newer('presBg', value); for (const k of ['ownBg', 'slideBg']) newer(k, (b, x, y) => map(b || {}, x || {}, y || {}));
   res.styles = { ...map(...st.map(({ songs, ...x }) => x)), songs: map(...st.map(x => x.songs || {})) };
   out.settings = Object.keys(res).sort().filter(k => S[1][k] !== undefined || S[2][k] !== undefined).map(k => ({ k, v: JSON.stringify(res[k] === undefined ? null : res[k]) }));
   return { lib: out, lost };

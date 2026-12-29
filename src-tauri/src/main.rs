@@ -1,7 +1,7 @@
 // LAMP desktop shell: starts the bundled Node server, then opens and places the windows it asks for
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use serde_json::{json, Value};
-use std::{io::{BufRead, BufReader, Write}, process::{Child, Command, Stdio}, sync::Mutex};
+use std::{io::{BufRead, BufReader, Write}, process::{Child, Command, Stdio}, sync::{atomic::{AtomicBool, Ordering}, Mutex}, time::Duration};
 use tauri::{AppHandle, Manager, Monitor, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use tauri_plugin_updater::UpdaterExt;
@@ -68,6 +68,24 @@ fn open(app: &AppHandle, port: u64, label: &str, page: &str, on: Option<&Monitor
     true
 }
 
+// The projector window was full screen when Desktop hid it
+static WAS_FULL: AtomicBool = AtomicBool::new(false);
+
+// Is the window still in a full-screen desktop of its own? macOS leaves it with an animation
+#[cfg(target_os = "macos")]
+fn in_space(app: &AppHandle, w: &tauri::WebviewWindow) -> bool {
+    use objc2::{msg_send, runtime::AnyObject};
+    let (tx, rx) = std::sync::mpsc::channel();
+    let w = w.clone();
+    let _ = app.run_on_main_thread(move || {
+        let mask: usize = w.ns_window().map_or(0, |p| unsafe { msg_send![p.cast::<AnyObject>(), styleMask] });
+        let _ = tx.send(mask & (1 << 14) != 0); // NSWindowStyleMaskFullScreen
+    });
+    rx.recv_timeout(Duration::from_secs(1)).unwrap_or(false)
+}
+#[cfg(not(target_os = "macos"))]
+fn in_space(_: &AppHandle, _: &tauri::WebviewWindow) -> bool { false }
+
 // A display that is not the main one and has no LAMP window on it
 fn spare(app: &AppHandle) -> Option<Monitor> {
     let mut used: Vec<_> = app.primary_monitor().ok().flatten().map(|m| *m.position()).into_iter().collect();
@@ -92,7 +110,23 @@ fn run(app: &AppHandle, port: u64, cmd: &str, arg: &Value) -> Value {
         "setDesktop" => {
             let hide = arg.as_bool().unwrap_or(false);
             let Some(w) = app.get_webview_window("output") else { return json!(false) };
-            let _ = if hide { w.hide() } else { w.show() };
+            if hide {
+                // On a Mac a full-screen window has a desktop of its own, which stays black when the window is hidden: leave full screen first
+                let full = cfg!(target_os = "macos") && w.is_fullscreen().unwrap_or(false);
+                WAS_FULL.store(full, Ordering::Relaxed);
+                if full {
+                    let _ = w.set_fullscreen(false);
+                    let began = std::time::Instant::now();
+                    std::thread::sleep(Duration::from_millis(300));
+                    while in_space(app, &w) && began.elapsed() < Duration::from_secs(4) { std::thread::sleep(Duration::from_millis(50)); }
+                    std::thread::sleep(Duration::from_millis(400)); // macOS finishes its animation
+                }
+                let _ = w.hide();
+            } else {
+                let _ = w.show();
+                if WAS_FULL.swap(false, Ordering::Relaxed) { let _ = w.set_fullscreen(true); }
+                if let Some(m) = app.get_webview_window("main") { let _ = m.set_focus(); }
+            }
             json!(hide)
         }
         "checkUpdate" => { tauri::async_runtime::spawn(update(app.clone(), true)); Value::Null }

@@ -15,14 +15,16 @@ $('#addbtns').innerHTML = ['Verse', 'Chorus', 'Pre-Chorus', 'Post-Chorus', 'Brid
 const keyStr = () => F('root').value ? F('root').value + F('mode').value : '', base = () => Chords.diatonic(keyStr());
 const edPv = () => {
   const box = $('#edpv'), top = box.scrollTop, sl = Chords.slides(fromEd());
-  box.innerHTML = sl.map((s, i) => card(s, 0, '', true, first(sl, i))).join('') || '<p class="m">Your slides appear here as you type.</p>';
+  // another language first: drawn as the screens show it, without chords
+  const as = one === 'orig' || !duo ? null : Chords.slides(Chords.plan({ body: fromEd(), langs: { ...langsNow(), on: lang } }, null, one + (two ? '+' + two : '')).body);
+  box.innerHTML = sl.map((s, i) => card(as && as[i] || s, 0, '', !as, first(sl, i))).join('') || '<p class="m">Your slides appear here as you type.</p>';
   // between two lines: a place to start a new slide; above a slide you started yourself: a way to join it back
   const at = [];
   secs.forEach((s, i) => edLines(s).forEach((l, k) => at.push({ i, k, own: l.own })));
   let n = 0;
-  $$('#edpv .card').forEach((c, j) => [...c.querySelectorAll('.ln:not(.l2)')].slice(0, sl[j].lines.length).forEach((ln, x) => {
+  $$('#edpv .card').forEach((c, j) => [...sl[j].lines].map((_, x, l) => { const t = c.querySelectorAll('.ln:not(.l2)'); return t.length === l.length ? t[x] : null }).forEach((ln, x) => {
     const a = at[n++];
-    if (!a || !a.k || (!x && !a.own)) return;
+    if (!ln || !a || !a.k || (!x && !a.own)) return;
     const b = document.createElement('button');
     b.type = 'button';
     b.className = x ? 'cut' : 'join';
@@ -64,6 +66,10 @@ function pal() {
   $('#pal').innerHTML = (b.length ? `<div class="m">Key chords · Alt+1 to Alt+7</div>` + b.map(c => btn(c, 1)).join('') : '<div class="m">Pick a key above to see chord suggestions</div>')
     + (v.length ? `<div class="m">${tgt?'Replace '+lastChord+' with':'Variations of '+lastChord}</div>` + v.map(c => btn(c)).join('') : '')
 }
+// what is not needed for every song is folded away: the languages, the chords to click, and the kinds of section to add
+const PANELS = { l: ['#ed_lb', '#ed_lp'], c: ['#ed_cb', '#ed_cp'], add: ['#ed_add', '#addbtns'] };
+const panel = (k, on) => { const [b, p] = PANELS[k]; $(p).hidden = !on; $(b).classList.toggle('open', on); $(b).setAttribute('aria-expanded', on) };
+for (const k in PANELS) $(PANELS[k][0]).onclick = () => { const on = $(PANELS[k][1]).hidden; panel(k, on); if (k === 'c') localStorage.gedc = +on; if (k === 'add' && on) $('#addbtns').scrollIntoView({ block: 'nearest' }) };
 // the whole song as one text: the same sections, written with [Verse 1] headings
 let whole = false, edSig = '';
 const readWhole = () => { secs = toEd(Chords.fromWhole($('#wtx').value)); unpack(kept); if (duo) readTwo() };
@@ -82,59 +88,123 @@ function unpack(t) {
 }
 const stash = () => { if (duo) secs.forEach(s => { s.tr = { ...s.tr, [lang]: s.second || '' } }) };
 const showLang = l => { lang = l; secs.forEach(s => { s.second = (s.tr || {})[l] || '' }) };
-const langsNow = () => { stash(); const t = pack(); return { on: duo && t[lang] ? lang : '', last: lang, t } };
-// the second language: a text beside each section, or beside the whole song. duo: the box is ticked
-let duo = false;
+// what the screens show: `one` first and `two` under it ('' = nothing). 'orig' = the original, which is always the box with the chords; the other box holds the words of `lang`
+let one = 'orig', two = '', duo = false;   // duo: the other box is open
+const langsNow = () => {
+  stash();
+  const t = pack(), ok = l => l === 'orig' || !!t[l], a = ok(one) ? one : 'orig', b = two && two !== a && ok(two) ? two : '';
+  return { ...Chords.setPair(a, b), last: lang, orig: F('orig').value, t }
+};
 const readTwo = () => { const got = Chords.giveSecond(secs.map(s => ({ label: Chords.joinLabel(s), text: s.text })), $('#wt2').value); secs.forEach((s, i) => { s.second = got[i].second }) };
-const showTwo = on => { duo = on; $('#ed_two').checked = on; dlg.classList.toggle('duo', on) };
-$('#ed_two').onchange = e => {
-  const on = e.target.checked;
+function pair(a, b, words) {   // words: the language to write in the other box, when both are translations
   if (whole) readWhole();
   stash();
-  const t = pack();
-  if (on) showLang(t[lang] ? lang : Object.keys(t)[0] || localStorage.gtrl || lang); else secs.forEach(s => { s.second = '' });
-  showTwo(on);
+  one = a;
+  two = b === a ? '' : b;
+  const l = [one, two].filter(x => x && x !== 'orig');
+  duo = l.length > 0;
+  if (duo) showLang(l.includes(words) ? words : l.includes(lang) ? lang : l[0]); else secs.forEach(s => { s.second = '' });
+  dlg.classList.toggle('duo', duo);
   renderSecs();
-  $('#msg').textContent = !on && t[lang] ? 'Not shown any more. The words stay with the song.' : '';
-  if (on) (whole ? $('#wt2') : $('#secs .l2t') || $('#wt2')).focus()
-};
-// ...or a translation that can be sung to the same tune, as a draft to change
-const TRL = [['zh', '简体中文'], ['zh-Hant', '繁體中文'], ['ms', 'Bahasa Melayu'], ['ta', 'தமிழ்'], ['id', 'Bahasa Indonesia'], ['vi', 'Tiếng Việt'], ['km', 'ខ្មែរ'], ['en', 'English'], ['hi', 'हिन्दी'], ['ja', '日本語'], ['ko', '한국어'], ['fil', 'Filipino'], ['th', 'ไทย'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['pt', 'Português']];
-$('#tr_l').innerHTML = TRL.map(([v, t]) => `<option value="${v}" data-raw>${t}</option>`).join('');
-$('#tr_l').insertAdjacentHTML('beforeend', '<option value="other">Other language</option>');
-const markLangs = () => {   // a tick beside each language this song has
+  if (duo && dlg.open && !secondText().trim()) (whole ? $('#wt2') : $('#secs .l2t') || $('#wt2')).focus()
+}
+$('#ed_one').onchange = e => { const v = e.target.value; localStorage.gtrl = v === 'orig' ? localStorage.gtrl || '' : v; pair(v, v === two ? one : two, v) };   // the same as the second: they change places
+$('#ed_two').onchange = e => {
   stash();
   const t = pack();
-  for (const o of $('#tr_l').options) { const n = o.textContent.replace(/ ✓$/, ''); o.textContent = n + (t[o.value] ? ' ✓' : '') }
-  $('#tr_l').value = lang;
+  pair(one, !e.target.checked ? '' : one !== 'orig' ? 'orig' : t[lang] ? lang : Object.keys(t)[0] || freeLang());
+  if (!e.target.checked && Object.keys(t).length) $('#msg').textContent = I18N.t('Not shown any more. The words stay with the song.')
+};
+$('#tr_w').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.l !== lang) pair(one, two, b.dataset.l) };
+// ...or a translation that can be sung to the same tune, as a draft to change
+const TRL = [['zh', '简体中文'], ['zh-Hant', '繁體中文'], ['ms', 'Bahasa Melayu'], ['ta', 'தமிழ்'], ['id', 'Bahasa Indonesia'], ['vi', 'Tiếng Việt'], ['km', 'ខ្មែរ'], ['en', 'English'], ['hi', 'हिन्दी'], ['ja', '日本語'], ['ko', '한국어'], ['fil', 'Filipino'], ['th', 'ไทย'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['pt', 'Português']];
+const tname = l => (TRL.find(x => x[0] === l) || [])[1] || I18N.t('Other language');
+F('orig').innerHTML = TRL.map(([v, t]) => `<option value="${v}" data-raw>${t}</option>`).join('') + '<option value="other">Other language</option>';
+F('orig').onchange = () => { if (duo && lang === F('orig').value && !secondText().trim()) { const n = freeLang(); pair(one === lang ? n : one, two === lang ? n : two, n) } else markLangs() };
+// the choices in a list of languages: those the song has, then (add) the others. not: the one that is chosen in the other list
+const langOpts = (orig, have, now, not, add) => {
+  const o = l => `<option value="${l}" data-raw${l === now ? ' selected' : ''}>${E(l === 'orig' ? tname(orig) + ' (' + I18N.t('original') + ')' : tname(l))}</option>`, mine = ['orig', ...have].filter(l => l !== not);
+  if (!add) return mine.map(o).join('');
+  return `<optgroup label="${E(I18N.t('In this song'))}">${mine.map(o).join('')}</optgroup><optgroup label="${E(I18N.t('Add a language'))}">${[...TRL.map(x => x[0]), 'other'].filter(l => l !== orig && l !== not && !have.includes(l)).map(o).join('')}</optgroup>`
+};
+// the language a song was written in, by its letters; Latin letters count as English until you say otherwise
+const firstLang = body => { const t = Chords.inLang(body, {}, 'orig').body.replace(/\[[^\]]*\]|\{[^}]*\}/g, ''); return Object.keys(LETTERS).find(l => LETTERS[l].test(t)) || 'en' };
+const origOf = s => (s.langs || {}).orig || firstLang(s.body || '');
+const freeLang = () => [localStorage.gtrl, 'zh', 'en'].find(l => l && l !== F('orig').value);
+// the languages of a song besides its own; its second language from before v2.9.2 has no name yet
+const allTongues = s => { const L = { ...(s.langs || {}), t: { ...(s.langs || {}).t } }; if (Chords.hasTongue(s.body)) { const a = Chords.parseSections(s.body).filter(x => x.second).map(x => [x.label, x.second]), w = a.map(x => x[1]).join('\n'); L.on = L.on || Object.keys(LETTERS).find(l => LETTERS[l].test(w)) || (origOf(s) === 'en' ? 'other' : 'en'); L.t[L.on] = a } return L };
+const tonguesOf = s => s && typeof s.body === 'string' ? Object.keys(allTongues(s).t) : [];
+const langName = (v, s) => Chords.langPair({}, v || 'orig', '').filter(Boolean).map(l => tname(l === 'orig' ? origOf(s) : l)).join(' + ');
+// the same choice for a part of a service, or from the song list: a language, a box to tick, and the second language. own: also offer "As set in the song"
+function pickLang(s, now, fn, own) {
+  const L = allTongues(s), have = Object.keys(L.t), d = $('#lgd'), A = $('#lg_a'), B = $('#lg_b'), on = $('#lg_on'), P = Chords.langPair(L, now, s.body), ok = l => l === 'orig' || have.includes(l);
+  let a = own && !now ? '' : ok(P[0]) ? P[0] : 'orig', b = a && ok(P[1]) ? P[1] : '';
+  const val = () => !a ? '' : b ? a + '+' + b : a;
+  const draw = () => {
+    A.innerHTML = (own ? `<option value="">${E(I18N.t('As set in the song'))}</option>` : '') + langOpts(origOf(s), have, a);
+    A.value = a;
+    on.checked = !!b;
+    $('#lg_two').hidden = !a;
+    B.hidden = !b;
+    B.innerHTML = langOpts(origOf(s), have, b, a);
+    if (b) B.value = b;
+    const x = Chords.slides(Chords.plan({ body: s.body, langs: L }, null, val()).body)[0];
+    $('#lg_p').innerHTML = x ? `<div class="in tx"><div>${Chords.html(x, 0, false, false, '', true)}</div></div>` : ''
+  };
+  A.onchange = () => { const v = A.value; if (v && v === b) b = a || ''; else if (!v) b = ''; a = v; draw() };
+  on.onchange = () => { b = on.checked ? (a === 'orig' ? have[0] : 'orig') : ''; draw() };
+  B.onchange = () => { b = B.value; draw() };
+  $('#lg_t').textContent = s.title;
+  $('#lg_ok').onclick = () => { d.close(); fn(val()) };
+  draw();
+  d.showModal()
+}
+// the song's own setting, from the song list: what the screens show unless a service says otherwise
+async function songLang(id) {
+  const s = await api('/api/songs/' + id), L = allTongues(s), was = { body: s.body, langs: L };
+  pickLang({ ...s, langs: L }, '', async v => {
+    const [a, b] = Chords.langPair(L, v), set = Chords.setPair(a, b);
+    await api('/api/songs', { method: 'POST', body: JSON.stringify({ ...s, body: Chords.inLang(was.body, L, set.on ? 'orig+' + set.on : 'orig').body, langs: { ...L, ...set, last: set.on || L.last } }) });
+    await load();
+    if (isK(pv, 'song', id)) preview(id, false, undefined, itemOf(pv));
+    toast(I18N.t('Screens show: {}').replace('{}', () => langName(v, s)))
+  })
+}
+const markLangs = () => {   // the lists above the words, with what this song has
+  stash();
+  const o = F('orig').value, have = Object.keys(pack()), l = [one, two].filter(x => x && x !== 'orig');
+  $('#ed_one').innerHTML = langOpts(o, have, one, '', true);
+  $('#tr_l').innerHTML = langOpts(o, have, two, one, true);
+  $('#ed_ln').textContent = l.length || have.length ? [one, two].filter(Boolean).map(x => tname(x === 'orig' ? o : x)).join(' + ') : tname(o);
+  $('#ed_two').checked = !!two;
+  $('#tr_l').hidden = !two;
+  $('#tr_w').innerHTML = l.map(x => `<button type="button" data-l="${x}" data-raw${x === lang ? ' class="on"' : ''}>${E(tname(x))}</button>`).join('');
+  $('#tr_w').hidden = l.length < 2;
   $('#tr_go').disabled = translating || lang === 'other'
 };
 // which language words can be in, by their letters
 const LETTERS = { ja: /[\p{Script=Hiragana}\p{Script=Katakana}]/u, ko: /\p{Script=Hangul}/u, zh: /\p{Script=Han}/u, 'zh-Hant': /\p{Script=Han}/u, ta: /\p{Script=Tamil}/u, km: /\p{Script=Khmer}/u, th: /\p{Script=Thai}/u, hi: /\p{Script=Devanagari}/u, vi: /[ăđơưạảấầẩậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i };
 const fits = (l, t) => l === 'other' || !t.trim() || (l in LETTERS && l !== 'vi' ? LETTERS[l] : /\p{Script=Latin}/u).test(t);
-const guessLang = t => { if (fits(lang, t)) return lang; const l = Object.keys(LETTERS).find(l => LETTERS[l].test(t)), was = localStorage.gtrl; return l || (was && fits(was, t) ? was : /\p{Script=Latin}/u.test(t) ? 'ms' : 'other') };
+const guessLang = t => { if (fits(lang, t)) return lang; const l = Object.keys(LETTERS).find(l => LETTERS[l].test(t)), was = localStorage.gtrl; return l || (was && fits(was, t) ? was : /\p{Script=Latin}/u.test(t) ? (F('orig').value === 'en' ? 'ms' : 'en') : 'other') };
 const secondText = () => secs.map(s => s.second || '').join('\n');
 // words pasted under the wrong language are moved to their own, unless that one has words already
 function settle(to) {
   if (whole) readWhole();
   const t = secondText(), l = to || guessLang(t);
-  if (l === lang || secs.some(s => ((s.tr || {})[l] || '').trim())) return false;
+  if (l === lang || l === F('orig').value || [one, two].includes(l) || secs.some(s => ((s.tr || {})[l] || '').trim())) return false;
   secs.forEach(s => { delete (s.tr || {})[lang] });
   if (whole) delete kept[lang];
+  if (one === lang) one = l; else two = l;
   lang = l;
   markLangs();
   return true
 }
 $('#wt2').onchange = () => { settle(); markLangs(); kept = pack() };
 $('#tr_l').onchange = e => {
-  const l = localStorage.gtrl = e.target.value;
+  const l = e.target.value;
   if (whole) readWhole();
-  if (!fits(lang, secondText()) && fits(l, secondText()) && settle(l)) return;   // the list was on the wrong language: only its name changes
-  stash();
-  showLang(l);
-  renderSecs();
-  const have = [...$('#tr_l').options].filter(o => / ✓$/.test(o.textContent)).map(o => o.textContent.slice(0, -2));
-  $('#msg').textContent = have.length ? I18N.t('Kept with this song: {}. The screens show the language chosen here.').replace('{}', () => have.join(', ')) : ''
+  if (l !== 'orig') { localStorage.gtrl = l; if (two === lang && !fits(lang, secondText()) && fits(l, secondText()) && settle(l)) return }   // the list was on the wrong language: only its name changes
+  pair(one, l, l)
 };
 const sungLine = l => /^\{.*\}$/.test(l) ? '' : l.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
 $('#tr_go').onclick = async() => {
@@ -193,7 +263,7 @@ function renderSecs(focus) {
     t.scrollTop = 0;
     return edPv()
   }
-  $('#secs').innerHTML = secs.map((s, i) => `<div class="sec" data-i="${i}" style="--c:${Chords.color(Chords.joinLabel(s))}"><div class="sh"><select class="ty">${Chords.TYPES.concat('Other').map(t=>`<option${t===s.type?' selected':''}>${t}</option>`).join('')}</select>${s.type==='Other'?`<input class="ot" value="${E(s.other)}" placeholder="Section name">`:`<input class="nu" type="number" min="1" max="20" value="${s.num}" placeholder="No.">`}<span class="grow"></span><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="rm" title="Delete section">${TRASH}</button></div><div class="tw"><textarea class="l1" rows="${Math.max(3,s.text.split('\n').length+1)}" placeholder="${CHORDONLY.includes(s.type)?'Chords only: click chords above, or type [G] [C] [D]':'Words and chords for this section'}">${E(s.text)}</textarea>${duo?`<textarea class="l2t" placeholder="Second language, line by line">${E(s.second)}</textarea>`:''}</div></div>`).join('') || '<p class="m">No sections yet. Use the buttons below to add a Verse, Chorus and so on.</p>';
+  $('#secs').innerHTML = secs.map((s, i) => `<div class="sec" data-i="${i}" style="--c:${Chords.color(Chords.joinLabel(s))}"><div class="sh"><select class="ty">${Chords.TYPES.concat('Other').map(t=>`<option${t===s.type?' selected':''}>${t}</option>`).join('')}</select>${s.type==='Other'?`<input class="ot" value="${E(s.other)}" placeholder="Section name">`:`<input class="nu" type="number" min="1" max="20" value="${s.num}" placeholder="No.">`}<span class="grow"></span><span class="mv"><button data-a="up" title="Move up">↑</button><button data-a="dn" title="Move down">↓</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="rm" title="Delete section">${TRASH}</button></span><button data-a="more" class="mo" title="More" aria-expanded="false">⋯</button></div><div class="tw"><textarea class="l1" rows="${Math.max(3,s.text.split('\n').length+1)}" placeholder="${CHORDONLY.includes(s.type)?'Chords only: type [G] [C] [D], or press Chords above':'Words and chords for this section'}">${E(s.text)}</textarea>${duo?`<textarea class="l2t" placeholder="Second language, line by line">${E(s.second)}</textarea>`:''}</div></div>`).join('') || '<p class="m">No sections yet. Use the buttons below to add a Verse, Chorus and so on.</p>';
   grow();
   if (focus != null) { const t = ta(focus); t && t.focus() }
   edPv()
@@ -266,12 +336,17 @@ async function edit(id, draft) {
   if (!secs.length) secs = [{ type: 'Verse', num: '1', other: '', text: '', second: '' }];
   {
     const L = editing.langs || {}, has = secs.some(s => s.second), t = secondText(), words = secs.map(s => s.second);
+    const [a, b] = Chords.langPair(L, '', editing.body);
     duo = false;
     unpack(L.t);
-    lang = L.on || L.last || localStorage.gtrl || 'zh';
+    F('orig').value = origOf(editing);
+    lang = L.on || L.last || freeLang();
     if (has) lang = guessLang(t);
     secs.forEach((s, i) => { s.second = words[i] });   // what is on the slides counts, also when it was changed elsewhere
-    showTwo(has)
+    duo = has;
+    one = !has || a === 'orig' ? 'orig' : lang;
+    two = !has ? '' : one === 'orig' ? lang : b;
+    dlg.classList.toggle('duo', has)
   }
   act = -1;
   tgt = null;
@@ -282,13 +357,16 @@ async function edit(id, draft) {
   await seFill(id);
   showPage(1);
   pal();
+  panel('l', duo);
+  panel('c', localStorage.gedc === '1');
+  panel('add', false);
   whole = false;
   setWhole(localStorage.gwhole === '1');
   dlg.showModal(); grow();
   edSig = draft ? '' : edNow()
 }
 // closing with unsaved changes asks first
-const edNow = () => JSON.stringify([...['title', 'author', 'ccli', 'tags', 'tempo', 'time'].map(k => F(k).value), keyStr(), fromEd(), langsNow().t, $('#se_on').checked ? tsRead('se') : 0]);
+const edNow = () => JSON.stringify([...['title', 'author', 'ccli', 'tags', 'tempo', 'time'].map(k => F(k).value), keyStr(), fromEd(), { ...langsNow(), last: 0, on: 0 }, $('#se_on').checked ? tsRead('se') : 0]);
 async function edLeave() {
   addArt();
   if (edNow() === edSig || await askYesNo('Close without saving?\n\nYour changes to this song will be lost.')) dlg.close()
@@ -348,6 +426,7 @@ $('#addbtns').onclick = e => {
   secs.push({ type: t, num: t === 'Verse' ? String(secs.filter(s => s.type === 'Verse').length + 1) : '', other: '', text: '', second: '' });
   act = secs.length - 1;
   tgt = null;
+  panel('add', false);
   renderSecs(act)
 };
 $('#pal').onclick = e => {
@@ -386,6 +465,7 @@ $('#secs').onclick = e => {
   const a = e.target.dataset.a, s = e.target.closest('.sec');
   if (!a || !s) return;
   const i = +s.dataset.i;
+  if (a === 'more') { e.target.setAttribute('aria-expanded', s.querySelector('.sh').classList.toggle('open')); return }
   if (a === 'rm') secs.splice(i, 1);
   else if (a === 'dup') secs.splice(i + 1, 0, { ...secs[i] });
   else if (a === 'up' && i > 0) [secs[i - 1], secs[i]] = [secs[i], secs[i - 1]];
@@ -425,8 +505,8 @@ $('#wtx').onpaste = e => {
 $('#save').onclick = once(async() => {
   addArt();
   if (whole) readWhole();
-  const body = fromEd(), langs = langsNow();
-  const r = await api('/api/songs', { method: 'POST', body: JSON.stringify({ id: editing.id, title: F('title').value.trim() || 'Untitled', author: F('author').value, ccli: F('ccli').value, timesig: F('time').value, tags: F('tags').value, tempo: F('tempo').value, key: keyStr(), body, ...(Object.keys(langs.t).length || Object.keys((editing.langs || {}).t || {}).length ? { langs } : {}) }) });
+  const langs = langsNow(), body = Chords.inLang(fromEd(), { ...langs, on: duo ? lang : '' }, langs.on ? 'orig+' + langs.on : 'orig').body;
+  const r = await api('/api/songs', { method: 'POST', body: JSON.stringify({ id: editing.id, title: F('title').value.trim() || 'Untitled', author: F('author').value, ccli: F('ccli').value, timesig: F('time').value, tags: F('tags').value, tempo: F('tempo').value, key: keyStr(), body, ...(Object.keys(langs.t).length || langs.orig !== firstLang(body) || (editing.langs || {}).orig || Object.keys((editing.langs || {}).t || {}).length ? { langs } : {}) }) });
   const sid = editing.id || r.id;
   const had = ((gset.styles || {}).songs || {})[sid], on = $('#se_on').checked;
   if (on || had) await api('/api/settings', { method: 'POST', body: JSON.stringify({ style: { scope: String(sid), value: { ...tsRead('se'), on } } }) });
@@ -481,7 +561,7 @@ async function importSongs(files) {
         s._pdf = 1
       }
         else if (/\.xml$/i.test(f.name)) s = Chords.fromOpenLyrics(await f.text(), f.name);
-        else s = Chords.parseImport(await f.text(), f.name);
+        else { const t = await f.text(); s = /CCLI\s*Song\s*#?\s*\d/i.test(t) ? Chords.fromSongSelect(t, f.name) : Chords.parseImport(t, f.name) }
       parsed.push(s)
     } catch (err) { bad.push(f.name + ': ' + err.message) }
     if (n % 10 === 9) await new Promise(r => setTimeout(r));
