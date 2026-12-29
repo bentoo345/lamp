@@ -1,6 +1,6 @@
 // The in-app assistant (v0.14): talks to Google's Gemini API from this computer. The key lives in LAMP's own database, never in the repository.
 // The browser page (public/assistant.js) runs the conversation; this file builds each request, keeps the key out of the page, and runs the tools that live on the server.
-const https = require('https'), fs = require('fs'), path = require('path'), mcp = require('./mcp.js'), web = require('./webimport.js'), q = require('./geminiquota.js'), llm = require('./localllm.js');
+const https = require('https'), fs = require('fs'), path = require('path'), mcp = require('./mcp.js'), web = require('./webimport.js'), q = require('./geminiquota.js');
 
 const HOST = 'generativelanguage.googleapis.com', DEFAULT_MODEL = 'gemini-flash-lite-latest', LITE = 'gemini-flash-lite-latest';   // Flash-Lite has by far the biggest free allowance   // aliases Google keeps pointing at the current models; Settings lets Ben pick another
 let electronNet; try { electronNet = require('electron').net; } catch (e) {}   // honours the Mac's proxy, VPN and certificates, which plain Node does not (same lesson as canva.js)
@@ -67,10 +67,7 @@ async function models(db) {   // also proves the key works
 const LIVE_TOOLS = new Set(['lamp_go_live', 'lamp_slide', 'lamp_display', 'lamp_video']);   // change what the congregation sees
 const CLIENT_TOOLS = [
   { name: 'service_get', description: 'Read the service order (the list of items for this service) and which item is current.' },
-  { name: 'service_add', description: 'Add a song, presentation, media item or heading to the service order, at the end or at a position (1 = first).', parameters: { type: 'object', properties: { type: { type: 'string', enum: ['song', 'presentation', 'media', 'heading'] }, id: { type: 'number', description: 'Id from lamp_search_songs or lamp_list. Not for a heading' }, title: { type: 'string', description: 'Only for a heading, such as Worship or Sermon' }, position: { type: 'number', description: 'Where to put it, 1 = first. Leave out for the end.' } }, required: ['type'] } },
-  { name: 'service_move', description: 'Move an item in the service order from one position to another (positions start at 1).', parameters: { type: 'object', properties: { from: { type: 'number' }, to: { type: 'number' } }, required: ['from', 'to'] } },
-  { name: 'service_remove', description: 'Remove an item from the service order (it stays in the library).', parameters: { type: 'object', properties: { position: { type: 'number', description: 'Starts at 1' } }, required: ['position'] } },
-  { name: 'service_clear', description: 'Empty the whole service order. The operator is asked to confirm.' },
+  { name: 'lamp_command', description: 'Do things in LAMP. Give one or more short, plain commands; LAMP finds the songs itself, so use names, not ids, and put names in double quotes. You get back what really happened to each. Examples: add "Morning Light" to the service | add John 3:16-18 after "Morning Light" | remove "Morning Light" | move "Morning Light" to the top | move item 3 to position 1 | replace item 2 with "Evening Song" | add a heading called Worship | add a 5 minute countdown to the service | add 3 songs about grace | clear the service | set the metronome to 72 | tell the band last chorus twice | start a 30 minute timer | change "Morning Light" to the key of G | tag "Morning Light" as communion | use "Blue waves" as the background | undo. When the operator allows changes to the screens: show "Morning Light" | go to the chorus | next slide | black screen | show the words.', parameters: { type: 'object', properties: { commands: { type: 'array', items: { type: 'string' }, description: 'The commands, in order' } }, required: ['commands'] } },
   { name: 'make_background', description: 'Design a new background picture and add it to the Backgrounds tab. You write it as SVG: viewBox="0 0 1920 1080", gradients, soft shapes, light rays, subtle patterns. No text. Use shapes, gradients and attributes only: no <style>, <use>, <a>, <image>, scripts, links or fonts. Keep it dark or mid-tone enough that white words stay readable.', parameters: { type: 'object', properties: { name: { type: 'string', description: 'Short name' }, svg: { type: 'string', description: 'The complete <svg>...</svg> markup' } }, required: ['name', 'svg'] } },
 ];
 const WEB_TOOLS = [
@@ -130,7 +127,8 @@ How to behave:
 - Answer questions about using LAMP from the USER GUIDE below. If the guide does not say, say you are not sure; never invent buttons or features. Point to where things are (the left rail, Settings, right-click menus).
 - Be brief and plain: short paragraphs or a few numbered steps. British spelling. No headings.
 - Use tools only when the operator asks you to do something. Looking things up (search, read a song, read the service) is fine; changing things only on request. After acting, say what you did in one short sentence.
-- Songs: find them with lamp_search_songs before adding to the service. Never type out song lyrics from memory. When a song the operator wants is not in the library, call web_add_song (one call searches, reads and saves it), then add it to the service if they asked. If they pasted a link to a chord page, use web_import_song with that link. Say which website it came from, say its first line so they can check it is the right song, and ask them to open it and check the words and chords. Mention once per chat that most songs are copyrighted and should be covered by the church's licence (for example CCLI); public-domain hymns are fine. One song per request: do not bulk-copy a catalogue. Only save lyrics yourself when the operator typed or pasted them. Keys: a song's key label must match its chords. If the operator asks for a key, pass it as the key field of web_add_song or web_import_song (LAMP moves the chords) or use lamp_transpose_song for a song already in the library; never change a key label with lamp_save_song, and if the result says the chart was moved, tell them so. Chords go in [brackets] before the syllable, section headings as {c: Verse 1}, a blank line starts a new slide.
+- To change the service, the metronome, messages, the speaker's timer, keys, themes or backgrounds, use lamp_command. Send every part of a request in one call, and report each result truthfully, including the parts that failed. LAMP has already carried out the clear parts of a request before you see the rest.
+- Songs: LAMP finds them by name. Never type out song lyrics from memory. When a song the operator wants is not in the library, call web_add_song (one call searches, reads and saves it), then add it to the service if they asked. If they pasted a link to a chord page, use web_import_song with that link. Say which website it came from, say its first line so they can check it is the right song, and ask them to open it and check the words and chords. Mention once per chat that most songs are copyrighted and should be covered by the church's licence (for example CCLI); public-domain hymns are fine. One song per request: do not bulk-copy a catalogue. Only save lyrics yourself when the operator typed or pasted them. Keys: a song's key label must match its chords. If the operator asks for a key, pass it as the key field of web_add_song or web_import_song (LAMP moves the chords) or use lamp_transpose_song for a song already in the library; never change a key label with lamp_save_song, and if the result says the chart was moved, tell them so. Chords go in [brackets] before the syllable, section headings as {c: Verse 1}, a blank line starts a new slide.
 - Slide and service positions start at 1.\n- Be economical: the operator's free allowance counts every request. Do several independent jobs together by calling several tools in one step, and keep replies short.
 - Backgrounds: you cannot make photographs. You can design abstract backgrounds (gradients, soft light, shapes, textures) as SVG with make_background; offer that when asked for a background, and keep text out of them.
 - If a tool is refused or fails, say why in plain words and suggest the next step.
@@ -187,6 +185,15 @@ function guideFor(question, n = 3, cap = 5000) {   // Features always, plus the 
   for (const x of (scored.length ? scored : S.filter(s => /^Using LAMP/.test(s.title)).slice(0, 2).map(s => ({ s })))) pick.push(x.s);
   return pick.map(s => s.text.slice(0, cap)).join('\n');
 }
+// the few lines of the guide that answer a question best, for when there is no AI model. A word that is rare in the guide counts for more
+let LINES = null;
+function help(question, n = 2) {
+  if (!LINES) LINES = sections().filter(s => !/^(LAMP AI|Songs from the web|One-|Releasing|Credits|Licence|Automatic)/.test(s.title)).flatMap(s => s.text.replace(/^#+ .*$/gm, '').split(/\n(?=\s*(?:[-*]|\d+\.) )|\n\s*\n/).filter(t => !/^\s*(?:#|\||!\[)/.test(t) && t.trim().length > 30).map(t => { const text = t.replace(/^\s*(?:[-*]|\d+\.) /, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim(); return { title: s.top ? '' : s.title.replace(/^.* › /, ''), text, ws: new Set(words(s.title + ' ' + text)), head: new Set(words((s.top ? '' : s.title) + ' ' + (/^\*\*([^*]+)\*\*/.exec(text) || [, ''])[1])) }; }));
+  const ws = words(question).filter(w => !/^(lamp|please|help|want|need|know|work|tell)$/.test(w)); if (!ws.length) return [];
+  const rare = w => Math.log(1 + LINES.length / (1 + LINES.filter(l => l.ws.has(w)).length)), all = ws.reduce((t, w) => t + rare(w), 0);
+  const l = LINES.map(x => ({ x, n: ws.reduce((t, w) => t + (x.ws.has(w) ? rare(w) * (x.head.has(w) ? 1.5 : 1) : 0), 0) / all })).filter(r => r.n >= .5 && (ws.length > 1 || r.x.head.has(ws[0]))).sort((a, b) => b.n - a.n || a.x.text.length - b.x.text.length);
+  return l.filter(r => r.n >= l[0].n * .85).slice(0, n).map(r => ({ title: r.x.title, text: r.x.text.slice(0, 700) }));
+}
 const ACTION = /https?:\/\/|\b(add|put|make|create|find|search|move|remove|delete|clear|transpose|change|set|send|play|import|write|draw|design|arrange|reorder|swap|list|rename|save|fix|black|next|previous|go|show|open|generate|build|load|yes|ok|okay)\b/i;
 const wantsTools = text => !text || text.length < 25 || ACTION.test(text);   // a plain how-to question needs no tools, and tool definitions are about 3,000 tokens
 const lastText = contents => { for (let i = contents.length - 1; i >= 0; i--) { const t = (contents[i].parts || []).filter(p => p.text).map(p => p.text).join(' '); if (contents[i].role === 'user' && t) return t; } return ''; };
@@ -204,31 +211,14 @@ async function geminiTurn(db, c, contents, asked, mid, ctx) {
   }
   return { content: { ...cand.content, role: 'model' }, note: r.note, ms: Date.now() - t0, model: r.model };   // content is sent back untouched on the next turn: Gemini 3 needs its thought signatures returned exactly
 }
-const LOCAL_NOTE = '\nYou are running on a small local model. To use a tool, call it with the tool-calling feature: never write JSON or code in your reply. Call one tool at a time. Keep answers short.';
-async function localTurn(db, c, contents, asked, mid, ctx) {
-  const decls = mid || wantsTools(asked) ? declarations(c.live) : [];
-  let recent = contents.slice(-16);   // a small model has a small context window: anything beyond it is silently dropped by Ollama
-  while (recent.length && !(recent[0].role === 'user' && (recent[0].parts || []).some(p => p.text))) recent.shift();
-  if (!recent.length) recent = contents.slice(-1);
-  return llm.turn(db, { system: RULES + guideFor(asked, 2, 3500) + (ctx ? '\nRight now: ' + ctx : '') + LOCAL_NOTE, contents: recent, decls });
-}
 
-// Two engines: Gemini (online, free allowance) and a local model (Ollama, no limits). The preferred one goes first; if it fails and the other is set up, the other answers.
-// In the middle of a job the same engine must finish it (their histories differ), so the page sends back `provider`.
 async function chat(db, b) {
-  const c = cfg(db), L = llm.cfg(db), have = { gemini: !!c.key, local: !!L.model };
-  if (!have.gemini && !have.local) return { error: 'Set up the assistant first: Settings, AI (a free Gemini key, or a local model).' };
+  const c = cfg(db); if (!c.key) return { error: 'Add a free Gemini key first: Settings, AI.' };
   let contents = Array.isArray(b.contents) ? b.contents.slice(-60) : [];
   while (contents.length && !(contents[0].role === 'user' && (contents[0].parts || []).some(p => p.text))) contents.shift();   // history must start at a person's words
   if (!contents.length) return { error: 'Nothing to send.' };
-  const last = contents[contents.length - 1], mid = last.role === 'user' && (last.parts || []).some(p => p.functionResponse), asked = lastText(contents), ctx = String(b.ctx || '').slice(0, 600);
-  const order = (b.provider && have[b.provider] ? [b.provider] : L.prefer === 'local' ? ['local', 'gemini'] : ['gemini', 'local']).filter(p => have[p]), errs = [];
-  for (const p of order) {
-    const r = p === 'gemini' ? await geminiTurn(db, c, contents, asked, mid, ctx) : await localTurn(db, L, contents, asked, mid, ctx);
-    if (!r.error) { r.provider = p; if (errs.length) r.note = (p === 'local' ? 'Gemini was not available (' + errs[0] + ') so the local model answered.' : 'The local model was not available (' + errs[0] + ') so Gemini answered.') + (r.note ? ' ' + r.note : ''); return r; }
-    errs.push(r.error.replace(/\.$/, ''));
-  }
-  return { error: errs.length > 1 ? (order[0] === 'gemini' ? 'Gemini: ' : 'Local model: ') + errs[0] + '. ' + (order[1] === 'gemini' ? 'Gemini: ' : 'Local model: ') + errs[1] + '.' : errs[0] + (errs[0].endsWith('.') ? '' : '.') };
+  const last = contents[contents.length - 1], mid = last.role === 'user' && (last.parts || []).some(p => p.functionResponse);
+  return geminiTurn(db, c, contents, lastText(contents), mid, String(b.ctx || '').slice(0, 600));
 }
 // one question and its answer, without tools or the guide (used by translate.js)
 async function say(db, { system, text }) {
@@ -239,4 +229,4 @@ async function say(db, { system, text }) {
 }
 const usage = db => ({ ...q.snapshot(db), model: cfg(db).model, suggested: q.suggest(cfg(db).models) });
 
-module.exports = { usage, resetUsage: db => q.reset(db), groundedSearch, pagesFor, addSong, guideFor, wantsTools, friendly, cfg, publicCfg, save, models, chat, say, runTool, declarations, DEFAULT_MODEL };
+module.exports = { help, usage, resetUsage: db => q.reset(db), groundedSearch, pagesFor, addSong, guideFor, wantsTools, friendly, cfg, publicCfg, save, models, chat, say, runTool, declarations, DEFAULT_MODEL };

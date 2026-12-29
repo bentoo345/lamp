@@ -151,6 +151,7 @@ module.exports = file => {
       return n;
     }),
     songIndex: () => db.prepare('SELECT id,title,ccli FROM songs').all(),   // every song, for spotting duplicates when importing many files
+    songWords: () => db.prepare('SELECT id,title,tags,body FROM songs ORDER BY title COLLATE NOCASE').all(),
     // ---- media library (files live in the media folder; this is the index)
     // scope: 'media' (Media tab), 'music' (Music tab: type audio, or link with the address as its file), 'bg' (Backgrounds tab), 'pres' (pictures that belong to one presentation; owner = its id, null while a draft)
     mediaList: () => db.prepare("SELECT id,name,type,file,COALESCE(scope,'media') AS scope,owner FROM media ORDER BY added DESC, id DESC").all(),
@@ -208,7 +209,7 @@ module.exports = file => {
       if (f.chords) w.push("s.body " + (f.chords === 'no' ? 'NOT ' : '') + "LIKE '%[%]%'");
       if (f.min) { w.push('CAST(s.tempo AS REAL)>=?'); p.push(+f.min || 0); }
       if (f.max) { w.push("s.tempo<>'' AND CAST(s.tempo AS REAL)<=?"); p.push(+f.max || 0); }
-      const rows = db.prepare("SELECT s.id,s.title,s.author,s.skey AS key,s.tempo,s.body LIKE '%[%]%' AS chords, (s.langs LIKE '%\"t\":{\"%' OR s.body LIKE '%{tr:%') AS more FROM songs s" + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY s.title COLLATE NOCASE').all(...p);
+      const rows = db.prepare("SELECT s.id,s.title,s.author,s.skey AS key,s.tempo,s.tags,s.body LIKE '%[%]%' AS chords, (s.langs LIKE '%\"t\":{\"%' OR s.body LIKE '%{tr:%') AS more FROM songs s" + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY s.title COLLATE NOCASE').all(...p);
       if (!q.trim()) return f.all ? rows : rows.slice(0, 500);
       const ver = db.prepare('SELECT total_changes()').pluck().get();   // rebuild the word index only after something changed
       if (!index || index.ver !== ver) index = { ver, ...songSearch.makeIndex(db.prepare('SELECT id,title,author,tags,body,langs FROM songs').all().map(s => { let t = {}; try { t = JSON.parse(s.langs).t || {}; } catch {} return { ...s, body: s.body + '\n' + Object.values(t).flat().map(x => x[1]).join('\n') }; })) };

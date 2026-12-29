@@ -610,7 +610,7 @@ function connect() {
   ws.onopen = () => { offline(false); go({ fade: +(localStorage.gfade || 0), lps: LPS() }) };
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
-    if (m.type === 'library') { if (window.Services) Services.library() } else if (m.type === 'state') {
+    if (m.type === 'heard') { if (window.Listen) Listen.heard(m) } else if (m.type === 'library') { if (window.Services) Services.library() } else if (m.type === 'state') {
       Chords.off = m.now - Date.now();
       if (window.Services) Services.state(m);
       if (window.ScreensUI) ScreensUI.state(m);
@@ -633,7 +633,8 @@ function connect() {
       blank = m.blank;
       clr = !!m.clear;
       if (document.activeElement !== $('#fade')) $('#fade').value = m.fade || 0;
-      renderLive()
+      renderLive();
+      if (window.Listen) Listen.state()
     } else if (m.type === 'phones') { phones = m.n; renderOut() } else if (m.type === 'net') {
       info.ips = m.ips;
       renderOut();

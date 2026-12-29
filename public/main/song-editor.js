@@ -14,6 +14,7 @@ F('time').innerHTML += ['4/4', '3/4', '6/8', '2/4', '12/8', '2/2', '9/8'].map(k 
 $('#addbtns').innerHTML = ['Verse', 'Chorus', 'Pre-Chorus', 'Post-Chorus', 'Bridge', 'Tag', 'Intro', 'Interlude', 'Instrumental', 'Turnaround', 'Ending', 'Outro'].map(t => `<button data-t="${t}">+ ${t}</button>`).join('');
 const keyStr = () => F('root').value ? F('root').value + F('mode').value : '', base = () => Chords.diatonic(keyStr());
 const edPv = () => {
+  readKey();
   const box = $('#edpv'), top = box.scrollTop, sl = Chords.slides(fromEd());
   // another language first: drawn as the screens show it, without chords
   const as = one === 'orig' || !duo ? null : Chords.slides(Chords.plan({ body: fromEd(), langs: { ...langsNow(), on: lang } }, null, one + (two ? '+' + two : '')).body);
@@ -61,6 +62,15 @@ $('#edpv').onclick = e => {
   const b = e.target.closest('.cut,.join');
   if (b) cutAt(+b.dataset.i, +b.dataset.k, b.classList.contains('cut'))
 };
+// the key: read from the chords, unless the song has one or somebody chose it (Chords panel)
+let keyAuto = false;
+function readKey() {
+  if (keyAuto) {
+    const t = fromEd(), g = Chords.guessKey(t), all = [...t.matchAll(/\[([A-G][#b]?)(m(?!aj))?[^\]]*\]/g)], a = all[0], z = all[all.length - 1], low = g && a[2] && z[2] && a[1] === z[1] && (IDX[a[1]] + 3) % 12 === IDX[g] ? a[1] : '';   // begins and ends on the minor chord: a minor key
+    const k = low ? ALT[low] || low : g; if (k !== F('root').value || (low ? 'm' : '') !== F('mode').value) { F('root').value = k; F('mode').value = low ? 'm' : ''; pal() }
+  }
+  $('#ed_kn').textContent = keyStr()
+}
 function pal() {
   const b = base(), v = Chords.variations(lastChord), btn = (c, k) => `<button type="button"${k?' data-k="1"':''}>${c}</button>`;
   $('#pal').innerHTML = (b.length ? `<div class="m">Key chords · Alt+1 to Alt+7</div>` + b.map(c => btn(c, 1)).join('') : '<div class="m">Pick a key above to see chord suggestions</div>')
@@ -332,6 +342,7 @@ async function edit(id, draft) {
   const km = /^([A-G][#b]?)(m)?$/.exec(editing.key || '');
   F('root').value = km ? (ALT[km[1]] || km[1]) : '';
   F('mode').value = km && km[2] ? 'm' : '';
+  keyAuto = !km;
   secs = toEd(Chords.parseSections(editing.body || ''));
   if (!secs.length) secs = [{ type: 'Verse', num: '1', other: '', text: '', second: '' }];
   {
@@ -405,7 +416,7 @@ am.onclick = async e => {
     importSongs(await dropped(ens, fb))
   }
 }
-F('root').onchange = F('mode').onchange = pal;
+F('root').onchange = F('mode').onchange = () => { keyAuto = !F('root').value; readKey(); pal() };
 function showPage(p) {
   $$('.tabs button').forEach(b => b.classList.toggle('on', +b.dataset.p === p));
   $('#pg1').hidden = p !== 1;
@@ -505,6 +516,7 @@ $('#wtx').onpaste = e => {
 $('#save').onclick = once(async() => {
   addArt();
   if (whole) readWhole();
+  readKey();
   const langs = langsNow(), body = Chords.inLang(fromEd(), { ...langs, on: duo ? lang : '' }, langs.on ? 'orig+' + langs.on : 'orig').body;
   const r = await api('/api/songs', { method: 'POST', body: JSON.stringify({ id: editing.id, title: F('title').value.trim() || 'Untitled', author: F('author').value, ccli: F('ccli').value, timesig: F('time').value, tags: F('tags').value, tempo: F('tempo').value, key: keyStr(), body, ...(Object.keys(langs.t).length || langs.orig !== firstLang(body) || (editing.langs || {}).orig || Object.keys((editing.langs || {}).t || {}).length ? { langs } : {}) }) });
   const sid = editing.id || r.id;
@@ -646,6 +658,7 @@ function shiftSong(n) {
   const fl = to ? (to.includes('#') ? false : to.includes('b') ? true : Chords.useFlat(to + F('mode').value, 0)) : n < 0;
   secs.forEach(s => s.text = Chords.transposeText(s.text, n, fl));
   if (to) F('root').value = to;
+  $('#ed_kn').textContent = keyStr();
   lastChord = '';
   tgt = null;
   renderSecs();
@@ -659,7 +672,7 @@ $('#trk').onchange = e => {
   e.target.value = '';
   if (!t) return;
   const from = F('root').value;
-  if (!from) return alert('Set the song\'s current key first (Key of …), then choose the key to transpose to.');
+  if (!from) return alert('This song has no chords to change yet.');
   const n = (IDX[t] - IDX[from] + 12) % 12;
   shiftSong(n > 6 ? n - 12 : n)
 };

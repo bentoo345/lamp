@@ -20,17 +20,23 @@ function paintF() {
   $('#frng').style.setProperty('--r', (bpmHi - b) / span * 100 + '%');
   $$('#fch button').forEach(x => x.classList.toggle('on', x.dataset.c === fChords))
 }
+// grouped by its first theme, when that is ticked under Filter
+const byTheme = () => $('#fgrp').checked, topTheme = s => (s.tags || '').split(',')[0].trim();
+$('#fgrp').checked = localStorage.gfgrp === '1';
+$('#fgrp').onchange = () => { localStorage.gfgrp = $('#fgrp').checked ? 1 : 0; load() };
+$('#fsug').onclick = () => { fpShow(false); Themes.open() };
 let loadN = 0;
 async function load() {
   const f = fv(), n = ++loadN, got = await api(songUrl(f));
   if (n !== loadN) return;
-  songs = got;
+  songs = byTheme() ? got.map((s, i) => [topTheme(s), i, s]).sort((a, b) => !a[0] - !b[0] || a[0].localeCompare(b[0]) || a[1] - b[1]).map(x => x[2]) : got;   // songs without a theme come last
   facets();
   paintF();   // a slow answer to an older search is dropped
   const any = fOn(f) || $('#q').value.trim();
   $('#lcount').textContent = songs.length + (songs.length === 500 ? '+' : '') + ' song' + (songs.length === 1 ? '' : 's') + (any ? ' found' : '');
   $('#lexp').disabled = !songs.length;
-  $('#list').innerHTML = songs.map(s => `<div class="row${isK(pv,'song',s.id)?' on':''}" data-id="${s.id}"><i class="ck"></i><div><b>${E(s.title)}</b><small>${s.chords?'':'<i class="nc" title="This song has words only">No chords</i>'}${E(sub(s))}</small></div><span><button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button></span></div>`).join('') || (any ? '<p class="m">No songs match.</p>' : '<p class="m">No songs yet. Use “+ Add song”, or drop song files here.</p>');
+  let g = null; const head = s => { if (!byTheme()) return ''; const t = topTheme(s); if (t === g) return ''; g = t; return `<div class="vc"${t ? ' data-raw' : ''}>${E(t || 'No theme yet')}</div>`; };
+  $('#list').innerHTML = songs.map(s => head(s) + `<div class="row${isK(pv,'song',s.id)?' on':''}" data-id="${s.id}"><i class="ck"></i><div><b>${E(s.title)}</b><small>${s.chords?'':'<i class="nc" title="This song has words only">No chords</i>'}${E(sub(s))}</small></div><span><button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button></span></div>`).join('') || (any ? '<p class="m">No songs match.</p>' : '<p class="m">No songs yet. Use “+ Add song”, or drop song files here.</p>');
   if (!S.songs.mode) S.songs.set = new Set([...S.songs.set].filter(id => songs.some(s => s.id === id)));
   paintSel('songs')
 }

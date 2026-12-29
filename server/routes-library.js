@@ -10,6 +10,7 @@ module.exports = ({ db, live, files, fonts, exported }) => {
     'GET /api/songs': q => db.search(q.get('q') || '', Object.fromEntries(['key', 'theme', 'time', 'chords', 'min', 'max', 'all'].map(k => [k, q.get(k)]))),
     'POST /api/songs': async q => { const b = await q.body(); if (Array.isArray(b)) return { id: db.saveMany(b) }; const id = db.save(b); live.songEdited([+id]); return { id }; },
     'GET /api/songs/index': () => db.songIndex(),
+    'GET /api/songs/words': () => db.songWords(),   // title, themes and words of every song, to suggest themes from
     '/api/facets': () => db.facets(),
     'POST /api/songs/bulk': async q => { const b = await q.body(), ids = numbers(b.ids), n = db.bulk(ids, b.set || {}, b.add, b.drop); live.songEdited(ids); return { n }; },
     'POST /api/songs/delete': async q => { const ids = numbers((await q.body()).ids); for (const id of ids) { db.binSong(id); db.remove(id); } live.removed('song', ids); return OK; },

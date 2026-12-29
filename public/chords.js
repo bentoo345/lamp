@@ -78,6 +78,8 @@
       while ((m = re.exec(l))) if (!NCH.test(m[0]) && !BARS.test(m[0])) ins.push([m.index, m[0]]);
       if (!has) { out.push(ins.map(x => '[' + x[1] + ']').join(' ')); continue; }
       let lyr = nx;
+      // charts are often one letter out: a chord over the space before a word, or over its second letter ("s|trength"), belongs to the word
+      for (const x of ins) { const c = x[0]; if (/\s/.test(lyr[c] || '') && /\S/.test(lyr[c + 1] || '')) x[0]++; else if (c && /[b-df-hj-np-tv-z]/i.test(lyr[c - 1]) && /[a-z]/i.test(lyr[c] || '') && (c === 1 || /\s/.test(lyr[c - 2]))) x[0]--; }
       ins.reverse().forEach(([c, ch]) => { if (lyr.length < c) lyr = lyr.padEnd(c); lyr = lyr.slice(0, c) + '[' + ch + ']' + lyr.slice(c); });
       out.push(lyr.replace(/\s+$/, '')); i++;
     }
@@ -253,6 +255,7 @@
     if (nums) body = fromNumbers(body, meta.key);
     // any section heading still in square brackets, such as [Bridge Tag] or [BRIDGE x3]
     body = body.replace(/^[ \t]*\[((?:verse|chorus|bridge|intro|outro|pre-?chorus|tag|turn|instrumental|interlude|ending|refrain)\b[^\]\n]*)\][ \t]*$/gim, '{c: $1}');
+    body = body.split('\n').map(l => l.replace(/^[ \t]+(?=\S)/, '').replace(/^((?:\[[^\]]+\])+)[ \t]+(?=[^\s\[])/, '$1')).join('\n');   // websites often put a space before each line
     return { title: meta.title || filename.replace(/\.[^.]+$/, ''), author: meta.author, key: meta.key, body };
   }
   const DEG = ['1','b2','2','b3','3','4','b5','5','b6','6','b7','7'];

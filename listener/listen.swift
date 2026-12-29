@@ -1,0 +1,81 @@
+// LAMP's ears on a Mac: turns what the microphone hears into words, on this computer only (Apple's SpeechAnalyzer, macOS 26 and later).
+// Started and stopped by listen.js. Writes one JSON object a line:
+//   {"ready":"en_GB"}   {"t":"words so far"} (may still change)   {"t":"words","f":true} (settled)   {"level":0.2} (loudness)   {"error":"mic|language|old|device", "say":"..."}
+// Reads one a line: {"words":["names and lines to expect"]}. When LAMP goes, its input closes and this program ends.
+// listen <language> [get] [file <sound file>]: get = may fetch Apple's speech file for that language; file = for tests, in place of the microphone
+import Speech
+import AVFoundation
+
+let lock = NSLock()
+func put(_ o: [String: Any]) {
+  guard let d = try? JSONSerialization.data(withJSONObject: o) else { return }
+  lock.lock(); FileHandle.standardOutput.write(d + Data([10])); lock.unlock()
+}
+func stop(_ error: String, _ say: String = "") -> Never { put(["error": error, "say": say]); exit(1) }
+
+final class Feed {   // sound in any format -> the format the recogniser wants
+  let to: AVAudioFormat, out: AsyncStream<AnalyzerInput>.Continuation
+  var conv: AVAudioConverter?, said = Date.distantPast
+  init(_ to: AVAudioFormat, _ out: AsyncStream<AnalyzerInput>.Continuation) { self.to = to; self.out = out }
+  func add(_ b: AVAudioPCMBuffer) {
+    if let x = b.floatChannelData, Date().timeIntervalSince(said) > 0.25 {
+      said = Date(); var s: Float = 0; for i in 0..<Int(b.frameLength) { s += x[0][i * b.stride] * x[0][i * b.stride] }
+      put(["level": Double((s / Float(max(1, b.frameLength))).squareRoot())])
+    }
+    if conv == nil || conv!.inputFormat != b.format { conv = AVAudioConverter(from: b.format, to: to); conv?.primeMethod = .none }
+    guard let c = conv, let r = AVAudioPCMBuffer(pcmFormat: to, frameCapacity: AVAudioFrameCount(Double(b.frameLength) * to.sampleRate / b.format.sampleRate) + 64) else { return }
+    var given = false, e: NSError?
+    c.convert(to: r, error: &e) { _, s in if given { s.pointee = .noDataNow; return nil }; given = true; s.pointee = .haveData; return b }
+    if e == nil && r.frameLength > 0 { out.yield(AnalyzerInput(buffer: r)) }
+  }
+}
+
+@main struct Listen {
+  static func main() async {
+    let a = Array(CommandLine.arguments.dropFirst()), want = a.first ?? "en", file = a.firstIndex(of: "file").map { a[$0 + 1] }
+    guard SpeechTranscriber.isAvailable else { stop("old") }
+    // the language as this Mac speaks it (English of Britain, say), if the recogniser knows it
+    let all = await SpeechTranscriber.supportedLocales, have = await SpeechTranscriber.installedLocales
+    let fits: (Locale) -> Bool = { $0.identifier(.bcp47) == want || $0.language.languageCode?.identifier == Locale(identifier: want).language.languageCode?.identifier }
+    let mine = await SpeechTranscriber.supportedLocale(equivalentTo: want.contains("-") ? Locale(identifier: want) : Locale.current)
+    guard let locale = mine.flatMap({ m in fits(m) && have.contains(m) ? m : nil }) ?? have.first(where: fits) ?? mine.flatMap({ fits($0) ? $0 : nil }) ?? all.first(where: fits) else { stop("language", "unknown") }
+    let t = SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [.volatileResults, .fastResults], attributeOptions: [])
+    do {
+      if let ask = try await AssetInventory.assetInstallationRequest(supporting: [t]) {
+        if !a.contains("get") { stop("language", "get") }
+        put(["getting": true]); try await ask.downloadAndInstall()
+      }
+    } catch { stop("language", error.localizedDescription) }
+    if file == nil {
+      if AVCaptureDevice.default(for: .audio) == nil { stop("device") }
+      if !(await AVCaptureDevice.requestAccess(for: .audio)) { stop("mic") }
+    }
+    guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [t]) else { stop("old") }
+    let an = SpeechAnalyzer(modules: [t]), (sound, out) = AsyncStream.makeStream(of: AnalyzerInput.self), feed = Feed(format, out)
+    Thread.detachNewThread {
+      while let l = readLine() {
+        guard let o = try? JSONSerialization.jsonObject(with: Data(l.utf8)) as? [String: Any], let w = o["words"] as? [String] else { continue }
+        Task { let c = AnalysisContext(); c.contextualStrings[.general] = w; try? await an.setContext(c) }
+      }
+      if file == nil { exit(0) }
+    }
+    let read = Task { do { for try await r in t.results { put(r.isFinal ? ["t": String(r.text.characters), "f": true] : ["t": String(r.text.characters)]) } } catch { stop("device", error.localizedDescription) } }
+    let engine = AVAudioEngine()
+    func open() throws {   // the microphone chosen in System Settings; opened again when another one is plugged in
+      let i = engine.inputNode; i.removeTap(onBus: 0); let f = i.outputFormat(forBus: 0)
+      if f.sampleRate == 0 || f.channelCount == 0 { stop("device") }
+      i.installTap(onBus: 0, bufferSize: 2048, format: f) { b, _ in feed.add(b) }
+      engine.prepare(); try engine.start()
+    }
+    do {
+      try await an.start(inputSequence: sound)
+      if let file {
+        let f = try AVAudioFile(forReading: URL(fileURLWithPath: file)); put(["ready": locale.identifier])
+        while f.framePosition < f.length, let b = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: 2048) { try f.read(into: b); if b.frameLength == 0 { break }; feed.add(b); try await Task.sleep(for: .seconds(Double(b.frameLength) / f.processingFormat.sampleRate)) }
+        out.finish(); try await an.finalizeAndFinishThroughEndOfInput(); await read.value; exit(0)
+      }
+      try open(); put(["ready": locale.identifier])
+      for await _ in NotificationCenter.default.notifications(named: .AVAudioEngineConfigurationChange, object: engine).map({ _ in 0 }) { try open() }
+    } catch { stop("device", error.localizedDescription) }
+  }
+}

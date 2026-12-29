@@ -184,7 +184,7 @@ async function importSong(base, a) {
     const r = await call('/api/songs', { method: 'POST', body: JSON.stringify({ title, author: String(a.artist || s.author || '').slice(0, 120), key, body, tags: '', tempo: '', timesig: '', ccli: '' }) });
     if (!r.id) return { error: r.error || 'LAMP could not save the song.' };
     const first = nonEmpty(body.replace(/\[[^\]]*\]/g, '').replace(/\{[^}]*\}/g, '')).slice(0, 4).map(l => l.trim());
-    return { result: { added: true, id: r.id, title, key: key || 'not found', ...(was && was !== key ? { chart_was_in: was, moved_semitones: moved } : {}), ...(note ? { key_note: note } : {}), has_chords: hasChords, lines: nonEmpty(body).length, from: new URL(url).hostname.replace(/^www\./, ''), first_lines: first, note: 'Saved as a new song. The operator should open it and check the words and chords.' } };
+    return { result: { added: true, id: r.id, title, key: key || 'not found', ...(was && was !== key ? { chart_was_in: was, moved_semitones: moved } : {}), ...(note ? { key_note: note } : {}), has_chords: hasChords, lines: nonEmpty(body).length, from: url ? new URL(url).hostname.replace(/^www\./, '') : '', first_lines: first, note: 'Saved as a new song. The operator should open it and check the words and chords.' } };
   } catch (e) { return { error: String(e.message || e) }; }
 }
 module.exports = { searchSong, parseResults, findDup, importSong, extract, checkUrl, isPrivate, keyOf };

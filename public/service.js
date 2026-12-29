@@ -18,6 +18,7 @@ window.Services = (() => {
     if (!q('#sv_home').hidden) drawList(); q('#sv_name').textContent = open ? open.name : I18N.t('New service'); q('#sv_day').textContent = open ? day(open.day) : ''; q('#sv_day').hidden = !(open && open.day); };
   function changed() { if (!ready || sig() === saved) return; localStorage.gsvd = 1; clearTimeout(timer); timer = setTimeout(save, 300); }
   async function save() {
+    if (!ready) return;   // which service is open has not been read yet: what is here may be an older list (v2.11.2)
     clearTimeout(timer); if (saving) await saving; const now = sig(); if (now === saved || (!open && !svc.length)) return;
     saving = post('/api/services', { uid: open ? open.uid : '', items: JSON.parse(now), open: true, ...(open ? {} : { name: 'Service', day: sunday() }) }).then(r => { if (r.uid) { open = { ...r, items: undefined }; saved = now; if (sig() === now) delete localStorage.gsvd; head(); } }, () => {}).then(() => { saving = null; });
     await saving; if (sig() !== saved) changed();
@@ -101,7 +102,9 @@ window.Services = (() => {
   q('#sve_f').onchange = e => { const t = templates.find(t => t.uid === e.target.value); q('#sve_x').hidden = !t; if (t) q('#sve_n').value = t.name; };
   q('#sve_x').onclick = async () => { const t = templates.find(t => t.uid === q('#sve_f').value); if (!t || !await askYesNo(I18N.t('Delete the template “{}”? It stays in Recently deleted for 30 days.').replace('{}', () => t.name))) return; templates = (await post('/api/services/delete', { uid: t.uid })).templates; form('New service', 'Sunday service', q('#sve_d').value, fromNew, true); };
   for (const id of ['#sve_n', '#sve_d']) q(id).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); q('#sve_ok').click(); } };
-  const fresh = async o => { await save(); const s = await post('/api/services', o); await switchTo(s.uid); show(true); };
+  const fresh = async o => { await save(); const s = await post('/api/services', o); await switchTo(s.uid); show(true); return s; };
+  // take back a service made a moment ago (it goes to Recently deleted), and open the one that was open before
+  const unmake = async (uid, back) => { await save(); let d = await post('/api/services/delete', { uid }); if (back) d = await post('/api/services/open', { uid: back }); svcAt = -1; delete localStorage.gsvd; take(d, true); };
   const fromNew = async o => { await save(); const s = await post('/api/services/new', o); await switchTo(s.uid); show(true); };
   q('#sv_new').onclick = () => form('New service', 'Sunday service', freeSunday(), fromNew, true);
   async function template(s) { const n = await ask('Save as a template called', s.name); if (!n || !n.trim()) return; await save(); templates = (await post('/api/services/template', { uid: s.uid, name: n.trim() })).templates || templates; toast('Template saved, without the songs and Bible passages. Choose it when you make a new service.'); }
@@ -246,5 +249,5 @@ window.Services = (() => {
   const up = q('#up_ver'); (up ? up.closest('.stc') : q('#st_ge').lastElementChild).before(card); q('#lb_his').onclick = openHis; q('#lb_bin').onclick = openBin;
 
   start();
-  return { tab, dock, put: (uid, items) => { adding = items; return into(uid); }, setServiceBg, pop, pick, label, told, add, order, changed, menu: itemMenu, state, library, undo, live() { strip(); if (!q('#v_serv').hidden && !q('#sv_home').hidden) drawList(); q('#tmbar').hidden = !(cur && cur.timer); }, get open() { return open; } };
+  return { enter, fresh, unmake, freeSunday, day, get list() { return list; }, tab, dock, put: (uid, items) => { adding = items; return into(uid); }, setServiceBg, pop, pick, label, told, add, order, changed, menu: itemMenu, state, library, undo, live() { strip(); if (!q('#v_serv').hidden && !q('#sv_home').hidden) drawList(); q('#tmbar').hidden = !(cur && cur.timer); }, get open() { return open; } };
 })();

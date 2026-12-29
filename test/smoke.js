@@ -9,7 +9,7 @@ const t = (name, fn) => { try { const r = fn(); if (r && r.then) pending.push(r.
 
 t('pasted chord chart becomes ChordPro', () => {
   const r = C.parseImport('CHORUS\nA        E\nBless the Lord O my soul\n', 'x.txt');
-  assert.strictEqual(r.body, '{c: CHORUS}\n[A]Bless the[E] Lord O my soul');
+  assert.strictEqual(r.body, '{c: CHORUS}\n[A]Bless the [E]Lord O my soul');
 });
 t('N.C., bars and notes are dropped; N.C. is never transposed', () => {
   assert.strictEqual(C.tr('N.C.', 2, false), 'N.C.');
@@ -166,7 +166,7 @@ t('MCP server: tool list is well formed (v0.13)', () => {
 t('Gemini helper: tools offered follow the live switch, and every schema is usable (v0.14)', () => {
   const g = require('../gemini.js'), off = g.declarations(false), on = g.declarations(true), names = x => x.map(d => d.name);
   assert.ok(!names(off).includes('lamp_go_live') && names(on).includes('lamp_go_live'));
-  assert.ok(['service_add', 'service_move', 'service_remove', 'make_background', 'lamp_save_song'].every(n => names(off).includes(n)));
+  assert.ok(['service_get', 'lamp_command', 'make_background', 'lamp_save_song'].every(n => names(off).includes(n)));
   assert.ok(!('show' in off.find(d => d.name === 'lamp_bible').parameters.properties) && 'show' in on.find(d => d.name === 'lamp_bible').parameters.properties);
   assert.ok(on.every(d => !d.parameters || Object.keys(d.parameters.properties).length));   // Gemini rejects an empty properties object
   assert.strictEqual(new Set(names(on)).size, on.length);
@@ -227,18 +227,63 @@ t('Gemini requests stay small: only the relevant guide sections, tools only for 
   assert.ok(!g.wantsTools('Where is the metronome setting located?') && !g.wantsTools('What does the metronome tempo mean for musicians?'));
   assert.ok(g.wantsTools('Add Amazing Grace to the service') && g.wantsTools('yes') && g.wantsTools('transpose it to E') && g.wantsTools('https://example.com/song'));
 });
-t('Local model: conversations convert both ways, stray JSON becomes a tool call (v0.17)', () => {
-  const l = require('../localllm.js'), names = new Set(['lamp_status', 'service_add']);
-  const hist = [{ role: 'user', parts: [{ text: 'Add it' }] }, { role: 'model', parts: [{ text: 'Looking.' }, { functionCall: { name: 'lamp_status', args: {} }, thoughtSignature: 'SIG' }] }, { role: 'user', parts: [{ functionResponse: { name: 'lamp_status', response: { result: { live: null } } } }] }];
-  const m = l.toMessages('SYS', hist);
-  assert.deepStrictEqual(m.map(x => x.role), ['system', 'user', 'assistant', 'tool']);
-  assert.deepStrictEqual(m[2].tool_calls[0].function, { name: 'lamp_status', arguments: {} }); assert.strictEqual(m[3].tool_name, 'lamp_status'); assert.ok(!JSON.stringify(m).includes('SIG'));   // Gemini's signatures are not sent to Ollama
-  const a = l.toContent({ content: '<think>plan</think>', tool_calls: [{ function: { name: 'service_add', arguments: { type: 'song', id: 3 } } }] }, names);
-  assert.deepStrictEqual(a.parts, [{ functionCall: { name: 'service_add', args: { type: 'song', id: 3 } } }]);
-  const b = l.toContent({ content: 'Sure.\n```json\n{"name":"lamp_status","arguments":{}}\n```' }, names); assert.deepStrictEqual(b.parts, [{ functionCall: { name: 'lamp_status', args: {} } }]);
-  const c = l.toContent({ content: 'Use {"name":"nothing_real","arguments":{}} maybe' }, names); assert.ok(c.parts[0].text && !c.parts[0].functionCall);   // an unknown tool name is just text
-  const d = l.toContent({ content: '{"name":"service_add","arguments":"{\\"id\\": 5}"}' }, names); assert.deepStrictEqual(d.parts[0].functionCall.args, { id: 5 });
-  assert.ok(l.toContent({}, names).parts[0].text);
+t('songs from websites: no space before the lines, and chords start at the word (v2.11.2)', () => {
+  const C = require('../pdf').C;
+  assert.strictEqual(C.parseImport('[Verse 1]\n E        A            B\nWe walk along and lift our hands\n E/G#        A            B\n for the joy of singing here', 'x.txt').body, '{c: Verse 1}\n[E]We walk al[A]ong and lift [B]our hands\n[E/G#]for the joy [A]of singing he[B]re');
+  assert.strictEqual(C.parseImport('[Chorus]\n[E] made up [A]words\n and more', 'x.txt').body, '{c: Chorus}\n[E]made up [A]words\nand more');
+});
+t('listening: the next slide, a chorus sung again, another song, and small talk (v2.11.2)', () => {
+  const F = require('../public/follow'), refs = require('../public/commands').refs, S = ['', 'We walk along the silver road\nand lift our hands to sing', 'Glory in the highest\nglory to the King', 'When the night is long and lonely\nyou are standing near'];
+  const say = (t, at, others) => { const f = F.make(); f.hear(t, true); const r = f.look({ slides: S, at, others, refs }); return r && (r.ref || (r.kind === 'item' ? r.title : r.i + (r.sure ? '!' : ''))); };
+  assert.deepStrictEqual([say('we walk along the silver', 1), say('we walked along the silver road and lift our hand to sing', 1), say('glory in the highest glory', 3), say('we walk along the', 0), say('good morning everyone there is coffee after the service please stay', 1), say('now lets sing paper crown', 1, [{ n: 1, title: 'Paper Crown', slides: [] }]), say('turn to first Corinthians chapter thirteen verse four', 1)],
+    [null, '2!', '2!', '1!', null, 'Paper Crown', '1 Corinthians 13:4']);
+  assert.deepStrictEqual(require('../public/commands').parse('stop listening', { songs: [], pres: [], media: [], svc: [] }).map(c => [c.do, c.on]), [['listen', false]]);
+});
+t('requests in plain words are read without a model (v2.11.0)', () => {
+  const C = require('../public/commands.js'), T = l => l.map((title, i) => ({ id: i + 1, title })), lib = { songs: T(['All Hail Morning', 'Silver Jar', 'Taste and Sing', 'Holy Holy', 'Holy Light', 'Grace']), pres: T(['Welcome']), media: [{ id: 1, name: 'Ocean waves' }], svc: T(['Welcome', 'Silver Jar', 'Holy Holy']) };
+  const p = q => C.parse(q, lib).map(({ said, ask, ...x }) => JSON.stringify(x, (k, v) => k === 'sure' ? undefined : v).replace(/"/g, '')).join(' + ');
+  for (const [q, want] of Object.entries({
+    'add all hail morning and silver jar to the service. can you add Jeremiah 29:11 as well': '{do:add,items:[{name:all hail morning},{name:silver jar}]} + {do:add,items:[{ref:Jeremiah 29:11}]}',
+    'please add taste and sing, holy holy and grace': '{do:add,items:[{name:taste and sing},{name:holy holy},{name:grace}]}',
+    'add first Corinthians thirteen, verses four to seven': '{do:add,items:[{ref:1 Corinthians 13:4-7}]}',
+    'remove silver jar and the third song from the service': '{do:remove,items:[{name:silver jar},{nth:3,kind:song}]}',
+    'take off silver jar and put in psalm 23 instead': '{do:remove,items:[{name:silver jar}]} + {do:add,items:[{ref:Psalm 23}]}',
+    'move holy holy to the top': '{do:move,a:{name:holy holy},at:start}', 'add psalm 23 after silver jar': '{do:add,items:[{ref:Psalm 23}],after:{name:silver jar}}',
+    'set the metronome to seventy two and tell the band to slow down': '{do:metro,bpm:72} + {do:message,text:Slow down,all:false}',
+    'tell the band to repeat the chorus and go to the bridge': '{do:message,text:Repeat the chorus and go to the bridge,all:false}',
+    'go to the chorus': '{do:section,name:chorus}', 'black screen': '{do:screen,to:black}', 'the screen is black': '{do:check,about:screen}', 'clear the screen': '{do:screen,to:clear}', 'clear the service': '{do:clear}',
+    'why can\'t the phones connect?': '{do:check,about:phones}', 'add three songs about grace': '{do:addTheme,n:3,about:grace}', 'change silver jar to the key of G': '{do:key,item:{name:silver jar},key:G}', 'find Bright Morning online and add it to the service': '{do:web,item:{name:Bright Morning}} + {do:add,items:[{it:true}]}',
+    'label all my songs and sort them by theme': '{do:themes}', 'don\'t add grace': '{do:leave}', 'how do i add a song to the service?': '{do:}', 'can I remove a slide?': '{do:}', 'write a poem about sheep': '{do:}', 'delete grace from the library': '{do:refuse,why:delete}',
+  })) assert.strictEqual(p(q), want, q);
+  // v2.11.1: days and services, typing mistakes, loose wording. The day of the test is Tuesday 29 December 2026
+  const L2 = { ...lib, now: new Date(2026, 11, 29, 15), services: [{ name: 'Youth service', day: '2027-01-08' }] }, p2 = q => C.parse(q, L2).map(({ said, ask, make, ...x }) => JSON.stringify(x, (k, v) => k === 'sure' ? undefined : v).replace(/"/g, '')).join(' + ');
+  for (const [q, want] of Object.entries({
+    'dd all morning and silver jar to a new service happening on 4th jan. can you add Jeremiah 29:11 as well': '{do:service,fresh:true,day:2027-01-04} + {do:add,items:[{name:all morning},{name:silver jar}]} + {do:add,items:[{ref:Jeremiah 29:11}]}',
+    'make a service for next sunday with silver jar and psalm 23': '{do:service,fresh:true,day:2027-01-03} + {do:add,items:[{name:silver jar},{ref:Psalm 23}]}', 'add silver jar to the youth service': '{do:service,name:Youth service} + {do:add,items:[{name:silver jar}]}',
+    'plan a service about grace for the 11th': '{do:service,day:2027-01-11} + {do:addTheme,n:4,about:grace}', 'open the service on 3/1': '{do:service,day:2027-01-03}', 'what\'s in sunday\'s service?': '{do:service,day:2027-01-03} + {do:tell,about:service}',
+    'delete the youth service': '{do:refuse,why:service}', 'how do i make a new service?': '{do:}', 'tell the band rehearsal is on sunday': '{do:message,text:Rehearsal is on sunday,all:false}', 'make a service about grace': '{do:addTheme,n:4,about:grace}',
+    'remvoe silver jar': '{do:remove,items:[{name:silver jar}]}', 'set the metrnome to 72': '{do:metro,bpm:72}', 'we won\'t be doing silver jar': '{do:remove,items:[{name:silver jar}]}', 'not silver jar but taste and sing': '{do:remove,items:[{name:silver jar}]} + {do:add,items:[{name:taste and sing}]}',
+    'let\'s do taste and sing instead of silver jar': '{do:replace,a:{name:silver jar},items:[{name:taste and sing}]}', 'could we maybe have taste and sing before the sermon': '{do:add,items:[{name:taste and sing}],before:{name:the sermon}}',
+    'the drummer thinks 68 would be better': '{do:maybe,options:[{do:metro,bpm:68}]}', 'people need to see psalm 23 now': '{do:maybe,options:[{do:live,item:{ref:Psalm 23}},{do:add,items:[{ref:Psalm 23}]}]}', 'the weather is nice': '{do:}',
+  })) assert.strictEqual(p2(q), want, q);
+  for (const [q, want] of Object.entries({   // v2.11.2: a list for any occasion
+    'what if I have something on 4th january. add silver jar and psalm 23 to it': '{do:service,day:2027-01-04} + {do:add,items:[{name:silver jar},{ref:Psalm 23}]}', 'add silver jar to the 4th of january': '{do:service,day:2027-01-04} + {do:add,items:[{name:silver jar}]}', 'we have a youth camp on 8 jan, add silver jar': '{do:service,day:2027-01-08,name:Youth camp} + {do:add,items:[{name:silver jar}]}',
+    'add silver jar to the wedding': '{do:service,name:Wedding} + {do:add,items:[{name:silver jar}]}', 'create an event on 4 jan called New Year Dinner': '{do:service,fresh:true,day:2027-01-04,name:New Year Dinner}', 'add come to the party': '{do:add,items:[{name:come to the party}]}',
+  })) assert.strictEqual(p2(q), want, q);
+  assert.deepStrictEqual(['4 january', 'jan 4th 2028', 'sunday the 3rd of january', 'tomorrow', '29 dec', 'christmas eve', '31 feb', 'tuesday', 'next tuesday'].map(x => C.day(x, L2.now)), ['2027-01-04', '2028-01-04', '2027-01-03', '2026-12-30', '2026-12-29', '2027-12-24', '', '2026-12-29', '2027-01-05']);
+  const m = (q, by) => { const r = C.match(q, lib.songs, by); return r.hit ? r.hit.title : r.some.map(x => x.title).join('/'); };
+  assert.deepStrictEqual(['silvr jar', 'holy', 'taste & sing', 'silverjar', 'something else'].map(x => m(x)), ['Silver Jar', 'Holy Holy/Holy Light', 'Taste and Sing', 'Silver Jar', '']);
+});
+t('Apple’s model may only name actions from the list, about things that were said (v2.11.0)', () => {
+  const { planned } = require('../localllm.js'), l = a => JSON.stringify({ actions: a });
+  assert.deepStrictEqual(planned(l([{ do: 'add_to_service', what: 'Silver Jar' }, { do: 'add_to_service', what: 'Invented Song' }, { do: 'delete_library', what: 'silver' }, { do: 'none', what: '' }, { do: 'black_screen', what: '' }]), 'could we have silver jar'), [{ do: 'add_to_service', what: 'Silver Jar' }, { do: 'black_screen', what: '' }]);
+  assert.deepStrictEqual(planned('sorry', 'x'), []);
+});
+t('themes are suggested from the words, and help is found in the guide without a model (v2.11.0)', () => {
+  const T = require('../public/themes.js'), g = require('../gemini.js');
+  assert.deepStrictEqual(T.suggest({ title: 'At the Manger', body: '{c: Verse 1}\n[G]Bethlehem is quiet\nthe manger holds a newborn' }).slice(0, 1), ['Christmas']); assert.deepStrictEqual(T.suggest({ title: 'La', body: 'la la la' }), []);
+  assert.strictEqual(T.named('the blood'), 'Cross'); assert.strictEqual(T.named('easter'), 'Resurrection'); assert.strictEqual(T.named('sheep'), '');
+  const h = q => (g.help(q)[0] || {}).text || ''; assert.ok(/QR code/.test(h('how do musicians join with the QR code?'))); assert.ok(/speaker/i.test(h('where is the speaker\'s timer?'))); assert.strictEqual(h('zebra'), '');
 });
 t('Song search: results are read from the search page, video and social pages skipped (v0.17)', () => {
   const w = require('../webimport.js'), html = '<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.chordsite.com%2Famazing-grace&amp;rut=abc">Amazing Grace <b>Chords</b> &amp; Lyrics</a><a class="result__a" href="https://www.youtube.com/watch?v=1">video</a><a class="result__a" href="https://max.com/song">max</a><a class="result__a" href="https://www.chordsite.com/amazing-grace">dup</a>';

@@ -19,6 +19,12 @@ const foreign = p => {
     || t.some(x => ['darwin', 'win32', 'linux', 'android', 'freebsd'].includes(x) && x !== process.platform)
     || t.some(x => ['x64', 'arm64', 'arm', 'ia32'].includes(x) && x !== arch);
 };
+// LAMP's ears, for the Listen button (listen.js). Without Apple's tools, or on an older Mac, LAMP is packed without them and the button stays away
+if (process.platform === 'darwin') try {
+  const ears = path.join(out, 'lamp-listen');
+  execFileSync('swiftc', ['-O', '-swift-version', '5', '-parse-as-library', '-target', (arch === 'x64' ? 'x86_64' : 'arm64') + '-apple-macos26.0', path.join(root, 'listener/listen.swift'), '-o', ears], { stdio: ['ignore', 'ignore', 'pipe'] });
+  execFileSync('strip', ['-x', ears], { stdio: 'ignore' }); execFileSync('codesign', ['-f', '-s', '-', ears], { stdio: 'ignore' });
+} catch (e) { fs.rmSync(path.join(out, 'lamp-listen'), { force: true }); console.log('Packed without listening: ' + String(e.stderr || e.message).split('\n')[0]); }
 const modules = path.join(app, 'node_modules');
 for (const f of fs.readdirSync(modules, { recursive: true })) if (f.endsWith('.node') && foreign(f)) fs.rmSync(path.join(modules, f));
 // v2.8: leave out what LAMP never opens: other builds of the PDF reader, its drawing library (pages are drawn by the window), the database's C source, and files for programmers

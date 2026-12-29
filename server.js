@@ -36,6 +36,7 @@ function start(dbFile, base = 8000) {
   const changed = () => send({ type: 'library' }, windows);   // the library or the services changed underneath the main window (Google Drive, or something restored)
 
   // nothing is sent while the parts are being put together: the server does not listen yet
+  require('./listen').tell(m => send(m, windows));
   const live = makeLive({ db, fonts, send }), canva = makeCanva(db, port), remote = makeRemote({ db, live });
   const server = http.createServer(), wss = new WebSocketServer({ server, maxPayload: 1e6, verifyClient: ({ req }) => sameOrigin(req) }); wss.on('error', () => {});
   const files = makeFiles({ db, MEDIA, fonts, live });

@@ -1,5 +1,35 @@
 # Changelog
 
+## v2.11.2 - 2026-12-29
+- LAMP can listen (Mac, macOS 26 or later): the Listen button over Live hears the words through the microphone and suggests the next slide, another part of the song, another song in the service, or a Bible verse someone names. This version also brings everything listed under v2.11.0 and v2.11.1
+- You press the suggestion to use it. Tick Move slides by itself and LAMP turns the slides of the song or passage that is live. Whatever you press comes first: LAMP then waits five seconds. It never moves while the screens are black or cleared
+- Everything is heard on your Mac. No sound or words are kept or sent anywhere
+- The AI takes any occasion, not only a service: "I have something on 4th January", "add Way Maker to 4th January", "we have a youth camp on 8 January, add Way Maker"
+- Song editor: the key is no longer at the top right. LAMP reads it from the chords; it shows on the Chords button, and you can change it in there
+- Fixed: in the other layouts, when LAMP was slow to open, it could save the last list as an extra service called “Service” and open that one. If you see one you did not make, you can delete it
+- Fixed: the message with Undo no longer blocks the buttons behind it
+- Songs from the web and pasted songs no longer have a space before each line. A chord over the space before a word now sits on the word
+
+## v2.11.1 - 2026-12-29
+- The AI in LAMP understands much more by itself, without a Gemini key or Apple's model. This version also brings everything listed under v2.11.0
+- Services by day or name: "add All Hail King Jesus to a new service on 4th Jan", "add Way Maker for Sunday", "make a youth service for Friday with Psalm 23", "open the service on 3 January". One Undo takes all of it back
+- If there is no such service, LAMP says so and offers to make it, instead of adding the song somewhere else
+- Typing mistakes in the words themselves are forgiven: "dd", "remvoe", "metrnome"
+- Looser wording: "we won't be doing Holy Light", "maybe start with Way Maker", "Way Maker instead of Holy Light". When people would see or hear the change at once, LAMP shows buttons first
+- A song is added straight away when only one fits, even if a word is missing from its name
+- Fixed: Apple's model could offer nonsense such as "Set the metronome to 4th jan"
+
+## v2.11.0 - 2026-12-29
+- A new AI in LAMP: it reads what you ask by itself, without a key, an account or the internet, and does it
+- Ask for several things in one message: "add Morning Light and Silver Jar to the service, and Jeremiah 29:11 as well". Each part gets its own line saying what really happened, and one Undo takes everything back
+- It adds, removes, moves, swaps and replaces items in the service, also "three songs about grace". When several songs fit, it asks which one. When a song is not in your library, it offers to find it on the web
+- It sets the metronome, sends messages to the band, runs the speaker's timer, goes to the chorus, makes the screens black, and changes keys, tempos, themes and backgrounds
+- Help desk: type "nothing is showing", "the phones cannot connect" or "check everything". LAMP looks at what is really happening and gives you a button that puts it right
+- Songs, Filter: Suggest themes reads the words of your songs and suggests themes. You check them before they are saved. Group by theme sorts the list by them
+- Questions about LAMP are answered from its guide, also offline
+- Gemini and Apple's model are now optional helpers for looser wording. Gemini uses the same reliable commands. Apple's model only offers buttons, and nothing happens until you press one
+- Fixed: a song pasted into the chat was saved, but LAMP said that it had failed
+
 ## v2.10.3 - 2026-12-29
 - Drag anything into the service, see the whole service from top to bottom, and correct a song's words in Simple mode. This version also brings everything listed under v2.10.0, v2.10.1 and v2.10.2
 - In every layout: drag songs, Bible verses, presentations, media and music into the service, to the place you want. Where the library covers the service, hold what you drag over Service until it opens. Several chosen songs go together, Esc gives up, and Undo takes it back

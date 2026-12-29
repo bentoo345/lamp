@@ -9,9 +9,9 @@ function askYesNo(text) {
     document.body.appendChild(d); d.showModal();
   });
 }
-// The in-app assistant (v0.14): a chat panel (rail, Ask) and its Settings, AI controls.
-// The conversation runs here: each step goes to /api/gemini/chat; the model's tool calls run either on the server
-// (/api/gemini/tool: songs, Bible, screens) or here (the service order and backgrounds, which live in this page).
+// The assistant (AI in the left rail) and its Settings, AI controls. LAMP reads each request itself (commands.js), does it (assistant-do.js)
+// and checks for problems (helpdesk.js). What it cannot read goes to a model, if one is set up: Gemini through /api/gemini/chat, whose tool calls run
+// on the server (/api/gemini/tool) or here (lamp_command and backgrounds), or Apple's model, whose reading is only offered as buttons.
 // Uses the operator page's own globals: svc, svcAt, svcT, renderLive, toast, putAsset, loadMedia, load, loadPres, mById, pres, songs, cur, ttl, openSettings, $, $$.
 (() => {
   const A = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -27,18 +27,19 @@ function askYesNo(text) {
 .am code{background:#0006;padding:0 4px;border-radius:4px}.ac{font-size:11.5px;color:var(--m);padding-left:4px}.ac.bad{color:var(--bad)}
 .asug{display:flex;flex-direction:column;gap:6px}.asug button{text-align:left;font-size:12.5px}
 #asst .af{border-top:1px solid var(--b);padding:10px 12px}#asst .afi{display:flex;gap:8px;align-items:flex-end}#as_in{flex:1;resize:none;height:44px;max-height:120px;border-radius:8px;border:1px solid var(--b);background:var(--bg);color:var(--t);padding:8px 10px;font:inherit}
+#asst .al{padding:2px 0 2px 18px;position:relative}#asst .al.yes::before,#asst .al.no::before{content:'✓';position:absolute;left:0;color:var(--ok)}#asst .al.no::before{content:'!';left:5px;font-weight:700;color:var(--bad)}#asst .ab{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 7px 18px}#asst .ab button{font-size:12.5px;text-align:left}#asst .am .lk{margin:4px 0 0 14px}
 #asst .an{font-size:11px;color:var(--m);margin-top:6px}
 </style>`);
   document.body.insertAdjacentHTML('beforeend', `<aside id="asst" hidden>
 <div class="ah"><b style="color:var(--a)"><svg viewBox="0 0 960 212" height="14" width="63" role="img" aria-label="LAMP" style="display:inline-block;vertical-align:middle"><path fill="currentColor" fill-rule="evenodd" d="M800.3,39.7 801.0,38.7 886.0,38.7 893.0,39.7 899.0,41.7 905.3,45.7 909.0,49.3 914.0,59.3 915.3,66.3 915.7,75.7 915.0,82.3 913.0,89.7 910.0,95.0 905.0,100.3 899.0,104.0 892.7,106.0 883.0,107.0 801.0,106.7 800.3,105.3ZM762.3,5.0 762.7,207.7 800.3,207.7 800.3,141.7 801.3,140.3 890.0,140.3 904.3,138.7 918.0,134.7 930.7,127.7 939.0,120.0 945.7,110.3 950.7,97.7 953.3,82.0 953.7,69.7 951.7,51.3 948.7,41.0 941.7,28.0 933.7,19.3 926.0,14.0 912.0,8.0 896.3,5.0ZM0.7,4.7 0.0,5.7 0.3,161.0 2.0,172.7 4.0,179.0 10.3,190.0 17.7,197.0 25.3,201.7 36.7,205.7 49.7,207.7 164.7,207.7 165.3,174.7 164.3,173.3 56.3,173.3 47.7,171.0 42.7,166.7 39.0,158.3 38.3,150.3 38.3,5.0ZM458.7,12.7 455.0,18.7 453.0,26.7 453.3,207.7 490.0,207.3 489.7,45.7 490.3,45.0 501.0,67.3 558.0,196.0 561.7,201.7 566.7,206.0 573.0,208.7 578.7,209.7 586.0,209.7 594.3,207.7 600.7,203.7 605.7,197.0 672.7,46.3 674.0,45.0 674.7,45.7 674.3,207.3 711.3,207.3 711.3,27.7 708.7,17.3 703.0,10.0 696.3,6.0 690.0,4.0 671.7,3.3 660.3,6.0 654.7,9.3 650.7,13.3 644.0,25.7 582.7,166.3 581.7,166.0 518.7,21.7 514.0,13.7 509.7,9.3 504.0,6.0 498.3,4.0 490.7,3.0 479.0,3.3 470.7,5.0 464.0,8.0ZM282.3,9.0 276.7,14.7 271.0,24.7 192.0,199.7 189.0,207.7 229.7,207.3 298.7,51.0 304.3,39.7 305.7,40.3 345.7,130.3 345.0,131.0 289.3,131.0 275.3,163.0 359.3,163.0 361.0,164.7 380.3,207.7 420.7,207.7 340.7,29.7 332.7,14.3 324.7,7.3 319.7,5.0 311.7,3.0 298.3,3.0 293.3,4.0Z"/></svg> AI</b><button id="as_new" title="Start a new conversation">New chat</button><button id="as_x" title="Close">✕</button></div>
 <div id="as_log"></div>
-<div class="af"><div class="afi"><textarea id="as_in" placeholder="Ask how something works, or ask for a job…" rows="1"></textarea><button class="on" id="as_go">Send</button></div><div class="an" id="as_note">Answers can be wrong: check before a service.</div></div></aside>`);
+<div class="af"><div class="afi"><textarea id="as_in" placeholder="Say what to do, or ask a question…" rows="1"></textarea><button class="on" id="as_go">Send</button></div><div class="an" id="as_note">Answers can be wrong: check before a service.</div></div></aside>`);
   $('#rail .bot').insertAdjacentHTML('beforebegin', '<button id="ask_btn"><i><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 1c1 6 5 10 11 11-6 1-10 5-11 11-1-6-5-10-11-11C7 11 11 7 12 1z"/></svg></i>AI</button>');
 
   const log = $('#as_log'), say = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
-  const SUG = ['How do I put a song on the projector?', 'How do musicians’ phones show chords?', 'Add three songs about grace to the service', 'Make a calm dark blue background'];
+  const SUG = ['Nothing is showing on the projector', 'Add three songs about grace to the service', 'Suggest themes for my songs', 'How do musicians’ phones show chords?'];
   function intro() {
-    log.innerHTML = ''; say('am', 'Hello. I can explain how LAMP works, and build things for you: add songs to the service order, rearrange it, write a welcome slideshow, or design a background.');
+    log.innerHTML = ''; say('am', 'Hello. Tell me what to do in plain words, such as “add Psalm 23 to a new service on Sunday”. I can also explain LAMP, or find out what is wrong.');
     const s = say('asug', SUG.map(t => `<button>${A(t)}</button>`).join('')); s.onclick = e => { const b = e.target.closest('button'); if (b) ask(b.textContent); };
   }
   async function open() {
@@ -46,49 +47,25 @@ function askYesNo(text) {
     try { cfg = await fetch('/api/gemini').then(r => r.json()); } catch { cfg = null; }
     noteUpdate();
     if (!log.children.length) intro();
-    let lm = null; try { lm = await fetch('/api/llm').then(r => r.json()); } catch {}
-    if (cfg && !cfg.hasKey && !(lm && lm.model) && !log.querySelector('.nokey')) { const d = say('am e nokey', 'The assistant needs a free Gemini key or a local model first. <button id="as_set">Open Settings › AI</button>'); d.querySelector('button').onclick = () => { openSettings(); $('#st_tabs button[data-t="ai"]').click(); }; }
   }
   async function noteUpdate() {
     let u = null, l = null; try { u = await fetch('/api/gemini/usage').then(r => r.json()); l = await fetch('/api/llm').then(r => r.json()); } catch {}
     const local = l && l.prefer === 'local' && l.model, gem = u && cfg && cfg.hasKey;
-    $('#as_note').textContent = 'Answers can be wrong: check before a service.' + (local ? ' · local ' + l.model : u ? ' · ' + u.model + ' · ' + u.total + ' request' + (u.total === 1 ? '' : 's') + ' today' : '');
+    $('#as_note').textContent = !gem && !(l && l.model) ? 'Works on this computer. Nothing is sent anywhere.' : 'Answers can be wrong: check before a service.' + (local || !gem ? '' : ' · ' + u.model + ' · ' + u.total + ' request' + (u.total === 1 ? '' : 's') + ' today');
   }
   const close = () => { $('#asst').hidden = true; $('#ask_btn').classList.remove('on'); };
   window.askToggle = () => $('#asst').hidden ? open() : close();
   $('#ask_btn').onclick = window.askToggle; $('#as_x').onclick = close;
-  $('#as_new').onclick = () => { if (busy) return; hist = []; intro(); };
+  $('#as_new').onclick = () => { if (busy) return; hist = []; Doer.forget(); intro(); };
 
-  // ---- tools that run in this page
+  // ---- tools for Gemini that run in this page
   const kindName = t => ({ pres: 'presentation', head: 'heading', timer: 'countdown', track: 'music' })[t] || t;   // private notes are not passed on
-  const rows = () => svc.map((s, i) => ({ position: i + 1, type: kindName(svcT(s)), id: s.id, title: s.title }));
-  const keepAt = fn => { const was = svcAt >= 0 ? svc[svcAt] : null; fn(); svcAt = was ? svc.indexOf(was) : -1; renderLive(); };   // the current item stays current wherever it moves
   const ok = r => ({ result: r }), bad = m => ({ error: m });
-  async function svcTool(name, a) {
-    if (name === 'service_get') return ok({ items: rows(), current: svcAt >= 0 ? svcAt + 1 : null });
-    if (name === 'service_add') {
-      let it;
-      if (a.type === 'song') { const s = await fetch('/api/songs/' + (+a.id || 0)).then(r => r.json()); if (!s.id) return bad('No song with id ' + a.id); it = { t: 'song', id: s.id, title: s.title, key: s.key }; }
-      else if (a.type === 'presentation') { const p = await fetch('/api/pres/' + (+a.id || 0)).then(r => r.json()); if (!p.id) return bad('No presentation with id ' + a.id); it = { t: 'pres', id: p.id, title: p.title, sub: 'Presentation' }; }
-      else if (a.type === 'media') { const m = mById(+a.id); if (!m) return bad('No media item with id ' + a.id); it = { t: 'media', id: m.id, title: m.name, sub: m.type === 'video' ? 'Video' : 'Image' }; }
-      else if (a.type === 'heading') { if (!String(a.title || '').trim()) return bad('A heading needs a title.'); it = { t: 'head', title: String(a.title).trim().slice(0, 80) }; }
-      else return bad('type must be song, presentation, media or heading');
-      const at = a.position >= 1 && a.position <= svc.length ? Math.round(a.position) - 1 : svc.length;
-      keepAt(() => svc.splice(at, 0, it)); Services.told('“' + it.title + '”', Services.label());
-      return ok({ added: it.title, position: at + 1, items: svc.length });
-    }
-    const n = svc.length;
-    if (name === 'service_move') {
-      const f = Math.round(a.from) - 1, t = Math.round(a.to) - 1;
-      if (!(f >= 0 && f < n && t >= 0 && t < n)) return bad('Positions must be between 1 and ' + n + '.');
-      keepAt(() => svc.splice(t, 0, svc.splice(f, 1)[0])); return ok({ moved: svc[t].title, to: t + 1 });
-    }
-    if (name === 'service_remove') {
-      const i = Math.round(a.position) - 1; if (!(i >= 0 && i < n)) return bad('Position must be between 1 and ' + n + '.');
-      const gone = svc[i]; keepAt(() => svc.splice(i, 1)); return ok({ removed: gone.title });
-    }
-    if (name === 'service_clear') { if (!n) return ok({ cleared: 0 }); if (!await askYesNo('Let the assistant empty the service order (' + n + ' items)?')) return bad('The operator said no.'); svc = []; svcAt = -1; renderLive(); return ok({ cleared: n }); }
-    return bad('Unknown tool ' + name);
+  const serviceNow = () => ok({ items: svc.map((s, i) => ({ position: i + 1, type: kindName(svcT(s)), id: s.id, title: s.title })), current: svcAt >= 0 ? svcAt + 1 : null });
+  async function command(a) {
+    const list = [].concat(a.commands || []).map(String).slice(0, 20), cmds = Commands.parse(list.join('\n'), await Doer.library()), shut = cmds.filter(c => Doer.seen(c) && !(cfg && cfg.live));
+    const r = await Doer.run(cmds.filter(c => !shut.includes(c))); show(r);
+    return ok({ results: r.lines.map(l => (l.ok ? 'done: ' : l.ok === null ? 'the operator must choose: ' : 'not done: ') + Doer.say(l)), ...(r.left.length ? { not_understood: r.left.map(c => c.said) } : {}), ...(shut.length ? { refused: shut.map(c => c.said + ': changing the screens is switched off for Gemini in Settings, AI') } : {}) });
   }
   async function mkBg(a) {   // SVG from the model -> 1920x1080 PNG -> the Backgrounds tab
     let svg = String(a.svg || ''); if (!/xmlns\s*=/.test(svg.slice(0, 400))) svg = svg.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');   // an SVG picture needs its namespace
@@ -104,12 +81,12 @@ function askYesNo(text) {
       const id = await putAsset(png, nm + '.png', 'bg'); await loadMedia(); toast('Added background “' + nm + '”'); return ok({ added: nm, id });
     } catch (e) { return bad('The picture could not be drawn: ' + (e.message || e)); } finally { URL.revokeObjectURL(url); }
   }
-  const LABEL = { lamp_search_songs: 'Searching songs', lamp_get_song: 'Reading a song', lamp_list: 'Looking in the library', lamp_bible: 'Looking up the Bible', lamp_go_live: 'Sending it live', lamp_slide: 'Moving slides', lamp_display: 'Changing the screens', lamp_video: 'Controlling the video', lamp_save_song: 'Saving a song', lamp_transpose_song: 'Changing the key', lamp_create_presentation: 'Making a presentation', lamp_status: 'Checking what is live', web_add_song: 'Finding the song on the web and saving it', web_import_song: 'Reading the page and saving the song', service_get: 'Reading the service', service_add: 'Adding to the service', service_move: 'Rearranging the service', service_remove: 'Removing from the service', service_clear: 'Clearing the service', make_background: 'Drawing a background' };
+  const LABEL = { lamp_search_songs: 'Searching songs', lamp_get_song: 'Reading a song', lamp_list: 'Looking in the library', lamp_bible: 'Looking up the Bible', lamp_go_live: 'Sending it live', lamp_slide: 'Moving slides', lamp_display: 'Changing the screens', lamp_video: 'Controlling the video', lamp_save_song: 'Saving a song', lamp_transpose_song: 'Changing the key', lamp_create_presentation: 'Making a presentation', lamp_status: 'Checking what is live', web_add_song: 'Finding the song on the web and saving it', web_import_song: 'Reading the page and saving the song', service_get: 'Reading the service', lamp_command: 'Working in LAMP', make_background: 'Drawing a background' };
   async function runTool(fc) {
     const chip = say('ac', '… ' + A(LABEL[fc.name] || fc.name)); let res;
     try {
       const a = fc.args || {};
-      if (fc.name.startsWith('service_')) res = await svcTool(fc.name, a);
+      if (fc.name === 'service_get') res = serviceNow(); else if (fc.name === 'lamp_command') res = await command(a);
       else if (fc.name === 'make_background') res = await mkBg(a);
       else if (/^web_(add|import)_song$/.test(fc.name) && !webOk && !(webOk = await askYesNo('Add songs from the web?\n\nLyrics and chords are usually copyrighted. Use this for songs your church licence (for example CCLI) covers, and for public-domain hymns. You can check each song in the library afterwards.\n\nContinue?'))) res = bad('The operator chose not to add songs from the web.');
       else if (/^lamp_(save|transpose)_song$/.test(fc.name) && a.id && !await askYesNo('Let the assistant change “' + ((songs.find(s => s.id === +a.id) || {}).title || 'song ' + a.id) + '”?')) res = bad('The operator said no.');
@@ -120,19 +97,56 @@ function askYesNo(text) {
   }
   const ctx = () => { try { return 'Live: ' + (cur ? ttl(cur) : 'nothing') + '. The service order has ' + svc.length + ' item(s).'; } catch { return ''; } };
 
+  // ---- what LAMP did: one line for each part, buttons where there is a choice, and one Undo
+  const words = l => l.map(x => (x.ok === false ? 'Not done: ' : '') + Doer.say(x)).join('\n');
+  function show(r) {
+    if (!r.lines.length) return; const d = say('am', ''); d.dataset.raw = '';
+    for (const l of r.lines) {
+      const p = document.createElement('div'); p.className = 'al' + (l.ok === false ? ' no' : l.ok ? ' yes' : ''); p.textContent = Doer.say(l); d.append(p); if (!l.buttons || !l.buttons.length) continue;
+      const bs = document.createElement('div'); bs.className = 'ab'; d.append(bs);
+      for (const b of l.buttons) { const x = document.createElement('button'); x.textContent = b.raw ? b.t : I18N.t(b.t); bs.append(x);
+        x.onclick = async () => { if (busy) return; busy = true; const kids = [...bs.children]; if (b.stay) x.disabled = true; else kids.forEach(k => k.disabled = true); try { const n = await Doer.press(b); if (n.lines.length) { show(n); hist.push({ role: 'user', parts: [{ text: '(pressed ' + b.t + ')' }] }, { role: 'model', parts: [{ text: words(n.lines) }] }); } if (!b.stay && n.lines.some(y => y.ok === false)) kids.forEach(k => k.disabled = false); } finally { busy = false; } }; }
+    }
+    if (r.undo) { const u = document.createElement('button'); u.className = 'lk'; u.textContent = I18N.t('Undo'); u.onclick = async () => { u.remove(); show({ lines: [await r.undo()] }); }; d.append(u); }
+    log.scrollTop = log.scrollHeight;
+  }
+  // Apple's model has read a loosely worded request. It can be wrong or add things, so each action is a button: only what is pressed is done
+  const AS = { add_to_service: w => ({ do: 'add', items: [thing(w)] }), remove_from_service: w => ({ do: 'remove', items: [thing(w)] }), show_now: w => ({ do: 'live', item: thing(w) }), message_to_band: w => ({ do: 'message', text: w[0].toUpperCase() + w.slice(1) }), black_screen: () => ({ do: 'screen', to: 'black' }), show_words: () => ({ do: 'screen', to: 'show' }),
+    set_metronome_bpm: w => { const n = +(/\d+/.exec(Commands.digits(w)) || [0])[0]; return n ? { do: 'metro', bpm: n } : null; }, find_songs_about: w => ({ do: 'find', about: w }), add_songs_about: w => ({ do: 'addTheme', n: 3, about: w }), something_is_broken: () => ({ do: 'check', about: 'all' }) };
+  const thing = w => { const r = Commands.refs(w); return r.length ? { ref: r[0] } : { name: w }; };
+  async function confirm(actions) {
+    const options = actions.map(a => AS[a.do](a.what)).filter(Boolean); if (!options.length) return false; show(await Doer.run([{ do: 'maybe', options }])); return true;
+  }
+  async function helpFrom(q) {   // the guide itself, when there is no model to put it into words
+    const { answers } = await post('/api/help', { q }); if (answers.length) for (const x of answers) say('am', (x.title ? '<b>' + A(x.title) + '</b><br>' : '') + md(x.text)); return !!answers.length;
+  }
+
+  // One request. LAMP reads it itself first (commands.js) and does what it is sure of; only the rest goes to a model, if one is set up
   async function ask(text) {
     text = String(text || '').trim(); if (!text || busy) return;
-    const s = log.querySelector('.asug'); if (s) s.remove();
-    say('am u', md(text)); hist.push({ role: 'user', parts: [{ text }] }); busy = true; $('#as_go').disabled = true;
-    let prov = null;   // the engine that started this job finishes it
-    const wait = say('ac', '… thinking'); let sec = 0; const tick = setInterval(() => { wait.textContent = '… thinking ' + (++sec) + ' s' + (sec > 20 ? ' (Google is slow right now)' : ''); }, 1000);
+    const s = log.querySelector('.asug'); if (s) s.remove(); say('am u', md(text)); busy = true; $('#as_go').disabled = true; let rest = text, does = false;
+    try {
+      const got = await Doer.pasted(text); let r = got, cmds = [];
+      if (!got) { cmds = Commands.parse(text, await Doer.library()); r = await Doer.run(cmds); }
+      show(r); if (r.lines.length) hist.push({ role: 'user', parts: [{ text }] }, { role: 'model', parts: [{ text: words(r.lines) }] });
+      rest = r.left.map(c => c.said).join(' '); does = r.left.some(c => !c.ask); if (!rest) return;
+      const lm = await fetch('/api/llm').then(x => x.json()).catch(() => ({})); cfg = await fetch('/api/gemini').then(x => x.json()).catch(() => cfg); const apple = !!lm.model, gem = !!(cfg && cfg.hasKey);
+      const byApple = async () => { if (!does || !apple) return false; const w = thinking(); try { const p = await post('/api/llm/plan', { text: rest }); if (p.error || !await confirm(p.actions)) return false; hist.push({ role: 'user', parts: [{ text: rest }] }, { role: 'model', parts: [{ text: '(I showed the operator buttons for what they may have meant.)' }] }); return true; } finally { w(); } };
+      const byGuide = async () => !does && await helpFrom(rest), here = async () => await byApple() || await byGuide();   // what this computer can do by itself
+      if (gem && lm.prefer !== 'local') return await gemini(rest, here); if (await here()) return; if (gem) return await gemini(rest, async () => false);
+      say('am', does ? 'I did not understand “<span data-raw>' + A(rest) + '</span>”.' : 'I could not find that in LAMP’s guide.'); say('ac', 'Try: add a song by name, “set the metronome to 72”, “tell the band last chorus”, or “nothing is showing”.');
+    } catch (e) { say('am e', 'Something went wrong: ' + A(e.message || e)); }
+    finally { noteUpdate(); busy = false; $('#as_go').disabled = false; $('#as_in').focus(); log.scrollTop = log.scrollHeight; if (hist.length > 80) hist = hist.slice(-60); }
+  }
+  function thinking() { const w = say('ac', '… thinking'); let n = 0; const t = setInterval(() => { w.textContent = '… thinking ' + (++n) + ' s'; }, 1000); return () => { clearInterval(t); w.remove(); }; }
+  // a conversation with Gemini. otherwise: what to do when it cannot be reached
+  async function gemini(text, otherwise) {
+    hist.push({ role: 'user', parts: [{ text }] }); let stop = thinking();
     try {
       for (let step = 0; step < 8; step++) {
-        const r = await post('/api/gemini/chat', { contents: hist, ctx: ctx(), provider: prov });
-        if (r.error) { say('am e', A(r.error)); if (step === 0) hist.pop(); else hist.push({ role: 'model', parts: [{ text: '(I could not finish that.)' }] }); return; }
-        if (r.provider) prov = r.provider;
+        const r = await post('/api/gemini/chat', { contents: hist, ctx: ctx() });
+        if (r.error) { stop(); if (step === 0) { hist.pop(); if (await otherwise()) return; } else hist.push({ role: 'model', parts: [{ text: '(I could not finish that.)' }] }); say('am e', A(r.error)); return; }
         if (r.note) say('ac', A(r.note));
-        if (r.provider === 'local' && step === 0) say('ac', 'Local model ' + A(r.model || '') + (r.ms ? ', ' + (r.ms / 1000).toFixed(0) + ' s' : ''));
         hist.push(r.content);   // kept exactly as Google sent it (thought signatures)
         const parts = r.content.parts || [], txt = parts.filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
         if (txt) say('am', md(txt));
@@ -142,8 +156,7 @@ function askYesNo(text) {
         hist.push({ role: 'user', parts: out });
       }
       say('am e', 'That took too many steps. Try again with a smaller request.'); hist.push({ role: 'model', parts: [{ text: '(Stopped: too many steps.)' }] });
-    } catch (e) { say('am e', 'Something went wrong: ' + A(e.message || e)); hist.pop(); }
-    finally { noteUpdate(); clearInterval(tick); wait.remove(); busy = false; $('#as_go').disabled = false; $('#as_in').focus(); log.scrollTop = log.scrollHeight; if (hist.length > 80) hist = hist.slice(-60); }
+    } finally { stop(); }
   }
   const send = () => { const t = $('#as_in').value; $('#as_in').value = ''; ask(t); };
   $('#as_go').onclick = send;

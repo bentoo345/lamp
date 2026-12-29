@@ -14,6 +14,7 @@ module.exports = x => {
   const refused = (req, p) => {
     if (req.headers['x-lamp-client'] !== 'mcp') return ''; const a = ai();
     if (!a.on) return 'AI control is switched off in LAMP, Settings, AI.'; if (req.method === 'GET') return '';
+    if (p === '/api/listen') return 'Only the person at LAMP can turn the microphone on or off.';
     if (p === '/api/ai') return 'Assistants cannot change these settings.';
     return /^\/api\/(songs|pres|services|deleted|history)(\/|$)/.test(p) && !a.edit ? 'Editing by assistants is switched off in LAMP, Settings, AI. Ask the operator to tick "Let assistants add and edit songs and presentations".' : '';
   };

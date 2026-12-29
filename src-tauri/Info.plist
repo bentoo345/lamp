@@ -4,5 +4,9 @@
 <dict>
   <key>NSAppleEventsUsageDescription</key>
   <string>LAMP plays your Spotify links in the Spotify app when you press Play.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>When you press Listen, LAMP hears the words and suggests the next slide or verse. The sound stays on this Mac and is not kept.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>When you press Listen, this Mac turns the words into text, so that LAMP can suggest the next slide or verse.</string>
 </dict>
 </plist>

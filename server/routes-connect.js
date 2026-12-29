@@ -1,6 +1,6 @@
 // Settings, screens and phones, and everything outside LAMP: this computer, Google Drive, Canva and the AI assistants. How routes work: see api.js
 const path = require('path'), QR = require('qrcode'), Screens = require('../public/screens');
-const shell = require('../shell'), openOS = require('../platform'), net = require('../net'), gemini = require('../gemini'), llm = require('../localllm'), { page } = require('./pages');
+const shell = require('../shell'), openOS = require('../platform'), net = require('../net'), gemini = require('../gemini'), llm = require('../localllm'), listen = require('../listen'), { page } = require('./pages');
 
 module.exports = ({ db, live, files, remote, drive, canva, ai, port, phones, BACKUPS }) => {
   const OK = { ok: 1 };
@@ -14,6 +14,8 @@ module.exports = ({ db, live, files, remote, drive, canva, ai, port, phones, BAC
   };
   const computer = {
     '/api/battery': () => openOS.battery(),
+    'GET /api/listen': () => listen.status(),
+    'POST /api/listen': async q => { const b = await q.body(); return b.words ? listen.words(b.words) : b.on ? listen.start(b) : listen.stop(); },   // the microphone, on or off (listen.js)
     'POST /api/shell': async q => { const b = await q.body(); return { r: await shell.call(String(b.cmd), b.arg) }; },   // the desktop app's window controls, confirmations and web links
     'GET /api/net': q => net.report(port(), phones(), q.get('quick') === '1'),   // addresses, internet test and the phones connected
     'POST /api/net/own': async q => net.ownSet((await q.body()).do),   // asks for the Mac's password
@@ -57,6 +59,8 @@ module.exports = ({ db, live, files, remote, drive, canva, ai, port, phones, BAC
     'POST /api/gemini/chat': async q => gemini.chat(db, await q.body()),
     'POST /api/gemini/tool': async q => { const b = await q.body(); return gemini.runTool(db, 'http://127.0.0.1:' + port(), String(b.name || ''), b.args, !!gemini.cfg(db).live); },
     'GET /api/llm': llmNow,
+    'POST /api/llm/plan': async q => llm.plan(String((await q.body()).text || '')),   // a loosely worded request, read by Apple's model
+    'POST /api/help': async q => ({ answers: gemini.help(String((await q.body()).q || '')) }),   // from the guide, without a model
     'POST /api/llm': async q => { llm.save(db, await q.body()); return llmNow(); },
   };
   return { ...screens, ...computer, ...google, ...canvaRoutes, ...assistants };
