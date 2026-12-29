@@ -25,6 +25,12 @@ if (process.platform === 'darwin') try {
   execFileSync('swiftc', ['-O', '-swift-version', '5', '-parse-as-library', '-target', (arch === 'x64' ? 'x86_64' : 'arm64') + '-apple-macos26.0', path.join(root, 'listener/listen.swift'), '-o', ears], { stdio: ['ignore', 'ignore', 'pipe'] });
   execFileSync('strip', ['-x', ears], { stdio: 'ignore' }); execFileSync('codesign', ['-f', '-s', '-', ears], { stdio: 'ignore' });
 } catch (e) { fs.rmSync(path.join(out, 'lamp-listen'), { force: true }); console.log('Packed without listening: ' + String(e.stderr || e.message).split('\n')[0]); }
+// and its MIDI ears (midi.js), in the same way
+if (process.platform === 'darwin') try {
+  const ears = path.join(out, 'lamp-midi');
+  execFileSync('swiftc', ['-O', '-swift-version', '5', '-runtime-compatibility-version', 'none', '-target', (arch === 'x64' ? 'x86_64' : 'arm64') + '-apple-macos11.0', path.join(root, 'listener/midi.swift'), '-o', ears], { stdio: ['ignore', 'ignore', 'pipe'] });
+  execFileSync('strip', ['-x', ears], { stdio: 'ignore' }); execFileSync('codesign', ['-f', '-s', '-', ears], { stdio: 'ignore' });
+} catch (e) { fs.rmSync(path.join(out, 'lamp-midi'), { force: true }); console.log('Packed without MIDI: ' + String(e.stderr || e.message).split('\n')[0]); }
 const modules = path.join(app, 'node_modules');
 for (const f of fs.readdirSync(modules, { recursive: true })) if (f.endsWith('.node') && foreign(f)) fs.rmSync(path.join(modules, f));
 // v2.8: leave out what LAMP never opens: other builds of the PDF reader, its drawing library (pages are drawn by the window), the database's C source, and files for programmers

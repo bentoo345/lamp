@@ -21,10 +21,13 @@
 #ctl{position:fixed;right:10px;bottom:10px;display:flex;gap:6px;align-items:center}#ctl button{font:14px system-ui;padding:8px 14px;border-radius:20px;border:1px solid #fff4;background:#000a;color:#fff;cursor:pointer}
 [hidden]{display:none!important}
 </style><link rel="stylesheet" href="/type.css"><style>
+.ch.nw{align-self:flex-start;background:#37c5ab;color:#06211c;border-radius:.25em;padding:0 .28em;margin-right:.25em;text-shadow:none}#cued{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:.25em;text-align:center;font-size:7vmin;font-weight:800;line-height:1.2;color:#14161a}#cued small{font-size:.65em;opacity:.8;margin-right:.35em}
+#call{position:fixed;z-index:5;display:flex;gap:.1em .5em;align-items:center;justify-content:center;background:#000;border-top:.4vmin solid var(--ch);color:var(--ch);font-weight:800;line-height:1.1;overflow:hidden;white-space:nowrap}#call small{font-size:.45em;opacity:.6}#call .ex{font-size:.6em}
 html,body{font-family:Inter,system-ui,sans-serif}
 </style>
 <div id="bg"></div><div id="full" hidden></div>
 <div id="wrap"><div class="box" id="words"></div><div class="box" id="next"></div><div class="box" id="title"></div><div class="box" id="key"></div><div class="box" id="clock"></div><div class="box" id="metro"></div><div class="box" id="timer"></div><div id="extra"></div></div>
+<div id="call" hidden></div><div id="cued" hidden></div>
 <div id="edge"></div><div id="ctl" hidden><button id="early" title="Beat earlier on this device">−</button><button id="nud" title="Timing of the beat on this device. Press to reset"></button><button id="late" title="Beat later on this device">+</button><button id="snd">🔈 Click sound off</button></div>
 <script src="/i18n.js"></script><script src="/msg.js"></script>
 <script src="chords.js"></script><script src="screens.js"></script>
@@ -68,7 +71,7 @@ function content(){const c=cfg,live=mode==='pres'?st&&(st.pres||st.media):st&&st
   const o={words:'',next:'',full:'',title:'',key:'',after:null};
   const lab=n=>c.section?`<div class="lab" style="color:${Chords.color(n)}">${E(n)}</div>`:'',band=x=>c.band?`<div class="band">${x}</div>`:`<div>${x}</div>`;
   const lines=t=>t?`<div class="wr">${t.split('\n').map(l=>`<div class="ln">${E(l)||'&nbsp;'}</div>`).join('')}</div>`:'';
-  if(m.song){const s=m.song,sm=Chords.live(s.body),so=!c.chords&&s.alt&&s.alt[c.lang]?Chords.live(s.alt[c.lang]):sm,sl=so.length===sm.length?so:sm,x=sl[m.slide],y=sl[m.slide+1],nk=c.numbers&&s.key?s.key:'',fl=Chords.useFlat(s.key,0),text=z=>Chords.html(z,0,c.chords,fl,nk,!c.chords);
+  if(m.song){const s=m.song,sm=Chords.swap(Chords.live(s.body),m.swaps),so=!c.chords&&s.alt&&s.alt[c.lang]?Chords.live(s.alt[c.lang]):sm,sl=so.length===sm.length?so:sm,x=sl[m.slide],y=sl[m.slide+1],nk=c.numbers&&s.key?s.key:'',fl=Chords.useFlat(s.key,0),text=z=>Chords.html(z,0,c.chords,fl,nk,!c.chords);
     o.title=s.title;o.key=s.key?'Key of '+s.key:'';
     if(x&&!x.empty)o.words=band(lab(x.name)+text(x));
     o.next=`<div>${y?lab(y.name)+text(y):'<div class="ln">End of song</div>'}</div>`}
@@ -89,6 +92,11 @@ function content(){const c=cfg,live=mode==='pres'?st&&(st.pres||st.media):st&&st
     const v=!c.videos?'':x.type==='youtube'?Chords.ytTag(x.file,true,m.vid&&m.vid.loop):x.type==='video'?`<video data-live src="/media/${E(x.file)}" preload="auto" muted playsinline></video>`:`<img src="/media/${E(x.file)}">`;
     if(!v);else if(c.slides==='fill')o.full=c.boxes.words.on?v:'';else o.words=`<div class="vis">${v}</div>`}
   return o}
+// chords called out by the music director, on screens that show chords: over the Next box, or along the bottom
+let cuedT=0,cuedK='';
+function called(c){{const q=st&&!editing&&c.type==='stage'&&st.cued,w=$('cued'),k=q?q.tok+q.at:'';if(k!==cuedK){cuedK=k;clearTimeout(cuedT);w.hidden=!q;if(q){w.style.background=Chords.color(q.name);w.innerHTML=`<small>${I18N.t('Next')}</small><span data-raw>${E(q.name)}</span>`;cuedT=setTimeout(()=>{w.hidden=true},6000)}}}   // the MD's cue, for a moment
+  const x=st&&st.call,e=$('call'),on=!!x&&c.chords&&!editing;e.hidden=!on;if(!on)return;const n=c.boxes.next,b=n.on?n:{x:0,y:78,w:100,h:22},count=x.list.length+(x.was?.5:0);
+  Object.assign(e.style,{left:b.x+'%',top:b.y+'%',width:b.w+'%',height:b.h+'%',fontSize:Math.min(innerHeight*b.h/100*.72,innerWidth*b.w/100/Math.max(1,count)/2.1)+'px'});e.innerHTML=Screens.callHtml(x,0,!!c.numbers)}
 function render(){
   const base=draft||(st&&(st.screens||[]).find(s=>s.id===q.get('id')))||null,slideMode=editing?mode==='pres':!!(st&&(st.pres||st.media));
   cfg=base&&slideMode&&base.pres?{...base,...base.pres}:base;
@@ -109,7 +117,7 @@ function render(){
     if(k!=='clock'&&k!=='timer')Object.assign(e.style,{alignItems:side,textAlign:c.align,justifyContent:k==='title'||k==='key'?'center':{top:'flex-start',middle:'center',bottom:'flex-end'}[c.pos]});
     if(k==='timer')e.style.alignItems=b.x+b.w/2<50?'flex-start':'flex-end';
     if(k==='title'||k==='clock'||k==='key'||k==='timer')e.style.fontSize=Math.min(innerHeight*b.h/100*.75,k==='key'?innerWidth*b.w/100*.2:k==='timer'?innerWidth*b.w/100*.22:1e4)+'px'}
-  talk()
+  talk();called(c);
   const bg=c.media&&st&&st.bg&&!o.full?st.bg:null,bk=bg?bg.file:'';
   if(bk!==bgKey){bgKey=bk;$('bg').innerHTML=!bg?'':bg.type==='video'?`<video src="/media/${E(bg.file)}" autoplay loop muted playsinline></video>`:`<img src="/media/${E(bg.file)}">`;const v=$('bg').querySelector('video');if(v)Chords.joinLoop(v,st.bgAt,now())}
   const size=[c,innerWidth,innerHeight],max=9*unit()*c.size/100,head=JSON.stringify([o.title,o.key,size]);

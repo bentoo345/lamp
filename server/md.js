@@ -1,0 +1,49 @@
+// The music director (MD): one phone on stage, with its own PIN, that cues sections and songs and calls out chords (public/md.js). It has nothing of the phone remote: no library, no messages, no black screen.
+const { C } = require('../pdf');
+const CHORD = /^[A-G][#b]?(m|dim)?(7|sus4|sus2|maj7)?(\/[A-G][#b]?)?$/;
+
+module.exports = ({ db, live }) => {
+  const S = live.state, service = () => db.service(db.setGet('service.open', '')), shown = x => !['head', 'track'].includes(x.t || 'song');
+  const QUICK = ['Lower', 'Higher', 'Speed up', 'Slow down'];   // always at hand on the MD's page
+  const tell = t => live.setMsg({ text: t, to: ['phones', ...live.screens().filter(x => x.type === 'stage').map(x => x.id)], secs: 6 });   // everyone who plays
+  // an item of the open service, sent live the way the main window does it
+  const item = x => {
+    const t = x.t || 'song', part = x.k;
+    if (t === 'timer') return live.go({ timer: { k: x.k, title: x.title, mins: x.mins, until: x.until, bg: x.bg, auto: x.auto, font: x.font, size: x.size, color: x.color }, part, blank: false });
+    live.go({ part, ...(t === 'song' ? { order: x.order || null, lang: x.lang || '' } : {}), [t === 'song' ? 'songId' : t === 'pres' ? 'presId' : 'mediaId']: x.id, slide: 0, blank: false });
+  };
+  const exists = x => (x.t || 'song') === 'song' ? !!db.get(x.id) : x.t === 'pres' ? !!db.presGet(x.id) : x.t === 'media' ? !!db.mediaGet(x.id) : true;
+  return {
+    list: () => { const s = service(); return { name: s ? s.name : '', items: s ? live.setlist(s) : [] }; },
+    tell, say: b => { const t = QUICK[+b.n]; if (t) tell(t); },
+    // start, stop, or another tempo for this song until the next one; the song in the library keeps its own
+    metro: b => live.go({ metro: { ...(typeof b.on === 'boolean' ? { on: b.on } : {}), ...(+b.bpm ? { bpm: +b.bpm, give: true } : {}) } }),
+    item: b => { const s = service(), x = s && s.items.find(x => x.k === b.k && shown(x)); if (!x || !exists(x)) return { error: 'That is no longer in the service.' }; item(x); },
+    cue: b => { if (S.song) live.cue(String(b.tok || ''), !!b.now); },
+    // a kind of section, from a pedal, a pad or the MD's own pedal: the one that is meant, without knowing the song. Verse is the next verse
+    section: b => {
+      if (!S.song) return; const kind = { verse: /^V\d*$/, pre: /^Pre-C/, chorus: /^C\d*$/, bridge: /^B\d*$/ }[b.kind], all = kind ? C.parts(S.song.src || S.song.body).filter(p => kind.test(C.short(p.name))) : []; if (!all.length) return;
+      const sung = C.live(S.song.body, S.lps).slice(0, S.slide + 1).map(x => x.name).reverse().find(n => all.some(p => p.name === n)), i = all.findIndex(p => p.name === sung);
+      live.cue((b.kind === 'verse' ? all[Math.min(i + 1, all.length - 1)] : all[Math.max(i, 0)]).tok, !!b.now);
+    },
+    follow: b => live.follow(!!b.on),
+    again: () => { if (!S.song) return; const at = C.sections(C.live(S.song.body, S.lps)).filter(x => x.i <= S.slide).pop(); if (at) live.go({ slide: at.i, step: 0, blank: false }); },
+    // one slide or click on, or back; after the last one, the next item of the service
+    step: b => {
+      const d = b.d < 0 ? -1 : 1, p = S.pres, clicks = i => p && p.slides[i] ? C.steps(p.slides[i]) : 0, n = S.song ? C.live(S.song.body, S.lps).length : p ? p.slides.length : S.media ? 1 : 0;
+      if (d > 0 ? S.step < clicks(S.slide) : S.step > 0) return live.go({ step: S.step + d, blank: false });
+      const to = S.slide + d; if (n && to >= 0 && to < n) return live.go({ slide: to, step: d < 0 ? clicks(to) : 0, blank: false });
+      const s = d > 0 && service(), at = s ? s.items.findIndex(x => x.k === S.part) : -1; if (!s || (n && (at < 0 || S.svc !== s.uid))) return;
+      const next = s.items.slice(at + 1).find(x => shown(x) && exists(x)); if (next) item(next);
+    },
+    // a chord of the section that is live (or of sec) becomes another one, in everybody's chart. at: only that one, counted from the start of the section
+    swap: b => {
+      if (!S.song || !CHORD.test(b.to)) return; const sl = C.live(S.song.body, S.lps), sec = b.sec ? String(b.sec) : (sl.slice(S.slide).find(x => !x.empty) || {}).name, all = C.chordsIn(sl).filter(x => x.sec === sec), root = c => C.tr(c, 0, false);
+      const from = all.some(x => x.c === b.from) ? b.from : (all.find(x => root(x.c) === root(String(b.from))) || all.find(x => /^[A-G][#b]?m?(?!aj)/.exec(root(x.c))[0] === /^[A-G]?[#b]?m?(?!aj)/.exec(root(String(b.from)))[0]) || {}).c; if (!from) return { error: 'That chord is not in this section.' };
+      live.swap({ sec, from, to: b.to, ...(Number.isInteger(b.at) ? { at: b.at } : {}) });
+    },
+    original: () => live.chart(),
+    // list: the chords called, in the key given; row: they are played round and round. Nothing = back to the chart
+    chords: b => { const l = (Array.isArray(b.list) ? b.list : []).map(String).filter(c => CHORD.test(c)).slice(0, 8), key = /^[A-G][#b]?m?$/.test(b.key) ? b.key : ''; live.call(l.length && key ? { key, list: b.row ? l : l.slice(-1), row: !!b.row } : null); },
+  };
+};

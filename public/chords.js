@@ -266,6 +266,13 @@
     return esc(m[1] + (m[2] || '')) + (m[3] ? '<span class="ex">' + esc(m[3]) + '</span>' : '') + esc(m[4] || ''); };
   const transposeText = (text, n, flat) => text.replace(/\[([^\]]+)\]/g, (m, c) => '[' + tr(c, n, flat) + ']');
   // two: with the second language under each line
+  // ---- chords the music director has changed in the chart of the live song: { sec, from, to, at } (server/live.js). Changed ones carry a mark, so that every page can draw them differently
+  const NEW = '\u0002';
+  const chordsIn = sl => { const out = []; let n = 0; sl.forEach((s, i) => { if (starts(sl, i)) n = 0; for (const l of s.lines) for (const x of parseLine(l)) if (x.c) out.push({ i, sec: s.name, n: n++, c: x.c, t: x.t }); }); return out; };
+  function swap(sl, swaps) {
+    if (!swaps || !swaps.length) return sl; let n = 0;
+    return sl.map((s, i) => { if (starts(sl, i)) n = 0; const mine = swaps.filter(x => x.sec === s.name), lines = s.lines.map(l => l.replace(/\[([^\]]+)\]/g, (m, c) => { const k = n++, x = mine.find(x => x.from === c && x.at === k) || mine.find(x => x.from === c && x.at === undefined); return x && x.to !== c ? '[' + NEW + x.to + ']' : m; })); return mine.length ? { ...s, lines } : s; });
+  }
   function html(slide, n, show, flat, nk, two) {
     if (two && !show && slide.only) return said(slide).map(x => '<div class="ln">' + esc(x.t) + '</div>' + x.u.map(u => '<div class="ln l2">' + esc(u) + '</div>').join('')).join('');
     return slide.lines.map((l, i) => {
@@ -273,7 +280,7 @@
       if (!show) return '<div class="ln">' + esc(g.map(x => x.t).join('').trim()) + '</div>' + under;
       const items = [];
       g.forEach(x => (x.t.match(/\S+\s*|\s+/g) || ['']).forEach((p, k) => items.push([k ? '' : x.c, p])));
-      return '<div class="ln c">' + items.map(([c, t]) => '<span class="sg"><i class="ch">' + (c ? fmt(nk ? nash(c, nk) : tr(c, n, flat)) : '&nbsp;') + '</i><b class="tx">' + (esc(t) || '&nbsp;') + '</b></span>').join('') + '</div>' + under;
+      return '<div class="ln c">' + items.map(([c, t]) => '<span class="sg"><i class="ch' + (c[0] === NEW ? ' nw' : '') + '">' + (c ? fmt(nk ? nash(c.replace(NEW, ''), nk) : tr(c.replace(NEW, ''), n, flat)) : '&nbsp;') + '</i><b class="tx">' + (esc(t) || '&nbsp;') + '</b></span>').join('') + '</div>' + under;
     }).join('');
   }
 
@@ -748,5 +755,5 @@
   function joinLoop(v, since, now) { const go = () => { const d = v.duration; if (!d || !isFinite(d) || !since) return; const t = ((now || Date.now()) - since + (Date.now() - t0)) / 1000 % d, off = Math.abs(v.currentTime - t); if (Math.min(off, d - off) > .4) v.currentTime = t; }, t0 = Date.now(); if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, { once: true }); }
   // a slide as a whole again: everything on it, whatever `build` had hidden or moved
   function whole(root) { root.querySelectorAll('[data-e],[data-p],[data-l]').forEach(n => { n.getAnimations().forEach(x => x.cancel()); for (const k of ['visibility', 'rotate', 'scale', 'translate', 'filter']) n.style[k] = ''; }); }
-  r.Chords = { bare, reword, inLang, langPair, setPair, said, plain, plan, hasTongue, files, picture, joinLoop, whole, live, parts, short, bgOf, slideKey, slideBg, arrange, readOrder, starts, sections, place, findPlace, left, cdHtml, cdSlide, off: 0, HEADING, toWhole, fromWhole, giveSecond, ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { chordsIn, swap, bare, reword, inLang, langPair, setPair, said, plain, plan, hasTongue, files, picture, joinLoop, whole, live, parts, short, bgOf, slideKey, slideBg, arrange, readOrder, starts, sections, place, findPlace, left, cdHtml, cdSlide, off: 0, HEADING, toWhole, fromWhole, giveSecond, ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

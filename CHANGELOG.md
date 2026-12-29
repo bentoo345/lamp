@@ -1,5 +1,45 @@
 # Changelog
 
+## v2.12.4 - 2026-12-29
+- An easier music director's page, a readable chord sheet on phones, and voice commands that catch short phrases. This version also brings everything listed under v2.12.0, v2.12.1 and v2.12.3
+- MD: sections go in **After this** by itself. **Now** counts for one press, then it is After this again. On a phone the two buttons are always in view, above Hold and speak
+- MD: every chord of the slide is a button with its word under it, and a change is for **Only this one** unless you choose Everywhere in this part
+- MD: a metronome to turn. Tap the tempo at the top, then turn the ring, tap the beat, or press − and +; the ring beats with the band. The song in the library keeps its own tempo
+- MD: Songs is now called Service, the MD's own key and text size open in the panel instead of behind it, and long names such as Turnaround stay on one line
+- Voice commands: a second recogniser on the Mac listens too, so single words ("chorus", "verse", "bridge", "four") and "four to six minor" are caught far more often. "Turnaround", "solo", "from the top", "quiet" and "loud" are understood too
+- Musicians' phones: the words keep a readable size, and a long line goes on underneath with its chords. Key and text size are in the corner button, which leaves more room for the song
+- The phone remote has the same corner button, back to the chords or the music director, and the pages change with a smooth movement
+- Added to an iPhone's or iPad's Home Screen, LAMP's pages open full screen
+
+## v2.12.3 - 2026-12-29
+- The music director can change the chords in everybody's chart, and speak to LAMP. This version also brings everything listed under v2.12.0 and v2.12.1
+- Change a chord in the song: on the MD's page tap a chord of the section, then the new one. Every musician's chart shows the new chord in its place, on green, in their own key, capo or numbers. On an iPad, tap the chord in the chart itself, and choose everywhere in the section or only that one. The song in the library is not changed
+- Chords called out large at the top are still there for free moments, and now go away by themselves when the next section starts
+- Voice commands (Mac, macOS 26 or later): hold the button, say "chorus again", "verse two now", "six minor", "change four to six minor", "slow down" or a song's name, and let go. LAMP shows what it understood, with Undo; a song waits for Go. It uses the computer's microphone. Turn it on under Settings › Connections, Music Director
+- A section cued with After this tells the band by itself: "Next Chorus" stays at the top of every musician's page until it begins
+- Lower, Higher, Speed up and Slow down are always at hand on the MD's page, whatever tab is open
+- On a phone the MD's page is only buttons, filling the screen. On an iPad the chart stays in view
+- Larger, brighter chord names on the MD's buttons and in every chart
+- Only a device signed in with the MD's PIN, or the computer, can start and stop the metronome, also while the MD is looking at the chords
+- Musicians' page: Setlist, Remote, Light and Music director are now in one button in the corner
+- Settings › Connections: three large buttons, Musicians, Music Director and Remote, with far fewer words
+- Fixed: a MIDI pad set to Pre-Chorus did nothing
+
+## v2.12.1 - 2026-12-29
+- A calmer MD view, and MIDI: the music director sees one thing at a time (Sections, Chords or Songs) in large buttons, with the chart still in view; pedals, pads and keyboards can cue sections. This version also brings everything listed under v2.12.0
+- The MD's PIN screen has six boxes, like the phone remote's, and says Music director. The MD view has its own green, with an MD mark at the top
+- The MD's chords follow the live song's key by themselves; there is no key to choose. Minor/major, 7, sus, bass, flat and Loop are under More
+- On an iPad or a phone held sideways, the MD's buttons sit beside the chart
+- MIDI (Mac): Settings › Hotkeys, Use MIDI pedals, pads and keyboards. Click an action, press the pad, and from then on the pad does it. Ableton Live can send cues to LAMP too
+- Follow my keyboard: the chords the MD plays on a MIDI keyboard appear on every musician's phone, until the next song or section
+- Settings › Connections asks who the phone is for (Musicians, Music director, Phone remote) and shows only that code, with its steps and PIN
+
+## v2.12.0 - 2026-12-29
+- MD mode: a music director cues the band from a phone or iPad. One tap sends a section live, at once or after the section that is being sung; songs come from the open service. Turn it on under Settings › Connections; it has its own PIN and is off until you do
+- The MD calls out chords in free moments: tap 6m in G and everyone sees Em, large, in their own key, capo or numbers. Minor or major, 7, sus, a flat and another bass note are one tap more. Loop shows several chords in a row. Back to the chart ends it, and so does the next song or a section sent at once
+- A Bluetooth page-turner pedal works on the MD's phone or iPad: choose what the right and left pedal do
+- Confidence screens with chords show the called chords too, and the main window says what the MD has called, over Live
+
 ## v2.11.2 - 2026-12-29
 - LAMP can listen (Mac, macOS 26 or later): the Listen button over Live hears the words through the microphone and suggests the next slide, another part of the song, another song in the service, or a Bible verse someone names. This version also brings everything listed under v2.11.0 and v2.11.1
 - You press the suggestion to use it. Tick Move slides by itself and LAMP turns the slides of the song or passage that is live. Whatever you press comes first: LAMP then waits five seconds. It never moves while the screens are black or cleared

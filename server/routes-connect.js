@@ -2,15 +2,18 @@
 const path = require('path'), QR = require('qrcode'), Screens = require('../public/screens');
 const shell = require('../shell'), openOS = require('../platform'), net = require('../net'), gemini = require('../gemini'), llm = require('../localllm'), listen = require('../listen'), { page } = require('./pages');
 
-module.exports = ({ db, live, files, remote, drive, canva, ai, port, phones, BACKUPS }) => {
+module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port, phones, BACKUPS }) => {
   const OK = { ok: 1 };
   const screens = {
     '/api/general': async q => { if (q.req.method === 'POST') { db.setSet('general', { ...live.genCfg(), ...(await q.body()) }); db.setSet('general', live.genCfg()); live.bcast(); } return live.genCfg(); },
     'POST /api/phone': async q => { db.setSet('phone', Screens.phone(await q.body())); live.bcast(); return OK; },
     'POST /api/main': async q => { const c = Screens.clean({ ...(await q.body()), type: 'audience', id: 'main', name: 'Main screen' }); c.boxes.words.on = true; if (c.pres) c.pres.boxes.words.on = true; db.setSet('main', c); live.bcast(); return OK; },
     'POST /api/screens': async q => { const list = (await q.body()).screens; if (!Array.isArray(list) || list.length > 12) return { error: 'LAMP can hold up to 12 added screens.' }; db.setSet('screens', list.map(Screens.clean).filter(s => s.id)); live.bcast(); return OK; },
-    'GET /api/remote/setup': () => remote.cfg(),
-    'POST /api/remote/setup': async q => remote.setup(await q.body()),
+    'GET /api/remote/setup': () => ({ ...remote.cfg(), ears: voice.status() }),
+    'GET /api/midi': () => midi.status(),
+    'POST /api/midi': async q => midi.set(await q.body()),   // on or off, learn a pad or pedal for an action, forget one
+    'POST /api/md': async q => { if ((await q.body()).chart) live.chart(); return OK; },   // back to the chart, from the main window
+    'POST /api/remote/setup': async q => { const b = await q.body(), c = remote.setup(b); voice.sync(b.voice || b.get ? (b.get ? 'get' : true) : false); live.bcast(); return { ...c, ears: voice.status() }; },
   };
   const computer = {
     '/api/battery': () => openOS.battery(),

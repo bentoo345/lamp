@@ -110,15 +110,46 @@ LAMP includes an [MCP](https://modelcontextprotocol.io) server, so assistants su
 
 Assistants can search the library, read a song, list presentations and media, look up the Bible you imported, put an item live, move to the next or previous slide, a numbered slide or a named section, black or clear the screen, set the fade and lines per slide, control a live video, and add songs or text slideshows. They cannot change the service list yet. The MCP bridge runs on your Mac and sends nothing anywhere itself, though what you ask the assistant and what it reads from LAMP go to that assistant's own service. Do not use it with songs you do not want an AI service to see. The Gemini phone and web apps cannot use local MCP servers, but Gemini CLI can.
 
+## Music director (MD mode)
+In **Settings › Connections**, choose **Music Director**, tick the switch and scan the code on the MD's phone or iPad, then type the PIN. On an iPad the chart stays in view beside or above the buttons; on a phone there are only buttons.
+
+- **Sections:** tap one to go to it. It waits until the section being sung has finished (**After this**), and every musician sees "Next Chorus" at the top until then. Press **Now** first to go at once; it counts for one press. Tap it again to take it back.
+- **Chords, in the song:** tap a chord of the slide (its word is under it), then the new one. It takes the old chord's place in every musician's chart, on green, for as long as the song is live. **Only this one** changes, unless you choose **Everywhere in this part**. On an iPad you can also tap the chord in the chart itself. **Original chords** puts them back. The song in your library is not changed.
+- **Chords, on the spot:** for free moments, tap a chord without choosing one first. Everyone sees it large at the top, in their own key, capo or numbers, until **Back to the chart** or the next section. **More** has minor or major, 7, sus, flat, another bass note, **Loop** for several in a row, and **Follow my keyboard**.
+- **Metronome:** tap the tempo at the top. Turn the ring, tap the beat or press **−** and **+**; the whole band follows. **Song's own tempo** goes back.
+- **Service:** the open service. Tap a song and it goes live.
+- **Lower, Higher, Speed up, Slow down:** one tap tells the band, from any tab.
+- **The corner button:** back to the chords, the MD's own key and text size, what a Bluetooth page-turner pedal does, light or dark, and sign out.
+
+Only a device signed in with the MD's PIN, or the computer, can start, stop or change the metronome. The MD's phone cannot open your library or black the screens. On the computer, whatever the MD called is shown over Live.
+
+**Voice commands (Mac with an Apple chip, macOS 26 or later):** tick **Voice commands** under **Music Director** in Settings › Connections. On the MD's page, hold the button, speak and let go; a short tap also works, and LAMP then listens for about two seconds. Slide your finger off the button to cancel. LAMP shows what it understood, with **Undo**. It uses the computer's microphone (the one chosen in System Settings › Sound), not the phone's, so the MD must be heard there. English only. You can say:
+
+| | |
+|---|---|
+| Sections | "chorus", "verse two", "bridge now", "chorus after this", "again", "from the top" |
+| Slides | "next", "go back" |
+| Chords | "six minor", "one five six minor four", "E over G sharp", "four to six minor", "original chords" |
+| The band | "lower", "higher", "speed up", "slow down", "last time", "wrap up" |
+| Songs | "go to Morning Light", then "go" or tap **Go** |
+| Others | "stop the metronome", "undo" |
+
+The microphone is open while an MD's page is connected, but what it hears is thrown away except while the button is held. No sound is kept or sent anywhere.
+
+## MIDI (Mac)
+Connect a pedal, pad or keyboard to the Mac by USB or Bluetooth, then tick **Use MIDI pedals, pads and keyboards** in **Settings › Hotkeys**. Click an action (next slide, verse, chorus, bridge, black and others), then press the pad: from then on the pad does it, at once. In Ableton Live, choose the MIDI output called **LAMP**.
+
+**Follow my keyboard** shows the chords you play to every musician, until the next song or section. Switch it on with a pad, or on the MD's phone under **Chords**, **More**. It needs three notes or more held together.
+
 ## Phone remote and messages
 
-**Phone remote:** open **Settings › Connections**, tick **Let phones control the slides**, then scan the QR code on a phone on the same network and enter the PIN. The menu at the bottom of the phone has:
+**Phone remote:** open **Settings › Connections**, choose **Remote**, tick **Allow remotes**, then scan the QR code on a phone on the same network and enter the PIN. The menu at the bottom of the phone has:
 
 - **Remote:** the live item with coloured section headings; tap a slide, or use Prev, Next and Black.
 - **Songs:** the whole library, with search.
 - **Bible:** browse books and chapters, or search a reference or word; show a verse or a passage.
 - **Slides:** all presentations, with search. Live slides show as pictures. An animated slide has one card before clicking and one per click, so you can see what Next will bring (new items are outlined in orange; video slides show the frame each click stops on); tap any card to jump there.
-- **Chords:** switches to the musician view. Its **Remote** button switches back (PIN needed).
+- **Chords:** switches to the musician view. **Remote**, in its corner button, switches back (PIN needed).
 
 The remote is off by default and **New PIN** replaces the old one. The connection is not encrypted, so use a network you trust.
 
@@ -128,7 +159,7 @@ The version you are running is shown at the bottom of **Settings**.
 
 ## Appearance and help
 
-**Settings › General** has six colour schemes, each with a light and a dark side, shown as previews: LAMP Classic, Sunday Coffee, Midnight Mocha, Olive Grove, Still Waters and Rose of Sharon. **Theme** there sets the app to follow your computer's dark or light mode, or to stay dark or light. Screens (the projector, confidence monitors) stay black. The phone remote is always dark. The musician phone view is dark by default and has a Light / Dark button to switch that phone. The slide editor has the same colours. **Settings › Help** has a guided tour of the window, short step-by-step guides, quick fixes and answers to common problems.
+**Settings › General** has six colour schemes, each with a light and a dark side, shown as previews: LAMP Classic, Sunday Coffee, Midnight Mocha, Olive Grove, Still Waters and Rose of Sharon. **Theme** there sets the app to follow your computer's dark or light mode, or to stay dark or light. Screens (the projector, confidence monitors) stay black. The phone remote is always dark. The musician phone view is dark by default and has Light mode and Dark mode in its corner button. The slide editor has the same colours. **Settings › Help** has a guided tour of the window, short step-by-step guides, quick fixes and answers to common problems.
 
 ## Services
 
@@ -222,11 +253,11 @@ While a video or YouTube link from the Media tab is live, phones and added scree
 Press **Edit** on the **Main screen** tile to move the words and add a title, key, clock, text labels and borders. Font, size and colour stay in **Aa Text**. Tick **Separate layout for slides and media** to arrange slides differently from songs. In an added screen's options, **Use this font on slides too** and **Use this text size on slides too** make PowerPoint and Canva slides match the screen.
 
 ## Musicians' phones
-**Setlist**, at the bottom of the phone page, lists the open service. Tap a song to read and practise it on that phone only; **Back to live** returns. Phones can read only the songs in the open service, never your notes or the rest of the library. Untick **Setlist button** in the window below to turn it off.
+**Setlist**, in the corner button of the phone page, lists the open service. Tap a song to read and practise it on that phone only; **Back to live** returns. Phones can read only the songs in the open service, never your notes or the rest of the library. Untick **Setlist button** in the window below to turn it off.
 
 Press **Edit** on the **Musicians' phones** tile to choose what every phone shows: title, key, clock, section names, next slide, chords, the key, capo, numbers, view and text size buttons, and the metronome. A preview updates as you tick; press **Save** to apply.
 
-Phones can also flash the edge of the screen on the beat (tick **Flash the screen edge on the beat** in the same window), which makes a phone work like another confidence monitor. When the live song has a metronome, phones show the beat with **Start/Stop** and a speaker button for the click sound. **Stop** or **Start** on any phone applies to everyone. Untick **Phones can start and stop the metronome** to keep control on the computer.
+Phones can also flash the edge of the screen on the beat (tick **Flash the screen edge on the beat** in the same window), which makes a phone work like another confidence monitor. When the live song has a metronome, phones show the beat with a speaker button for the click sound. **Start/Stop** is only on the computer and on devices signed in with the music director's PIN, and applies to everyone.
 
 ## Metronome
 The metronome follows the live song's **tempo and time signature** (the song's **Details** tab; SongSelect PDFs fill both in). A song without both, a presentation or a media item has no metronome. **Stop** turns it off until you press **Start**. **−**, **+** and **Tap** adjust the tempo for the moment without changing the song.

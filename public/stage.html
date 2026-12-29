@@ -1,11 +1,12 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LAMP</title><link rel="icon" href="/logo.svg">
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><title>LAMP</title><link rel="icon" href="/logo.svg">
 <link rel="stylesheet" id="fcss" href="/fonts.css">
 <style>
+@view-transition{navigation:auto}::view-transition-old(root){animation:vto .22s ease both}::view-transition-new(root){animation:vtn .45s cubic-bezier(.2,1.25,.35,1) both}@keyframes vto{to{opacity:0;transform:scale(.97)}}@keyframes vtn{from{opacity:0;transform:scale(1.04)}}@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 [hidden]{display:none!important}
 #mb{display:flex;gap:8px;align-items:center;margin-bottom:6px}#mb button{background:#262a32;color:#e8eaed;border:1px solid #2c313a;border-radius:6px;height:36px;padding:0 12px;font:inherit}#mb .m{margin:0;white-space:nowrap}#md{display:flex;gap:5px;flex:1;min-width:60px}#md i{width:14px;height:14px;border-radius:50%;background:#8884}#md i.on{background:var(--a)}#md i.on.a{background:#fff}
 @media (orientation:landscape){#mb{margin:0}}#edge{position:fixed;inset:0;border:2.2vmin solid #e0a63a;opacity:0;pointer-events:none;z-index:50}#edge.on{opacity:1}#edge.a{border-color:#fff}#edge:not(.on){transition:opacity .18s}
 #gk,#gz{display:flex;gap:6px;align-items:center}
-:root{--a:#e0a63a;--m:#8b93a1}*{box-sizing:border-box}
+:root{--md:#37c5ab;--a:#e0a63a;--m:#8b93a1}*{box-sizing:border-box}
 body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,20px)/1.35 system-ui,sans-serif}
 #bar{position:sticky;top:0;z-index:2;background:#1d2026;border-bottom:1px solid #2c313a;padding:8px 10px;font-size:15px}
 #top{display:flex;gap:8px;align-items:baseline;white-space:nowrap;overflow:hidden;margin-bottom:6px}#ttl{overflow:hidden;text-overflow:ellipsis}
@@ -23,9 +24,12 @@ body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,20px)/1.35 system-u
 .ex{font-size:.68em;position:relative;top:-.4em;margin-left:1px}
 #prb{display:flex;gap:10px;align-items:center;margin-bottom:6px}#prb>*{flex:none;white-space:nowrap}#prb button{background:var(--a);color:#14161a;border:0;border-radius:6px;height:36px;padding:0 14px;font:inherit;font-weight:700}#prb span{color:var(--m)}
 @media (orientation:landscape){#prb{margin:0}#prb span{display:none}#bar:has(#prb:not([hidden])) #top{min-width:170px}#bar:has(#prb:not([hidden])) #clk{display:none}#bar:has(#prb:not([hidden])) #ctl{flex:0 1 auto;min-width:0}}
-#setb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;padding:10px 16px;border-radius:20px;background:#23262dee;border:1px solid #555;color:#eee;font:14px system-ui}
 #set{position:fixed;inset:0;z-index:60;background:#14161a;overflow:auto;padding:14px 14px 90px;font-size:17px}#set header{display:flex;gap:10px;align-items:center;margin-bottom:8px}#set header div{flex:1;min-width:0}#set header small,#set .o small{color:var(--m)}#set header button{height:40px;padding:0 16px;border-radius:8px;background:#262a32;color:#e8eaed;border:1px solid #2c313a;font:inherit}
 #set h4{margin:18px 0 4px;color:var(--a);font-size:13px;text-transform:uppercase;letter-spacing:.06em}#set .o{display:flex;gap:12px;align-items:center;width:100%;min-height:52px;padding:8px 10px;margin-bottom:6px;border-radius:8px;border:1px solid #2c313a;background:#1d2026;color:#e8eaed;font:inherit;text-align:left}#set .o:not(button){background:none;color:var(--m)}#set .o b{flex:1;min-width:0;font-weight:600}#set .o i{font-style:normal;color:var(--a);font-weight:700}#set .o.lv{border-color:var(--a)}
+#over{position:sticky;top:var(--bh,100px);z-index:1}#cued{padding:.2em 14px;background:var(--c);color:#14161a;font:800 clamp(24px,6vmin,46px)/1.25 -apple-system,BlinkMacSystemFont,Inter,sans-serif;text-align:center;animation:drop .5s var(--spr,ease)}#cued small{font-size:.62em;font-weight:700;opacity:.8;margin-right:.35em}@keyframes drop{from{transform:translateY(-60%);opacity:0}}
+#call{display:flex;flex-wrap:wrap;gap:.1em .5em;align-items:baseline;justify-content:center;padding:.12em 14px;background:#1d2026;border-bottom:2px solid var(--a);color:var(--a);font-size:clamp(56px,17vmin,150px);font-weight:800;line-height:1.1}#call.row{font-size:clamp(34px,9vmin,84px)}#call small{font-size:.42em;color:var(--m);font-weight:700}#call.go b{animation:pop .25s}@keyframes pop{from{color:#fff;transform:scale(1.12)}}
+.ch{color:#ffc857}@media(max-width:599px),(max-height:499px){body:not(.keys) #ctl{display:none}}body.wrap #body{padding:8px 8px;overflow-x:hidden}body.wrap .sl{padding:6px 4px 6px 9px;border-left-width:4px}body.wrap .ln{white-space:pre-wrap;overflow-wrap:anywhere}body.wrap .ln.c{flex-wrap:wrap;row-gap:.1em}body.wrap .wd{display:inline-flex;max-width:100%}body.wrap .ln.c+.ln.c{margin-top:.35em}body.wrap .bare>.ch,body.wrap .bare .ch{display:none}
+.ch.nw{align-self:flex-start;background:var(--md);color:#06211c;border-radius:.3em;padding:0 .32em;margin-right:.3em}body.fresh .ch.nw{animation:swp .7s var(--spr,ease)}@keyframes swp{from{transform:scale(1.7);background:#fff}}body.called .ch{opacity:.35}@media(prefers-reduced-motion:reduce){#cued,body.fresh .ch.nw,#call.go b{animation:none}}
 </style><link rel="stylesheet" href="/type.css"><style>
 #bar,#bar button,#bar select,#set,#set button{font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif}
 </style>
@@ -33,15 +37,12 @@ body{margin:0;background:#14161a;color:#e8eaed;font:var(--fs,20px)/1.35 system-u
 <div id="edge"></div><div id="prb" hidden><button id="prx">‹ Back to live</button><span>Practice</span></div><div id="mb" hidden><span id="md"></span><span id="bpm" class="m"></span><button id="mon">Stop</button><button id="snd" title="Click sound on this phone">🔈</button></div>
 <div id="ctl"><span id="gk"><span class="m">Key</span><button id="tm" title="Lower the key">▼</button><span id="tv">0</span><button id="tp" title="Raise the key">▲</button>
 <select id="cp"></select></span><button id="ch">Chords</button><span class="seg" id="nm"><button data-n="0">ABC</button><button data-n="1">123</button></span><button id="vw">Slide</button><span id="gz"><button id="fm">A−</button><button id="fp">A+</button></span></div></div>
+<div id="over"><div id="cued" hidden></div><div id="call" hidden></div></div>
 <div id="body"><p class="m">Waiting for the next song…</p></div>
-<button id="setb">Setlist</button><div id="set" role="dialog" aria-label="Setlist" hidden></div>
-<button id="tgtheme" style="position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;padding:10px 16px;border-radius:20px;background:#23262dee;border:1px solid #555;color:#eee;font:14px system-ui">Light</button>
-<style>html.light{filter:invert(1) hue-rotate(180deg);background:#14161a}html.light #bandmsg,html.light #toremote,html.light #tgtheme{filter:invert(1) hue-rotate(180deg)}</style>
+<div id="set" role="dialog" aria-label="Setlist" hidden></div>
+<style>html.light{filter:invert(1) hue-rotate(180deg);background:#14161a}html.light #bandmsg{filter:invert(1) hue-rotate(180deg)}</style>
 <script>
-const WM='<svg viewBox="0 0 960 212" height="18" width="82" role="img" aria-label="LAMP" style="display:inline-block;vertical-align:middle"><path fill="currentColor" fill-rule="evenodd" d="M800.3,39.7 801.0,38.7 886.0,38.7 893.0,39.7 899.0,41.7 905.3,45.7 909.0,49.3 914.0,59.3 915.3,66.3 915.7,75.7 915.0,82.3 913.0,89.7 910.0,95.0 905.0,100.3 899.0,104.0 892.7,106.0 883.0,107.0 801.0,106.7 800.3,105.3ZM762.3,5.0 762.7,207.7 800.3,207.7 800.3,141.7 801.3,140.3 890.0,140.3 904.3,138.7 918.0,134.7 930.7,127.7 939.0,120.0 945.7,110.3 950.7,97.7 953.3,82.0 953.7,69.7 951.7,51.3 948.7,41.0 941.7,28.0 933.7,19.3 926.0,14.0 912.0,8.0 896.3,5.0ZM0.7,4.7 0.0,5.7 0.3,161.0 2.0,172.7 4.0,179.0 10.3,190.0 17.7,197.0 25.3,201.7 36.7,205.7 49.7,207.7 164.7,207.7 165.3,174.7 164.3,173.3 56.3,173.3 47.7,171.0 42.7,166.7 39.0,158.3 38.3,150.3 38.3,5.0ZM458.7,12.7 455.0,18.7 453.0,26.7 453.3,207.7 490.0,207.3 489.7,45.7 490.3,45.0 501.0,67.3 558.0,196.0 561.7,201.7 566.7,206.0 573.0,208.7 578.7,209.7 586.0,209.7 594.3,207.7 600.7,203.7 605.7,197.0 672.7,46.3 674.0,45.0 674.7,45.7 674.3,207.3 711.3,207.3 711.3,27.7 708.7,17.3 703.0,10.0 696.3,6.0 690.0,4.0 671.7,3.3 660.3,6.0 654.7,9.3 650.7,13.3 644.0,25.7 582.7,166.3 581.7,166.0 518.7,21.7 514.0,13.7 509.7,9.3 504.0,6.0 498.3,4.0 490.7,3.0 479.0,3.3 470.7,5.0 464.0,8.0ZM282.3,9.0 276.7,14.7 271.0,24.7 192.0,199.7 189.0,207.7 229.7,207.3 298.7,51.0 304.3,39.7 305.7,40.3 345.7,130.3 345.0,131.0 289.3,131.0 275.3,163.0 359.3,163.0 361.0,164.7 380.3,207.7 420.7,207.7 340.7,29.7 332.7,14.3 324.7,7.3 319.7,5.0 311.7,3.0 298.3,3.0 293.3,4.0Z"/></svg>';
-(()=>{const b=document.getElementById('tgtheme'),r=document.documentElement,ap=()=>{const l=localStorage.gstage==='light';r.classList.toggle('light',l);b.textContent=l?'Dark':'Light'};b.onclick=()=>{localStorage.gstage=localStorage.gstage==='light'?'dark':'light';ap()};ap();if(window!==top)b.remove()})()</script>
-<a id="toremote" href="/remote.html" style="position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;padding:10px 16px;border-radius:20px;background:#23262dee;border:1px solid #555;color:#eee;font:14px system-ui;text-decoration:none">Remote</a>
-<script>if(window!==top)document.getElementById('toremote').remove()</script>
+const WM='<svg viewBox="0 0 960 212" height="18" width="82" role="img" aria-label="LAMP" style="display:inline-block;vertical-align:middle"><path fill="currentColor" fill-rule="evenodd" d="M800.3,39.7 801.0,38.7 886.0,38.7 893.0,39.7 899.0,41.7 905.3,45.7 909.0,49.3 914.0,59.3 915.3,66.3 915.7,75.7 915.0,82.3 913.0,89.7 910.0,95.0 905.0,100.3 899.0,104.0 892.7,106.0 883.0,107.0 801.0,106.7 800.3,105.3ZM762.3,5.0 762.7,207.7 800.3,207.7 800.3,141.7 801.3,140.3 890.0,140.3 904.3,138.7 918.0,134.7 930.7,127.7 939.0,120.0 945.7,110.3 950.7,97.7 953.3,82.0 953.7,69.7 951.7,51.3 948.7,41.0 941.7,28.0 933.7,19.3 926.0,14.0 912.0,8.0 896.3,5.0ZM0.7,4.7 0.0,5.7 0.3,161.0 2.0,172.7 4.0,179.0 10.3,190.0 17.7,197.0 25.3,201.7 36.7,205.7 49.7,207.7 164.7,207.7 165.3,174.7 164.3,173.3 56.3,173.3 47.7,171.0 42.7,166.7 39.0,158.3 38.3,150.3 38.3,5.0ZM458.7,12.7 455.0,18.7 453.0,26.7 453.3,207.7 490.0,207.3 489.7,45.7 490.3,45.0 501.0,67.3 558.0,196.0 561.7,201.7 566.7,206.0 573.0,208.7 578.7,209.7 586.0,209.7 594.3,207.7 600.7,203.7 605.7,197.0 672.7,46.3 674.0,45.0 674.7,45.7 674.3,207.3 711.3,207.3 711.3,27.7 708.7,17.3 703.0,10.0 696.3,6.0 690.0,4.0 671.7,3.3 660.3,6.0 654.7,9.3 650.7,13.3 644.0,25.7 582.7,166.3 581.7,166.0 518.7,21.7 514.0,13.7 509.7,9.3 504.0,6.0 498.3,4.0 490.7,3.0 479.0,3.3 470.7,5.0 464.0,8.0ZM282.3,9.0 276.7,14.7 271.0,24.7 192.0,199.7 189.0,207.7 229.7,207.3 298.7,51.0 304.3,39.7 305.7,40.3 345.7,130.3 345.0,131.0 289.3,131.0 275.3,163.0 359.3,163.0 361.0,164.7 380.3,207.7 420.7,207.7 340.7,29.7 332.7,14.3 324.7,7.3 319.7,5.0 311.7,3.0 298.3,3.0 293.3,4.0Z"/></svg>';</script>
 <script src="/i18n.js"></script><script src="/msg.js"></script>
 <script src="chords.js"></script><script src="screens.js"></script>
 <script>
@@ -55,15 +56,20 @@ const save=()=>{localStorage.lamp=JSON.stringify(P);render()};
 $('tm').onclick=()=>{P.t=Math.max(-11,P.t-1);save()};$('tp').onclick=()=>{P.t=Math.min(11,P.t+1);save()};
 $('cp').onchange=e=>{P.cp=+e.target.value;save()};$('ch').onclick=()=>{P.chords^=1;save()};$('vw').onclick=()=>{P.full^=1;save()};$('nm').onclick=e=>{const n=e.target.dataset.n;if(n!==undefined){P.nash=+n;save()}};
 $('fm').onclick=()=>{P.z=Math.max(.6,+(P.z-.1).toFixed(1));save()};$('fp').onclick=()=>{P.z=Math.min(1.8,+(P.z+.1).toFixed(1));save()};
-function fit(){document.body.style.setProperty('--fs','20px');const w=Math.max(1,...[...document.querySelectorAll('#body .ln')].map(l=>l.scrollWidth));
+// on a phone the words keep a readable size and a long line goes on underneath, whole words with their chords, instead of the whole song shrinking until it fits
+const narrow=()=>matchMedia('(max-width:599px),(max-height:499px)').matches;
+function wrapWords(){document.querySelectorAll('#body .ln.c').forEach(l=>{let w=null;[...l.children].forEach(s=>{if(!w){w=document.createElement('span');w.className='wd';s.before(w)}w.append(s);const t=s.querySelector('.tx');if(!t||/\s$|^\u00a0$/.test(t.textContent))w=null})})}
+function bareRows(){document.querySelectorAll('#body .ln.c').forEach(l=>{const rows=new Map();[...l.children].forEach(w=>{w.classList.remove('bare');const y=w.offsetTop;rows.set(y,[...(rows.get(y)||[]),w])});for(const r of rows.values())if(!r.some(w=>[...w.querySelectorAll('.ch')].some(c=>c.textContent.trim())))r.forEach(w=>w.classList.add('bare'))})}
+function fit(){if(!$('body').clientWidth)return;document.body.classList.remove('wrap');document.body.style.setProperty('--fs','20px');const w=Math.max(1,...[...document.querySelectorAll('#body .ln')].map(l=>l.scrollWidth));
   const own=[...document.querySelectorAll('#body .ln')].map(l=>{const r=document.createRange();r.selectNodeContents(l);const n=r.getBoundingClientRect().width;return n?l.clientWidth/n:9});   // words that are wider than their card
-  document.body.style.setProperty('--fs',Math.max(11,Math.min(36,20*(innerWidth-28)/w,19.8*Math.min(9,...own)))*(ph().zoom?P.z:1)+'px')}
+  document.body.style.setProperty('--fs',Math.max(narrow()?20:11,Math.min(narrow()?30:36,20*($('body').clientWidth-28)/w,19.8*Math.min(9,...own)))*(ph().zoom?P.z:1)+'px');
+  if(narrow()){document.body.classList.add('wrap');wrapWords();bareRows()}}
 // ---- metronome: beats are worked out from the LAMP computer's clock; Start and Stop apply to everyone
 let mk='';
 const pump=Screens.clicks(()=>sound&&!pr&&ac&&st&&st.metro&&(ph().metro||ph().metroFlash)&&{ac,m:st.metro,now:Date.now()+(off||0)-(+localStorage.metroNudge||0),snd:st.gen&&st.gen.click});
 function metro(){cancelAnimationFrame(bt);{const x=st&&st.metro,k=x?[x.t0,x.bpm,x.beats,x.on].join():'';if(k!==mk){mk=k;beatNo=null}}pump();const o=ph(),m=st&&st.metro,ready=m&&m.ready&&!pr,show=o.metro&&ready,fl=o.metroFlash&&ready,eg=$('edge');$('mb').hidden=!show;
   if(!show&&!fl){beatNo=null;eg.classList.remove('on');return}
-  const d=$('md');if(show){$('mon').textContent=m.on?'Stop':'Start';$('mon').hidden=!o.metroCtl;$('bpm').textContent=m.bpm+' BPM · '+m.sig;if(d.children.length!==m.beats){d.innerHTML='<i></i>'.repeat(m.beats);beatNo=null}}
+  const d=$('md');if(show){$('mon').textContent=m.on?'Stop':'Start';$('mon').hidden=!MD.signed();$('bpm').textContent=m.bpm+' BPM · '+m.sig;if(d.children.length!==m.beats){d.innerHTML='<i></i>'.repeat(m.beats);beatNo=null}}
   if(!m.on){[...d.children].forEach(x=>x.className='');eg.classList.remove('on');beatNo=null;return}
   const frame=()=>{const b=Screens.beat(m,Date.now()+off+20-(+localStorage.metroNudge||0));
     if(b.n!==beatNo){beatNo=b.n;if(show)[...d.children].forEach((x,i)=>x.className=i===b.i?(b.accent?'on a':'on'):'');
@@ -71,7 +77,7 @@ function metro(){cancelAnimationFrame(bt);{const x=st&&st.metro,k=x?[x.t0,x.bpm,
     bt=requestAnimationFrame(frame)};frame()}
 $('snd').innerHTML=Screens.speaker(false);
 const now=()=>Date.now()+(off||0);
-$('mon').onclick=()=>ws&&ws.readyState===1&&ws.send(JSON.stringify({type:'metro',on:!st.metro.on}));
+$('mon').onclick=()=>MD.metro(!st.metro.on);   // only the music director's devices
 $('snd').onclick=()=>{sound=!sound;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();$('snd').innerHTML=Screens.speaker(sound);beatNo=null;metro()};
 // ---- the setlist: every item of the open service. A song opens on this phone only, to practise; what is live does not change
@@ -82,16 +88,22 @@ async function setlist(){
   box.innerHTML=`<header><div><b data-raw>${E(d&&d.name||'')}</b></div><button id="setx">Close</button></header>`+(l.map(x=>{const t=`<b data-raw>${E(x.title)}</b>`;if(x.t==='head')return`<h4 data-raw>${E(x.title)}</h4>`;n++;const on=st&&st.part===x.k&&st.svc===d.uid;
     return x.t==='song'&&x.id?`<button class="o${on?' lv':''}" data-k="${E(x.k)}"><small>${n}</small>${t}${on?'<small>Live</small>':''}<i data-raw>${E(x.key||'')}</i></button>`:`<div class="o${on?' lv':''}"><small>${n}</small>${t}</div>`}).join('')||`<p class="m">${d?'Nothing in the service yet.':'LAMP cannot be reached.'}</p>`);
   box.hidden=false;box.scrollTop=0;$('setx').focus()}
-$('setb').onclick=setlist;
 $('set').onclick=async e=>{if(e.target.id==='setx')return $('set').hidden=true;const b=e.target.closest('button[data-k]');if(!b)return;const r=await opened(b.dataset.k);if(!r||!r.song)return setlist();pr=r.song;$('set').hidden=true;render();scrollTo(0,0)};
 addEventListener('keydown',e=>{if(e.key==='Escape')$('set').hidden=true});
 $('prx').onclick=()=>{pr=null;shown={};render();scrollTo(0,0)};
-const render=()=>{$('prb').hidden=!pr;$('setb').hidden=!ph().setlist;document.body.style.paddingBottom='70px';draw(pr?{...(st||{}),song:pr,pres:null,media:null,slide:-1}:st)};
+const render=()=>{$('prb').hidden=!pr;MD.room();draw(pr?{...(st||{}),song:pr,pres:null,media:null,slide:-1}:st)};
+// chords the music director calls out: large, in this phone's own key, capo or numbers, until "Back to the chart"
+let ck='',cs='',ct=0;
+function called(st,V){const q=st&&!pr&&st.cued,w=$('cued');if(w.hidden!==!q||q&&w.dataset.k!==q.tok){w.hidden=!q;if(q){w.dataset.k=q.tok;w.style.setProperty('--c',Chords.color(q.name));w.innerHTML=`<small>${I18N.t('Next')}</small><span data-raw>${Chords.esc(q.name)}</span>`}}   // what the MD has cued after this section, until it begins
+  const sw=JSON.stringify(st&&st.swaps||[]);if(sw!==cs){if(cs&&sw!=='[]'){document.body.classList.add('fresh');clearTimeout(ct);ct=setTimeout(()=>document.body.classList.remove('fresh'),900)}cs=sw}
+  document.body.style.setProperty('--bh',$('bar').offsetHeight+'px');
+  const c=st&&st.call,on=!!c&&!pr&&!!V.chords,el=$('call');el.hidden=!on;document.body.classList.toggle('called',on);if(!on){ck='';return}
+  const h=Screens.callHtml(c,V.t-V.cp,!!V.nash);if(h===ck)return;ck=h;el.className=c.row?'row':'';el.innerHTML=h;void el.offsetWidth;el.classList.add('go')}
 function draw(st){
   const o=ph();metro();
   // anything the operator has hidden falls back to its plain setting
   const V={...P,...(o.chords?{}:{chords:0,nash:0,t:0,cp:0}),...(o.transpose?{}:{t:0,cp:0}),...(o.numbers?{}:{nash:0}),...(o.view?{}:{full:0}),z:o.zoom?P.z:1,...(pr?{full:1}:{})};
-  $('ch').hidden=!o.chords;$('gk').hidden=!(o.chords&&o.transpose);$('nm').hidden=!(o.chords&&o.numbers);$('vw').hidden=!o.view||!!pr;$('gz').hidden=!o.zoom;
+  called(st,V);$('ch').hidden=!o.chords;$('gk').hidden=!(o.chords&&o.transpose);$('nm').hidden=!(o.chords&&o.numbers);$('vw').hidden=!o.view||!!pr;$('gz').hidden=!o.zoom;
   $('ttl').hidden=!o.title;$('ky').hidden=!o.key&&!(st&&(st.pres||st.media));$('clk').hidden=!o.clock;$('top').hidden=!(o.title||o.key||o.clock)||!!(st&&st.media);$('ctl').hidden=!!(st&&(st.media||st.pres));
   $('tv').textContent=(V.t>0?'+':'')+V.t;$('cp').value=V.cp;$('ch').classList.toggle('on',!!V.chords);document.querySelectorAll('#nm button').forEach(b=>b.classList.toggle('on',+b.dataset.n===V.nash));$('nm').classList.toggle('dis',!V.chords);$('vw').textContent=V.full?'Full song':'Slide';
   if(st&&(st.pres||st.media)){const p=st.pres,x=p&&p.slides[st.slide];$('ttl').textContent=p?p.title:st.media.name;$('ky').textContent=p&&p.timer?'':p?'Slide '+(st.slide+1)+' of '+p.slides.length:st.media.type;
@@ -107,26 +119,26 @@ function draw(st){
     return}
   shown={};seq++;
   if(!st||!st.song){$('body').innerHTML='<p class="m">Waiting for the next song…</p>';$('ttl').innerHTML=WM;$('ttl').style.color='#ffb02e';$('ky').textContent='';return}
-  const s=st.song,n=V.t-V.cp,fl=Chords.useFlat(s.key,n),sl=Chords.live(s.body),k=s.key,lead=!!(sl[st.slide]||{}).empty;
+  const s=st.song,n=V.t-V.cp,fl=Chords.useFlat(s.key,n),sl=Chords.swap(Chords.live(s.body),!pr&&st.swaps),k=s.key,lead=!!(sl[st.slide]||{}).empty;
   const num=V.nash&&k;['tm','tp','tv','cp'].forEach(id=>$(id).classList.toggle('dis',!!num));$('ttl').textContent=s.title;$('ky').textContent=num?'Numbers in '+k:V.nash&&V.chords?'Set the song key to use numbers':(k?'Key '+Chords.tr(k,V.t,Chords.useFlat(k,V.t)):'')+(V.cp?' · capo '+V.cp:'');
   const card=(x,i,on)=>`<div class="sl${on?' on':''}${Chords.starts(sl,i)?'':' cont'}" id="s${i}" style="--c:${Chords.color(x.name)};--t:${Chords.color(x.name)}26">${o.section&&Chords.starts(sl,i)?`<p class="lab">${Chords.esc(x.name)}</p>`:''}${Chords.html(x,n,V.chords,fl,V.nash&&k?k:'',!V.chords)}</div>`;
   if(V.full)$('body').innerHTML=sl.map((x,i)=>x.empty?'':card(x,i,i===st.slide)).join('');
   else $('body').innerHTML=(sl[st.slide]&&!lead?card(sl[st.slide],st.slide,1):'')+((o.next||lead)&&sl[st.slide+1]?'<div class="dim">'+card(sl[st.slide+1],st.slide+1,0)+'</div>':'');
-  fit();if(V.full){const e=$('s'+(st.slide+lead));e&&e.scrollIntoView({block:'center',behavior:'smooth'})}
+  MD.mark();fit();if(V.full){const e=$('s'+(st.slide+lead));e&&e.scrollIntoView({block:'center',behavior:'smooth'})}
 }
 (function conn(){const w=ws=new WebSocket('ws://'+location.host);let timers=[];
   const ask=()=>{best+=10;for(let i=0;i<8;i++)timers.push(setTimeout(()=>w.readyState===1&&w.send(JSON.stringify({type:'time',t:Date.now()})),i*150))};
   w.onopen=()=>{ask();timers.push(setInterval(ask,20000))};
   w.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.type==='time'){const now=Date.now(),rtt=now-m.t;if(rtt<best){best=rtt;off=m.now+rtt/2-now}return}
-    if(m.type!=='state')return;if(off===null)off=m.now-Date.now();Chords.off=off;st=m;if(m.gen)I18N.set(m.gen.lang);Chords.lps=m.lps||0;if(!draft)showMsg(m.msg&&m.msg.to.includes('phones')?m.msg.text:'',m.msg&&m.msg.color);
+    if(m.type==='voice')return MD.heard(m);if(m.type!=='state')return;if(off===null)off=m.now-Date.now();Chords.off=off;st=m;if(m.gen)I18N.set(m.gen.lang);Chords.lps=m.lps||0;if(!draft)showMsg(m.msg&&m.msg.to.includes('phones')?m.msg.text:'',m.msg&&m.msg.color);
     // fetch the presentation's fonts from the LAMP computer
-    const k=m.fontsV+'-'+(m.pres?m.pres.id:'');if(k!==fk){fk=k;$('fcss').href='/fonts.css?v='+k}render()};
+    const k=m.fontsV+'-'+(m.pres?m.pres.id:'');if(k!==fk){fk=k;$('fcss').href='/fonts.css?v='+k}render();MD.state(m)};
   w.onclose=()=>{timers.forEach(clearTimeout);setTimeout(conn,1000)}})();
 // a phone that slept (iPad in another tab) catches up with the projected video as soon as it wakes
 const resync=()=>{if(st&&st.media)Chords.follow($('body'),st.vid,st.blank,now)};setInterval(resync,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)resync()});
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.phone){draft=e.data.phone;render()}});
 if(parent!==window)parent.postMessage({phoneReady:1},location.origin);
 (function tick(){$('clk').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',...clkOpt()});setTimeout(tick,1000-Date.now()%1000+5)})();
-addEventListener('resize',()=>st&&render());render();
-</script>
+addEventListener('resize',()=>st&&render());
+</script><script src="/corner.js"></script><script src="/md.js"></script><script>render()</script>

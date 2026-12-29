@@ -34,7 +34,9 @@
     return { t: e.t === 'rect' ? 'rect' : 'text', text: String(e.text === undefined ? 'Label' : e.text).slice(0, 80), color: hex(e.color) ? e.color : '#ffffff', line: num(e.line, 1, 20, 3), x: num(e.x, 0, 100 - w, 0), y: num(e.y, 0, 100 - h, 0), w, h };
   });
   // what the musicians' phones show
-  const PHONE = ['title', 'key', 'clock', 'next', 'section', 'chords', 'transpose', 'numbers', 'view', 'zoom', 'metro', 'metroCtl', 'setlist'];
+  const PHONE = ['title', 'key', 'clock', 'next', 'section', 'chords', 'transpose', 'numbers', 'view', 'zoom', 'metro', 'setlist'];
+  // chords called out by the music director, as one line. n: moved by so many semitones; nash: as numbers. The chord before stays small beside a single one
+  const callHtml = (c, n, nash) => { const f = x => Chords.fmt(nash ? Chords.nash(x, c.key) : Chords.tr(x, n, Chords.useFlat(c.key, n))); return (c.was ? `<small>${f(c.was)}</small>` : '') + c.list.map(x => `<b>${f(x)}</b>`).join(''); };
   const phone = s => ({ ...Object.fromEntries(PHONE.map(k => [k, s && s[k] !== undefined ? !!s[k] : true])), metroFlash: !!(s && s.metroFlash) });   // metroFlash (edge flashes on the beat) is off until chosen
   // the click-sound button: a speaker, with a red cross over it while the sound is off
   const speaker = on => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>${on ? '' : '<path d="M5 5l14 14M19 5 5 19" stroke="#e5484d" stroke-width="3"/>'}</svg>`;
@@ -109,6 +111,6 @@
     const t = now - m.t0, n = Math.floor(t / len), i = n % m.beats;
     return { n, i, accent: i === 0 ? 2 : m.beats > 3 && m.beats % 3 === 0 && i % 3 === 0 ? 1 : 0, wait: len - (t % len), len };
   }
-  const api = { BASE, PRESETS, clean, beat, bpmOf, beatsOf, phone, clicks, tone, clickCfg, SOUNDS, speaker };
+  const api = { BASE, PRESETS, clean, beat, bpmOf, beatsOf, phone, callHtml, clicks, tone, clickCfg, SOUNDS, speaker };
   if (typeof module === 'object' && module.exports) module.exports = api; else window.Screens = api;
 })();

@@ -10,11 +10,7 @@
     <p><label>Colour <select id="mg_col"><option value="yellow">Yellow</option><option value="red">Red</option><option value="blue">Blue</option></select></label></p>
     <p><label>Clear after <select id="mg_secs">${[[5, '5 seconds'], [10, '10 seconds'], [30, '30 seconds'], [60, '1 minute'], [0, 'Never']].map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label></p>
     <h4>Send to</h4><div id="mg_to"></div>`;
-  const rm = document.createElement('div');   // lives under Settings > Connections
-  rm.className = 'stc'; rm.style.marginBottom = '10px';
-  rm.innerHTML = `<h4>Phone remote</h4><label class="tgl" style="margin:0"><input type="checkbox" id="rm_on"><span><b>Let phones control the slides</b><em>A phone on the same network connects with a PIN.</em></span></label><div id="rm_info"></div>`;
-  rm.style.margin = '10px 0 0'; document.querySelector('#nw_net').before(rm);
-  const q = s => box.querySelector(s) || rm.querySelector(s);
+  const q = s => box.querySelector(s);
   const post = async (url, o) => (await fetch(url, { method: 'POST', body: JSON.stringify(o) })).json();
   let picked = {}; try { picked = JSON.parse(localStorage.gmsgto || '{}'); } catch {}
   q('#mg_secs').value = localStorage.gmsgs || '10';
@@ -59,18 +55,42 @@
   q('#mg_send').onclick = () => send(q('#mg_t').value.trim());
   q('#mg_clr').onclick = () => { q('#mg_t').value = ''; send(''); };
   q('#mg_t').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); q('#mg_send').click(); } };
-  const remote = async o => {
-    const r = o ? await post('/api/remote/setup', o) : await (await fetch('/api/remote/setup')).json();
-    q('#rm_on').checked = r.on;
-    if (!r.on) { q('#rm_info').textContent = ''; return; }
-    const i = await (await fetch('/api/info')).json(), url = i.ips[0] ? `http://${i.ips[0]}:${i.port}/remote.html` : '';
-    q('#rm_info').innerHTML = url ? `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--b);margin-top:12px;padding-top:12px"><img alt="QR code for the phone remote" style="width:128px;height:128px;background:#fff;border-radius:6px" src="/api/qr?text=${encodeURIComponent(url)}"><div style="flex:1;min-width:200px"><div class="m" style="font-size:12px">PIN</div><div style="font-size:28px;font-weight:700;letter-spacing:4px">${r.pin}</div><div class="m" style="font-size:12px;margin:6px 0 10px;overflow-wrap:anywhere;user-select:text">${url}</div><button id="rm_new">New PIN</button></div></div>` : '<p class="m">Connect this Mac to a network first.</p>';
-    if (url) q('#rm_new').onclick = () => remote({ newPin: true });
+  // ---- Settings > Connections: three buttons, one code. Each has its own page, and the two that control something have their own switch and PIN
+  const I = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, WHO = [
+    ['mu', 'Musicians', '', '', I('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>')],
+    ['md', 'Music Director', 'stage.html#md', 'Allow a music director', I('<path d="M4 20 16 8"/><circle cx="4.500" cy="19.500" r="1.800" fill="currentColor"/><path d="M14 3.500c2 .2 3.500 1.200 4.300 2.700M18.500 11c1-.8 1.700-2 1.800-3.400"/>')],
+    ['rm', 'Remote', 'remote.html', 'Allow remotes', I('<rect x="7" y="2.500" width="10" height="19" rx="3"/><circle cx="12" cy="8" r="2"/><path d="M12 14h.01M12 17.500h.01"/>')]];
+  const EARS = { mic: 'LAMP may not use the microphone. Allow it in System Settings › Privacy & Security › Microphone, then tick this again.', device: 'No microphone was found.', old: 'This Mac cannot recognise speech by itself. It needs macOS 26 and an Apple chip.', language: 'This Mac has no English speech recognition.', getting: 'Fetching Apple’s speech file…' };
+  let who = 'mu', base = '', set = { on: false, md: false }, seen = '', earT = 0, asked = false;
+  const joinQ = s => document.querySelector(s), isOn = id => id === 'mu' || !!(id === 'md' ? set.md : set.on);
+  // the microphone takes a moment to start, and macOS may ask first
+  async function ears(n) {
+    clearTimeout(earT); const e = set.ears || {}; if (!set.voice || !set.md || e.ready || n <= 0) return;
+    if (e.why === 'language:get' && !asked) { asked = true; if (await askYesNo('Get Apple’s speech file for English?\n\nmacOS downloads it from Apple, once. After that, listening works without the internet.')) return Join.load({ voice: true, get: true }); return; }
+    if (e.why && e.why !== 'getting') return; earT = setTimeout(async () => { set = await (await fetch('/api/remote/setup')).json(); Join.draw(); ears(n - 1); }, 1000);
+  }
+  window.Join = {
+    async draw(u) {
+      if (u !== undefined) base = u.replace(/\/?$/, u ? '/' : ''); const [id, name, path, tick] = WHO.find(w => w[0] === who), on = isOn(id), pin = id === 'md' ? set.mdPin : set.pin, url = base && base + path, e = set.ears || {}, k = [who, url, on, pin, set.on, set.md, set.voice, e.ready, e.why].join();
+      if (k === seen) return; seen = k;
+      joinQ('#nw_who').innerHTML = WHO.map(w => `<button data-w="${w[0]}" class="${w[0] === who ? 'on' : ''}" aria-pressed="${w[0] === who}">${w[4]}<b>${w[1]}</b></button>`).join('');
+      joinQ('#nw_one').innerHTML = (tick ? `<label class="tgl" style="margin:0 0 12px"><input type="checkbox" id="${id}_on"${on ? ' checked' : ''}><span><b>${tick}</b></span></label>` : '')
+        + (!on ? '' : !url ? '<p class="m">No network found. Connect the Mac to Wi-Fi or Ethernet, or switch on Internet Sharing, then press Test again.</p>' : `<div class="jn"><div id="nw_qr" role="img" aria-label="QR code"></div><div><b class="jt">Scan with the camera</b><p class="m">On the same Wi-Fi as this computer.</p>${tick ? `<p class="m" style="margin:14px 0 0">PIN</p><div class="pn" data-raw>${pin.slice(0, 3)} ${pin.slice(3)}</div><button id="${id}_new">New PIN</button>` : ''}<p class="m ad" data-raw>${url}</p></div></div>`)
+        + (id === 'md' && on && e.can ? `<label class="tgl" style="margin:14px 0 0"><input type="checkbox" id="md_voice"${set.voice ? ' checked' : ''}><span><b>Voice commands</b><em>Through this computer’s microphone. LAMP only listens to the words while the music director holds the button.</em></span></label>${set.voice && (e.why || e.ready) ? `<p class="m" id="md_ears" style="margin:6px 0 0">${e.ready ? 'The microphone is ready.' : EARS[e.why.split(':')[0]] || EARS.device}</p>` : ''}` : '');
+      if (on && url) joinQ('#nw_qr').innerHTML = await fetch('/api/qr?text=' + encodeURIComponent(url)).then(r => r.text());
+    },
+    async load(o) { set = o ? await post('/api/remote/setup', o) : await (await fetch('/api/remote/setup')).json(); ears(o ? 60 : 3); return Join.draw(); },
+    show(id) { who = id; return Join.draw(); },
   };
-  q('#rm_on').onchange = e => remote({ on: e.target.checked });
-  addEventListener('lamp-net', () => { if (q('#rm_on').checked) remote(); });   // the network changed: a new link and QR code
+  joinQ('#nw_who').onclick = e => { const b = e.target.closest('button[data-w]'); if (b) Join.show(b.dataset.w); };
+  joinQ('#nw_one').onchange = e => { if (e.target.id === 'rm_on') Join.load({ on: e.target.checked }); if (e.target.id === 'md_on') Join.load({ md: e.target.checked }); if (e.target.id === 'md_voice') { asked = false; Join.load({ voice: e.target.checked }); } };
+  joinQ('#nw_one').onclick = e => { if (e.target.id === 'rm_new') Join.load({ newPin: true }); if (e.target.id === 'md_new') Join.load({ newMdPin: true }); };
   btn.addEventListener('click', targets);
-  for (const x of ['#rail [data-v="settings"]', '#st_tabs [data-t="nw"]', '#st_tabs [data-t="si"]']) document.querySelector(x).addEventListener('click', () => remote());
+  for (const x of ['#rail [data-v="settings"]', '#st_tabs [data-t="nw"]', '#st_tabs [data-t="si"]']) document.querySelector(x).addEventListener('click', () => Join.load());
+  // what the music director has called, over Live: only while there is something to say
+  const ml = document.querySelector('#mdl'), mt = document.querySelector('#mdl_t'), mx = document.querySelector('#mdl_x');
+  window.MDLine = m => { const sw = m.swaps || []; ml.hidden = !m.call && !m.cued && !sw.length; mx.hidden = !m.call && !sw.length; mt.innerHTML = (m.cued ? `${I18N.t('Next')}: <b>${Chords.esc(m.cued.name)}</b> ` : '') + (m.call ? `${I18N.t('MD')}: ` + Screens.callHtml({ ...m.call, was: '' }, 0, false) : '') + (sw.length ? ` ${I18N.t('Changed chords')}: ` + sw.map(x => `<b>${Chords.fmt(x.from)} → ${Chords.fmt(x.to)}</b>`).join(' ') : ''); };
+  mx.onclick = () => post('/api/md', { chart: 1 });
   // Appearance (Settings > General)
   const ap = document.createElement('div'); ap.className = 'stc'; ap.style.marginBottom = '10px';
   ap.innerHTML = `<h4>Appearance</h4><label>Theme <select id="ap_t"><option value="system">Follow the system</option><option value="dark">Dark</option><option value="light">Light</option></select></label><p class="m" style="margin:8px 0 0">Screens stay black. On a musician’s phone, use the Light or Dark button to switch that phone.</p>`;
@@ -85,7 +105,8 @@
   const hp = document.querySelector('#st_hp'), qa = [
     ['Phones cannot connect', 'The Mac and the phone must be on the same Wi-Fi. When macOS asks, allow incoming connections for LAMP. Open Settings › Connections for the address and QR code.'],
     ['There is no Wi-Fi where we meet', 'Settings › Connections: under “No router?”, let the Mac make its own Wi-Fi.'],
-    ['The phone remote says wrong PIN or switched off', 'Settings › Connections: tick the phone remote and read the PIN. Press New PIN if you need a fresh one.'],
+    ['The phone remote says wrong PIN or switched off', 'Settings › Connections: choose Remote, tick it and read the PIN. Press New PIN if you need a fresh one.'],
+    ['The music director’s phone does nothing', 'Settings › Connections: choose Music Director, tick it and scan the QR code. The MD’s PIN is not the same as the phone remote’s.'],
     ['Nothing appears on the projector', 'Open Screens, check the display is chosen and switched on, then try Reload LAMP below.'],
     ['A message will not go away', 'Press Clear under Messages, or use Clear messages below.'],
     ['Google Drive says needs your decision', 'Both this Mac and Drive changed. Settings › Account: choose which library to keep. A backup is made first.'],

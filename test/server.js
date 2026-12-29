@@ -51,6 +51,35 @@ let n = 0;
     assert.ok((await api('/api/songs/export', { ids: [], format: 'pdf' })).error);
     await api('/api/songs/delete', { ids }); assert.strictEqual(await find(''), '');
   });
+  await t('music director: its own PIN and switch; cues wait, change and are taken back; chords are called and end with the song', async () => {
+    const mk = async (title, body, key) => (await api('/api/songs', { title, body, key })).id, body = '{c: Verse 1}\n[G]one\n\n{c: Chorus}\n[C]two\n\n{c: Bridge}\n[D]three', a = await mk('MD one', body, 'G'), b = await mk('MD two', body, 'D');
+    assert.ok((await api('/api/remote', { do: 'list', as: 'md', pin: '' })).denied);
+    const c = await api('/api/remote/setup', { md: true, on: true }), md = o => api('/api/remote', { ...o, as: 'md', pin: c.mdPin }); assert.ok(/^\d{6}$/.test(c.mdPin) && c.mdPin !== c.pin);
+    assert.ok((await api('/api/remote', { do: 'list', as: 'md', pin: c.pin })).denied); assert.ok((await api('/api/remote', { do: 'now', pin: c.mdPin })).denied);
+    await api('/api/services', { name: 'MD', day: '', open: true, items: [{ t: 'song', id: a }, { t: 'head', title: 'Word' }, { t: 'song', id: b }] });
+    const l = await md({ do: 'list' }); assert.deepStrictEqual(l.items.map(x => x.title), ['MD one', 'Word', 'MD two']);
+    const { C } = require('../pdf'), S0 = state;
+    await md({ do: 'item', k: l.items[0].k }); await md({ do: 'step', d: 1 }); let s = await S0(); assert.strictEqual(s.slide, 1); const plain = s.song.body;
+    await md({ do: 'cue', tok: 'Bridge' }); s = await S0(); assert.strictEqual(s.cued.name, 'Bridge'); assert.strictEqual(s.slide, 1);
+    await md({ do: 'cue', tok: 'Chorus' }); s = await S0(); assert.strictEqual(s.cued.name, 'Chorus'); await md({ do: 'cue', tok: 'Chorus' }); s = await S0(); assert.strictEqual(s.cued, null); assert.strictEqual(s.song.body, plain);
+    await md({ do: 'cue', tok: 'Bridge' }); await md({ do: 'step', d: 1 }); s = await S0(); assert.strictEqual(s.cued, null); assert.ok(C.live(s.song.body)[s.slide].name === 'Bridge');
+    await md({ do: 'cue', tok: 'Chorus', now: true }); s = await S0(); assert.strictEqual(C.live(s.song.body)[s.slide].name, 'Chorus');
+    await md({ do: 'chords', key: 'G', list: ['Em'] }); await md({ do: 'chords', key: 'G', list: ['C/E', '<b>'] }); s = await S0(); assert.deepStrictEqual([s.call.list, s.call.was], [['C/E'], 'Em']);
+    await md({ do: 'chords', key: 'G', row: true, list: ['G', 'D', 'Em', 'C'] }); s = await S0(); assert.strictEqual(s.call.list.length, 4); await md({ do: 'item', k: l.items[2].k }); s = await S0(); assert.strictEqual(s.call, null); assert.strictEqual(s.song.title, 'MD two');
+    // chords changed in the song's own chart: by section, one place only, as written again; gone with the song. Large chords end with the section
+    await md({ do: 'item', k: l.items[0].k }); await md({ do: 'step', d: 1 }); await md({ do: 'swap', from: 'G', to: 'Em' }); s = await S0(); assert.deepStrictEqual(s.swaps, [{ sec: 'Verse 1', from: 'G', to: 'Em' }]); assert.strictEqual(s.song.body, plain);
+    const swapped = C.swap(C.live(s.song.body), s.swaps); assert.ok(C.html(swapped[1], 2, true).includes('class="ch nw">F#m<')); assert.ok(!C.html(swapped[2], 0, true).includes('nw')); assert.ok((await md({ do: 'swap', from: 'A', to: 'Em' })).error);
+    await md({ do: 'swap', from: 'G', to: 'G' }); s = await S0(); assert.deepStrictEqual(s.swaps, []); await md({ do: 'chords', key: 'G', list: ['Em'] }); await md({ do: 'step', d: 1 }); s = await S0(); assert.strictEqual(s.call, null);
+    { const sl = C.live('{c: V}\n[G]a [C]b [G]c'), h = C.swap(sl, [{ sec: 'V', from: 'G', to: 'Em' }, { sec: 'V', from: 'G', to: 'D', at: 2 }])[1].lines[0]; assert.strictEqual(h.replace(/\u0002/g, '*'), '[*Em]a [C]b [*D]c'); }
+    await md({ do: 'swap', from: 'C', to: 'Am' }); await md({ do: 'item', k: l.items[2].k }); s = await S0(); assert.deepStrictEqual(s.swaps, []);
+    // the metronome: the MD's devices only
+    { const WS = require('ws'), w = new WS(B.replace('http', 'ws'), { headers: { host: 'phone.test' } }); await new Promise(r => w.on('open', r)); w.send(JSON.stringify({ type: 'metro', on: false })); await new Promise(r => setTimeout(r, 120)); w.close(); s = await S0(); assert.strictEqual(s.metro.armed, true); await md({ do: 'metro', on: false }); s = await S0(); assert.strictEqual(s.metro.armed, false); await md({ do: 'metro', on: true }); }
+    await md({ do: 'say', n: 0 }); s = await S0(); assert.strictEqual(s.msg.text, 'Lower');
+    await md({ do: 'chords', key: 'D', list: ['Bm'] }); await api('/api/remote/setup', { md: false, on: false }); s = await S0(); assert.ok(!s.call && !s.md); assert.ok((await md({ do: 'step', d: 1 })).denied);
+  });
+  await t('MIDI: chords are named from the notes held down, in the spelling of the key', async () => {
+    const { chordOf } = require('../server/midi'); for (const [notes, key, want] of [[[48, 64, 67], 'G', 'C'], [[52, 60, 67], 'G', 'C/E'], [[45, 60, 64, 67], 'C', 'Am7'], [[48, 67, 71, 74], 'G', 'G/C'], [[54, 57, 62], 'D', 'D/F#'], [[46, 50, 53], 'F', 'Bb'], [[44, 47, 51], 'E', 'G#m'], [[48, 60, 65, 67], 'C', 'Csus4'], [[48, 52, 57, 67], 'C', 'C'], [[60, 64], 'C', '']]) assert.strictEqual(chordOf(notes, key), want, notes.join());
+  });
   await t('quick phrases are edited on the computer and offered on the phone remote', async () => {
     const { pin } = await api('/api/remote/setup', { on: true }), phone = () => api('/api/remote', { do: 'msginfo', pin });
     assert.ok((await phone()).quick.includes('Last time'));

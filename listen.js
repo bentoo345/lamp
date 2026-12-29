@@ -27,5 +27,6 @@ function start({ lang = 'en', get = false } = {}) {
   say({ state: status() }); return status();
 }
 const words = list => { if (child && Array.isArray(list)) try { child.stdin.write(JSON.stringify({ words: list.slice(0, 100).map(w => String(w).slice(0, 80)) }) + '\n'); } catch {} return { ok: 1 }; };
-module.exports = { status, start, stop, words, tell: fn => { tell = fn; } };
+const canHold = can;   // the button of the music director, server/voice.js
+module.exports = { FILE, canHold, status, start, stop, words, tell: fn => { tell = fn; } };
 process.on('exit', () => { if (child) child.kill(); });

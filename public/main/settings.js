@@ -160,12 +160,9 @@ function nwDraw() {
   if (!d) return;
   const L = nwUrls(d);
   if (nwSel >= L.length) nwSel = 0;
-  $('#nw_list').innerHTML = L.length ? L.map((x, i) => `<label class="tgl" style="margin:4px 0"><input type="radio" name="nwu" value="${i}"${i===nwSel?' checked':''}><span><b>${E(x.t)}</b><em style="user-select:text">${E(x.u)}</em></span></label>`).join('') : 'No network found. Connect the Mac to Wi-Fi or Ethernet, or switch on Internet Sharing, then press Test again.';
-  const q = $('#nw_qr');
-  q.style.display = L.length ? '' : 'none';
-  if (L.length) nwQr(q, L[nwSel].u).then(() => {
-    q.querySelector('svg') && (q.querySelector('svg').style.cssText = 'width:200px;height:200px;background:#fff;border-radius:8px')
-  });
+  $('#nw_list').hidden = L.length < 2;   // one address needs no choice
+  if (!$('#nw_list').contains(document.activeElement)) $('#nw_list').innerHTML = `<span>Address</span> <select id="nw_sel">${L.map((x, i) => `<option value="${i}"${i===nwSel?' selected':''}>${E(x.t)}</option>`).join('')}</select>`;
+  Join.draw(L.length ? L[nwSel].u : '');
   const c = d.clients, fw = d.fw, onWifi = d.nets.length && d.nets[0].kind === 'wifi', warn = [];
   if (fw && fw.blockAll) warn.push('<b style="color:var(--bad)">The Mac’s firewall is set to “Block all incoming connections”, so no phone can connect.</b> Turn it off in System Settings › Network › Firewall › Options.');
   else if (fw && fw.on) warn.push('The Mac’s firewall is on. If phones cannot connect, open System Settings › Network › Firewall › Options and make sure LAMP is set to “Allow incoming connections”.');
@@ -184,7 +181,7 @@ async function nwLoad(quick) {
     nwNet();
     nwDraw();
     General.own(d.own)
-  } catch (e) { $('#nw_list').textContent = 'Could not read the network: ' + e.message }
+  } catch (e) { $('#nw_ph').textContent = 'Could not read the network: ' + e.message }
 }
 function nwOpen() {
   $('#nw_win').hidden = $('#nw_win2').hidden = /Mac/.test(navigator.platform);
@@ -195,7 +192,7 @@ function nwOpen() {
   nwTimer = setInterval(() => { if (!std.open || $('#st_nw').hidden) return clearInterval(nwTimer); nwLoad(true) }, 3000)
 }   // phones appear within seconds
 $('#nw_test').onclick = () => { $('#nw_int').textContent = 'Checking…'; nwLoad(false) };
-$('#nw_list').onchange = e => { if (e.target.name === 'nwu') { nwSel = +e.target.value; nwDraw() } };
+$('#nw_list').onchange = e => { nwSel = +e.target.value; e.target.blur(); nwDraw() };
 $('#nw_open').onclick = () => window.lamp && lamp.openSharing ? lamp.openSharing() : alert('Open your computer’s settings. Mac: General, Sharing, Internet Sharing. Windows: Network and internet, Mobile hotspot.');
 std.addEventListener('close', () => clearInterval(nwTimer));
 // ---- v0.13 AI assistants (mcp.js): two switches and the lines to paste into each assistant

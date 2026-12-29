@@ -1,6 +1,6 @@
 # LAMP handover (source of truth)
 
-**Current version: v2.11.2** (2026-12-29; it holds v2.11.0 and v2.11.1, which were not released). The release before it: v2.10.3 (it holds v2.10.0 to v2.10.2). v2.8.2 has no Windows download (see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
+**Current version: v2.12.4** (2026-12-29; it holds v2.12.0, v2.12.1 and v2.12.3; there is no v2.12.2). The release before it: v2.11.2 (it holds v2.11.0 and v2.11.1). v2.8.2 has no Windows download (see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
 
 ## What it is
 Songs, Bible, presentations, media and backgrounds on a projector and extra screens; chords and remote control on phones. Long-term vision: one hub, later with sound and lighting. Desktop shell is **Tauri** (Rust, `src-tauri/`), which starts a bundled Node running the local server; the windows are web pages in the system web view (WebKit on Mac). Without Rust, `npm start` opens the browser version (library then in `~/lamp.db`).
@@ -44,6 +44,37 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 - **Song editor (v2.10.1):** Ben found it messy. What is not needed for every song is folded: `panel('l' | 'c' | 'add', open)`. Language opens by itself when the song has a second language; Chords stays as last left (`localStorage.gedc`).
 - **A screen in its own language (v2.10):** a screen has `lang`; the server adds `song.alt = { zh: body }` for the languages that screens ask for (`otherWords`). The table is `who()` in `screens-ui.js`.
 
+## MD mode (v2.12.0)
+The music director's panel is `public/md.js`, on the musicians' page (`/stage.html#md`), so the MD keeps their own chart. Requests go to `POST /api/remote` with `as: 'md'` and the MD's own PIN (settings `remote`: `md`, `mdPin`); `server/md.js` holds everything an MD may ask, and nothing else is reachable with that PIN.
+- **Cues:** `live.cue(tok, now)`. A cue for later is put into the order straight away and remembered in `state.cued` with the order before it, so another cue replaces it and the same one takes it back. It clears when the section changes or the order is changed at the computer.
+- **Called chords:** `state.call = {key, list, row, was}`, letters in `key`; each device writes them its own way (`Screens.callHtml`). They end with Back to the chart, a new item, a section sent at once, or MD mode off.
+- **Large chords or chords in the chart (v2.12.3):** a chord chosen first (chip, or tapped in the MD's own chart) → `state.swaps` = `[{sec, from, to, at}]`; nothing chosen → `state.call`. So the MD never picks a mode. Large chords are for free moments and end when another section starts (`partAt` in `go`), except while following a keyboard. Swaps last as long as the song is live and are never saved. `Chords.swap` puts them into the slides with the mark `\u0002`, `Chords.html` gives them the class `nw`; `at` counts chords from the start of the section (`chordsIn`).
+- **One thing at a time (v2.12.1):** Ben found the first MD view rough, with too many buttons. Three tabs (Sections, Chords, Service), and since v2.12.3 four fixed messages (`QUICK`, the same list in `md.js` on both sides) and the voice button, always in the same place. No ⋯ page: the rest is in the corner menu. The key follows the live song. The MD is usually a keyboardist, guitarist or bassist with full hands, often with no in-ears or talkback.
+- **Phone or iPad (v2.12.3):** under 600 px wide or 500 px high the panel fills the screen without a chart; Ben sees the phone as the MD's second device.
+- **After this** tells the band by itself: `#cued` in `stage.html` until it begins, and six seconds on confidence screens.
+- **Metronome:** phones cannot start or stop it any more; `MD.signed()` devices do, through `/api/remote`.
+- **Defaults (v2.12.4):** After this, and Only this one; Now goes back to After this once used. Ben found changes hard to make while playing. What must never scroll away is in `#mda` (`#mdn` = After this, Now, Next); while a chord is picked or the metronome is open on a small phone, the voice button gives way (`.busy`). Check at 375 × 553, an iPhone in Safari.
+- **Tempo (v2.12.4):** `MD.metro` in `server/md.js` → `live.go({ metro })`; `give` lets a song without a tempo have one until the next song. The ring is `#dial`.
+- **Chord sheet on phones (v2.12.4):** `fit()` in `stage.html` never goes under 20 px on a phone (times A−/A+); `wrapWords` keeps a word and its chords together, and rows without chords lose the empty chord line. Tablets still shrink a song to fit.
+- **Corner button (v2.12.3):** `public/corner.js` holds everything that was a floating button on the musicians' page, and since v2.12.4 is on the remote too. Add new things there, not as another button. The spring is a CSS `linear()` easing (`--spr`).
+- **Do not** use the class `cd` on the phone page: the countdown clock writes into it.
+- **Connections:** `window.Join` in `public/phones.js` draws one role's code at a time; Ben wants the three names and hardly any words. The address comes from `nwDraw` (`public/main/settings.js`).
+
+## MD voice (v2.12.3, Mac)
+- **Two recognisers (v2.12.4):** in `hold` mode `SpeechTranscriber` and `DictationTranscriber` (short form, only if its English is already on the Mac) hear the same sound. `best()` weighs every way either heard it. 0.3 s of silence goes in first: without it single words were often lost. Never add silence after, `finalize` then may never return. With three computer voices and 30 short phrases: 85 of 90 right, the other 5 do nothing.
+`server/voice.js`: `understand(text, at)` (words → one command or null; tested in `test/smoke.js`) and the button (`talk`). A second copy of `lamp-listen` runs in `hold` mode: the microphone is open while an MD's page is connected, and sound only passes between `{"open":true}` and `{"open":false}`, with 0.4 s from before the press.
+- The microphone is the computer's: browsers give none to LAMP's `http` pages. **Still open: which microphones Ben's team has on stage, and whether the MD sings into one.**
+- The MD's page talks over the WebSocket (`md` with the PIN, then `talk`), so that down and up arrive in order. Answers (`voice`) go only to signed-in devices.
+- Apple's settled result after the button is let go is often worse than the words just before ("Go to verse 2." → ". to."), so those count and the settled one is a second opinion (`alt`). Short phrases only appear once the button is let go.
+- Trial with the real listener and a computer voice, twice: chorus again, go to verse two, six minor, change four to six minor and slow down right both times, 0.27 to 0.31 s after letting go; "tag it" was mostly not heard at all ("go to the tag" was not tried). **Not tried: a person's voice, a band, any real microphone.**
+- A sentence that failed: add the mishearing to the list at the top of `understand`, and a line in `test/smoke.js`.
+- Later: the phone's own microphone would need `https` or an app.
+
+## MIDI (v2.12.1, Mac)
+`listener/midi.swift` (CoreMIDI, macOS 11 or later, about 80 KB) → `midi.js` (starts it, starts it again if it stops) → `server/midi.js` (learnt pads, actions, chord finder) → `public/midi-ui.js` (Settings › Hotkeys). WebKit has no Web MIDI, hence the helper; `scripts/prepare.js` builds it into `src-tauri/payload/lamp-midi`. It also makes a MIDI input called LAMP for Ableton Live. `LAMP_MIDI` is a stand-in for tests. Settings `midi`: `{on, map}`, ids like `n36/10` (note 36, channel 10), `c80/1`, `p5/1`.
+- **Following a keyboard:** `state.follow`; ends whenever the called chords end, so a new song never starts with it on. A chord is read 70 ms after the last key; the sustain pedal does not count; two notes are not enough.
+- Windows and Linux have no helper yet, so the box is hidden there.
+
 ## Listening (v2.11.2)
 - `listener/listen.swift`: a 130 KB program, Apple's SpeechAnalyzer, macOS 26+. One JSON object a line (words so far, settled words, loudness, errors). Built by `scripts/prepare.js` into `payload/lamp-listen`; without swiftc or on another system LAMP is packed without it and the button stays hidden. It ends when its input closes. `listen en file x.aiff` reads a sound file, for tests.
 - `listen.js` starts and stops it (`/api/listen`, refused to MCP assistants) and passes the words to the main window (`heard`). `LAMP_LISTENER` puts a stand-in in its place (`test/window.js`).
@@ -63,6 +94,8 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 | `public/main/simple-edit.js` | Simple: change the words of a song |
 | `server/live.js` | what is live: `state`, `go` (the only function that changes it), backgrounds, song order, countdown, messages |
 | `server/api.js`, `routes-library.js`, `routes-service.js`, `routes-connect.js` | `/api/*`: each routes file is a table `'METHOD /path': q => answer`; the rules are at the top of `api.js` |
+| `server/md.js`, `voice.js`, `midi.js` | what the music director may ask; the MD's voice; MIDI |
+| `public/md.js`, `corner.js`, `midi-ui.js` | the MD's page; the corner menu of the musicians' page; MIDI in Settings |
 | `server/files.js`, `pages.js`, `remote.js` | media and PowerPoint files; everything that is not `/api/`; the phone remote and its PIN |
 | `db.js` | SQLite library (songs, presentations, media, Bibles, settings, services, song history, Recently deleted); daily backups |
 | `merge.js` | puts two changed libraries together, against the copy both started from |
@@ -177,6 +210,8 @@ Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel
 
 **v2.8.2's GitHub build failed on Windows**, so that release has no `.exe` and `latest.json` has no Windows entry. LAMP passed every check there; `test/service.js` then failed to delete its temporary folder, because Windows keeps an open database locked. Fixed in v2.9.0 (all tests now ignore that), and proven: the v2.9.1 build made its `.exe`. `latest.json` gets its Windows and Linux entries only when both GitHub builds have finished.
 
+**Not yet verified (v2.12.4):** the second recogniser on a Mac without Dictation's English, the page movement and Home Screen on a real iPhone, the MD's voice with a person, a band and a real microphone; the corner menu's movement on a real iPhone. **From v2.12.1:** a real MIDI keyboard, pad or pedal, Bluetooth MIDI and Ableton Live (tested with a made-up MIDI device on the Mac), the Intel MIDI helper (it only compiles), a real iPhone, iPad, Android phone and page-turner pedal, several phones on a church network, and the new translations by fluent speakers. Tested: the server rules, and a main window with an MD phone and a guitarist's phone in WebKit.
+
 **Not yet verified (v2.11.2, listening):** a real microphone, a real voice, singing, a band, and the installed app's microphone question; listening on Intel. Tested: the real listener on computer-spoken files (a made-up song and Romans 8:28), the matcher on simulated singing with misheard words, and the window with a stand-in microphone.
 
 **Not yet verified (v2.11.0 and v2.11.1):** Gemini with a real key (a stand-in Google was used); finding songs on the web beyond one hymn (that one worked); the assistant in the Mac app itself (tested in WebKit); the new translations; how good the theme suggestions are on Ben's real songs.
@@ -202,7 +237,7 @@ Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel
 - A laptop still on v2.7.1 or older does not merge and ignores saved services: update every laptop that shares a library.
 
 ## Backlog (ask Ben for priorities)
-- **Next, v2.12: cues from the music director (MD).** Ben's wish: one MD says "let's do the chorus again", "verse" or "let's go to (song)", and LAMP cues it and sends the words live; in spontaneous moments the MD gives a chord ("6 minor") and every musician's device shows it, perhaps from the MD's phone. It must have an on/off switch, and MIDI.
+- **v2.12: cues from the music director (MD); the page, MIDI and voice are built (see MD mode, MD voice, MIDI).** Ben's wish: one MD says "let's do the chorus again", "verse" or "let's go to (song)", and LAMP cues it and sends the words live; in spontaneous moments the MD gives a chord ("6 minor") and every musician's device shows it, perhaps from the MD's phone. It must have an on/off switch, and MIDI.
 - **v3.0 and later: the AI.** Ben found v2.11.2 a bit slow on his Mac (he did not say whether the chat, Listen or the app). Find out which and measure it before changing anything. His aim: no Gemini key and no Apple model needed.
 - **More views, if Ben wants them:** Quelea and LyricDisplay (both GPL-3.0). One entry in `VIEWS` and a grid in `views.css` each. OpenLP's columns cannot be dragged wider yet.
 - **CCLI:** its SongSelect API partner programme takes no new partners, according to its own Postman page (checked by web search, 2026-12-29). No signing in or automatic downloading. What is possible: import of files people download, a link to the song on SongSelect, and the usage report (there already).
