@@ -1274,5 +1274,10 @@
 "This computer cannot keep up. In Settings, AI, use Small instead of Best.": "Máy này không theo kịp. Trong Cài đặt, AI, hãy dùng Nhỏ thay cho Tốt nhất.",
 "Voice commands need Listening. Add it in Settings, AI.": "Lệnh giọng nói cần Lắng nghe. Hãy thêm trong Cài đặt, AI.",
 "Listening is not added yet. Open Settings, AI, and press Add under Listening.": "Chưa thêm Lắng nghe. Mở Cài đặt, AI và nhấn Thêm dưới Lắng nghe.",
-"This computer cannot listen yet.": "Máy này chưa thể nghe."
+"This computer cannot listen yet.": "Máy này chưa thể nghe.",
+"That is too large.": "Nội dung đó quá lớn.",
+"That request was damaged on the way.": "Yêu cầu đó bị hỏng trên đường truyền.",
+"Too many requests. Wait a moment.": "Quá nhiều yêu cầu. Hãy đợi một lát.",
+"That was asked very often. Wait a moment, then try again.": "Yêu cầu này được gửi quá thường xuyên. Hãy đợi một lát rồi thử lại.",
+"That file is too large once unpacked.": "Tệp đó quá lớn sau khi giải nén."
 }

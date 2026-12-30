@@ -1,7 +1,7 @@
 // Part of `npm run test:editor`: the main window in a real browser, on an empty library in a temporary folder. Setup: see test/editor.js.
 const fs = require('fs'), os = require('os'), path = require('path');
-if (!process.env.LAMP_PART && !process.env.LAMP_ONLY) {   // nine parts side by side, each with its own library; LAMP_ONLY=words runs only the checks with those words in their name
-  let left = 9; for (const part of ['1', '2', '3', '4', '5', '6', '7', '8', '9']) require('child_process').spawn(process.execPath, [__filename], { stdio: 'inherit', env: { ...process.env, LAMP_PART: part } }).on('exit', c => { if (c) process.exitCode = 1; if (!--left) process.exit(); });
+if (!process.env.LAMP_PART && !process.env.LAMP_ONLY) {   // eleven parts side by side, each with its own library; LAMP_ONLY=words runs only the checks with those words in their name
+  let left = 11; for (const part of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']) require('child_process').spawn(process.execPath, [__filename], { stdio: 'inherit', env: { ...process.env, LAMP_PART: part } }).on('exit', c => { if (c) process.exitCode = 1; if (!--left) process.exit(); });
   return;
 }
 let pw; try { pw = require('playwright'); } catch { console.log('Playwright is not installed; see the top of test/editor.js.'); process.exit(1); }
@@ -545,6 +545,7 @@ setTimeout(() => { console.error('FAIL  the window checks took too long'); proce
     const h = await p.evaluate(() => [...document.querySelectorAll('#list .vc')].map(x => x.textContent)); return /Christmas/.test(w['Night in Bethlehem']) && !/Cross/.test(w['At the Cross']) && h.includes('Christmas') && h[h.length - 1] === 'No theme yet' || [w, h]; });
   part = '1';   // the lightest one
   const hear = async (p, t, f) => { fs.appendFileSync(heard, JSON.stringify(f ? { t, f: true } : { t }) + '\n'); await p.waitForTimeout(350); }, ROAD = '{c: Verse 1}\n[G]We walk along the silver road\nand lift our hands to sing\n\n{c: Chorus}\nGlory in the highest\nglory to the King\n\n{c: Bridge}\nEvery shadow runs before you\nevery eye is clear';
+  part = '10';   // these wait for speech, about 15 s each
   if (process.env.LAMP_LISTENER) await t('listening: suggests the next slide, a verse and another song; the button turns it on and off', async p => {
     const a = await song('Silver Road', ROAD), b = await song('Paper Crown', '{c: Verse 1}\nMade of nothing worn by no one'), r = []; await service(p, [{ t: 'song', id: a, title: 'Silver Road' }, { t: 'song', id: b, title: 'Paper Crown' }], 0); await api('/api/go', { slide: 1 }); await p.waitForTimeout(200);   // slide 0 is the empty one a song begins with
 
@@ -579,6 +580,7 @@ setTimeout(() => { console.error('FAIL  the window checks took too long'); proce
     await p.evaluate(c => preview(c), c); await p.waitForTimeout(500); await hear(p, 'can you put this song up please', 1); await p.waitForTimeout(700); r.push(await now()); await hear(p, 'black screen please', 1); await p.waitForTimeout(500); r.push(await now()); await hear(p, 'show the words', 1); await p.waitForTimeout(500); r.push(await now());
     await p.uncheck('#lis_a'); await hear(p, 'can we do still waters', 1); await p.waitForTimeout(700); r.push(await now(), await p.textContent('#lis_s')); if (process.env.LAMP_SHOTS) await p.screenshot({ path: process.env.LAMP_SHOTS + '/ai-control.png' }); await p.click('#lis_s'); await p.waitForTimeout(500); r.push(await now()); await p.check('#lis_a'); await p.click('#lis'); await p.evaluate(() => { svc = []; renderLive(); });
     return JSON.stringify(r) === JSON.stringify(['Still Waters', 'All Hail King Jesus', 'Undo: All Hail King Jesus', 'Still Waters', 'All Hail King Jesus', 'Still Waters', 'All Hail King Jesus,Still Waters,Alabaster Jar', 'Still Waters', 'Alabaster Jar', 'Alabaster Jar black', 'Alabaster Jar', 'Alabaster Jar', 'Show “Still Waters”', 'Still Waters']) || r; });
+  part = '11';
   if (process.env.LAMP_LISTENER) await t('AI control: a talk in other words than the slides: one sentence suggests the next slide, a second one moves (v2.15.3)', async p => {
     const P = (await api('/api/pres', { title: 'Talk', slides: ['Welcome\nharbour church', 'The farmer and the seed', 'Questions'].map(text => ({ text })) })).id, at = async () => (await live()).slide, r = []; await api('/api/go', { presId: P }); await p.click('#lis'); await p.waitForTimeout(5600);
     await hear(p, 'it is so lovely to see all of you here this fine morning', 1); await p.waitForTimeout(500); r.push(await at(), await p.isEnabled('#lis_s')); await p.waitForTimeout(2300); await hear(p, 'a man who plants does not get anything tomorrow he must wait', 1); await p.waitForTimeout(600); r.push(await at(), await p.textContent('#lis_s')); await p.waitForTimeout(2300); await hear(p, 'and only after many months there is a harvest for him', 1); await p.waitForTimeout(700); r.push(await at());

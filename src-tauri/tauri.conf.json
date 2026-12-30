@@ -7,6 +7,10 @@
     "beforeBuildCommand": "node scripts/prepare.js",
     "beforeDevCommand": { "script": "node scripts/prepare.js", "wait": true }
   },
+  "app": {
+    "withGlobalTauri": false,
+    "security": { "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'", "capabilities": [] }
+  },
   "bundle": {
     "active": true,
     "icon": [

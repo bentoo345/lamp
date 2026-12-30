@@ -1,9 +1,9 @@
 // The phone remote (/remote.html): off until the operator turns it on. Every request carries the PIN; ten wrong ones lock that phone out for five minutes.
-const { randomInt, randomBytes, createHash } = require('crypto'), bible = require('../bible');
+const { randomInt, randomBytes, createHash } = require('crypto'), bible = require('../bible'), guard = require('./guard');
 
 module.exports = ({ db, live, md: MD }) => {
-  const cfg = () => ({ on: false, pin: '', md: false, mdPin: '', voice: false, ...db.setGet('remote', {}) }), tries = new Map(), newPin = other => { let p; do p = String(randomInt(100000, 1000000)); while (p === other); return p; };
-  const setup = b => { const c = cfg(); if ('on' in b) c.on = !!b.on; if (b.newPin || (c.on && !c.pin)) c.pin = newPin(c.mdPin);
+  const cfg = () => ({ on: false, pin: '', md: false, mdPin: '', voice: false, ...db.setGet('remote', {}) }), tries = guard.pins(), newPin = other => { let p; do p = String(randomInt(100000, 1000000)); while (p === other); return p; };
+  const setup = b => { const c = cfg(); if (b.newPin || b.newMdPin) tries.forget(); if ('on' in b) c.on = !!b.on; if (b.newPin || (c.on && !c.pin)) c.pin = newPin(c.mdPin);
     if ('md' in b) c.md = !!b.md; if (b.newMdPin || (c.md && !c.mdPin)) c.mdPin = newPin(c.pin);   // the music director's phone, see md.js
     if ('voice' in b) c.voice = !!b.voice;
     db.setSet('remote', c); if ('md' in b || 'voice' in b || b.newMdPin) { if (!c.md) live.chart(); else live.bcast(); } return c; };
@@ -35,16 +35,16 @@ module.exports = ({ db, live, md: MD }) => {
   };
 
   async function answer(b, ip) {
-    const md = b.as === 'md', who = ip + (md ? ' md' : ''), c = cfg(), t = tries.get(who) || { n: 0, until: 0 }, no = error => ({ denied: true, error });
+    const md = b.as === 'md', who = ip + (md ? ' md' : ''), c = cfg(), pin = ['string', 'number'].includes(typeof b.pin) ? String(b.pin) : '', real = md ? c.mdPin : c.pin, no = error => ({ denied: true, error });
     if (md && !c.md) return no('MD mode is switched off in LAMP, under Settings, Connections.');
     if (!md && !c.on) return no('The phone remote is switched off in LAMP, under Settings, Connections.');
-    if (t.until > Date.now()) return no('Too many wrong PINs. Try again in a few minutes.');
-    if (String(b.pin) !== (md ? c.mdPin : c.pin)) { if (++t.n >= 10) { t.n = 0; t.until = Date.now() + 300000; } tries.set(who, t); return no('Wrong PIN.'); }
-    tries.delete(who);
+    if (tries.wait(who)) return no('Too many wrong PINs. Try again in a few minutes.');
+    if (!real || !guard.same(pin, real)) { tries.wrong(who); return no('Wrong PIN.'); }
+    tries.right(who);
     if (md) return (Object.hasOwn(MD, b.do) && b.do !== 'tell' && MD[b.do](b)) || { ok: 1 };
     return (Object.hasOwn(DO, b.do) && await DO[b.do](b)) || now();
   }
   // a device that is signed in as the MD, on its open line (server.js): what it was let in with must still be the PIN
   const isMd = pin => { const c = cfg(); return c.md && !!pin && pin === c.mdPin; };
-  return { isMd, answer, cfg, setup, allows: k => cfg().on && k === key() };
+  return { isMd, answer, cfg, setup, allows: k => cfg().on && !!k && guard.same(k, key()) };
 };

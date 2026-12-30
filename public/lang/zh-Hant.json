@@ -1274,5 +1274,10 @@
 "This computer cannot keep up. In Settings, AI, use Small instead of Best.": "此電腦跟不上。請在“設定 › AI”中改用“小型”。",
 "Voice commands need Listening. Add it in Settings, AI.": "語音命令需要“聆聽”。請在“設定 › AI”中添加。",
 "Listening is not added yet. Open Settings, AI, and press Add under Listening.": "尚未添加“聆聽”。請開啟“設定 › AI”，在“聆聽”下按“添加”。",
-"This computer cannot listen yet.": "此電腦暫時無法聆聽。"
+"This computer cannot listen yet.": "此電腦暫時無法聆聽。",
+"That is too large.": "檔案太大了。",
+"That request was damaged on the way.": "該請求在傳送途中損壞。",
+"Too many requests. Wait a moment.": "請求過多，請稍候。",
+"That was asked very often. Wait a moment, then try again.": "請求過於頻繁，請稍候再試。",
+"That file is too large once unpacked.": "該檔案解壓後太大。"
 }

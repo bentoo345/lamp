@@ -1,6 +1,6 @@
 // Everything that is not /api/: LAMP's own pages, fonts, uploaded files (in pieces, so that video can seek) and the slide editor in the colours of the main window.
 const fs = require('fs'), path = require('path');
-const deckTheme = require('../decktheme'), { isFile } = require('./files');
+const deckTheme = require('../decktheme'), { isFile } = require('./files'), guard = require('./guard');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public');
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
@@ -11,7 +11,8 @@ const FOREVER = 'max-age=31536000, immutable';
 // a file that vanishes or is really a folder must end that request, not the app
 const send = (res, f, opt) => fs.createReadStream(f, opt).on('error', () => res.destroy()).pipe(res);
 const stop = (res, code, text) => { res.writeHead(code); res.end(text); };
-const page = (res, msg) => { res.writeHead(200, { 'Content-Type': MIME['.html'] }); res.end('<!doctype html><meta charset="utf-8"><body style="font:18px system-ui;padding:40px">' + msg.replace(/[<>&]/g, '')); };
+const html = (req, res, f, text = fs.readFileSync(f, 'utf8'), more = {}) => { res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Security-Policy': guard.policy(text, req.headers.host, /[\\/]deckcraft[\\/]/.test(f)), ...more }); res.end(text); };
+const page = (res, msg) => { res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" }); res.end('<!doctype html><meta charset="utf-8"><body style="font:18px system-ui;padding:40px">' + msg.replace(/[<>&]/g, '')); };
 const pdfjsFile = n => { for (const d of [path.join(ROOT, 'node_modules'), ...(require.resolve.paths('pdfjs-dist') || [])]) { const f = path.join(d, 'pdfjs-dist', 'build', n); if (fs.existsSync(f)) return f; } return null; };
 
 module.exports = ({ files, fonts, live, remote, canva }) => {
@@ -21,7 +22,7 @@ module.exports = ({ files, fonts, live, remote, canva }) => {
     if (!local && !remote.allows(u.searchParams.get('k'))) {
       const l = live.liveFiles(), m = live.state.media; if (!l.slides.has(name) && !(l.other.has(name) && (live.screens().some(s => s.media) || (m && m.file === name)))) return stop(res, 403);
     }
-    const f = files.inMedia(name); if (!isFile(f)) return stop(res, 404, 'Not found');
+    const f = files.inMedia(name); if (!isFile(f) || !files.shown(name)) return stop(res, 404, 'Not found'); res.setHeader('Content-Security-Policy', guard.FILE);
     const size = fs.statSync(f).size, type = MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', r = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
     if (!r) { res.writeHead(200, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': size }); return send(res, f); }
     const start = r[1] ? +r[1] : Math.max(0, size - +r[2]), end = r[1] && r[2] ? Math.min(+r[2], size - 1) : size - 1;
@@ -35,7 +36,7 @@ module.exports = ({ files, fonts, live, remote, canva }) => {
   }
   // the slide editor: its page and its program, with the colours changed on the way out. false = send it as it is
   function editor(req, res, f, look) {
-    if (f.endsWith('.html')) { res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' }); res.end(deckTheme.page(fs.readFileSync(f, 'utf8'), look)); return true; }
+    if (f.endsWith('.html')) { html(req, res, f, deckTheme.page(fs.readFileSync(f, 'utf8'), look), { 'Cache-Control': 'no-store' }); return true; }
     const t = f.endsWith('.wasm') && deckTheme.patch(f, look); if (!t) return false;
     res.writeHead(200, { 'Content-Type': MIME['.wasm'], 'Content-Length': t.size, 'Cache-Control': FOREVER }); if (req.method === 'HEAD') { res.end(); return true; }
     const cut = o => fs.createReadStream(f, o).on('error', () => res.destroy());
@@ -58,9 +59,10 @@ module.exports = ({ files, fonts, live, remote, canva }) => {
     }
     if (p.startsWith('/media/')) return media(req, res, u, local);
     const f = path.join(PUB, p === '/' ? (local ? 'operator.html' : 'stage.html') : p), look = p.startsWith('/deckcraft/') && ['GET', 'HEAD'].includes(req.method) && u.searchParams.get('look');
-    if (f.startsWith(PUB) && f.endsWith('.wasm') && deckTheme.zip(f)) { const o = deckTheme.unpack(f, look); res.writeHead(200, { 'Content-Type': MIME['.wasm'], 'Content-Length': o.size, 'Cache-Control': FOREVER }); return req.method === 'HEAD' ? res.end() : o.pipe(res); }   // as packed in the app
-    if (!f.startsWith(PUB) || !isFile(f)) return stop(res, 404, 'Not found');
-    if (look && editor(req, res, f, look)) return;
+    if (!f.startsWith(PUB + path.sep)) return stop(res, 404, 'Not found');
+    if (f.endsWith('.wasm') && deckTheme.zip(f)) { const o = deckTheme.unpack(f, look); res.writeHead(200, { 'Content-Type': MIME['.wasm'], 'Content-Length': o.size, 'Cache-Control': FOREVER }); return req.method === 'HEAD' ? res.end() : o.pipe(res); }   // as packed in the app
+    if (!isFile(f)) return stop(res, 404, 'Not found');
+    if (look && editor(req, res, f, look)) return; if (f.endsWith('.html')) return html(req, res, f);
     res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', ...(/^\/deckcraft\/.+-[0-9a-f]{16}/.test(p) ? { 'Cache-Control': FOREVER } : {}) }); send(res, f);
   };
 };

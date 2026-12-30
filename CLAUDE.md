@@ -28,7 +28,7 @@ LAMP (Lights, Audio, Media and Projection) is a worship presentation app (ProPre
 - Do not work around site blocks or paid restrictions (Canva Pro, song sites, YouTube). Offer a legitimate fallback.
 
 ## Finishing a change
-1. `npm test` (and `npm run test:editor` if the editor, fonts, server or themes changed).
+1. `npm test` (and `npm run test:editor` if the editor, fonts, server or themes changed). A new route needs a rule in `server/shapes.js`.
 2. Bump `version` in `package.json`; add `## vX.Y.Z - YYYY-MM-DD` and short plain bullets at the top of `CHANGELOG.md` (the first bullet becomes the commit summary).
 3. Update `HANDOFF.md`, and `README.md` if users would notice.
 4. Commit only when Ben asks. To release, Ben double-clicks `mac-release.command` (it may prompt for input).

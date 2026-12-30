@@ -115,7 +115,7 @@ function ligatures(buf) {
   const zlib = require('zlib'), s = buf.toString('latin1'), map = {};
   for (let m, re = /stream\r?\n/g; (m = re.exec(s));) {
     const a = m.index + m[0].length, b = s.indexOf('endstream', a); if (b < 0) break; re.lastIndex = b + 9;
-    let t; try { t = zlib.inflateSync(buf.subarray(a, b), { finishFlush: zlib.constants.Z_SYNC_FLUSH }).toString('latin1'); } catch { continue; }
+    let t; try { t = zlib.inflateSync(buf.subarray(a, b), { finishFlush: zlib.constants.Z_SYNC_FLUSH, maxOutputLength: 1e8 }).toString('latin1'); } catch { continue; }
     for (const x of t.matchAll(/\/ActualText\s*\(([A-Za-z]{2,4})\)\s*>>\s*BDC([^]{0,120}?)EMC/g)) { const c = /<([0-9A-Fa-f]{2,4})>\s*Tj/.exec(x[2]); if (c) map[parseInt(c[1], 16)] = x[1]; }
   }
   return map;

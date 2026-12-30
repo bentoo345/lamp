@@ -33,6 +33,9 @@ upload() {
     echo "Could not upload $(basename "$f"). Run this again to finish the release."; return 1
   done
 }
+# Google's values may be kept in .env (never committed) instead of the file Google gives
+envget() { [ -f .env ] && sed -n "s/^$1=//p" .env | tail -1 | tr -d '"\r' || true; }
+GID=$(envget GOOGLE_CLIENT_ID); GSECRET=$(envget GOOGLE_CLIENT_SECRET)
 TAG="v$(node -p "require('./package.json').version")"
 gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || ./publish.command </dev/null || true
 gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || { echo "$TAG is not released yet; see the message above."; exit 1; }
@@ -49,7 +52,9 @@ git clone -q --depth 1 --branch "$TAG" "https://github.com/$REPO.git" "$WORK/src
 BASE=https://nodejs.org/dist/latest-v22.x
 get_node() {   # downloads the official Node for arm64 or x64 and prints its folder
   local name; name=$(curl -fsSL $BASE/SHASUMS256.txt | grep -o "node-v[0-9.]*-darwin-$1.tar.gz" | head -1)
-  curl -fsSL "$BASE/$name" | tar xz -C "$WORK"; echo "$WORK/${name%.tar.gz}"
+  curl -fsSL "$BASE/$name" -o "$WORK/$name"
+  (cd "$WORK" && curl -fsSL $BASE/SHASUMS256.txt | grep " $name\$" | shasum -a 256 -c - >&2) || { echo "Node did not arrive as nodejs.org made it." >&2; return 1; }
+  tar xzf "$WORK/$name" -C "$WORK"; echo "$WORK/${name%.tar.gz}"
 }
 TOOLS=$(get_node arm64)          # runs the build
 PACKED=$(get_node "$ARCH")       # goes inside the app
@@ -57,7 +62,8 @@ export PATH="$TOOLS/bin:$PATH" LAMP_NODE="$PACKED/bin/node" LAMP_ARCH="$ARCH"
 
 cd "$WORK/src"
 JSON=$(find "$HOME/Downloads" "$HOME/Desktop" -name 'client_secret*.json' 2>/dev/null | head -1)
-if [ -n "$JSON" ]; then
+if [ -n "$GID" ] && [ -n "$GSECRET" ]; then ID=$GID; SECRET=$GSECRET
+elif [ -n "$JSON" ]; then
   ID=$(node -p 'require(process.argv[1]).installed.client_id' "$JSON")
   SECRET=$(node -p 'require(process.argv[1]).installed.client_secret' "$JSON")
 else
@@ -69,7 +75,8 @@ printf '{"clientId":"%s","clientSecret":"%s"}\n' "$ID" "$SECRET" > google-client
 
 printf '{"bundle":{"createUpdaterArtifacts":true},"plugins":{"updater":{"pubkey":"%s"}}}' "$(cat "$HOME/.tauri/lamp.key.pub")" > src-tauri/updater.json
 export TAURI_SIGNING_PRIVATE_KEY="$(cat "$HOME/.tauri/lamp.key")" TAURI_SIGNING_PRIVATE_KEY_PASSWORD="" CI=true
-npm install --ignore-scripts
+npm ci --ignore-scripts
+export RUSTFLAGS="--remap-path-prefix=$HOME=/build --remap-path-prefix=$WORK=/build"   # this Mac's user name stays out of the app
 npm run dist -- --target "$CPU-apple-darwin" --config src-tauri/updater.json
 
 cd "src-tauri/target/$CPU-apple-darwin/release/bundle"

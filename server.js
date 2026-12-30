@@ -6,19 +6,21 @@
 //   server/pages.js    everything else: LAMP's pages, fonts and uploaded files
 const http = require('http'), fs = require('fs'), path = require('path'), { WebSocketServer } = require('ws');
 const openDb = require('./db'), makeFonts = require('./fonts'), makeCanva = require('./canva'), makeDrive = require('./drive'), net = require('./net');
-const makeLive = require('./server/live'), makeFiles = require('./server/files'), makeRemote = require('./server/remote'), makeMd = require('./server/md'), makeMidi = require('./server/midi'), makeVoice = require('./server/voice'), makeSubs = require('./server/subs'), secureLine = require('./server/secure'), makeApi = require('./server/api'), makePages = require('./server/pages');
+const makeLive = require('./server/live'), makeFiles = require('./server/files'), makeRemote = require('./server/remote'), makeMd = require('./server/md'), makeMidi = require('./server/midi'), makeVoice = require('./server/voice'), makeSubs = require('./server/subs'), secureLine = require('./server/secure'), guard = require('./server/guard'), makeApi = require('./server/api'), makePages = require('./server/pages');
 
 const isLocal = a => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(a);
 // The operator is this Mac addressed as this Mac: a website that points its own name at 127.0.0.1 does not count
 const isOperator = req => isLocal(req.socket.remoteAddress) && /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(req.headers.host || '');
 // Browsers name the page that sent a request; other websites may not change anything or connect
 const sameOrigin = req => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };
+// Modern browsers also say so when another website asks for a picture or an address of LAMP. Only the ways back from a sign-in may come from outside
+const outsider = (req, p) => ['cross-site', 'same-site'].includes(req.headers['sec-fetch-site']) && /^\/(api|media|fonts)\//.test(p) && p !== '/api/drive/callback';
 const addresses = net.addresses;   // the Mac's own Wi-Fi (Internet Sharing) first, then the others
 
 // one copy of the library per day, the newest seven kept
 function backUp(db, dir) {
   const today = path.join(dir, 'lamp-' + new Date().toLocaleDateString('en-CA') + '.db'); if (fs.existsSync(today)) return;
-  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   db.backup(today + '.tmp').then(() => {
     fs.renameSync(today + '.tmp', today);
     for (const f of fs.readdirSync(dir).filter(f => /^lamp-[\d-]+\.db$/.test(f)).sort().slice(0, -7)) fs.unlinkSync(path.join(dir, f));
@@ -28,6 +30,7 @@ function backUp(db, dir) {
 function start(dbFile, base = 8000) {
   const beside = what => path.join(path.dirname(dbFile), path.basename(dbFile, '.db') + '-' + what), MEDIA = beside('media'), BACKUPS = beside('backups'), FONTS = beside('fonts');
   const db = openDb(dbFile), fonts = makeFonts(FONTS); backUp(db, BACKUPS);
+  const lock = () => { for (const [f, mode] of [[dbFile, 0o600], [dbFile + '-wal', 0o600], [dbFile + '-shm', 0o600], [MEDIA, 0o700], [BACKUPS, 0o700], [FONTS, 0o700]]) try { fs.chmodSync(f, mode); } catch {} };   // only this person's account can read the library
   const port = () => server.address().port;
 
   // ---- everyone connected. to: which of them (all, unless given)
@@ -41,8 +44,9 @@ function start(dbFile, base = 8000) {
   require('./packs').init(path.dirname(dbFile), over => { send({ type: 'extras', ...require('./packs').status() }, windows); if (over) { const l = require('./listen'); send({ type: 'heard', state: l.status() }, windows); voice.sync(); } }); const mic = require('./server/mic'); mic.init(() => all().filter(c => c.main && c.readyState === 1).pop());
   const ears = require('./listen'), subs = makeSubs({ live, send }); ears.tell(m => { send(m, windows); subs.hear(m, ears.status().subs); });
   const tellVoice = () => { const l = all().filter(c => c.readyState === 1 && mds(c)); voice.connected(l.length, l.length > 0 && l.every(c => c.mic)); };
-  const server = http.createServer(), wss = new WebSocketServer({ server, maxPayload: 1e6, verifyClient: ({ req }) => sameOrigin(req) }); wss.on('error', () => {});
-  const files = makeFiles({ db, MEDIA, fonts, live });
+  const full = req => !isOperator(req) && all().filter(c => c._socket && c._socket.remoteAddress === req.socket.remoteAddress).length >= 150;   // open lines from one device
+  const server = http.createServer(), wss = new WebSocketServer({ server, maxPayload: 1e6, verifyClient: ({ req }) => sameOrigin(req) && !full(req) }); wss.on('error', () => {});
+  const files = makeFiles({ db, MEDIA, fonts, live }); server.maxConnections = 3000; lock();
   const drive = makeDrive({ db, changed, dir: path.dirname(dbFile), MEDIA, FONTS, port, isLive: live.busy, backup: () => db.backup(path.join(BACKUPS, 'lamp-before-sync.db')) });
   setTimeout(() => drive.run({ pull: true }), 8000).unref();   // on start: take a newer library if nothing is live
   setInterval(() => drive.run({}), 120000).unref();   // then check every two minutes; newer libraries wait for the person
@@ -50,12 +54,15 @@ function start(dbFile, base = 8000) {
   const api = makeApi({ db, live, files, fonts, remote, midi, voice, drive, canva, changed, port, addresses, BACKUPS, phones: () => all().filter(phones).map(c => c._socket.remoteAddress) });
   const pages = makePages({ files, fonts, live, remote, canva });
   const handle = async (req, res) => {
+    const local = isOperator(req); for (const k in guard.HEADERS) res.setHeader(k, guard.HEADERS[k]);
     try {
-      const url = new URL(req.url, 'http://x'), local = isOperator(req);
+      if (!local && !guard.phone(req.socket.remoteAddress)) return makeApi.json(res, 429, { error: 'Too many requests. Wait a moment.' });
+      const url = new URL(req.url, 'http://x'); if (outsider(req, url.pathname)) return makeApi.json(res, 403, { error: 'Blocked: this request came from another website.' });
       if (!['GET', 'HEAD'].includes(req.method) && !sameOrigin(req)) return makeApi.json(res, 403, { error: 'Blocked: this request came from another website.' });
+      if (url.pathname === '/api/line' && req.socket.encrypted && req.method === 'GET' && full(req)) return makeApi.json(res, 429, {});
       if (url.pathname === '/api/line' && req.socket.encrypted) return secureLine.line(req, res, url, join);
       await (url.pathname.startsWith('/api/') ? api : pages)(req, res, url, local);
-    } catch (e) { if (res.headersSent) res.destroy(); else makeApi.json(res, 500, { error: String(e) }); }   // a reply already begun can only be cut off
+    } catch (e) { if (res.headersSent) return res.destroy(); if (e.code === 413) res.setHeader('Connection', 'close'); const code = [400, 413].includes(e.code) ? e.code : local ? 500 : 400; makeApi.json(res, code, { error: code === e.code ? e.message : local ? String(e) : 'LAMP could not use that request.' }); }   // a reply already begun can only be cut off
   };
   server.on('request', handle);
   // the secure address, for the MD's own microphone: open only while voice commands are ticked
@@ -66,12 +73,14 @@ function start(dbFile, base = 8000) {
     ws.on('error', () => {});   // a malformed message closes that connection, not LAMP
     ws.on('close', () => { mic.gone(ws); if (ws.md) { if (ws.talks) voice.talk({ drop: true }); tellVoice(); } tellPhones(); }); setTimeout(tellPhones, 50);
     ws.send(JSON.stringify({ type: 'state', ...live.view() }));
-    ws.on('message', async (data, bin) => {
+    const pace = local ? () => true : guard.bucket(400, 100);
+    ws.on('message', (data, bin) => { if (!pace(1) || (!local && !bin && data.length > 64e3)) return void (ws.close && ws.close()); hear(data, bin).catch(e => console.error('Message:', e.message)); });   // whatever a phone sends, LAMP carries on
+    const hear = async (data, bin) => {
       if (bin) { if (ws.main) return mic.from(ws, data); await ws.asked; if (ws.mic && mds(ws)) voice.sound(data); return; }   // the MD's own microphone (public/ear.js)
       let m; try { m = JSON.parse(data); } catch { return; } if (!m || typeof m !== 'object') return;
       if (m.type === 'time') return ws.send(JSON.stringify({ type: 'time', t: m.t, now: Date.now() }));   // any screen may ask the time, to keep the beat
       // the music director's page: signs in with the PIN, then says when the voice button goes down and up. Everything else it asks goes through /api/remote
-      if (m.type === 'md') { ws.asked = (async () => { ws.md = m.pin && !(await remote.answer({ as: 'md', pin: m.pin, do: 'here' }, req.socket.remoteAddress)).denied ? String(m.pin) : ''; ws.mic = !!m.mic; tellVoice(); })(); return; }
+      if (m.type === 'md') { ws.asked = (async () => { ws.md = typeof m.pin === 'string' && m.pin && !(await remote.answer({ as: 'md', pin: m.pin, do: 'here' }, req.socket.remoteAddress)).denied ? String(m.pin) : ''; ws.mic = !!m.mic; tellVoice(); })().catch(() => {}); return; }
       if (m.type === 'talk') { await ws.asked;   // pressed while the PIN was still being checked
         if (mds(ws)) { ws.talks = !!m.on && !m.tap; voice.talk(m); } return; }
       if (m.type === 'unvoice') { if (mds(ws)) voice.undo(); return; }
@@ -79,7 +88,7 @@ function start(dbFile, base = 8000) {
       if (m.type === 'main') { ws.main = true; return; } if (m.type === 'mic') return mic.says(ws, m.error);   // LAMP's main window, and its microphone (public/mic.js)
       if (m.type === 'metro') { live.setMetro(!!m.on); live.bcast(); return; }
       try { if (m.type === 'vpos') live.videoAt(m.t); else if (m.type === 'go') live.go(m); } catch (e) { console.error('Go:', e.message); }
-    });
+    };
   };
   wss.on('connection', join);
   // the Mac joined another network, or its own Wi-Fi started: the main window shows the new address at once

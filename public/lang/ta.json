@@ -1274,5 +1274,10 @@
 "This computer cannot keep up. In Settings, AI, use Small instead of Best.": "இந்தக் கணினியால் ஈடுகொடுக்க முடியவில்லை. அமைப்புகள், AI இல் சிறந்தது என்பதற்குப் பதில் சிறியதைப் பயன்படுத்துங்கள்.",
 "Voice commands need Listening. Add it in Settings, AI.": "குரல் கட்டளைகளுக்குக் கேட்டல் தேவை. அமைப்புகள், AI இல் சேருங்கள்.",
 "Listening is not added yet. Open Settings, AI, and press Add under Listening.": "கேட்டல் இன்னும் சேர்க்கப்படவில்லை. அமைப்புகள், AI ஐத் திறந்து கேட்டல் கீழ் சேர் அழுத்துங்கள்.",
-"This computer cannot listen yet.": "இந்தக் கணினியால் இன்னும் கேட்க முடியாது."
+"This computer cannot listen yet.": "இந்தக் கணினியால் இன்னும் கேட்க முடியாது.",
+"That is too large.": "அது மிகப் பெரியது.",
+"That request was damaged on the way.": "அந்தக் கோரிக்கை வழியில் சேதமடைந்தது.",
+"Too many requests. Wait a moment.": "அதிகமான கோரிக்கைகள். சற்று காத்திருங்கள்.",
+"That was asked very often. Wait a moment, then try again.": "இது அடிக்கடி கேட்கப்பட்டது. சற்று காத்திருந்து மீண்டும் முயலுங்கள்.",
+"That file is too large once unpacked.": "அந்தக் கோப்பு விரித்த பிறகு மிகப் பெரியது."
 }

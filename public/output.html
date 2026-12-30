@@ -46,7 +46,7 @@ let ovKey='',lastMain='';
 function overlay(m){const c=cfgFor(m)||m.main;if(!c){$ov.innerHTML='';return}
   const o={title:m.song?m.song.title:m.pres&&m.pres.timer?'':m.pres?m.pres.title+' · '+(m.slide+1)+' of '+m.pres.slides.length:m.media?m.media.name:'',key:m.song&&m.song.key?'Key of '+m.song.key:'',clock:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
   const k=JSON.stringify([c.boxes,c.extras,o,innerWidth,innerHeight,sty&&sty.font]);if(k===ovKey)return;ovKey=k;
-  const f=sty&&sty.font?`font-family:${JSON.stringify(sty.font)},system-ui,sans-serif;`:'';
+  const f=sty&&sty.font?`font-family:'${String(sty.font).replace(/[^\p{L}\p{N} _.-]/gu,'')}',system-ui,sans-serif;`:'';
   $ov.innerHTML=['title','key','clock'].filter(n=>c.boxes[n].on&&o[n]).map(n=>{const b=c.boxes[n];return`<div style="${f}left:${b.x}%;top:${b.y}%;width:${b.w}%;height:${b.h}%;font-size:${Math.min(innerHeight*b.h/100*.75,n==='key'?innerWidth*b.w/100*.2:1e4)}px;text-shadow:0 2px 8px #000">${E(o[n])}</div>`}).join('')
    +c.extras.map(x=>`<div style="${f}left:${x.x}%;top:${x.y}%;width:${x.w}%;height:${x.h}%;color:${x.color};${x.t==='rect'?`border:${x.line*innerHeight/100/4}px solid ${x.color}`:`font-size:${Math.min(innerHeight*x.h/100*.7,innerWidth*x.w/100/(Math.max(3,x.text.length)*.62))}px;text-shadow:0 2px 8px #000`}">${x.t==='rect'?'':E(x.text)}</div>`).join('')}
 const $ov=document.getElementById('ov');setInterval(()=>m0&&overlay(m0),15000);
@@ -58,7 +58,7 @@ addEventListener('load',fill,true);addEventListener('loadedmetadata',fill,true);
 function paint(m){
   t.className='layer';let h='';const sl=m.song?Chords.live(m.song.body):[];fitSl=m.song?sl:null;fitKey=m.song?m.song.id+':'+m.song.body.length+':'+m.lps:'';
   {
-    if(m.media)h=m.media.type==='youtube'?`<iframe src="https://www.youtube.com/embed/${m.media.file}?enablejsapi=1&autoplay=${m.vid&&m.vid.play&&!m.blank?1:0}&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0${m.vid&&m.vid.loop?'&loop=1&playlist='+m.media.file:''}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`:m.media.type==='video'?`<video src="/media/${m.media.file}" playsinline></video>`:`<img src="/media/${m.media.file}">`;
+    if(m.media)h=m.media.type==='youtube'?`<iframe src="https://www.youtube.com/embed/${encodeURIComponent(m.media.file)}?enablejsapi=1&autoplay=${m.vid&&m.vid.play&&!m.blank?1:0}&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0${m.vid&&m.vid.loop?'&loop=1&playlist='+encodeURIComponent(m.media.file):''}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`:m.media.type==='video'?`<video src="/media/${E(m.media.file)}" playsinline></video>`:`<img src="/media/${E(m.media.file)}">`;
     else if(m.pres){const s=m.pres.slides[m.slide];if(s)h=Chords.picture(s,Chords.files(m.pres),innerWidth/innerHeight,{sound:true})||`<div class="ln">${Chords.textHtml(s)}</div>`}
     else if(sl[m.slide]){h=Chords.html(sl[m.slide],0,false,false,'',true);t.classList.add('ly')}
     if(m.media||(m.pres&&m.pres.slides[m.slide]&&(m.pres.slides[m.slide].im||m.pres.slides[m.slide].els)))t.classList.add('mv')}

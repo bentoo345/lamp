@@ -171,7 +171,7 @@ body.mdo :is(#cued,#mb){display:none}body.mdo #top{margin:0}body.mdo #bandmsg{to
   };
 
   // ---- drawing
-  const b = (a, text, cls = '', more = '') => `<button data-a="${a}" class="${cls}" ${more}>${text}</button>`, opts = v => Object.entries(ACTS).filter(([k]) => k !== 'talk' || st.voice).map(([k, x]) => `<option value="${k}"${k === v ? ' selected' : ''}>${T(x[0])}</option>`).join('');
+  const b = (a, text, cls = '', more = '') => `<button data-a="${E(a)}" class="${cls}" ${more}>${text}</button>`, opts = v => Object.entries(ACTS).filter(([k]) => k !== 'talk' || st.voice).map(([k, x]) => `<option value="${k}"${k === v ? ' selected' : ''}>${T(x[0])}</option>`).join('');
   const VIEW = {
     cue() {
       const at = now(), q = st.cued, cs = parts(); if (!cs.length) return `<p class="m">${T('No song is live. Press Service to choose one.')}</p>`;

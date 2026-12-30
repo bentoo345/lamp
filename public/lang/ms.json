@@ -1274,5 +1274,10 @@
 "This computer cannot keep up. In Settings, AI, use Small instead of Best.": "Komputer ini tidak dapat mengikuti. Di Tetapan, AI, gunakan Kecil dan bukan Terbaik.",
 "Voice commands need Listening. Add it in Settings, AI.": "Arahan suara memerlukan Mendengar. Tambah di Tetapan, AI.",
 "Listening is not added yet. Open Settings, AI, and press Add under Listening.": "Mendengar belum ditambah. Buka Tetapan, AI, dan tekan Tambah di bawah Mendengar.",
-"This computer cannot listen yet.": "Komputer ini belum boleh mendengar."
+"This computer cannot listen yet.": "Komputer ini belum boleh mendengar.",
+"That is too large.": "Itu terlalu besar.",
+"That request was damaged on the way.": "Permintaan itu rosak semasa dihantar.",
+"Too many requests. Wait a moment.": "Terlalu banyak permintaan. Tunggu sebentar.",
+"That was asked very often. Wait a moment, then try again.": "Itu diminta terlalu kerap. Tunggu sebentar, kemudian cuba lagi.",
+"That file is too large once unpacked.": "Fail itu terlalu besar selepas dinyahmampat."
 }

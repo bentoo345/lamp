@@ -346,7 +346,7 @@ addEventListener('keydown', e => {
   }
 });
 // ---- media and backgrounds
-const thumb = m => m.type === 'youtube' ? `<img class="th" src="${ytImg(m)}" loading="lazy">` : m.type === 'video' ? `<video class="th" src="/media/${m.file}#t=0.1" preload="metadata" muted></video>` : `<img class="th" src="/media/${m.file}" loading="lazy">`;
+const thumb = m => m.type === 'youtube' ? `<img class="th" src="${ytImg(m)}" loading="lazy">` : m.type === 'video' ? `<video class="th" src="/media/${E(m.file)}#t=0.1" preload="metadata" muted></video>` : `<img class="th" src="/media/${E(m.file)}" loading="lazy">`;
 const ytPost = (path, o) => api('/api/youtube/' + path, { method: 'POST', body: JSON.stringify(o) }), ytSay = t => $('#yt_msg').textContent = t;
 async function ytAdd(url) {
   ytSay('Adding…');

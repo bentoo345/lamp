@@ -108,7 +108,7 @@ let n = 0;
   });
   await t('only slides that exist can go live, and a cut-off upload leaves no file', async () => {
     const songId = (await api('/api/songs', { title: 'S', body: '{c: Verse 1}\na\nb\nc\n\nd' })).id; await api('/api/go', { songId, lps: 2 });
-    assert.strictEqual((await api('/api/go', { slide: 99 })).slide, 3); assert.strictEqual((await api('/api/go', { slide: -4 })).slide, 0); assert.strictEqual((await api('/api/go', { slide: 'x' })).slide, 0);
+    assert.strictEqual((await api('/api/go', { slide: 99 })).slide, 3); assert.strictEqual((await api('/api/go', { slide: -4 })).slide, 0); assert.ok((await api('/api/go', { slide: 'x' })).error); assert.strictEqual((await api('/api/live')).slide, 0);
     const dir = path.join(home, 'lamp-media'), before = fs.readdirSync(dir).length;
     await new Promise(ok => { const q = http.request({ port, path: '/api/media?name=cut.mp4', method: 'POST', headers: { 'Content-Length': 5000 } }); q.on('error', () => {}); q.write(Buffer.alloc(1000)); setTimeout(() => { q.destroy(); setTimeout(ok, 200); }, 150); });
     assert.strictEqual(fs.readdirSync(dir).length, before); await alive();

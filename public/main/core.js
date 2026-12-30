@@ -7,6 +7,8 @@ const $ = s => document.querySelector(s),
     return j
   }),
   E = Chords.esc;
+// buttons in the page that close a window or open a file picker, by its id (no code in the page's attributes: server/guard.js)
+addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-shut],[data-press]'); if (!b) return; const x = document.getElementById(b.dataset.shut || b.dataset.press); if (b.dataset.shut) x.close(); else x.click(); });
 let songs = [],
   svc = JSON.parse(localStorage.gset || '[]'),
   pv = null,
@@ -54,8 +56,8 @@ const kind = x => !x ? '' : x.slides ? 'pres' : x.file ? 'media' : 'song',
   isK = (x, k, id) => !!x && kind(x) === k && x.id === id;
 const SL = x => !x ? [] : kind(x) === 'song' ? Chords.live(x.body) : kind(x) === 'pres' ? x.slides : [x], ttl = x => x ? (x.title || x.name || '') : '';
 const mById = id => allm.find(m => m.id === +id) || null;
-const ytImg = m => `https://i.ytimg.com/vi/${m.file}/mqdefault.jpg`;
-const ytFrame = m => `<iframe class="mb" src="https://www.youtube.com/embed/${m.file}?enablejsapi=1&autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&loop=1&playlist=${m.file}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+const ytImg = m => `https://i.ytimg.com/vi/${encodeURIComponent(m.file)}/mqdefault.jpg`;
+const ytFrame = m => `<iframe class="mb" src="https://www.youtube.com/embed/${encodeURIComponent(m.file)}?enablejsapi=1&autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&loop=1&playlist=${encodeURIComponent(m.file)}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
 // preview players: captions off once they start
 addEventListener('load', e => {
   const f = e.target;
@@ -66,7 +68,7 @@ addEventListener('load', e => {
     for (const m of['captions', 'cc']) say({ event: 'command', func: 'unloadModule', args: [m] })
   }, ms))
 }, true);
-const monBg = (b, c, play) => b ? (b.type === 'youtube' ? (play ? ytFrame(b) : `<img class="mb ${c||''}" src="${ytImg(b)}">`) : b.type === 'image' ? `<img class="mb ${c||''}" src="/media/${b.file}"${play ? '' : ' loading="lazy"'}>` : play ? `<video class="mb ${c||''}" src="/media/${b.file}" autoplay loop muted playsinline></video>` : `<video class="mb ${c||''}" src="/media/${b.file}#t=0.1" preload="metadata" muted></video>`) : '';
+const monBg = (b, c, play) => b ? (b.type === 'youtube' ? (play ? ytFrame(b) : `<img class="mb ${c||''}" src="${ytImg(b)}">`) : b.type === 'image' ? `<img class="mb ${c||''}" src="/media/${E(b.file)}"${play ? '' : ' loading="lazy"'}>` : play ? `<video class="mb ${c||''}" src="/media/${E(b.file)}" autoplay loop muted playsinline></video>` : `<video class="mb ${c||''}" src="/media/${E(b.file)}#t=0.1" preload="metadata" muted></video>`) : '';
 // the same choice as the server's effBg. `dflt`: what is in a service (x.part = its key there) has the background planned there; anything else has the default one
 const itemOf = x => x && x.part ? svc.find(s => s.k === x.part) : undefined;   // its item in the open service
 const tabOf = p => kind(p) !== 'pres' || p.timer ? 'songs' : p.bible ? 'bible' : 'pres';
@@ -81,7 +83,7 @@ const effBgOf = (s, p, i) => {   // i: which slide it is, for a song: one put on
   return !p ? null : p === cur ? baseBg : dflt(p)
 };
 // a moving background on a card is one still picture, made once for each file; the live card moves with the projector (mirror)
-const stills = new Map(), stillBg = b => b && b.type === 'video' ? `<img class="mb" data-still="${b.file}" alt="">` : monBg(b);
+const stills = new Map(), stillBg = b => b && b.type === 'video' ? `<img class="mb" data-still="${E(b.file)}" alt="">` : monBg(b);
 function paintStills() {
   $$('img[data-still]:not([src])').forEach(i => {
     const f = i.dataset.still, u = stills.get(f);
@@ -110,7 +112,7 @@ function paintStills() {
 const slideMon = (s, p) => {
   if (s.els) return `<div class="mon">${s.clear?stillBg(effBgOf(s,p)):''}${Chords.picture(s,idFile(p),16/9)}</div>`;
   const im = s.img ? (mById(s.img) || s.im || null) : null;
-  return `<div class="mon">${im?(im.type==='video'?`<video class="mb ct" src="/media/${im.file}${s.hold&&s.stops&&s.stops.length>1?'#t='+s.stops[0]+'" preload="auto" muted':'" preload="auto" muted data-end'}></video>`:monBg(im,'ct')):stillBg(effBgOf(s,p))}${s.img?'':`<div class="in">${Chords.textHtml(s)}</div>`}</div>`
+  return `<div class="mon">${im?(im.type==='video'?`<video class="mb ct" src="/media/${E(im.file)}${s.hold&&s.stops&&s.stops.length>1?'#t='+s.stops[0]+'" preload="auto" muted':'" preload="auto" muted data-end'}></video>`:monBg(im,'ct')):stillBg(effBgOf(s,p))}${s.img?'':`<div class="in">${Chords.textHtml(s)}</div>`}</div>`
 };
 const idFile = p => id => {
   const m = mById(id);

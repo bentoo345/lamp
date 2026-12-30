@@ -1,6 +1,6 @@
 # LAMP handover (source of truth)
 
-**Current version: v2.16.0** (2026-12-30, released; it holds everything of v2.15.0 to v2.15.3, which had no release of their own). The release before it: v2.14.1. v2.8.2 has no Windows download (see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
+**Current version: v3.0.0** (2026-12-30, released; security). The release before it: v2.16.0 (it holds everything of v2.15.0 to v2.15.3, which had no release of their own); before it v2.14.1. v2.8.2 has no Windows download (see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
 
 ## What it is
 Songs, Bible, presentations, media and backgrounds on a projector and extra screens; chords and remote control on phones. Long-term vision: one hub, later with sound and lighting. Desktop shell is **Tauri** (Rust, `src-tauri/`), which starts a bundled Node running the local server; the windows are web pages in the system web view (WebKit on Mac). Without Rust, `npm start` opens the browser version (library then in `~/lamp.db`).
@@ -43,6 +43,16 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 - **Slide lists take no colour from a text style (v2.10.1):** `fitCards` leaves `color` out for `.ly` cards, because a style's white words vanish on a light card. Pictures (`.mon`) keep it.
 - **Song editor (v2.10.1):** Ben found it messy. What is not needed for every song is folded: `panel('l' | 'c' | 'add', open)`. Language opens by itself when the song has a second language; Chords stays as last left (`localStorage.gedc`).
 - **A screen in its own language (v2.10):** a screen has `lang`; the server adds `song.alt = { zh: body }` for the languages that screens ask for (`otherWords`). The table is `who()` in `screens-ui.js`.
+
+## Security (v3.0.0)
+The report with every finding and fix is `docs/security/AUDIT-3.0.md`. Rules for new work:
+- **A new route that changes something needs a rule in `server/shapes.js`**; `test/security.js` fails without one. Routes that ask another company for something need a limit in `OUT` in `server/guard.js`.
+- Phones are strangers until their PIN is right. A route is for the operator only unless it says otherwise.
+- **No `onclick="…"` in HTML**: the page rules block it. Use `data-shut`, `data-press` or a listener. A script inside a page is allowed by its fingerprint, worked out when the page is sent.
+- Text from the library goes through `E()` (or `N()` for numbers) before it becomes HTML.
+- Keys and PINs live in `lamp-keys.json` beside the library, never in the database, a backup or Google Drive (`SECRET` in `db.js`). They are moved there once, when an older library is opened.
+- A library from Google Drive is not trusted: `importLib` takes known tables, settings and rows only. A new shared setting must be added to `SHARED`.
+- Zod was not added: `shapes.js` does the same without a dependency.
 
 ## MD mode (v2.12.0)
 The music director's panel is `public/md.js`, on the musicians' page (`/stage.html#md`), so the MD keeps their own chart. Requests go to `POST /api/remote` with `as: 'md'` and the MD's own PIN (settings `remote`: `md`, `mdPin`); `server/md.js` holds everything an MD may ask, and nothing else is reachable with that PIN.
@@ -166,10 +176,12 @@ The music director's panel is `public/md.js`, on the musicians' page (`/stage.ht
 | `public/commands.js`, `assistant-do.js`, `helpdesk.js`, `themes.js` | the assistant: understands, does, finds problems, suggests themes |
 | `public/assistant.js` | the chat and Settings › AI |
 | `gemini.js`, `geminiquota.js`, `localllm.js`, `mcp.js` | Gemini, help from the guide; Apple's model; MCP |
+| `server/guard.js`, `server/shapes.js` | v3.0: limits, PINs, headers and page rules (CSP); what each request may contain |
 | `desktop.js`, `shell.js`, `platform.js`, `web.js`, `start.js` | launchers and desktop bridge |
 | `publish.command`, `mac-release.command`, `autopublish.sh`, `.github/workflows/build.yml` | releasing |
 | `test/smoke.js`, `test/server.js`, `test/service.js` | `npm test`: helpers; the real server and library; v2.8's parts and two laptops with a stand-in Google Drive |
-| `test/window.js`, `test/editor.js` | `npm run test:editor`: the main window (nine parts side by side; `LAMP_ONLY=words` runs only matching checks); the slide editor |
+| `test/security.js`, `test/pages.js` | attacks on the real server (`npm test`); a library full of code, shown on every page (`npm run test:editor`) |
+| `test/window.js`, `test/editor.js` | `npm run test:editor`: the main window (eleven parts side by side; `LAMP_ONLY=words` runs only matching checks); the slide editor |
 
 ## The slide editor
 - A presentation with `deck` (media id of a .pptx) is opened from that file; otherwise `deckmake.js` builds one from the slides. Saving (`POST /api/deck`) re-reads it with `pptx.js`.

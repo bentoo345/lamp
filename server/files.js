@@ -7,6 +7,7 @@ module.exports = ({ db, MEDIA, fonts, live }) => {
   fs.mkdirSync(MEDIA, { recursive: true });
   const inMedia = file => path.join(MEDIA, path.basename(file)), unlink = file => fs.unlink(inMedia(file), () => {});
   const newName = ext => Date.now() + '-' + Math.random().toString(36).slice(2, 7) + ext;
+  const shown = file => [IMG, VID, AUD].some(re => re.test(path.extname(file)));   // the only kinds that are ever sent as they are
   // the file of a media row, if it is still there
   const fileOf = id => { const m = db.mediaGet(+id), f = m && inMedia(m.file); return f && isFile(f) ? f : null; };
   const add = (name, ext, data, scope, type) => { const file = newName('.' + ext); fs.writeFileSync(path.join(MEDIA, file), data); return db.mediaAdd(name, type || (VID.test('.' + ext) ? 'video' : 'image'), file, scope); };
@@ -58,6 +59,6 @@ module.exports = ({ db, MEDIA, fonts, live }) => {
   // which presentations show these items
   const usedBy = ids => { const has = new Set(ids), uses = d => d && [d.bg, ...d.slides.flatMap(s => [s.img, s.bg, s.bgi, ...(s.els || []).map(e => e.img || e.fimg)])].some(x => has.has(+x)); return db.presList().filter(x => uses(db.presGet(x.id))).map(x => x.title); };
 
-  return { MEDIA, inMedia, fileOf, add, upload, drop, emptyBin, readDeck, savePres, removePres, usedBy };
+  return { MEDIA, inMedia, shown, fileOf, add, upload, drop, emptyBin, readDeck, savePres, removePres, usedBy };
 };
 module.exports.isFile = isFile;

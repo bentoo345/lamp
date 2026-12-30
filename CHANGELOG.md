@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.0.0 - 2026-12-30
+- Security: the whole of LAMP was checked and tightened. Nothing looks different, and nothing needs setting up again
+- Nobody on the Wi-Fi can stop LAMP with an odd message, and phones that ask too much are slowed down
+- PINs cannot be guessed by many devices together
+- A library shared through Google Drive can bring only songs, slides, media and Bibles, never settings or code
+- Song titles, slides and file names are always shown as text and can never run as code
+- Your Gemini, YouTube and Canva keys and the PINs are now kept in their own private file, apart from the library and its backups. If you go back to an older LAMP you would have to type them again
+- Every request is checked before it is used; damaged files and enormous PowerPoints are refused with a message
+- For developers: the full report is in docs/security/AUDIT-3.0.md, with tests in test/security.js and test/pages.js
+
 ## v2.16.0 - 2026-12-30
 - Listening on Windows and Linux, and on Macs that could not do it: AI control, subtitles and the music director's voice. In Settings, AI, press Add under Listening. LAMP fetches what it needs by itself: no other program to install, no account, and no sound leaves the computer. This version also brings everything listed under v2.15.3, v2.15.2, v2.15.1 and v2.15.0
 - Two sizes: Small (about 82 MB) for clear speech, and Best (about 670 MB) for noise, accents and mumbling. LAMP itself stays the same size. Remove takes them away again

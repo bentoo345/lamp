@@ -1,11 +1,11 @@
 {
   "name": "lamp",
   "productName": "LAMP",
-  "version": "2.16.0",
+  "version": "3.0.0",
   "description": "LAMP (Lights, Audio, Media and Projection): worship presentation for macOS, Windows and Linux with live chords on phones",
   "scripts": {
-    "test": "node test/smoke.js && node test/server.js && node test/service.js",
-    "test:editor": "node test/window.js && node test/editor.js",
+    "test": "node test/smoke.js && node test/server.js && node test/service.js && node test/security.js",
+    "test:editor": "node test/window.js && node test/pages.js && node test/editor.js",
     "start": "node start.js",
     "deckcraft": "node scripts/deckcraft.js",
     "web": "node web.js",

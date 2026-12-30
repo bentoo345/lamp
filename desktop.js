@@ -1,5 +1,6 @@
 // Started by the desktop app: node desktop.js <data folder>
 const path = require('path'), fs = require('fs'), shell = require('./shell');
+process.on('unhandledRejection', e => console.error('LAMP carried on after:', e));   // one failed job must not end a service
 const tell = (cmd, arg) => console.log('@@' + JSON.stringify({ cmd, arg }));
 shell.listen();
 (async () => {

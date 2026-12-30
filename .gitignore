@@ -11,6 +11,11 @@ out/
 *.zip
 .env
 .env.*
+!.env.example
+client_secret*.json
+*-keys.json
+lamp-drive.json
+*.p12
 *.pem
 *.key
 

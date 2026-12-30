@@ -456,6 +456,7 @@
   const okg = c => /^(linear|radial)-gradient\([\w#%.,() -]+\)$/.test(c || '') ? c : '';
   const fam = f => String(f || '').replace(/[^\w \-.]/g, '').trim();
   // Slide CSS. q(pt) converts points to cqh.
+  const N = v => +v || 0;   // a place or a size is a number, whatever the file says
   const url = f => `url('${esc(f).replace(/'/g, '%27')}')`;   // single quotes: this sits inside style="..."
   const ptq = H => pt => (pt / H * 100).toFixed(3) + 'cqh';
   const runCss = (r, q) => runBase(r, q) + (r.st ? `text-decoration:${r.u ? 'underline ' : ''}line-through;` : '') + (r.vs ? `vertical-align:${r.vs > 0 ? 'super' : 'sub'};font-size:${q(r.sz * .65)};` : '') + (r.sp ? `letter-spacing:${q(r.sp)};` : '') + (okc(r.hl) ? `background-color:${okc(r.hl)};` : '');
@@ -468,13 +469,13 @@
   const imgIn = (f, c, op) => { c = c || {}; const kx = 100 - (c.l || 0) - (c.r || 0), ky = 100 - (c.t || 0) - (c.b || 0);
     return `<img src="${esc(f)}" draggable="false" style="position:absolute;max-width:none;max-height:none;object-fit:fill;background:none;width:${(10000 / kx).toFixed(2)}%;height:${(10000 / ky).toFixed(2)}%;left:${(-(c.l || 0) * 100 / kx).toFixed(2)}%;top:${(-(c.t || 0) * 100 / ky).toFixed(2)}%;${op != null ? `opacity:${+op};` : ''}">`; };
   function richBox(s, file, ar, edit) {
-    const W = s.w || 960, H = s.h || 540, q = ptq(H), fit = W / H >= (ar || 16 / 9) ? 'width:100%' : 'height:100%';
+    const W = N(s.w) || 960, H = N(s.h) || 540, q = ptq(H), fit = W / H >= (ar || 16 / 9) ? 'width:100%' : 'height:100%';
     const col = okg(s.bgc) ? '#ffffff' : s.clear ? 'transparent' : okc(s.bgc) || '#ffffff';
     // the reset stops the page around the slide (bold lyrics, centred text, shadows) leaking into the slide's own text
     let h = `<div class="rs" style="${fit};aspect-ratio:${W}/${H};background-color:${col};${okg(s.bgc) ? `background-image:${s.bgc};` : ''}font-weight:400;font-style:normal;text-shadow:none;line-height:normal;text-align:left;letter-spacing:normal;white-space:normal;">`;
     if (s.bgi && file(s.bgi)) h += `<div style="position:absolute;inset:0;background:${url(file(s.bgi))} center/cover no-repeat;${s.bgo != null ? `opacity:${+s.bgo};` : ''}"></div>`;
     (s.els || []).forEach((e, i) => {
-      const pos = `left:${e.x}%;top:${e.y}%;width:${e.w}%;height:${e.h}%;${e.rot || e.fh || e.fv ? `transform:rotate(${e.rot || 0}deg);` : ''}`, d = (edit ? ` data-i="${i}"` : '') + (e.an ? ` data-e="${i}"` : '');
+      const pos = `left:${N(e.x)}%;top:${N(e.y)}%;width:${N(e.w)}%;height:${N(e.h)}%;${e.rot || e.fh || e.fv ? `transform:rotate(${N(e.rot)}deg);` : ''}`, d = (edit ? ` data-i="${i}"` : '') + (e.an ? ` data-e="${i}"` : '');
       if (e.t === 'img') {
         const f = file(e.img); if (!f) return;
         h += `<div class="re"${d} style="${pos}overflow:hidden;${e.geom === 'ellipse' ? 'border-radius:50%;' : ''}">${imgIn(f, e.crop, e.op)}</div>`; return;

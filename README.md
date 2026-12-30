@@ -187,7 +187,7 @@ Connect a pedal, pad or keyboard to the Mac by USB or Bluetooth, then tick **Use
 
 Upwards: **Message**, **Text size**, **Chords** and **Music director**. **Remote**, in the round button there, switches back (PIN needed).
 
-The remote is off by default and **New PIN** replaces the old one. The connection is not encrypted, so use a network you trust.
+The remote is off by default and **New PIN** replaces the old one. The connection is not encrypted, so use a network you trust. After ten wrong PINs a phone has to wait five minutes, and phones that ask too much are slowed down.
 
 **Messages:** open **Messages** in the left column, type and press Enter. Choose where it goes under **Send to** (main screen, musicians' phones, any added screen) and how long it stays (**Clear after**). **Quick phrases** send with one click: press **Edit** to write your own, or **Keep as phrase** to save what you have typed. Phones with the remote can use them but not change them.
 

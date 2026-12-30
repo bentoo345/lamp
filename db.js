@@ -1,6 +1,17 @@
 const songSearch = require('./search'), meaning = require('./meaning'), merge = require('./merge');
 const { randomInt, randomUUID } = require('crypto');
-const Database = require('better-sqlite3');
+const Database = require('better-sqlite3'), fs = require('fs'), path = require('path');
+// Keys, sign-ins and PINs are kept beside the library in a file of their own, so that copying or sharing the library or a backup never gives them away (v3.0.0)
+const SECRET = ['gemini', 'canva', 'ytKey', 'remote'], safes = new Map();
+function safe(file) {
+  if (!file || file === ':memory:') return null; const f = path.join(path.dirname(path.resolve(file)), path.basename(file, '.db') + '-keys.json'); if (safes.has(f)) return safes.get(f);
+  let all = {}; try { all = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') try { fs.renameSync(f, f + '.damaged'); } catch {} }
+  const s = { get: k => all[k], set(k, v) { all[k] = v; fs.writeFileSync(f + '.tmp', JSON.stringify(all), { mode: 0o600 }); fs.renameSync(f + '.tmp', f); } }; safes.set(f, s); return s;
+}
+// ---- a library that comes from Google Drive may have been changed by anybody who shares it: only what belongs in a library is taken
+const PARTS = ['songs', 'media', 'pres', 'settings', 'bible_books', 'bible_verses'], SHARED = ['bg', 'bibleBg', 'presBg', 'ownBg', 'slideBg', 'styles', 'service'];
+const mediaOk = r => typeof r.file === 'string' && (r.type === 'youtube' ? /^[\w-]{6,20}$/.test(r.file) : r.type === 'link' ? /^(https:\/\/|spotify:)[^\s"'<>\\]+$/.test(r.file) : ['image', 'video', 'audio', 'file'].includes(r.type) && r.file.length < 255 && !/^\.|[\\/"'<>&\0]/.test(r.file));
+const rowsOk = (t, rows) => (Array.isArray(rows) ? rows : []).filter(r => r && typeof r === 'object' && (t === 'settings' ? SHARED.includes(r.k) : t === 'bible_verses' ? ['book', 'chapter', 'verse'].every(k => Number.isSafeInteger(r[k])) : Number.isSafeInteger(r.id) && (t !== 'media' || mediaOk(r))));
 module.exports = file => {
   let index = null, near = null;
   const db = new Database(file);
@@ -37,8 +48,11 @@ module.exports = file => {
   const v = s => [s.title || 'Untitled', s.author || '', s.key || '', s.tempo || '', s.tags || '', s.body || '', Date.now(), s.ccli || '', s.timesig || '', s.langs && typeof s.langs === 'object' ? JSON.stringify(s.langs) : null];   // langs not given = left as they are
   // An id is never used twice, or a new song or picture would take over what was set for a deleted one.
   // lastIds = the highest id ever used in each table, kept on this computer only (it is not synced).
-  const setGet = (k, d) => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); try { return r ? JSON.parse(r.v) : d; } catch { return d; } };
-  const setSet = (k, v) => db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
+  const keys = safe(file);
+  const setGet = (k, d) => { if (keys && SECRET.includes(k)) { const v = keys.get(k); return v === undefined ? d : typeof v === 'object' && v ? structuredClone(v) : v; } const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); try { return r ? JSON.parse(r.v) : d; } catch { return d; } };
+  const setSet = (k, v) => keys && SECRET.includes(k) ? keys.set(k, v) : db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
+  // those of a library from before v3.0.0 move out of it once: written to the new file first, then taken out of the old place
+  if (keys) { let moved = false; for (const k of SECRET) { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); if (!r) continue; if (keys.get(k) === undefined) try { keys.set(k, JSON.parse(r.v)); } catch { continue; } db.pragma('secure_delete = ON'); db.prepare('DELETE FROM settings WHERE k=?').run(k); moved = true; } if (moved) try { db.pragma('wal_checkpoint(TRUNCATE)'); } catch {} }
   const top = t => Math.max(setGet('lastIds', {})[t] || 0, db.prepare('SELECT MAX(id) FROM ' + t).pluck().get() || 0);
   const noteId = (t, n = 0) => { const l = setGet('lastIds', {}), m = Math.max(top(t), n); if (m !== l[t]) setSet('lastIds', { ...l, [t]: m }); };
   const noteIds = () => {   // counts ids that are still mentioned somewhere although the item has gone
@@ -103,7 +117,7 @@ module.exports = file => {
     exportExtra: extraOut,
     importExtra: db.transaction(x => {
       const had = extraOut(); for (const [uid, s] of Object.entries(had.services)) if (!x.services[uid]) toBin('service', s);
-      db.exec('DELETE FROM services; DELETE FROM plays'); for (const s of Object.values(x.services || {})) putService({ ...s, items: s.items || [] }); for (const p of Object.values(x.plays || {})) put('plays', p);
+      db.exec('DELETE FROM services; DELETE FROM plays'); for (const s of Object.values(x.services || {})) if (s && /^[\w-]{1,64}$/.test(s.uid)) putService({ ...s, name: String(s.name || 'Service'), day: String(s.day || ''), items: (Array.isArray(s.items) ? s.items : []).filter(i => i && typeof i === 'object') }); for (const p of Object.values(x.plays || {})) put('plays', p);
     }),
     // v1.2 Drive sync: the library as plain rows. core = songs, media, presentations, shared settings; bible = Bible text
     exportLib: part => {
@@ -112,7 +126,8 @@ module.exports = file => {
         : { songs: all('songs').map(({ langs, ...s }) => langs === null ? s : { ...s, langs }), media: all('media'), pres: all('pres'), settings: db.prepare("SELECT k,v FROM settings WHERE k IN ('bg','bibleBg','presBg','ownBg','slideBg','styles','service') ORDER BY k").all() };
     },
     // bin: whatever this takes away goes to Recently deleted
-    importLib: (lib, bin) => db.transaction(() => {
+    importLib: (given, bin) => db.transaction(() => {
+      const lib = Object.fromEntries(PARTS.filter(t => Object.hasOwn(given, t)).map(t => [t, rowsOk(t, given[t])]));
       noteIds();
       if (bin && lib.songs) { const gone = (t, w = '') => { const has = new Set(lib[t].map(r => r.id)); return db.prepare(`SELECT id FROM ${t} ${w}`).pluck().all().filter(id => !has.has(id)); };
         gone('songs').forEach(id => binSong(id)); gone('pres').forEach(id => binPres(id)); gone('media', "WHERE COALESCE(scope,'media')<>'pres'").forEach(id => binMedia(id)); }

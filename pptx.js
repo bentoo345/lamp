@@ -12,11 +12,11 @@ function toPng(data, ext) {
 function unzip(buf) {
   let e = buf.length - 22; while (e >= 0 && buf.readUInt32LE(e) !== 0x06054b50) e--;
   if (e < 0) throw new Error('Not a .pptx file');
-  const n = buf.readUInt16LE(e + 10); let p = buf.readUInt32LE(e + 16); const files = {};
+  const n = buf.readUInt16LE(e + 10); let left = 1.5e9, p = buf.readUInt32LE(e + 16); const files = Object.create(null);
   for (let i = 0; i < n; i++) {
     const method = buf.readUInt16LE(p + 10), csize = buf.readUInt32LE(p + 20), nl = buf.readUInt16LE(p + 28), el = buf.readUInt16LE(p + 30), cl = buf.readUInt16LE(p + 32), off = buf.readUInt32LE(p + 42);
     const name = buf.toString('utf8', p + 46, p + 46 + nl), ds = off + 30 + buf.readUInt16LE(off + 26) + buf.readUInt16LE(off + 28);
-    files[name] = () => method === 0 ? buf.subarray(ds, ds + csize) : zlib.inflateRawSync(buf.subarray(ds, ds + csize));
+    files[name] = () => { if (method === 0) return buf.subarray(ds, ds + csize); try { const d = zlib.inflateRawSync(buf.subarray(ds, ds + csize), { maxOutputLength: Math.max(1, Math.min(left, /\.(xml|rels)$/i.test(name) ? 1e8 : 5e8)) }); left -= d.length; return d; } catch (e) { throw e.code === 'ERR_BUFFER_TOO_LARGE' ? new Error('That file is too large once unpacked.') : e; } };   // a small file can unpack to more than this computer can hold
     p += 46 + nl + el + cl;
   }
   return files;
