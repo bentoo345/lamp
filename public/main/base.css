@@ -500,3 +500,6 @@ button svg{pointer-events:none}
 .xr>div{flex:1;min-width:0}
 .xr p{margin:2px 0 0}
 .xr progress{width:100%;margin-top:6px}
+/* the song editor: press a line in the preview to go to it; drag a section by its heading */
+#edpv .ln[data-at]{cursor:pointer}#edpv .ln[data-at]:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+#secs .sh{cursor:grab;touch-action:pan-y}#edundo{margin-left:8px;padding:3px 10px}

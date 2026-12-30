@@ -929,7 +929,6 @@
 "Chords are written over the original": "អង្កត់ធ្នូសរសេរនៅលើអត្ថបទដើម",
 "Library, Preview, Live, and on the right the service, backgrounds and screens. Fewest buttons.": "បណ្ណាល័យ មើលជាមុន ផ្សាយផ្ទាល់ ហើយខាងស្ដាំមានកម្មវិធី ផ្ទៃខាងក្រោយ និងអេក្រង់។ ប៊ូតុងតិចបំផុត។",
 "The buttons along the top, the service or the library on the left, a large grid of slides, and every screen on the right.": "ប៊ូតុងនៅខាងលើ កម្មវិធី ឬបណ្ណាល័យនៅខាងឆ្វេង ក្រឡាស្លាយធំ និងអេក្រង់ទាំងអស់នៅខាងស្ដាំ។",
-"Click between two lines to start a new slide.": "ចុចចន្លោះបន្ទាត់ពីរ ដើម្បីចាប់ផ្ដើមស្លាយថ្មី។",
 "Chords only: type [G] [C] [D], or press Chords above": "តែអង្កត់ធ្នូ៖ វាយ [G] [C] [D] ឬចុចអង្កត់ធ្នូខាងលើ",
 "+ Add section": "+ បន្ថែមផ្នែក",
 "Open or close": "បើក ឬបិទ",
@@ -975,7 +974,6 @@
 "Press this to go on: the next words, and after the last words the next song. The right arrow key does the same.": "ចុចនេះដើម្បីបន្ត៖ ពាក្យបន្ទាប់ ហើយបន្ទាប់ពីពាក្យចុងក្រោយ គឺចម្រៀងបន្ទាប់។ គ្រាប់ចុចព្រួញស្ដាំធ្វើដូចគ្នា។",
 "Use this during a prayer or when nothing should show. Press it again to bring the words back.": "ប្រើពេលអធិស្ឋាន ឬពេលមិនគួរបង្ហាញអ្វី។ ចុចម្ដងទៀតដើម្បីបង្ហាញពាក្យវិញ។",
 "That is all": "អស់ហើយ",
-"Change the backgrounds of this presentation in the slide editor: Presentations, then the pencil.": "ប្ដូរផ្ទៃខាងក្រោយនៃបទបង្ហាញនេះក្នុងកម្មវិធីកែស្លាយ៖ បទបង្ហាញ រួចខ្មៅដៃ។",
 "Exit Simple": "ចេញពីសាមញ្ញ",
 "Press “Library” on the left, then click a song. It shows on the screen at once.": "ចុច “បណ្ណាល័យ” នៅខាងឆ្វេង រួចចុចចម្រៀងមួយ។ វាបង្ហាញលើអេក្រង់ភ្លាម។",
 "These are today’s songs, from first to last. Click one and it is on the screen. A song that is not here is in the Library.": "ទាំងនេះជាចម្រៀងថ្ងៃនេះ ពីដំបូងដល់ចុងក្រោយ។ ចុចមួយ វាបង្ហាញលើអេក្រង់។ ចម្រៀងដែលមិននៅទីនេះ ស្ថិតក្នុងបណ្ណាល័យ។",
@@ -1319,5 +1317,13 @@
 "Take the Tour": "មើលការណែនាំ",
 "Check for Problems": "ពិនិត្យរកបញ្ហា",
 "What’s New": "មានអ្វីថ្មី",
-"Report a Problem…": "រាយការណ៍បញ្ហា…"
+"Report a Problem…": "រាយការណ៍បញ្ហា…",
+"Edit this slide": "កែស្លាយនេះ",
+"Unfinished changes": "ការកែប្រែមិនទាន់ចប់",
+"Unfinished changes: {}": "ការកែប្រែមិនទាន់ចប់៖ {}",
+"There are unfinished changes to “{}” from {}. Carry on with them?\n\nCancel opens it as it was last saved, and the unfinished changes are deleted.": "មានការកែប្រែមិនទាន់ចប់លើ “{}” ពី {}។ បន្តជាមួយវា?\n\nបោះបង់ នឹងបើកវាដូចដែលបានរក្សាទុកចុងក្រោយ ហើយការកែប្រែមិនទាន់ចប់នឹងត្រូវលុប។",
+"Deleted {}": "បានលុប {}",
+"Moved {}": "បានផ្លាស់ទី {}",
+"Your changes to this presentation will be lost.": "ការកែប្រែរបស់អ្នកលើបទបង្ហាញនេះនឹងបាត់បង់។",
+"Click a line to go to its words, or between two lines to start a new slide.": "ចុចលើបន្ទាត់មួយ ដើម្បីទៅកាន់ពាក្យរបស់វា ឬចន្លោះបន្ទាត់ពីរ ដើម្បីចាប់ផ្ដើមស្លាយថ្មី។"
 }

@@ -222,7 +222,12 @@ module.exports = ({ db, fonts, send }) => {
     if (!state.song || !ids.includes(state.song.id)) return; const led = () => +!!(songSlides()[0] || {}).empty, was = led();
     state.song = inOrder(state.song.id, state.song.order, state.song.lang); if (state.slide) state.slide += led() - was; state.slide = Math.max(0, Math.min(state.slide, songSlides().length - 1)); songTempo(state.song); bcast();
   };
-  const presEdited = id => { if (!state.pres || state.pres.id !== id) return; state.pres = db.presGet(id); state.slide = Math.max(0, Math.min(state.slide, state.pres.slides.length - 1)); state.step = 0; bcast(); };
+  // from: for each slide, its place before the edit, where that is known. The slide on the screens stays there when others are added, moved or taken out
+  const presEdited = (id, from) => {
+    if (!state.pres || state.pres.id !== id) return; const key = s => s && JSON.stringify({ ...s, pn: 0 }), was = state.pres.slides[state.slide], old = key(was); state.pres = db.presGet(id);
+    const now = state.pres.slides, to = [key(now[state.slide]) === old ? state.slide : -1, now.findIndex(s => key(s) === old), (from || []).indexOf(state.slide)].find(i => i >= 0);
+    state.slide = to !== undefined ? to : Math.max(0, Math.min(state.slide, now.length - 1)); if (C.steps(now[state.slide]) !== C.steps(was)) state.step = 0; bcast();
+  };
   // deleted: it leaves the screens. kind: song, pres or media
   const removed = (kind, ids) => { if (state[kind] && ids.includes(state[kind].id)) { state[kind] = null; bcast(); } };
 

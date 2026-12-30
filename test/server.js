@@ -130,6 +130,39 @@ let n = 0;
     d.importLib({ songs: [], media: [], pres: [], settings: [] }); assert.strictEqual(d.save({ title: 'b' }), 42); assert.strictEqual(d.mediaAdd('b', 'image', 'b.png'), 92);
     assert.ok(!d.exportLib('core').settings.some(x => x.k === 'lastIds'));
   });
+  // a PowerPoint with something in it that LAMP cannot draw: a part named only by its slide
+  const { unzip } = require('../lib/pptx'), { make, zip } = require('../lib/deckmake'), blank = fs.readFileSync(path.join(__dirname, '../public/blank-deck.dat'));
+  const smart = words => { const z = unzip(make({ slides: words.map(w => ({ els: [{ t: 'box', x: 5, y: 5, w: 90, h: 20, paras: [{ runs: [{ t: w, sz: 40, c: '#ffffff' }] }] }], bgc: '#102030' })) }, () => null, blank)), f = Object.fromEntries(Object.entries(z).map(([k, d]) => [k, d()]));
+    f['ppt/diagrams/data1.xml'] = Buffer.from('<smart>art</smart>'); const r = 'ppt/slides/_rels/slide2.xml.rels'; f[r] = Buffer.from(String(f[r]).replace('</Relationships>', '<Relationship Id="rId90" Type="http://x/diagramData" Target="../diagrams/data1.xml"/></Relationships>')); return zip(f); };
+  const post = async (u, buf) => (await fetch(B + u, { method: 'POST', body: buf })).json(), deck = async id => Buffer.from(await (await fetch(B + '/api/deck?pres=' + id)).arrayBuffer());
+  const inside = b => { const z = unzip(b), rel = String(z['ppt/_rels/presentation.xml.rels']()); return [...String(z['ppt/presentation.xml']()).matchAll(/<p:sldId\b[^>]*r:id="([^"]+)"/g)].map(m => { const p = 'ppt/' + /slides\/[^"]+/.exec(new RegExp(`<Relationship\\b[^>]*Id="${m[1]}"[^>]*>`).exec(rel)[0])[0], x = String(z[p]()), l = String(z[p.replace('slides/', 'slides/_rels/') + '.rels']()); return [...x.matchAll(/<a:t>([^<]*)/g)].map(y => y[1]).join() + (/diagrams\/(\w+)/.test(l) && z['ppt/diagrams/' + /diagrams\/(\w+)/.exec(l)[1] + '.xml'] ? '+art' : '') + (/<p:push/.test(x) ? '+push' : ''); }); };
+  const slides = async id => (await api('/api/pres/' + id)).slides;
+  await t('moving, copying, adding and deleting slides outside the editor keeps the PowerPoint and what LAMP cannot draw', async () => {
+    const got = await post('/api/pptx?name=Talk.pptx', smart(['One', 'Two', 'Three'])), [a, b, c] = got.slides;
+    const id = (await api('/api/pres', { title: 'Talk', slides: [b, a, c], deck: got.deck })).id; assert.deepStrictEqual(inside(await deck(id)), ['Two+art', 'One', 'Three']);   // moved while it was looked over, before the first save
+    let p = await api('/api/pres/' + id), s = p.slides; await api('/api/pres', { ...p, slides: [s[2], s[0], JSON.parse(JSON.stringify(s[0])), { text: 'New', img: null, bg: null }] });
+    assert.deepStrictEqual(inside(await deck(id)), ['Three', 'Two+art', 'Two+art', 'New']); p = await api('/api/pres/' + id); const file = p.deck;
+    p.slides[1].tr = 'push'; p.slides[3].text = 'Newer'; await api('/api/pres', p); assert.deepStrictEqual(inside(await deck(id)), ['Three', 'Two+art+push', 'Two+art', 'Newer']);
+    p = await api('/api/pres/' + id); assert.notStrictEqual(p.deck, file); await api('/api/pres', { ...p, bg: null, slides: p.slides.map(x => ({ ...x, rv: true })) }); assert.strictEqual((await api('/api/pres/' + id)).deck, p.deck);   // LAMP's own settings leave the file alone
+    assert.ok(require('../lib/pptx').parse(await deck(id), () => 1).slides.length === 4);
+  });
+  await t('a slide the editor did not touch stays as it was, and one that was keeps its LAMP settings', async () => {
+    const m = await upload('pic.png', 'media'), id = (await api('/api/pres', { title: 'Own', slides: [{ text: 'A', bg: m }, { text: 'B', bg: m, rv: true, tr: 'zoom' }, { text: 'C' }] })).id, before = await slides(id), f = await deck(id);
+    assert.ok((await post('/api/deck/base?id=' + id, f)).ok); const z = unzip(f), files = Object.fromEntries(Object.entries(z).map(([k, d]) => [k, d()])); files['ppt/slides/slide2.xml'] = Buffer.from(String(files['ppt/slides/slide2.xml']).replace('>B<', '>Better<'));
+    await post(`/api/deck?id=${id}&name=Own&from=0,1,2`, zip(files)); const now = await slides(id), bare = x => ({ ...x, pn: 0 });
+    assert.deepStrictEqual([now[0], now[2]].map(bare), [before[0], before[2]].map(bare)); assert.ok(now[1].els && now[1].text === 'Better' && now[1].clear && now[1].bg === m && now[1].rv && now[1].tr === 'zoom', JSON.stringify(now[1]));
+    await api('/api/go', { presId: id, slide: 1 }); assert.strictEqual(((await state()).bg || {}).id, m);
+  });
+  await t('the slide on the screens stays there when slides are added before it', async () => {
+    const id = (await api('/api/pres', { title: 'L', slides: ['a', 'b', 'c'].map(text => ({ text })) })).id; await api('/api/go', { presId: id, slide: 1 }); const p = await api('/api/pres/' + id);
+    await api('/api/pres', { ...p, slides: [{ text: 'new' }, ...p.slides] }); assert.strictEqual((await state()).slide, 2);
+  });
+  await t('an unfinished edit is kept, opened again, and gone after saving', async () => {
+    const id = (await api('/api/pres', { title: 'D', slides: [{ text: 'x' }] })).id, f = await deck(id); await post('/api/deck/base?id=' + id, f); await post(`/api/deck/draft?id=${id}&name=D2&from=0`, f);
+    const d = await api('/api/deck/draft?id=' + id); assert.ok(Date.now() - d.at < 5000 && d.title === 'D2' && d.from[0] === 0); assert.ok((await api('/api/pres')).find(p => p.id === id).draft);
+    const back = Buffer.from(await (await fetch(B + '/api/deck/draft?file=1&id=' + id)).arrayBuffer()); assert.ok(back.equals(f)); await post(`/api/deck?id=${id}&name=D2&from=0`, back); assert.deepStrictEqual(await api('/api/deck/draft?id=' + id), {}); assert.ok(!(await slides(id))[0].els);
+    await post('/api/deck/draft?id=0&name=N&from=', f); await api('/api/deck/draft/drop', { id: 0 }); assert.deepStrictEqual(await api('/api/deck/draft?id=0'), {}); assert.ok((await post('/api/deck/draft?id=99999&name=N&from=', f)).error);
+  });
   await t('saving a song or presentation that was deleted meanwhile keeps the work', async () => {
     const p = (await api('/api/pres', { title: 'P', slides: [{ text: 'a' }] })).id, s = (await api('/api/songs', { title: 'S', body: 'a' })).id;
     await api('/api/pres/delete', { ids: [p] }); await api('/api/songs/' + s, undefined, 'DELETE');

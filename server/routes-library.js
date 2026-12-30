@@ -67,6 +67,9 @@ module.exports = ({ db, live, files, fonts, exported }) => {
   };
 
   // ---- presentations, and the PowerPoint file behind each one that the slide editor opens
+  const parts = require('../lib/deckparts'); let base = null;   // the presentation that is open in the editor: its marks (deckparts.js), and which slides LAMP had then
+  const slidesOf = id => { const p = db.presGet(id); return p ? require('crypto').createHash('sha1').update(JSON.stringify(p.slides)).digest('hex') : ''; };
+  const places = q => String(q.get('from') || '').split(',').slice(0, 5000).map(x => /^\d{1,4}$/.test(x) ? +x : null);
   let editing = [];   // the font files for the presentation being edited
   const bytes = (q, data) => { q.res.writeHead(200, { 'Content-Type': 'application/octet-stream' }); q.res.end(data); };
   const deckFile = id => { const f = files.fileOf(id); return f && f.endsWith('.pptx') ? f : null; };
@@ -74,12 +77,11 @@ module.exports = ({ db, live, files, fonts, exported }) => {
   function deckOf(q) {
     const pr = db.presGet(+q.get('pres')); if (!pr) return stop(q.res, 404, 'Not found');
     const kept = pr.deck && files.fileOf(pr.deck); if (kept) return bytes(q, fs.readFileSync(kept));
-    let changed = false; for (const s of pr.slides) if (!s.keep && s.img) { s.keep = Math.random().toString(36).slice(2, 8); changed = true; } if (changed) db.presSave(pr);
-    const picture = id => { const f = files.fileOf(id); if (!f) return null; const video = db.mediaGet(+id).type === 'video'; return { video, ext: path.extname(f).slice(1).toLowerCase().replace('jpeg', 'jpg'), data: video ? null : fs.readFileSync(f) }; };
-    bytes(q, require('../lib/deckmake').make(pr, picture, fs.readFileSync(BLANK)));
+    if (files.mark(pr.slides)) db.presSave(pr);
+    bytes(q, require('../lib/deckmake').make(pr, files.picture, fs.readFileSync(BLANK)));
   }
   const pres = {
-    'GET /api/pres': () => db.presList(),
+    'GET /api/pres': () => { const left = new Set(files.drafts.list()); return db.presList().map(p => left.has(p.id) ? { ...p, draft: 1 } : p); },   // draft: an edit of it was not finished
     'POST /api/pres/write': async q => require('../lib/localllm').slides(await meaning.engines(db), await q.body()),   // slides from notes, by the AI that is set up. Nothing is saved here
     'POST /api/pres': async q => ({ id: files.savePres(await q.body()) }),
     'POST /api/pres/delete': async q => { numbers((await q.body()).ids).forEach(files.removePres); return OK; },
@@ -88,15 +90,29 @@ module.exports = ({ db, live, files, fonts, exported }) => {
     'POST /api/pptx': async q => { const buf = await q.raw(); try { return files.readDeck(buf, (q.get('name') || 'Presentation').replace(/\.pptx$/i, '')); } catch (e) { return said(e); } },   // pictures become presentation assets; nothing is saved until the editor's Save
     'GET /api/deck': q => { if (q.get('pres')) return deckOf(q); const f = deckFile(q.get('m')); if (!f) return stop(q.res, 404, 'Not found'); q.res.writeHead(200, { 'Content-Type': 'application/octet-stream' }); send(q.res, f); },
     'GET /api/deck/frames': q => { const f = deckFile(q.get('m')); if (!f) return stop(q.res, 404, 'Not found'); bytes(q, require('../lib/deckmake').frames(fs.readFileSync(f), +q.get('n') || 0)); },   // only the n-th table or chart of every slide, for the editor to draw
-    'POST /api/deck': async q => {   // the slide editor saved: keep the file and read its slides
-      const buf = await q.raw(), old = db.presGet(+q.get('id')) || {}, title = old.title || q.get('name') || 'Presentation';
+    // what the editor has just opened, as the editor writes it: afterwards it shows which slides were changed. from: see below
+    'POST /api/deck/base': async q => { const buf = await q.raw(); try { base = { id: +q.get('id') || 0, was: slidesOf(+q.get('id')), marks: parts.marks(buf) }; } catch (e) { base = null; return said(e); } return OK; },
+    'GET /api/deck/draft': q => { const d = files.drafts.get(q.get('id')); if (!q.get('file')) return d ? { at: d.at, title: d.title, from: d.from } : {}; if (!d) return stop(q.res, 404, 'Not found'); base = d.base; bytes(q, fs.readFileSync(d.file)); },
+    'POST /api/deck/draft': async q => { const buf = await q.raw(), id = +q.get('id') || 0; if (id && !db.presGet(id)) return { error: 'That presentation is no longer in the library' }; files.drafts.save(id, buf, { title: String(q.get('name') || '').slice(0, 1000), from: places(q), base: base && base.id === id ? base : null }); return OK; },
+    'POST /api/deck/draft/drop': async q => { files.drafts.drop((await q.body()).id); return OK; },
+    // The slide editor saved: keep the file and read its slides. from: for each slide, its place when the presentation was opened, or nothing for a new one.
+    // A slide that was not touched stays exactly as LAMP had it; one that was keeps the settings that are LAMP's own
+    'POST /api/deck': async q => {
+      const buf = await q.raw(), id = +q.get('id') || 0, old = db.presGet(id) || {}, title = q.get('name') || old.title || 'Presentation', was = old.slides || [];
       try {
-        const d = files.readDeck(buf, title), keep = new Map((old.slides || []).filter(s => s.keep).map(s => [s.keep, s]));
-        const slides = d.slides.map(s => {
-          const m = /LAMP-KEEP-(\w+)/.exec(s.text || JSON.stringify(s.els || [])), was = m && keep.get(m[1]); if (!was) return s;
-          return (s.els || []).length <= 2 ? was : { ...s, els: s.els.filter(e => !JSON.stringify(e).includes('LAMP-KEEP-')) };   // an untouched video slide comes back; otherwise what was added is kept, on its still picture
+        const from = places(q), now = parts.marks(buf), b = base && base.id === id && base.was === slidesOf(id) ? base : null, keep = new Map(was.filter(s => s.keep).map(s => [s.keep, s])), copyOf = m => b ? b.marks.indexOf(m) : -1;
+        const d = files.readDeck(buf, title, (s, n) => {
+          const i = b && Number.isInteger(from[n]) && was[from[n]] ? from[n] : copyOf(now[n]), w = was[i], drawn = w && (old.fv || !old.deck) && !(w.els || []).some(e => e.fr != null && !e.img);
+          if (w && b.marks[i] === now[n] && drawn) return w;
+          const m = /LAMP-KEEP-(\w+)/.exec(s.text || JSON.stringify(s.els || [])), video = m && keep.get(m[1]);
+          if (video && s.els.length <= 2) return video;   // otherwise what was added to a video slide is kept, on its still picture
+          if (video) s.els = s.els.filter(e => !JSON.stringify(e).includes('LAMP-KEEP-'));
+          if (w) { if (w.rv) s.rv = true; if (w.words) s.words = w.words; if (s.clear && w.bg != null) s.bg = w.bg; if ((w.tr || '') === (s.tr || '')) { if (w.trd) s.trd = w.trd; else delete s.trd; } }
+          return s;
         });
-        return { id: files.savePres({ id: old.id, title, bg: old.bg, tr: old.tr, slides, deck: d.deck }, true), skipped: d.skipped };
+        const saved = files.savePres({ id: old.id, title, bg: old.bg, tr: old.tr, slides: d.slides, deck: d.deck }, true, from); files.drafts.drop(id);
+        base = { id: saved, was: slidesOf(saved), marks: now };   // the editor may stay open
+        return { id: saved, skipped: d.skipped };
       } catch (e) { return said(e); }
     },
     'POST /api/deckfonts': async q => { const b = await q.body(); editing = fonts.forEditor(b.names, b.text); return editing.map(f => f.key); },

@@ -929,7 +929,6 @@
 "Chords are written over the original": "和弦写在原文上方",
 "Library, Preview, Live, and on the right the service, backgrounds and screens. Fewest buttons.": "资料库、预览、现场，右侧是聚会、背景和屏幕。按钮最少。",
 "The buttons along the top, the service or the library on the left, a large grid of slides, and every screen on the right.": "按钮在顶部，左侧是聚会或资料库，中间是大的幻灯片网格，右侧是所有屏幕。",
-"Click between two lines to start a new slide.": "单击两行之间即可开始新幻灯片。",
 "Chords only: type [G] [C] [D], or press Chords above": "仅和弦：输入 [G] [C] [D]，或按上方的“和弦”",
 "+ Add section": "+ 添加段落",
 "Open or close": "打开或关闭",
@@ -975,7 +974,6 @@
 "Press this to go on: the next words, and after the last words the next song. The right arrow key does the same.": "按这个继续：下一段歌词，唱完后是下一首歌。右方向键作用相同。",
 "Use this during a prayer or when nothing should show. Press it again to bring the words back.": "祷告时或不需要显示时使用。再按一次就恢复歌词。",
 "That is all": "就这些",
-"Change the backgrounds of this presentation in the slide editor: Presentations, then the pencil.": "请在幻灯片编辑器中更改此演示文稿的背景：演示文稿，再点铅笔。",
 "Exit Simple": "退出简易模式",
 "Press “Library” on the left, then click a song. It shows on the screen at once.": "按左边的“资料库”，再点一首歌，它会马上显示在屏幕上。",
 "These are today’s songs, from first to last. Click one and it is on the screen. A song that is not here is in the Library.": "这是今天的歌曲，从第一首到最后一首。点一首就会显示在屏幕上。不在这里的歌在资料库里。",
@@ -1319,5 +1317,13 @@
 "Take the Tour": "观看导览",
 "Check for Problems": "检查问题",
 "What’s New": "新增内容",
-"Report a Problem…": "报告问题…"
+"Report a Problem…": "报告问题…",
+"Edit this slide": "编辑这张幻灯片",
+"Unfinished changes": "未完成的更改",
+"Unfinished changes: {}": "未完成的更改：{}",
+"There are unfinished changes to “{}” from {}. Carry on with them?\n\nCancel opens it as it was last saved, and the unfinished changes are deleted.": "“{}”有 {} 未完成的更改。要继续吗？\n\n取消会打开上次保存的版本，并删除未完成的更改。",
+"Deleted {}": "已删除{}",
+"Moved {}": "已移动{}",
+"Your changes to this presentation will be lost.": "您对此演示文稿的更改将会丢失。",
+"Click a line to go to its words, or between two lines to start a new slide.": "单击一行可转到对应的歌词，单击两行之间即可开始新幻灯片。"
 }

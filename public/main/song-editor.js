@@ -25,6 +25,7 @@ const edPv = () => {
   let n = 0;
   $$('#edpv .card').forEach((c, j) => [...sl[j].lines].map((_, x, l) => { const t = c.querySelectorAll('.ln:not(.l2)'); return t.length === l.length ? t[x] : null }).forEach((ln, x) => {
     const a = at[n++];
+    if (ln && a) ln.dataset.at = a.i + ',' + a.k;
     if (!ln || !a || !a.k || (!x && !a.own)) return;
     const b = document.createElement('button');
     b.type = 'button';
@@ -44,8 +45,18 @@ const edLines = s => {
   });
   return out
 };
+// A note at the foot of the editor with Undo, after something typing cannot take back: a section deleted or moved, a new key. It goes when anything else is changed
+const edWas = () => { stash(); const s = JSON.stringify([secs, F('root').value, F('mode').value, keyAuto, by]); return () => { if (whole) readWhole(); const [a, r, m, k, b] = JSON.parse(s); secs = a; by = b; keyAuto = k; F('root').value = r; F('mode').value = m; kept = pack(); if (duo) showLang(lang); act = -1; tgt = null; lastChord = ''; renderSecs(); pal(); $('#msg').textContent = '' } };
+function edSay(text, back) {
+  $('#msg').textContent = text;
+  if (!back) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.id = 'edundo'; b.textContent = 'Undo'; b.onclick = back;
+  $('#msg').append(' ', b)
+}
+dlg.addEventListener('input', () => { if ($('#edundo')) $('#msg').textContent = '' });
 function cutAt(i, k, on) {
-  const kindOf = s => s.type === 'Other' ? s.other.toLowerCase().replace(/\s*\d+$/, '') : s.type, n = edLines(secs[i]).length, done = [];
+  const kindOf = s => s.type === 'Other' ? s.other.toLowerCase().replace(/\s*\d+$/, '') : s.type, n = edLines(secs[i]).length, done = [], back = edWas();
   secs.forEach((s, j) => {
     const L = edLines(s);
     if (j !== i && !($('#cutall').checked && kindOf(s) === kindOf(secs[i]) && L.length === n) || L[k].own === on) return;
@@ -56,12 +67,23 @@ function cutAt(i, k, on) {
   });
   tgt = null;
   renderSecs();
-  $('#msg').textContent = '✓ ' + (on ? 'New slide before line ' + (k + 1) + ' in ' : 'Joined again in ') + [...new Set(done)].join(', ') + '.'
+  edSay('✓ ' + (on ? 'New slide before line ' + (k + 1) + ' in ' : 'Joined again in ') + [...new Set(done)].join(', ') + '.', back)
 }
 $('#edpv').onclick = e => {
   const b = e.target.closest('.cut,.join');
-  if (b) cutAt(+b.dataset.i, +b.dataset.k, b.classList.contains('cut'))
+  if (b) return cutAt(+b.dataset.i, +b.dataset.k, b.classList.contains('cut'));
+  const l = e.target.closest('.ln[data-at]'); if (l) edGo(...l.dataset.at.split(',').map(Number))   // a line in the preview: to the same line in the words
 };
+// puts the cursor in line k (of the lines that are shown) of section i
+function edGo(i, k) {
+  if (!secs[i]) return;
+  const line = (edLines(secs[i])[k] || { at: 0 }).at, before = whole ? Chords.toWhole(secs.slice(0, i + 1).map((s, j) => ({ label: Chords.joinLabel(s), text: j < i ? s.text : '\u0000' }))).split('\u0000')[0] : '', t = ta(i);
+  if (!t) return;
+  const at = before.length + secs[i].text.split('\n').slice(0, line).join('\n').length + (line ? 1 : 0);
+  t.focus({ preventScroll: true }); t.setSelectionRange(at, at);
+  const box = whole ? t : $('#secs'), high = parseFloat(getComputedStyle(t).lineHeight) || 20, rows = t.value.slice(0, at).split('\n').length - 1;
+  if (whole) box.scrollTop = Math.max(0, rows * high - box.clientHeight / 3); else { const a = t.getBoundingClientRect(), b = box.getBoundingClientRect(); box.scrollTop += a.top + rows * high - b.top - box.clientHeight / 3 }
+}
 // the key: read from the chords, unless the song has one or somebody chose it (Chords panel)
 let keyAuto = false;
 function readKey() {
@@ -390,8 +412,24 @@ F('artin').onkeydown = e => {
 };
 F('artin').onblur = () => addArt();
 F('artin').onpaste = () => setTimeout(() => addArt());
-async function edit(id, draft) {
+// Unfinished changes are kept every few seconds, for when LAMP or the computer stops: one song, on this computer
+const edKept = () => { try { return JSON.parse(localStorage.geddraft || 'null') } catch { return null } }, edDrop = () => { edLast = ''; localStorage.removeItem('geddraft') };
+let edLast = '';
+setInterval(() => {
+  if (!dlg.open || edBusy) return;
+  const now = edNow(); if (now === edLast) return; edLast = now;
+  if (now === edSig) edDrop(); else try { localStorage.geddraft = JSON.stringify({ at: Date.now(), song: edSong() }) } catch (e) { console.warn('safety copy', e) }
+}, 3000);
+dlg.addEventListener('close', edDrop);
+// at: { name, line } = the section to open at, and a line in it
+async function edit(id, draft, at) {
   editing = id ? await api('/api/songs/' + id) : draft || {};   // draft = an import not saved yet
+  const left = edKept(), mine = left && (left.song.id || 0) === (id || 0) && !draft && (id ? editing.id : true);
+  let again = false;
+  if (mine) {
+    again = await askLeft(left.song.title, left.at);
+    if (again) editing = { ...editing, ...left.song }; else edDrop()
+  }
   for (const k of['title', 'author', 'ccli', 'tags', 'tempo']) F(k).value = editing[k] || '';
   arts = [];
   addArt(editing.author || '');
@@ -432,7 +470,11 @@ async function edit(id, draft) {
   whole = false;
   setWhole(localStorage.gwhole === '1');
   dlg.showModal(); grow();
-  edSig = draft ? '' : edNow()
+  edSig = draft || again ? '' : edNow();
+  if (at) {
+    const words = l => Chords.parseLine(l).map(x => x.t).join('').replace(/\s+/g, ' ').trim(), want = at.line ? words(at.line) : '', same = secs.map((s, i) => ({ s, i })).filter(x => Chords.joinLabel(x.s) === at.name), hit = l => want && words(l) === want, x = same.find(x => x.s.text.split('\n').some(hit)) || same[0];
+    if (x) { const t = x.s.text.split('\n'); edGo(x.i, Math.max(0, edLines(x.s).findIndex(l => hit(t[l.at])))) }
+  }
 }
 // closing with unsaved changes asks first
 const edNow = () => JSON.stringify([...['title', 'author', 'ccli', 'tags', 'tempo', 'time'].map(k => F(k).value), keyStr(), fromEd(), { ...langsNow(), last: 0, on: 0 }, $('#se_on').checked ? tsRead('se') : 0]);
@@ -533,15 +575,17 @@ $('#secs').onclick = e => {
   if (e.target.matches('textarea')) return track(e);
   const a = e.target.dataset.a, s = e.target.closest('.sec');
   if (!a || !s) return;
-  const i = +s.dataset.i;
+  const i = +s.dataset.i, L = I18N.t(Chords.joinLabel(secs[i])), back = edWas();
   if (a === 'more') { e.target.setAttribute('aria-expanded', s.querySelector('.sh').classList.toggle('open')); return }
   if (a === 'rm') secs.splice(i, 1);
   else if (a === 'dup') secs.splice(i + 1, 0, { ...secs[i] });
   else if (a === 'up' && i > 0) [secs[i - 1], secs[i]] = [secs[i], secs[i - 1]];
   else if (a === 'dn' && i < secs.length - 1) [secs[i + 1], secs[i]] = [secs[i], secs[i + 1]];
   tgt = null;
-  renderSecs()
+  renderSecs();
+  if (a === 'rm') edSay(I18N.t('Deleted {}').replace('{}', () => L), back)
 };
+dragList($('#secs'), '.sec', (a, b) => { const back = edWas(), L = Chords.joinLabel(secs[a]); secs.splice(b, 0, secs.splice(a, 1)[0]); act = -1; tgt = null; renderSecs(); edSay(I18N.t('Moved {}').replace('{}', () => L), back) }, i => Chords.joinLabel(secs[i]));
 $('#secs').onkeydown = $('#wtx').onkeydown = e => {
   if (e.altKey && /^Digit[1-7]$/.test(e.code)) { e.preventDefault(); insChord(base()[+e.code.slice(5) - 1]) }
 };
@@ -571,20 +615,42 @@ $('#wtx').onpaste = e => {
   const n = Chords.toChordPro(Chords.dropNotes(t)).replace(/^\{c:\s*(.*?)\}$/gm, '[$1]');
   if (n !== t) { e.preventDefault(); document.execCommand('insertText', false, n) }
 };
-$('#save').onclick = once(async() => {
-  addArt();
-  if (whole) readWhole();
-  readKey();
+// the song as it is in the editor now
+function edSong() {
   const langs = langsNow(), body = Chords.inLang(fromEd(), { ...langs, on: duo ? lang : '' }, langs.on ? 'orig+' + langs.on : 'orig').body;
-  const r = await api('/api/songs', { method: 'POST', body: JSON.stringify({ id: editing.id, title: F('title').value.trim() || 'Untitled', author: F('author').value, ccli: F('ccli').value, timesig: F('time').value, tags: F('tags').value, tempo: F('tempo').value, key: keyStr(), body, ...(Object.keys(langs.t).length || langs.orig !== firstLang(body) || (editing.langs || {}).orig || Object.keys((editing.langs || {}).t || {}).length ? { langs } : {}) }) });
-  const sid = editing.id || r.id;
-  const had = ((gset.styles || {}).songs || {})[sid], on = $('#se_on').checked;
-  if (on || had) await api('/api/settings', { method: 'POST', body: JSON.stringify({ style: { scope: String(sid), value: { ...tsRead('se'), on } } }) });
-  dlg.close();
-  await load();
-  await loadSettings();
-  if (isK(pv, 'song', editing.id)) preview(pv.id, false, undefined, itemOf(pv))   // if it is live, the server has already put the new words on the screens
-});
+  return { id: editing.id, title: F('title').value.trim() || 'Untitled', author: [...arts, F('artin').value.trim()].filter(Boolean).join(', '), ccli: F('ccli').value, timesig: F('time').value, tags: F('tags').value, tempo: F('tempo').value, key: keyStr(), body, ...(Object.keys(langs.t).length || langs.orig !== firstLang(body) || (editing.langs || {}).orig || Object.keys((editing.langs || {}).t || {}).length ? { langs } : {}) }
+}
+let edBusy = false;
+// stay: ⌘S, the editor stays open
+async function edSave(stay) {
+  if (edBusy) return;
+  edBusy = true;
+  try {
+    addArt();
+    if (whole) readWhole();
+    readKey();
+    const sent = edNow(), song = edSong(), r = await api('/api/songs', { method: 'POST', body: JSON.stringify(song) });
+    const sid = song.id || r.id;
+    if (!sid) throw new Error(r.error || 'The song was not saved. Try again.');
+    const had = ((gset.styles || {}).songs || {})[sid], on = $('#se_on').checked;
+    if (on || had) await api('/api/settings', { method: 'POST', body: JSON.stringify({ style: { scope: String(sid), value: { ...tsRead('se'), on } } }) });
+    editing = { ...editing, ...song, id: sid };
+    if (stay) { edSig = sent; $('#del').hidden = false; $('#msg').textContent = '✓ ' + I18N.t('Saved') } else dlg.close();
+    await load();
+    await loadSettings();
+    if (isK(pv, 'song', sid)) preview(sid, false, undefined, itemOf(pv))   // if it is live, the server has already put the new words on the screens
+  } catch (e) { $('#msg').textContent = e.message } finally { edBusy = false }
+}
+$('#save').onclick = () => edSave();
+dlg.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); if (!e.repeat) edSave(true) } });
+// LAMP stopped during an edit: say so once at the next start. The question itself comes when it is opened
+setTimeout(async () => {
+  const s = edKept(), old = x => x && x.at && Date.now() - x.at > 15000, say = (t, f) => toast(I18N.t('Unfinished changes: {}').replace('{}', () => t || 'Untitled'), 1, f, I18N.t('Open'));
+  if (document.querySelector('dialog[open]')) return;
+  if (old(s)) { if (!s.song.id || (await api('/api/songs/' + s.song.id)).id) return say(s.song.title, () => edit(s.song.id || 0)); edDrop() }
+  const p = (await api('/api/pres')).find(p => p.draft), d = await api('/api/deck/draft?id=' + (p ? p.id : 0));
+  if (old(d)) say(d.title, () => editPres(p ? p.id : 0))
+}, 2500);
 $('#del').onclick = async() => {
   if (await askYesNo('Delete this song?' + (isK(cur, 'song', editing.id) ? ' It is live now and will leave the screens.' : ''))) {
     await api('/api/songs/' + editing.id, { method: 'DELETE' });
@@ -710,7 +776,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') $('#cm').hidden = tru
 const IDX = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
 $('#trk').innerHTML += ROOTS.map(k => `<option>${k}</option>`).join('');
 function shiftSong(n) {
-  const from = F('root').value;
+  const from = F('root').value, back = edWas();
   if (!n) return;
   const to = from ? ROOTS[(IDX[from] + n + 120) % 12] : '';
   const fl = to ? (to.includes('#') ? false : to.includes('b') ? true : Chords.useFlat(to + F('mode').value, 0)) : n < 0;
@@ -721,7 +787,7 @@ function shiftSong(n) {
   tgt = null;
   renderSecs();
   pal();
-  $('#msg').textContent = '✓ Transposed ' + (from ? from + ' → ' + to : 'by ' + n + ' semitone' + (Math.abs(n) > 1 ? 's' : '')) + '. Press Save to keep it, or Cancel to discard.'
+  edSay('✓ Transposed ' + (from ? from + ' → ' + to : 'by ' + n + ' semitone' + (Math.abs(n) > 1 ? 's' : '')) + '. Press Save to keep it, or Cancel to discard.', back)
 }
 $('#trd').onclick = () => shiftSong(-1);
 $('#tru').onclick = () => shiftSong(1);

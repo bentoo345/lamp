@@ -929,7 +929,6 @@
 "Chords are written over the original": "和弦寫在原文上方",
 "Library, Preview, Live, and on the right the service, backgrounds and screens. Fewest buttons.": "資料庫、預覽、現場，右側是聚會、背景和螢幕。按鈕最少。",
 "The buttons along the top, the service or the library on the left, a large grid of slides, and every screen on the right.": "按鈕在頂部，左側是聚會或資料庫，中間是大的投影片網格，右側是所有螢幕。",
-"Click between two lines to start a new slide.": "按一下兩行之間即可開始新投影片。",
 "Chords only: type [G] [C] [D], or press Chords above": "僅和弦：輸入 [G] [C] [D]，或按上方的“和弦”",
 "+ Add section": "+ 添加段落",
 "Open or close": "開啟或關閉",
@@ -975,7 +974,6 @@
 "Press this to go on: the next words, and after the last words the next song. The right arrow key does the same.": "按這個繼續：下一段歌詞，唱完後是下一首歌。右方向鍵作用相同。",
 "Use this during a prayer or when nothing should show. Press it again to bring the words back.": "禱告時或不需要顯示時使用。再按一次就恢復歌詞。",
 "That is all": "就這些",
-"Change the backgrounds of this presentation in the slide editor: Presentations, then the pencil.": "請在投影片編輯器中變更此簡報的背景：簡報，再點鉛筆。",
 "Exit Simple": "退出簡易模式",
 "Press “Library” on the left, then click a song. It shows on the screen at once.": "按左邊的“資料庫”，再點一首歌，它會馬上顯示在螢幕上。",
 "These are today’s songs, from first to last. Click one and it is on the screen. A song that is not here is in the Library.": "這是今天的歌曲，從第一首到最後一首。點一首就會顯示在螢幕上。不在這裡的歌在資料庫裡。",
@@ -1319,5 +1317,13 @@
 "Take the Tour": "觀看導覽",
 "Check for Problems": "檢查問題",
 "What’s New": "新增內容",
-"Report a Problem…": "報告問題…"
+"Report a Problem…": "報告問題…",
+"Edit this slide": "編輯這張投影片",
+"Unfinished changes": "未完成的變更",
+"Unfinished changes: {}": "未完成的變更：{}",
+"There are unfinished changes to “{}” from {}. Carry on with them?\n\nCancel opens it as it was last saved, and the unfinished changes are deleted.": "「{}」有 {} 未完成的變更。要繼續嗎？\n\n取消會開啟上次儲存的版本，並刪除未完成的變更。",
+"Deleted {}": "已刪除{}",
+"Moved {}": "已移動{}",
+"Your changes to this presentation will be lost.": "您對此簡報的變更將會遺失。",
+"Click a line to go to its words, or between two lines to start a new slide.": "按一下某行可移至對應的歌詞，按一下兩行之間即可開始新投影片。"
 }

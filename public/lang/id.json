@@ -929,7 +929,6 @@
 "Chords are written over the original": "Akor ditulis di atas lirik asli",
 "Library, Preview, Live, and on the right the service, backgrounds and screens. Fewest buttons.": "Pustaka, pratinjau, tayang, dan di sebelah kanan ibadah, latar belakang, serta layar. Tombol paling sedikit.",
 "The buttons along the top, the service or the library on the left, a large grid of slides, and every screen on the right.": "Tombol di bagian atas, ibadah atau pustaka di kiri, kisi slide besar, dan semua layar di kanan.",
-"Click between two lines to start a new slide.": "Klik di antara dua baris untuk memulai slide baru.",
 "Chords only: type [G] [C] [D], or press Chords above": "Hanya akor: ketik [G] [C] [D], atau tekan Akor di atas",
 "+ Add section": "+ Tambah bagian",
 "Open or close": "Buka atau tutup",
@@ -975,7 +974,6 @@
 "Press this to go on: the next words, and after the last words the next song. The right arrow key does the same.": "Tekan ini untuk lanjut: lirik berikutnya, dan setelah lirik terakhir, lagu berikutnya. Tombol panah kanan sama fungsinya.",
 "Use this during a prayer or when nothing should show. Press it again to bring the words back.": "Gunakan saat berdoa atau bila tidak ada yang perlu tampil. Tekan lagi untuk menampilkan lirik kembali.",
 "That is all": "Itu saja",
-"Change the backgrounds of this presentation in the slide editor: Presentations, then the pencil.": "Ganti latar presentasi ini di editor slide: Presentasi, lalu pensil.",
 "Exit Simple": "Keluar dari Sederhana",
 "Press “Library” on the left, then click a song. It shows on the screen at once.": "Tekan “Pustaka” di kiri, lalu klik sebuah lagu. Lagu langsung tampil di layar.",
 "These are today’s songs, from first to last. Click one and it is on the screen. A song that is not here is in the Library.": "Ini lagu hari ini, dari pertama sampai terakhir. Klik satu dan lagu tampil di layar. Lagu yang tidak ada di sini ada di Pustaka.",
@@ -1319,5 +1317,13 @@
 "Take the Tour": "Ikuti Tur",
 "Check for Problems": "Periksa Masalah",
 "What’s New": "Yang Baru",
-"Report a Problem…": "Laporkan Masalah…"
+"Report a Problem…": "Laporkan Masalah…",
+"Edit this slide": "Edit slide ini",
+"Unfinished changes": "Perubahan belum selesai",
+"Unfinished changes: {}": "Perubahan belum selesai: {}",
+"There are unfinished changes to “{}” from {}. Carry on with them?\n\nCancel opens it as it was last saved, and the unfinished changes are deleted.": "Ada perubahan yang belum selesai pada “{}” dari {}. Lanjutkan?\n\nBatal membukanya seperti terakhir disimpan, dan perubahan yang belum selesai dihapus.",
+"Deleted {}": "{} dihapus",
+"Moved {}": "{} dipindahkan",
+"Your changes to this presentation will be lost.": "Perubahan Anda pada presentasi ini akan hilang.",
+"Click a line to go to its words, or between two lines to start a new slide.": "Klik sebuah baris untuk menuju kata-katanya, atau di antara dua baris untuk memulai slide baru."
 }

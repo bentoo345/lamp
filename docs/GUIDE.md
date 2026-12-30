@@ -76,6 +76,10 @@ Section hotkeys act on the live song and are ignored while you type or a window 
 
 **Presentations** imports PowerPoint, PDF or picture files. **+ New › Write with AI** turns your notes into slides, in one of four looks, and opens them in the slide editor. It needs the AI under Settings › AI. Check the facts before you use them. **Backgrounds** holds backgrounds, mainly for songs. **Media** holds videos and photos. MP4 (H.264) is the safest video format.
 
+**Editing slides.** Press the pencil beside a presentation, or right-click a slide in Preview or Live and choose **Edit this slide**. **Done** saves and closes. Cmd + S (Ctrl + S) saves and stays. **Cancel** drops what you changed since the last save, and asks first. Slides you do not touch stay exactly as they were. To move, copy or delete slides without the editor, right-click the presentation and choose **Slide order and backgrounds**; the PowerPoint inside LAMP is changed too, so SmartArt, charts and notes stay.
+
+**If LAMP or the computer stops while you are editing** slides or a song, LAMP offers your unfinished changes the next time you open it. A copy is made every few seconds.
+
 ### Running a service
 
 Add songs, presentations and media with **+**, then arrange them in the **Service** tab. With **Whole service** on (above the Live column), every item is listed in order. Press **Next** (or the right arrow or space) to start and keep going: it plays any animation clicks, then the next slide, then the next item. **Prev** (left arrow) steps back the same way. Click any slide to jump to it.
@@ -106,6 +110,7 @@ Use **+ Add song** on the Songs tab, then **Import from files** (pick as many as
 
 ### Editing and finding songs
 
+- **Moving about:** click a line in the preview to go to its words. Drag a section by its heading to move it. After you delete or move a section, or change the key, **Undo** appears at the bottom until you type again. Cmd + S (Ctrl + S) saves and keeps the editor open.
 - **By section or Whole song:** the switch at the top of the song editor changes between a box for each section and the whole song as one text. In one text, `[Verse 1]` on its own line starts a section, a blank line starts a new slide, and `[G]` in the words is a chord.
 - **Keep stanzas apart:** if the end of one stanza shares a slide with the start of the next, click between those two lines in the editor's preview. A new slide starts there, whatever number of lines you show, and verses of the same length follow (untick the box above the preview to change only one). **Join with the slide above** undoes it.
 - **Filter** (next to the search box): key, theme, time signature, with or without chords, and a slider for the BPM. Songs with words only carry a **No chords** label.

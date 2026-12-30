@@ -3,7 +3,7 @@
 // ---- presentations (a presentation is its own set of slides; its pictures belong to it and never appear in Media)
 async function loadPres() { pres = await api('/api/pres'); renderPres() }
 function renderPres() {
-  setHtml($('#plist'), pres.map(p => `<div class="row rt" data-id="${p.id}">${presThumb(p.id)}<div><b>${E(p.title)}</b><small>${p.n} slide${p.n===1?'':'s'}</small></div><span><button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button> <button data-a="del" title="Delete">${TRASH}</button></span></div>`).join('') || '<p class="m">No presentations yet. Create one, or import a PowerPoint, a PDF, a folder of PNGs or a single picture.</p>');
+  setHtml($('#plist'), pres.map(p => `<div class="row rt" data-id="${p.id}">${presThumb(p.id)}<div><b>${E(p.title)}</b><small>${p.n} slide${p.n===1?'':'s'}${p.draft?' · '+E(I18N.t('Unfinished changes')):''}</small></div><span><button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button> <button data-a="del" title="Delete">${TRASH}</button></span></div>`).join('') || '<p class="m">No presentations yet. Create one, or import a PowerPoint, a PDF, a folder of PNGs or a single picture.</p>');
   $$('#plist .row').forEach(r => r.classList.toggle('on', isK(pv, 'pres', +r.dataset.id) || isK(cur, 'pres', +r.dataset.id)));   // only the mark moves: see markSongs
   paintSel('pres')
 }
@@ -29,13 +29,13 @@ function openEditor() {
   pd.showModal();
   findClicks(pe.slides).then(() => { if (pd.open) renderPe() })
 }
-async function editPres(id) {
+async function editPres(id, at) {   // at: the slide to open at
   pdraft = new Set();
   pe = id ? await api('/api/pres/' + id) : { title: '', bg: null, slides: [{ text: '', img: null, bg: null }] };
   if (!pe.slides) return;
   if (pe.bible) return openEditor();
   psaved = true;
-  openDeck()
+  openDeck(at)
 }
 pd.addEventListener('close', async() => {
   if (psaved) {
@@ -184,7 +184,7 @@ async function findClicks(slides, again) {
   }
   if (todo.length) toast('Clicks checked. Press Save to keep them.')
 }
-$('#ppv').onclick = e => { const m = e.target.closest('.mon'); if (m) openDeck() };
+$('#ppv').onclick = e => { const m = e.target.closest('.mon'); if (m) openDeck($$('#ppv .mon').indexOf(m)) };
 const ppv = () => $('#ppv').innerHTML = pe.slides.map(s => slideMon(s, pe)).join('');
 function renderPe(focus) {
   $('#psl').innerHTML = pe.slides.map((s, i) => {
@@ -244,7 +244,7 @@ $('#psl').onclick = e => {
   const a = e.target.dataset.a, sc = e.target.closest('.sec');
   if (!a || !sc) return;
   const i = +sc.dataset.i, L = pe.slides;
-  if (a === 'edit') return openDeck();
+  if (a === 'edit') return openDeck(i);
   if (a === 'find') return findClicks(pe.slides, L[i]).then(renderPe);
   if (a === 'rm') L.splice(i, 1);
   else if (a === 'dup') L.splice(i + 1, 0, JSON.parse(JSON.stringify(L[i])));
@@ -261,7 +261,7 @@ $('#paddd').onclick = () => {
   pe.slides.push(blankSlide());
   renderPe();
   toEnd();
-  openDeck()
+  openDeck(pe.slides.length - 1)
 };
 $('#paddi').onclick = () => $('#ppics').click();
 $('#ppics').onchange = async e => {

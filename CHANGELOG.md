@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.2.0 - 2026-12-31
+- Editing a presentation no longer loses anything: slides you did not touch stay exactly as they were, and changed slides keep their background, transition and "Points on click"
+- Moving, copying, adding or deleting slides under "Slide order and backgrounds" now changes the PowerPoint itself, so SmartArt, tables, charts and notes stay
+- A text slide you edit still shows your LAMP background behind the words
+- If LAMP or the computer stops while you edit slides or a song, your unfinished changes are offered when you come back
+- Cmd or Ctrl + S saves and keeps the slide editor or song editor open. Cancel asks before it drops changes to slides
+- The slide editor opens at the slide you clicked, opens faster the second time, and no longer keeps every presentation you opened in memory
+- Right-click a slide in Preview or Live, then Edit this slide
+- If you change a presentation while it is live, the screens stay on the same slide
+- Song editor: Undo after deleting or moving a section, changing the key or splitting a slide. Drag a section by its heading to move it. Click a line in the preview to go to its words
+- Chords written with flats, such as Bb, are no longer shown as A# in the main window
+
 ## v3.1.0 - 2026-12-30
 - LAMP AI does several steps from one request, without a key or the internet: "build Sunday's service from last week's and swap the second song"
 - LAMP AI: copy, open, rename or date a service, add last week's songs, and ask what you sang last week

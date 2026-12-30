@@ -8,7 +8,7 @@
     return { c, x, i: +c.dataset.i, part: s ? s.k : live ? lvPart : x.part || '' };
   };
   // null = it can have one; otherwise why not
-  const cannot = ({ x, i }) => kind(x) === 'media' ? 'A picture or video fills the screen, so it has no background.' : kind(x) === 'pres' && x.deck ? 'Change the backgrounds of this presentation in the slide editor: Presentations, then the pencil.' : kind(x) === 'pres' && !x.timer && (x.slides[i].img || x.slides[i].els && !x.slides[i].clear) ? 'This slide has a design of its own, so a background would not show.' : null;
+  const cannot = ({ x, i }) => kind(x) === 'media' ? 'A picture or video fills the screen, so it has no background.' : kind(x) === 'pres' && !x.timer && (x.slides[i].img || x.slides[i].els && !x.slides[i].clear) ? 'This slide has a design of its own, so a background would not show.' : null;
   const onSlide = (sl, i, marks) => Object.keys(marks).filter(k => { const m = Chords.slideBg(sl, i, { [k]: 'none' }, () => true); return m && m.at === i; });
   // bg: a media number, 'none', or null to go back to what is behind the slide otherwise
   async function put(o, bg) {
@@ -33,9 +33,11 @@
   const done = bg => I18N.t(bg == null ? 'Background removed from this slide' : 'Background changed from this slide on');
   // ---- right-click
   const menu = e => {
-    const o = at(e.target); if (!o || cannot(o)) return;
+    const o = at(e.target); if (!o) return; const { x, i } = o, k = kind(x), s = SL(x)[i];
+    const can = (k === 'song' || k === 'pres' && !x.timer && !x.bible) && x.id, open = () => k === 'pres' ? editPres(x.id, i) : View.now === 'simple' ? SimpleEdit.open(x.id, s.name) : edit(x.id, null, s.empty ? null : { name: s.name, line: (s.lines || [])[0] }), first = can ? [['Edit this slide', 'e']] : [];
+    if (cannot(o)) return first.length && Services.pop(e, first, open);
     const now = kind(o.x) === 'song' ? onSlide(SL(o.x), o.i, (gset.slideBg || {})[o.x.id] || {}).map(k => gset.slideBg[o.x.id][k])[0] ?? (o.i ? null : (gset.songBg || {})[o.x.id]) : o.x.slides[o.i].bg;
-    Services.pop(e, [['Background from this slide on', 'g', now ? bgSays(now) : ''], ...(now ? [['Remove this background', 'x']] : [])], a => a === 'x' ? put(o, null)
+    Services.pop(e, [...first, ['Background from this slide on', 'g', now ? bgSays(now) : ''], ...(now ? [['Remove this background', 'x']] : [])], a => a === 'e' ? open() : a === 'x' ? put(o, null)
       : Services.pick(ttl(o.x), 'Behind this slide and the ones after it, until a slide with another background.', now, 'Same as before', 0, v => put(o, v || null)));
   };
   $('#lvgrid').oncontextmenu = $('#pvgrid').oncontextmenu = menu;

@@ -1,19 +1,19 @@
 // The service that is open, Preview, Live and the Screens preview, and moving through them.
 
 // ---- service
-function toast(msg, plain, undo) {
+function toast(msg, plain, undo, says) {   // says: another word on the button than Undo
   const t = $('#toast');
   t.textContent = (plain ? '' : '✓ ') + msg;
   t.classList.toggle('act', !!undo);
   if (undo) {
     const b = document.createElement('button');
-    b.textContent = 'Undo';
+    b.textContent = says || 'Undo';
     b.onclick = () => { t.classList.remove('on', 'act'); undo() };
     t.append(b)
   }
   t.classList.add('on');
   clearTimeout(t._t);
-  t._t = setTimeout(() => t.classList.remove('on', 'act'), undo ? 9000 : 2400)
+  t._t = setTimeout(() => t.classList.remove('on', 'act'), says ? 20000 : undo ? 9000 : 2400)
 }
 function svcAdd(...items) { svc.push(...items); renderLive() }   // to the service that is open; the + buttons ask which service first (Services.add)
 function renderSvc() {
@@ -113,14 +113,14 @@ function grab(e, { begin, move, end, scroll }) {
   if (finger) { hold = setTimeout(start, 350); addEventListener('touchmove', still, { passive: false }); addEventListener('contextmenu', still, true) }
 }
 // drag a row of `box` to another place: a line shows where it will land; move(from, to) does it
-function dragList(box, sel, move) {
+function dragList(box, sel, move, name) {   // name: what to call a row that has boxes to type in; those are left alone
   box.addEventListener('pointerdown', e => {
     const r = e.target.closest(sel);
-    if (!r || e.target.closest('button')) return;
+    if (!r || e.target.closest(name ? 'button,input,select,textarea' : 'button')) return;
     const from = +r.dataset.i, rows = () => [...box.querySelectorAll(sel)], wipe = () => rows().forEach(x => x.classList.remove('dropb', 'dropa', 'dragging'));
     let to = -1;
     grab(e, {
-      begin: () => (r.querySelector('b') || r).textContent,
+      begin: () => name ? name(from) : (r.querySelector('b') || r).textContent,
       scroll: () => box,
       move: ev => {
         const l = rows();

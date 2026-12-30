@@ -929,7 +929,6 @@
 "Chords are written over the original": "கோர்டுகள் மூலத்தின் மேல் எழுதப்பட்டுள்ளன",
 "Library, Preview, Live, and on the right the service, backgrounds and screens. Fewest buttons.": "நூலகம், முன்னோட்டம், நேரலை; வலப்பக்கத்தில் ஆராதனை, பின்னணிகள், திரைகள். மிகக் குறைந்த பொத்தான்கள்.",
 "The buttons along the top, the service or the library on the left, a large grid of slides, and every screen on the right.": "மேலே பொத்தான்கள், இடப்பக்கத்தில் ஆராதனை அல்லது நூலகம், பெரிய ஸ்லைடு கட்டம், வலப்பக்கத்தில் எல்லாத் திரைகளும்.",
-"Click between two lines to start a new slide.": "புதிய ஸ்லைடைத் தொடங்க இரண்டு வரிகளுக்கு இடையே கிளிக் செய்யவும்.",
 "Chords only: type [G] [C] [D], or press Chords above": "கோர்டுகள் மட்டும்: [G] [C] [D] எனத் தட்டச்சு செய்யவும், அல்லது மேலே உள்ள கோர்டுகளை அழுத்தவும்",
 "+ Add section": "+ பகுதியைச் சேர்",
 "Open or close": "திற அல்லது மூடு",
@@ -975,7 +974,6 @@
 "Press this to go on: the next words, and after the last words the next song. The right arrow key does the same.": "தொடர இதை அழுத்தவும்: அடுத்த வார்த்தைகள், கடைசிக்குப் பின் அடுத்த பாடல். வலது அம்புக்குறி விசையும் இதையே செய்யும்.",
 "Use this during a prayer or when nothing should show. Press it again to bring the words back.": "ஜெபத்தின்போதோ எதுவும் தெரியக்கூடாதபோதோ பயன்படுத்தவும். மீண்டும் அழுத்தினால் வார்த்தைகள் திரும்பும்.",
 "That is all": "அவ்வளவுதான்",
-"Change the backgrounds of this presentation in the slide editor: Presentations, then the pencil.": "இந்த விளக்கக்காட்சியின் பின்னணிகளை ஸ்லைடு எடிட்டரில் மாற்றவும்: விளக்கக்காட்சிகள், பிறகு பென்சில்.",
 "Exit Simple": "எளிதிலிருந்து வெளியேறு",
 "Press “Library” on the left, then click a song. It shows on the screen at once.": "இடதுபுறம் “நூலகம்” அழுத்தி, ஒரு பாடலைக் கிளிக் செய்யவும். அது உடனே திரையில் தோன்றும்.",
 "These are today’s songs, from first to last. Click one and it is on the screen. A song that is not here is in the Library.": "இவை இன்றைய பாடல்கள், முதலிலிருந்து கடைசி வரை. ஒன்றைக் கிளிக் செய்தால் திரையில் தோன்றும். இங்கே இல்லாத பாடல் நூலகத்தில் உள்ளது.",
@@ -1319,5 +1317,13 @@
 "Take the Tour": "அறிமுகச் சுற்றைப் பார்",
 "Check for Problems": "சிக்கல்களைச் சரிபார்",
 "What’s New": "புதியவை",
-"Report a Problem…": "சிக்கலைத் தெரிவி…"
+"Report a Problem…": "சிக்கலைத் தெரிவி…",
+"Edit this slide": "இந்த ஸ்லைடைத் திருத்து",
+"Unfinished changes": "முடிக்கப்படாத மாற்றங்கள்",
+"Unfinished changes: {}": "முடிக்கப்படாத மாற்றங்கள்: {}",
+"There are unfinished changes to “{}” from {}. Carry on with them?\n\nCancel opens it as it was last saved, and the unfinished changes are deleted.": "“{}” இல் {} முதல் முடிக்கப்படாத மாற்றங்கள் உள்ளன. அவற்றைத் தொடரவா?\n\nரத்துசெய் என்பது கடைசியாகச் சேமித்தபடி திறக்கும், முடிக்கப்படாத மாற்றங்கள் நீக்கப்படும்.",
+"Deleted {}": "{} நீக்கப்பட்டது",
+"Moved {}": "{} நகர்த்தப்பட்டது",
+"Your changes to this presentation will be lost.": "இந்த விளக்கக்காட்சியில் நீங்கள் செய்த மாற்றங்கள் இழக்கப்படும்.",
+"Click a line to go to its words, or between two lines to start a new slide.": "ஒரு வரியின் சொற்களுக்குச் செல்ல அதைக் கிளிக் செய்யவும்; புதிய ஸ்லைடைத் தொடங்க இரண்டு வரிகளுக்கு இடையே கிளிக் செய்யவும்."
 }

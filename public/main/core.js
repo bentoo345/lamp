@@ -213,7 +213,10 @@ const secMap = h => {
   return m
 };
 const keyName = k => !k ? '—' : k === '.' ? '.' : k.toUpperCase();
-const card = (s, i, cls, show, lab = true, hk = false, x = null) => `<div class="card${cls}${lab?'':' cont'}${s.empty?' mt':''}" data-i="${i}" style="--c:${Chords.color(s.name)}">${lab?`<i class="chip">${E(s.empty?I18N.t(s.name):s.name)}</i>${hk&&tagOf(s.name,hk)?`<b class="hkt2" title="Hotkey">${E(tagOf(s.name,hk))}</b>`:''}`:''}${x&&window.View&&View.one?`<div class="mon">${stillBg(effBgOf(s,x,i))}<div class="in tx"><div>${Chords.html(s,0,show,false,'',true)}</div></div></div>`:`<div class="ly">${Chords.html(s,0,show,false,'',true)}</div>`}</div>`;   // x: the song, for the views that draw each slide as a picture
+// asks whether to carry on with changes that were not saved because LAMP or the computer stopped (the song editor, the slide editor)
+const askLeft = (title, at) => { const v = [title || 'Untitled', new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })]; let n = 0; return askYesNo(I18N.t('There are unfinished changes to “{}” from {}. Carry on with them?\n\nCancel opens it as it was last saved, and the unfinished changes are deleted.').replace(/\{(\d?)\}/g, (_, i) => v[i ? i - 1 : n++])); };
+const flats = s => /\[[^\]]*[A-G]b/.test((s.lines || []).join('\n'));   // a chord written Bb is shown as Bb, not A#
+const card = (s, i, cls, show, lab = true, hk = false, x = null) => `<div class="card${cls}${lab?'':' cont'}${s.empty?' mt':''}" data-i="${i}" style="--c:${Chords.color(s.name)}">${lab?`<i class="chip">${E(s.empty?I18N.t(s.name):s.name)}</i>${hk&&tagOf(s.name,hk)?`<b class="hkt2" title="Hotkey">${E(tagOf(s.name,hk))}</b>`:''}`:''}${x&&window.View&&View.one?`<div class="mon">${stillBg(effBgOf(s,x,i))}<div class="in tx"><div>${Chords.html(s,0,show,flats(s),'',true)}</div></div></div>`:`<div class="ly">${Chords.html(s,0,show,flats(s),'',true)}</div>`}</div>`;   // x: the song, for the views that draw each slide as a picture
 
 const url = () => info.ips && info.ips[0] ? `http://${info.ips[0]}:${info.port}` : '';
 // Clock: redraw just after each new second starts (a plain 1 s timer can lag by most of a second)

@@ -929,7 +929,6 @@
 "Chords are written over the original": "Hợp âm được viết trên bản gốc",
 "Library, Preview, Live, and on the right the service, backgrounds and screens. Fewest buttons.": "Thư viện, xem trước, trực tiếp, và bên phải là buổi lễ, nền và màn hình. Ít nút nhất.",
 "The buttons along the top, the service or the library on the left, a large grid of slides, and every screen on the right.": "Các nút ở trên cùng, buổi lễ hoặc thư viện ở bên trái, lưới trang chiếu lớn, và mọi màn hình ở bên phải.",
-"Click between two lines to start a new slide.": "Nhấp giữa hai dòng để bắt đầu trang chiếu mới.",
 "Chords only: type [G] [C] [D], or press Chords above": "Chỉ hợp âm: gõ [G] [C] [D], hoặc nhấn Hợp âm ở trên",
 "+ Add section": "+ Thêm phần",
 "Open or close": "Mở hoặc đóng",
@@ -975,7 +974,6 @@
 "Press this to go on: the next words, and after the last words the next song. The right arrow key does the same.": "Nhấn nút này để đi tiếp: lời tiếp theo, và sau lời cuối là bài hát tiếp theo. Phím mũi tên phải cũng vậy.",
 "Use this during a prayer or when nothing should show. Press it again to bring the words back.": "Dùng khi cầu nguyện hoặc khi không cần hiện gì. Nhấn lần nữa để hiện lại lời.",
 "That is all": "Vậy thôi",
-"Change the backgrounds of this presentation in the slide editor: Presentations, then the pencil.": "Hãy đổi hình nền của bản trình chiếu này trong trình sửa trang: Trình chiếu, rồi bút chì.",
 "Exit Simple": "Thoát Đơn giản",
 "Press “Library” on the left, then click a song. It shows on the screen at once.": "Nhấn “Thư viện” bên trái, rồi nhấp một bài hát. Bài hát hiện ngay trên màn hình.",
 "These are today’s songs, from first to last. Click one and it is on the screen. A song that is not here is in the Library.": "Đây là các bài hát hôm nay, từ đầu đến cuối. Nhấp một bài là hiện trên màn hình. Bài không có ở đây nằm trong Thư viện.",
@@ -1319,5 +1317,13 @@
 "Take the Tour": "Xem hướng dẫn nhanh",
 "Check for Problems": "Kiểm tra sự cố",
 "What’s New": "Có gì mới",
-"Report a Problem…": "Báo cáo sự cố…"
+"Report a Problem…": "Báo cáo sự cố…",
+"Edit this slide": "Sửa trang này",
+"Unfinished changes": "Thay đổi chưa xong",
+"Unfinished changes: {}": "Thay đổi chưa xong: {}",
+"There are unfinished changes to “{}” from {}. Carry on with them?\n\nCancel opens it as it was last saved, and the unfinished changes are deleted.": "Có những thay đổi chưa xong của “{}” từ {}. Tiếp tục với chúng?\n\nHủy sẽ mở bản đã lưu lần cuối, và các thay đổi chưa xong sẽ bị xóa.",
+"Deleted {}": "Đã xóa {}",
+"Moved {}": "Đã chuyển {}",
+"Your changes to this presentation will be lost.": "Các thay đổi của bạn trong bản trình chiếu này sẽ bị mất.",
+"Click a line to go to its words, or between two lines to start a new slide.": "Nhấp vào một dòng để đến lời của dòng đó, hoặc giữa hai dòng để bắt đầu trang chiếu mới."
 }
