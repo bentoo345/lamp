@@ -42,7 +42,7 @@ const FRAME=20;   // a change is drawn about one frame after it is made, so it i
 let mk='';
 const ticking=()=>{const m=st&&st.metro,c=cfg;return m&&m.on&&c&&(c.boxes.metro.on||c.flash)&&!(st.blank&&c.black)};
 const pump=Screens.clicks(()=>sound&&ac&&ticking()&&{ac,m:st.metro,now:Date.now()+(off||0)-nudge,snd:st.gen&&st.gen.click});
-function tick(){cancelAnimationFrame(bt);{const x=st&&st.metro,k=x?[x.t0,x.bpm,x.beats,x.on].join():'';if(k!==mk){mk=k;shown=null}}pump();const m=st&&st.metro,c=cfg,met=$('metro'),edge=$('edge'),dots=c&&c.boxes.metro.on,on=ticking();
+function tick(){if(bt){bt();bt=0}{const x=st&&st.metro,k=x?[x.t0,x.bpm,x.beats,x.on].join():'';if(k!==mk){mk=k;shown=null}}pump();const m=st&&st.metro,c=cfg,met=$('metro'),edge=$('edge'),dots=c&&c.boxes.metro.on,on=ticking();
   met.style.visibility=on&&dots?'':'hidden';
   if(!on){edge.classList.remove('on');shown=null;return}
   if(met.children.length!==m.beats){met.innerHTML='<i></i>'.repeat(m.beats);shown=null}
@@ -51,8 +51,8 @@ function tick(){cancelAnimationFrame(bt);{const x=st&&st.metro,k=x?[x.t0,x.bpm,x
     if(b.n!==shown){shown=b.n;
       if(dots)[...met.children].forEach((d,i)=>d.className=i===b.i?(b.accent?'on a':'on'):'');
       if(c.flash){edge.classList.remove('on');void edge.offsetWidth;edge.classList.add('on');setTimeout(()=>edge.classList.remove('on'),70)}}
-    bt=requestAnimationFrame(frame)};
-  frame()}
+    return b.wait};
+  bt=Screens.onBeat(frame)}
 const now=()=>Date.now()+(off||0);
 setInterval(()=>{if(cur===st&&st&&st.media)Chords.follow(document.body,st.vid,st.blank,now)},1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur===st&&st&&st.media)Chords.follow(document.body,st.vid,st.blank,now)});
 $('snd').onclick=()=>{sound=!sound;

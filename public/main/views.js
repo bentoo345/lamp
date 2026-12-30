@@ -59,7 +59,7 @@ window.View = (() => {
   // on the Prev and Next buttons: the first words of the slide each one goes to. The next slide has a mark as well
   function around() {
     if (!one() && !simple()) return; const a = step(-1), b = step(1); $('#prev small').textContent = words(a); $('#next small').textContent = words(b);
-    $$('#lvgrid .card').forEach(c => { const f = c.closest('.fi'), nx = !!b && (b.x ? +c.dataset.i === b.i && (!f || f.classList.contains('cur')) : !!f && svc[+f.dataset.s] === b.s && c.dataset.i === '0'); c.classList.toggle('nx', nx); if (nx) c.dataset.nx = I18N.t('Next'); else delete c.dataset.nx; });
+    $$('#lvgrid .card').forEach(c => { const f = c.closest('.fi'), nx = !!b && (b.x ? +c.dataset.i === b.i && (!f || f.classList.contains('cur')) : !!f && svc[+f.dataset.s] === b.s && c.dataset.i === '0'); c.classList.toggle('nx', nx); if (nx) c.dataset.nx = I18N.t('Next'); else delete c.dataset.nx; if (c.classList.contains('on')) c.dataset.lv = I18N.t('Live'); });
     if (simple()) guide(b);
   }
   // Simple: one line that says what to do now

@@ -63,7 +63,6 @@ html[data-view=churchfront] #vw_tabs{display:flex;margin-bottom:10px}
 html[data-view=churchfront] #vw_tabs button{flex:1}
 html[data-view=churchfront]:root #rail{position:relative;top:0;display:flex;flex-direction:row;flex-wrap:wrap}
 html[data-view=churchfront]:root #rail button{flex:1 1 auto;padding:8px 10px;font-size:13px}
-html[data-view=churchfront] #lvgrid .card.on{outline-color:#e5383b;background:var(--p)}
 html[data-view=churchfront] [data-col=scr]{display:flex;flex-direction:column}
 html[data-view=churchfront] [data-col=scr]>*{flex:none}
 html[data-view=churchfront] [data-col=scr]>.tile:not([data-id]){order:2}
@@ -114,6 +113,8 @@ html[data-view=openlp]:root #rail [data-v=settings]{order:90}
 .big small{display:none}
 html:is([data-view=freeshow],[data-view=churchfront]) .big button{min-width:0;padding:6px 8px}
 html:is([data-view=freeshow],[data-view=churchfront]) .big small{display:block;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:400;opacity:.8;min-height:1.3em}
+html:is([data-view=freeshow],[data-view=churchfront]) #lvgrid .card.on{outline:3px solid #e5383b;outline-offset:1px;background:var(--p)}
+html:is([data-view=freeshow],[data-view=churchfront]) #lvgrid .card.on::after{content:attr(data-lv);position:absolute;left:6px;top:6px;z-index:2;padding:1px 7px;border-radius:5px;background:#c62828;color:#fff;font-size:11px;font-weight:700}
 html:is([data-view=freeshow],[data-view=churchfront]) .card.nx{outline:2px dashed color-mix(in srgb,var(--a) 70%,transparent);outline-offset:1px}
 html:is([data-view=freeshow],[data-view=churchfront]) .card.nx::after{content:attr(data-nx);position:absolute;left:6px;top:6px;padding:1px 7px;border-radius:5px;background:var(--a);color:var(--on,#fff);font-size:11px;font-weight:700}
 /* a background on its way to a slide */

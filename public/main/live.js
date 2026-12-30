@@ -149,7 +149,7 @@ async function preview(id, useQ, order, at) {
   pvs = q ? Chords.matchSlide(pv.body, q) : 0;
   renderPv();
   if (window.View) View.look();
-  load();
+  markSongs();
   renderPres();
   renderMedia();
   const c = $('#pvgrid .sel');
@@ -162,7 +162,7 @@ async function previewPres(id, at) {
   pvs = 0;
   renderPv();
   if (window.View) View.look();
-  load();
+  markSongs();
   renderPres();
   renderMedia()
 }
@@ -171,7 +171,7 @@ function previewMedia(id, at) {
   pvs = 0;
   renderPv();
   if (window.View) View.look();
-  load();
+  markSongs();
   renderPres();
   renderMedia()
 }
@@ -276,12 +276,12 @@ function renderLive() {
   $('#lvt').textContent = ttl(cur);
   $('#flow').classList.toggle('on', flowOn);
   const nx = nextOf(),
-    h = flow ? (window.Services && Services.open ? `<div class="fs"><b data-raw>${E(Services.label(1))}</b></div>` : '') + svc.map((s, n) => {
+    h = flow ? [...(window.Services && Services.open ? [`<div class="fs"><b data-raw>${E(Services.label(1))}</b></div>`] : []), ...svc.map((s, n) => {
       if (svcT(s) === 'head') return `<div class="fi hd" data-s="${n}"><b data-raw>${E(s.title)}</b>${s.note?`<div class="nt" data-raw>${E(s.note)}</div>`:''}</div>`;
       const x = inSvc && n === svcAt ? cur : itemX(s);
       return `<div class="fi t-${svcT(s)}" data-s="${n}"><div class="fh">${svc.slice(0,n+1).filter(x=>svcT(x)!=='head').length}. <span data-raw>${E(s.title)}</span><small>${E(svcSub(s))}</small>${inSvc&&n===svcAt?'<i class="tg lv">Live</i>':n===nx?'<i class="tg nx">Next</i>':''}${svcT(s)==='track'?`<button data-play="${n}">▶</button>`:''}</div>${s.note?`<div class="nt" data-raw>${E(s.note)}</div>`:''}${x?cardsOf(x,inSvc&&n===svcAt):''}</div>`
-    }).join('') : cardsOf(cur, true) || '<p class="m">Nothing live yet.</p>';
-  setHtml(g, h);   // same slides: no rebuild, so thumbnails do not reload
+    })] : cardsOf(cur, true) || '<p class="m">Nothing live yet.</p>';
+  if (flow) setList(g, h); else setHtml(g, h);   // same slides: no rebuild, so thumbnails do not reload
   $$('#lvgrid .fi').forEach(f => f.classList.toggle('cur', inSvc && +f.dataset.s === svcAt));
   $$('#lvgrid .card').forEach(c => {
     const f = c.closest('.fi'), i = +c.dataset.i, on = !!cur && i === idx && (!f || inSvc && +f.dataset.s === svcAt);
@@ -610,7 +610,7 @@ function connect() {
   ws.onopen = () => { offline(false); go({ fade: +(localStorage.gfade || 0), lps: LPS() }) };
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
-    if (m.type === 'midi') { if (window.Midi) Midi.draw(m) } else if (m.type === 'heard') { if (window.Listen) Listen.heard(m) } else if (m.type === 'library') { if (window.Services) Services.library() } else if (m.type === 'state') {
+    if (m.type === 'midi') { if (window.Midi) Midi.draw(m) } else if (m.type === 'heard') { if (window.Listen) Listen.heard(m) } else if (m.type === 'library') { if (window.Services) Services.library() } else if (m.type === 'kept') { if (window.Services) Services.kept(m) } else if (m.type === 'state') {
       Chords.off = m.now - Date.now();
       if (window.Services) Services.state(m);
       if (window.ScreensUI) ScreensUI.state(m);

@@ -35,6 +35,11 @@ window.Services = (() => {
     if (d.open && localStorage.gsvd) { open = d.open; saved = JSON.stringify(open.items); ready = true; head(); return changed(); }   // LAMP closed before the last change was saved
     ready = true; if (d.open) take(d); else { saved = '[]'; head(); changed(); }   // the first time: the order made in an older LAMP becomes a saved service
   }
+  // the MD kept something with this service (server/md.js): the page has its own copy of the items, which must not write the old ones back
+  function kept(m) {
+    const x = open && open.uid === m.uid && svc.find(s => s.k === m.k); if (!x) return; const clean = sig() === saved;
+    for (const [k, v] of Object.entries(m.set)) if (v === null) delete x[k]; else x[k] = v; if (clean) saved = sig(); renderLive();
+  }
   async function switchTo(uid) { await save(); svcAt = -1; delete localStorage.gsvd; take(await post('/api/services/open', { uid }), true); }
   async function library() {   // something changed underneath: read everything again, without disturbing the page
     cache.clear(); await Promise.all([load(), loadPres(), loadMedia(), loadSettings()]);
@@ -130,11 +135,13 @@ window.Services = (() => {
     if (b.dataset.a === 'head') { const t = await ask('Heading', ''); if (t && t.trim()) svcAdd({ t: 'head', title: t.trim() }); } else timerForm(null); };
   function itemMenu(i, e) {
     const s = svc[i], t = svcT(s);
-    const items = [...(t === 'head' ? [['Rename', 'r']] : [[t === 'track' ? 'Play' : 'Send live', 'l'], ...(t === 'timer' ? [['Edit', 't']] : [])]), ...(t === 'song' ? [['Song order', 'o'], ...(tonguesOf(itemData('song', s.id)).length ? [['Languages', 'y', s.lang ? langName(s.lang, itemData('song', s.id)) : '']] : [])] : []), ...(hasBg(s) && t !== 'timer' ? [['Background', 'g', bgName(s.bg)]] : []), ['Note', 'n'],
+    const items = [...(t === 'head' ? [['Rename', 'r']] : [[t === 'track' ? 'Play' : 'Send live', 'l'], ...(t === 'timer' ? [['Edit', 't']] : [])]), ...(t === 'song' ? [['Song order', 'o'], ...(tonguesOf(itemData('song', s.id)).length ? [['Languages', 'y', s.lang ? langName(s.lang, itemData('song', s.id)) : '']] : [])] : []), ...(hasBg(s) && t !== 'timer' ? [['Background', 'g', bgName(s.bg)]] : []), ['Note', 'n'], ...(t === 'song' ? [['Band note', 'b'], ...(s.swaps || s.bpm ? [['Rehearsal changes', 'h', [s.swaps && s.swaps.l.map(x => x.from + '→' + x.to).join(' '), s.bpm && s.bpm + ' BPM'].filter(Boolean).join(' · ')]] : [])] : []),
       ...(i ? [['Move up', 'u']] : []), ...(i < svc.length - 1 ? [['Move down', 'w']] : []), ['Duplicate', 'c'], ['Remove', 'd']];
     pop(e, items, async a => { const j = () => svc.findIndex(x => x.k === s.k), me = () => svc[j()];
       if (a === 'o') order(s); else if (a === 'y') pickLang(itemData('song', s.id), s.lang || '', v => { if (!me()) return; if (v) me().lang = v; else delete me().lang; renderLive(); if (j() === svcAt && matches(s, cur)) go({ lang: v }); if (pv && pv.part === s.k) previewSvc(me()); }, true); else if (a === 'g') pickBg(s); else if (a === 'u' || a === 'w') svcMove(j(), j() + (a === 'u' ? -1 : 1)); else if (a === 'l') goItem(j(), 0); else if (a === 't') timerForm(s);
       else if (a === 'n') { const v = await ask('A note for this item. It shows here and on the run sheet, never on the screens or phones. Leave it empty to remove it.', s.note || ''); if (v === null || !me()) return; if (v.trim()) me().note = v.trim(); else delete me().note; renderLive(); }
+      else if (a === 'b') bandNote(s.k);
+      else if (a === 'h') { if (await askYesNo('Remove the chords and the tempo kept at the rehearsal? The song is then played as it is in the library.') && me()) { delete me().swaps; delete me().bpm; renderLive(); } }
       else if (a === 'r') { const v = await ask('Heading', s.title); if (v && v.trim() && me()) { me().title = v.trim(); renderLive(); } }
       else if (a === 'c') { const n = j(); svc.splice(n + 1, 0, { ...JSON.parse(JSON.stringify(s)), k: key() }); if (svcAt > n) svcAt++; renderLive(); }
       else if (a === 'd') { const n = j(); if (n < 0) return; svc.splice(n, 1); svcAt = svcAt === n ? -1 : svcAt > n ? svcAt - 1 : svcAt; renderLive(); } });
@@ -152,6 +159,19 @@ window.Services = (() => {
     q('#tmd').close(); return svc.findIndex(x => x.k === v.k); };
   q('#tm_ok').onclick = tmSave; q('#tm_go').onclick = () => { const n = tmSave(); tmItem = null; goItem(n, 0); };
   q('#tmbar').onclick = e => { const n = +e.target.dataset.n; if (n) go({ timer: { add: n } }); };
+
+  // ---- notes for the band: one for the whole song, one for each part. The MD can write them too (Rehearsal, public/md.js)
+  let bnK = '';
+  async function bandNote(k) {
+    const s = svc.find(x => x.k === k), g = s && await api('/api/songs/' + s.id); if (!g || !g.id) return toast('That song is no longer in the library', 1); bnK = k; q('#bn_t').textContent = g.title;
+    const one = (n, v, c) => `<label style="display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;margin-bottom:6px">${n ? `<b data-raw style="color:${c}">${E(n)}</b>` : '<b>Whole song</b>'}<input data-n="${E(n)}" maxlength="200" value="${E(v || '')}"></label>`;
+    q('#bn_l').innerHTML = one('', s.band) + [...new Set(Chords.parts(g.body).map(p => p.name))].map(n => one(n, (s.bandIn || {})[n], Chords.color(n))).join(''); q('#bnd').showModal(); q('#bn_l input').focus();
+  }
+  q('#bn_ok').onclick = () => {
+    const s = svc.find(x => x.k === bnK), l = [...q('#bn_l').querySelectorAll('input')].map(i => [i.dataset.n, i.value.trim()]).filter(x => x[1]); q('#bnd').close(); if (!s) return;
+    const all = l.find(x => !x[0]), in_ = l.filter(x => x[0]); if (all) s.band = all[1]; else delete s.band; if (in_.length) s.bandIn = Object.fromEntries(in_); else delete s.bandIn; renderLive();
+  };
+  q('#bn_l').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); q('#bn_ok').click(); } };
 
   // ---- the order of a song
   let oSong = null, oItem = null, oParts = [], oList = [], oLive = false;
@@ -249,5 +269,5 @@ window.Services = (() => {
   const up = q('#up_ver'); (up ? up.closest('.stc') : q('#st_ge').lastElementChild).before(card); q('#lb_his').onclick = openHis; q('#lb_bin').onclick = openBin;
 
   start();
-  return { enter, fresh, unmake, freeSunday, day, get list() { return list; }, tab, dock, put: (uid, items) => { adding = items; return into(uid); }, setServiceBg, pop, pick, label, told, add, order, changed, menu: itemMenu, state, library, undo, live() { strip(); if (!q('#v_serv').hidden && !q('#sv_home').hidden) drawList(); q('#tmbar').hidden = !(cur && cur.timer); }, get open() { return open; } };
+  return { enter, fresh, unmake, freeSunday, day, get list() { return list; }, tab, dock, put: (uid, items) => { adding = items; return into(uid); }, setServiceBg, pop, pick, label, told, add, order, changed, menu: itemMenu, state, library, kept, undo, live() { strip(); if (!q('#v_serv').hidden && !q('#sv_home').hidden) drawList(); q('#tmbar').hidden = !(cur && cur.timer); }, get open() { return open; } };
 })();

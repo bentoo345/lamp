@@ -25,6 +25,8 @@ const byTheme = () => $('#fgrp').checked, topTheme = s => (s.tags || '').split('
 $('#fgrp').checked = localStorage.gfgrp === '1';
 $('#fgrp').onchange = () => { localStorage.gfgrp = $('#fgrp').checked ? 1 : 0; load() };
 $('#fsug').onclick = () => { fpShow(false); Themes.open() };
+// the song in the preview is marked in the list. Only the mark moves: a list made again between the two clicks of a double-click would lose the second one
+const markSongs = () => $$('#list .row').forEach(r => r.classList.toggle('on', isK(pv, 'song', +r.dataset.id)));
 let loadN = 0;
 async function load() {
   const f = fv(), n = ++loadN, got = await api(songUrl(f));

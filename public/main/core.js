@@ -118,7 +118,20 @@ const idFile = p => id => {
 };
 const pcard = (s, i, cls, p) => `<div class="card${cls}" data-i="${i}" style="--c:#aab3c5"><i class="chip">${p&&p.timer?I18N.t('Countdown'):'Slide '+(i+1)}</i>${slideMon(s,p)}</div>`;
 const mcard = (m, cls, play) => `<div class="card${cls}" data-i="0" style="--c:#aab3c5"><i class="chip">${E(m.name)}</i><div class="mon">${monBg(m,'ct',play)}</div></div>`;
-const setHtml = (el, h) => { if (el._h !== h) { el.innerHTML = h; el._h = h } };
+const setHtml = (el, h) => { if (el._h !== h) { el.innerHTML = h; el._h = h; el._l = null } };
+// the same for a list of elements: only the ones that changed are made again, so a new song does not redraw the whole service
+const setList = (el, l) => {
+  const was = el._l;
+  if (was && was.length === l.length && el.children.length === l.length) l.forEach((h, i) => {
+    if (h === was[i]) return;
+    const t = document.createElement('template');
+    t.innerHTML = h;
+    el.children[i].replaceWith(t.content.firstElementChild)
+  });
+  else el.innerHTML = l.join('');
+  el._l = l;
+  el._h = null
+};
 const svcT = s => s.t || 'song',
   svcSub = s => svcT(s) === 'song' ? ['Song', keyOf(s.key)].filter(Boolean).join(' · ') : svcT(s) === 'media' ? 'Media' : svcT(s) === 'timer' ? 'Countdown' + (s.until ? ' · until ' + s.until : ' · ' + (+s.mins || 5) + ' min') : svcT(s) === 'track' ? s.sub : s.sub === 'Bible' ? 'Bible' : 'Presentation';
 const svcIdx = () => cur && lvPart ? svc.findIndex(s => s.k === lvPart) : -1;   // where in the open service what is live came from

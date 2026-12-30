@@ -111,6 +111,8 @@
     const t = now - m.t0, n = Math.floor(t / len), i = n % m.beats;
     return { n, i, accent: i === 0 ? 2 : m.beats > 3 && m.beats % 3 === 0 && i % 3 === 0 ? 1 : 0, wait: len - (t % len), len };
   }
-  const api = { BASE, PRESETS, clean, beat, bpmOf, beatsOf, phone, callHtml, clicks, tone, clickCfg, SOUNDS, speaker };
+  // calls f at every beat and otherwise sleeps, so that a phone's processor can rest: f draws and returns how long it is to the next beat (null: stop). The last moments are counted in frames, for the exact one
+  const onBeat = f => { let r = 0, t = 0, off = false; const go = () => { if (off) return; const ms = f(); if (ms == null) return; if (ms > 40) t = setTimeout(() => { r = requestAnimationFrame(go); }, Math.min(ms, 1000) - 24); else r = requestAnimationFrame(go); }; go(); return () => { off = true; cancelAnimationFrame(r); clearTimeout(t); }; };
+  const api = { onBeat, BASE, PRESETS, clean, beat, bpmOf, beatsOf, phone, callHtml, clicks, tone, clickCfg, SOUNDS, speaker };
   if (typeof module === 'object' && module.exports) module.exports = api; else window.Screens = api;
 })();

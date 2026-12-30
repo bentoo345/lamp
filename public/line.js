@@ -1,5 +1,5 @@
 // The open line to LAMP. On the usual address a WebSocket; on the secure address (server/secure.js) an event stream one way and ordinary requests the other, because Safari refuses a WebSocket behind a certificate made at home.
-window.Line = location.protocol !== 'https:' ? () => new WebSocket('ws://' + location.host) : () => {
+window.Line = location.protocol !== 'https:' ? who => new WebSocket('ws://' + location.host + (who ? '/?' + who : '')) : () => {
   let es = null; const me = { readyState: 0, onopen() {}, onmessage() {}, onclose() {} }; let id = '', q = [], busy = false;
   const end = () => { if (me.readyState === 3) return; me.readyState = 3; if (es) es.close(); me.onclose(); };
   const post = async () => {   // one after another, so that the words arrive in the order they were said; sound that has piled up goes together

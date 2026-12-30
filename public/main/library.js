@@ -394,7 +394,8 @@ async function loadMedia() {
   renderLive()
 }   // renderLive/Pv too: after a reload the slides draw before the media list arrives
 function renderGrid(k, btns, empty) {
-  setHtml($(GR[k].el), GR[k].list().map(m => `<div class="mc${same(pv,m)||same(cur,m)?' on':''}" data-id="${m.id}"><div class="tw">${thumb(m)}${m.type==='video'?'<b>▶ video</b>':m.type==='youtube'?'<b>▶ YouTube</b>':''}${k==='bg'&&m.id===gset.bg?'<b class="df">★ Songs</b>':''}</div><div class="nm" title="${E(m.name)}">${E(m.name)}</div><div class="ab">${k==='bg'?(m.id===gset.bg?'<button class="wide on" data-a="bgoff" title="Click to stop using this as the default background">★ Default for songs</button>':'<button class="wide" data-a="bg" title="Show this behind every song (a song can still choose its own)">☆ Default for songs</button>'):''}${btns}</div></div>`).join('') || `<p class="m" style="grid-column:1/-1">${empty}</p>`);
+  setHtml($(GR[k].el), GR[k].list().map(m => `<div class="mc" data-id="${m.id}"><div class="tw">${thumb(m)}${m.type==='video'?'<b>▶ video</b>':m.type==='youtube'?'<b>▶ YouTube</b>':''}${k==='bg'&&m.id===gset.bg?'<b class="df">★ Songs</b>':''}</div><div class="nm" title="${E(m.name)}">${E(m.name)}</div><div class="ab">${k==='bg'?(m.id===gset.bg?'<button class="wide on" data-a="bgoff" title="Click to stop using this as the default background">★ Default for songs</button>':'<button class="wide" data-a="bg" title="Show this behind every song (a song can still choose its own)">☆ Default for songs</button>'):''}${btns}</div></div>`).join('') || `<p class="m" style="grid-column:1/-1">${empty}</p>`);
+  $$(GR[k].el + ' .mc').forEach(c => c.classList.toggle('on', isK(pv, 'media', +c.dataset.id) || isK(cur, 'media', +c.dataset.id)));
   paintSel(k)
 }
 function renderMedia() {

@@ -2,7 +2,7 @@
 const { C } = require('../pdf');
 const CHORD = /^[A-G][#b]?(m|dim)?(7|sus4|sus2|maj7)?(\/[A-G][#b]?)?$/;
 
-module.exports = ({ db, live }) => {
+module.exports = ({ db, live, tell: toWindow = () => {} }) => {
   const S = live.state, service = () => db.service(db.setGet('service.open', '')), shown = x => !['head', 'track'].includes(x.t || 'song');
   const QUICK = ['Lower', 'Higher', 'Speed up', 'Slow down'];   // always at hand on the MD's page
   const tell = t => live.setMsg({ text: t, to: ['phones', ...live.screens().filter(x => x.type === 'stage').map(x => x.id)], secs: 6 });   // everyone who plays
@@ -48,6 +48,22 @@ module.exports = ({ db, live }) => {
       live.swap({ sec: f.sec, from: f.from, to: b.to, ...(Number.isInteger(b.at) ? { at: b.at } : {}) });
     },
     original: () => live.chart(),
+    // the Rehearsal card: what is kept with this service for the live song, and keeping it. The library is not changed
+    plan: () => { const m = live.mine(); return !S.song ? { error: 'No song is live.' } : !m ? { error: 'This song is not in the open service. Add it there first.' } : { sv: m.s.name, order: m.x.order || null, bpm: +m.x.bpm || 0, band: m.x.band || '', notes: m.x.bandIn || {} }; },
+    keep: b => {
+      const m = live.mine(); if (!m) return MD.plan(); if (b.id !== undefined && b.id !== S.song.id) return { error: 'Another song is live now.' }; const { x } = m, have = C.parts(S.song.src || S.song.body).map(p => p.tok), p = {};
+      if (Array.isArray(b.order)) { const l = b.order.map(String).filter(t => have.includes(t)).slice(0, 200); p.order = !l.length || l.join('\n') === have.join('\n') ? null : l; }
+      if (Array.isArray(b.swaps)) { const l = S.swaps.filter(s => b.swaps.some(y => y && y.sec === s.sec && y.from === s.from && y.to === s.to && y.at === s.at)); p.swaps = l.length ? { key: S.song.key || '', l } : null; }   // only changes that are there now
+      if ('bpm' in b) p.bpm = +b.bpm >= 30 && +b.bpm <= 300 ? Math.round(+b.bpm) : null;
+      const line = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      if ('band' in b) p.band = line(b.band) || null;
+      if (b.notes && typeof b.notes === 'object') { const names = new Set(C.parts(S.song.src || S.song.body).map(q => q.name)), l = Object.entries(b.notes).filter(([k, v]) => names.has(k) && line(v)).map(([k, v]) => [k, line(v)]); p.bandIn = l.length ? Object.fromEntries(l) : null; }
+      const put = i => { i = { ...i }; for (const k in p) if (p[k] === null) delete i[k]; else i[k] = p[k]; return i; }, was = JSON.stringify(x.order || null);
+      db.saveService({ uid: m.s.uid, items: m.s.items.map(i => i.k === x.k ? put(i) : i) }); toWindow({ type: 'kept', uid: m.s.uid, k: x.k, set: p });
+      if (p.swaps !== undefined) S.swaps = p.swaps ? p.swaps.l : [];
+      if (p.order !== undefined && JSON.stringify(p.order) !== was) live.go({ order: p.order }); else live.bcast();
+      return { kept: 1 };
+    },
     // list: the chords called, in the key given; row: they are played round and round. Nothing = back to the chart
     chords: b => { const l = (Array.isArray(b.list) ? b.list : []).map(String).filter(c => CHORD.test(c)).slice(0, 8), key = /^[A-G][#b]?m?$/.test(b.key) ? b.key : ''; live.call(l.length && key ? { key, list: b.row ? l : l.slice(-1), row: !!b.row } : null); },
   };

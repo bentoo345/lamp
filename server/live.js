@@ -74,7 +74,7 @@ module.exports = ({ db, fonts, send }) => {
     const o = {}, s = state.song, want = s ? [...new Set(screens().map(x => x.lang).filter(Boolean))] : []; if (!want.length) return o; const L = db.langs(s.id);
     for (const l of want) if (l === 'orig' || l === L.on || (L.t || {})[l]) { const x = inOrder(s.id, s.order, l); if (x) o[l] = x.body; } return o;
   };
-  const view = () => ({ ...state, ...(state.song ? { song: { ...state.song, alt: otherWords() } } : {}), metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), gen: genCfg(), md: !!db.setGet('remote', {}).md, voice: voiceOn(), mic: micAt(), keys, main: mainCfg(), fontsV: fonts.v, ...bgNow(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
+  const view = () => ({ ...state, ...(state.song ? { song: { ...state.song, alt: otherWords() } } : {}), metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), gen: genCfg(), md: !!db.setGet('remote', {}).md, voice: voiceOn(), mic: micAt(), keys, ...kept(), main: mainCfg(), fontsV: fonts.v, ...bgNow(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
   // files on screen now: the slide (and the next one, for "Next slide"), and the background or media item
   const liveFiles = () => {
     const v = view(), slides = new Set(), other = new Set();
@@ -99,16 +99,21 @@ module.exports = ({ db, fonts, send }) => {
   const setlist = (s, notes) => s.items.map(x => {
     const t = x.t || 'song', g = t === 'song' ? db.get(x.id) : null, ps = g && Array.isArray(x.order) && x.order.length ? C.parts(g.body) : [];
     const order = ps.length ? x.order.map(k => (ps.find(p => p.tok === k) || {}).code).filter(Boolean) : g ? C.parts(g.body).map(p => p.code) : [];
-    return { k: x.k, t, title: g ? g.title : x.title || (t === 'timer' ? 'Countdown' : ''), ...(g ? { id: g.id, key: g.key, tempo: g.tempo, order: order.reduce((a, c) => { const l = a[a.length - 1]; if (l && l.c === c) l.n++; else a.push({ c, n: 1 }); return a; }, []).map(o => o.c + (o.n > 1 ? '×' + o.n : '')).join(' ') } : {}), ...(t === 'timer' ? { mins: x.mins, until: x.until } : {}), ...(notes && x.note ? { note: x.note } : {}) };
+    return { k: x.k, t, title: g ? g.title : x.title || (t === 'timer' ? 'Countdown' : ''), ...(g ? { id: g.id, key: g.key, tempo: x.bpm || g.tempo, order: order.reduce((a, c) => { const l = a[a.length - 1]; if (l && l.c === c) l.n++; else a.push({ c, n: 1 }); return a; }, []).map(o => o.c + (o.n > 1 ? '×' + o.n : '')).join(' ') } : {}), ...(t === 'timer' ? { mins: x.mins, until: x.until } : {}), ...(notes && (x.note || x.band || x.bandIn) ? { note: [x.band, ...Object.entries(x.bandIn || {}).map(([k, v]) => C.short(k) + ': ' + v), x.note].filter(Boolean).join(' · ') } : {}) };
   });
   // what phones may read of the open service: its list, and one of its songs. Nothing else in the library
   const phoneList = k => {
     const s = phoneCfg().setlist && db.service(db.setGet('service.open', '')); if (!s) return { items: [] };
     if (!k) return { name: s.name, day: s.day, uid: s.uid, items: setlist(s) };
-    const x = s.items.find(x => x.k === k && (x.t || 'song') === 'song'), g = x && inOrder(x.id, x.order, x.lang); return g ? { song: { id: g.id, title: g.title, key: g.key, body: g.body } } : {};
+    const x = s.items.find(x => x.k === k && (x.t || 'song') === 'song'), g = x && inOrder(x.id, x.order, x.lang); return g ? { song: { id: g.id, title: g.title, key: g.key, body: g.body }, swaps: keptSwaps(x, g.key), band: x.band || '', notes: x.bandIn || {} } : {};
   };
   // the order planned for a song in the service that is open
   const planned = id => { const s = db.service(db.setGet('service.open', '')), l = s ? s.items.filter(x => (x.t || 'song') === 'song' && x.id === id) : []; return { order: (l.find(x => x.order) || {}).order || null, lang: (l.find(x => x.lang) || {}).lang || '' }; };
+  // what was kept at a rehearsal for a song of a service (md.js, keep): its item has swaps (with the key they were made in), bpm, band, a note for the musicians, and bandIn, notes for parts of the song: { 'Verse 1': 'Keys only' }. The song in the library stays as it is
+  const itemOf = (id, part, uid) => { const s = db.service(uid || db.setGet('service.open', '')), l = s ? s.items.filter(x => (x.t || 'song') === 'song' && x.id === id) : [], x = l.find(x => x.k === part) || l[0]; return x ? { s, x } : null; };
+  const mine = () => state.song ? itemOf(state.song.id, state.part, state.svc) : null;
+  const keptSwaps = (x, key) => x && x.swaps && Array.isArray(x.swaps.l) ? C.moved(x.swaps.l, x.swaps.key, key) : [];
+  const kept = () => { const m = mine(); return { band: m && m.x.band || '', notes: m && m.x.bandIn || {}, kept: !!m && JSON.stringify(state.swaps) === JSON.stringify(keptSwaps(m.x, state.song.key)) }; };
   const reorder = order => { const p = C.place(songSlides(), state.slide); state.song = inOrder(state.song.id, order, state.song.lang); state.slide = C.findPlace(songSlides(), p); };
   // on the spot: sing this section after the one that is live now (or go straight to it)
   const insert = (tok, jump) => {
@@ -176,7 +181,9 @@ module.exports = ({ db, fonts, send }) => {
       state.song = state.pres = state.media = null; Object.assign(state, o, { slide: 0, step: 0, blank: false, clear: false, call: null, follow: false, cued: null, swaps: [], vid: { ...state.vid, play: true, rs: state.vid.rs + 1 } }); reset = true;
       state.part = String(m.part || ''); state.svc = state.part ? db.setGet('service.open', '') : '';   // looking at another service later does not change what is on screen
     };
-    if (m.songId !== undefined) { const was = state.song && state.song.id; const p = planned(+m.songId); show({ song: m.songId ? inOrder(+m.songId, m.order === undefined ? p.order : m.order, m.lang === undefined ? p.lang : m.lang) : null }); if (state.song && state.song.id !== was) songTempo(state.song, true); }
+    if (m.songId !== undefined) { const was = state.song && state.song.id; const p = planned(+m.songId); show({ song: m.songId ? inOrder(+m.songId, m.order === undefined ? p.order : m.order, m.lang === undefined ? p.lang : m.lang) : null }); 
+      const it = state.song && itemOf(state.song.id, state.part), bpm = it && +it.x.bpm; if (it) state.swaps = keptSwaps(it.x, state.song.key);
+      if (state.song && state.song.id !== was) { songTempo(state.song, true); if (bpm) { goMetro({ bpm, give: true }); state.metro.t0 = Date.now() + LEAD; } } }
     if (m.presId !== undefined) show({ pres: m.presId ? db.presGet(m.presId) : null });
     if (m.timer && typeof m.timer === 'object') {
       const on = state.pres && state.pres.timer, add = m.timer.add;
@@ -225,5 +232,5 @@ module.exports = ({ db, fonts, send }) => {
     bcast();
   };
 
-  return { state, go, cue, call, swap, chart, snap, setVoice, setMic, follow, setKeys, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, setlist, phoneList, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
+  return { mine, keptSwaps, state, go, cue, call, swap, chart, snap, setVoice, setMic, follow, setKeys, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, setlist, phoneList, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
 };

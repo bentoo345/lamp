@@ -12,16 +12,25 @@ xcode-select -p >/dev/null 2>&1 || { xcode-select --install; echo "Finish that i
 [ -f "$HOME/.cargo/env" ] || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 source "$HOME/.cargo/env"
 [ -f "$HOME/.tauri/lamp.key" ] || { echo "Missing ~/.tauri/lamp.key"; exit 1; }
-# Uploads one file at a time; if GitHub says the name is taken, removes that copy and tries again
+# True if the release already holds this exact file (GitHub sometimes reports an error after a file has arrived whole)
+arrived() {
+  local sum; sum=$(shasum -a 256 "$1" | cut -d' ' -f1)
+  [ -n "$sum" ] && gh release view "$TAG" -R "$REPO" --json assets -q ".assets[] | select(.name==\"$(basename "$1")\" and .state==\"uploaded\") | .digest" | grep -qx "sha256:$sum"
+}
+# Uploads one file at a time; if GitHub reports an error, checks whether the file arrived, and if not removes that copy and tries again
 upload() {
-  local f rid aid
+  local f rid aid try
   for f in "$@"; do
-    gh release upload "$TAG" -R "$REPO" "$f" --clobber && continue
-    rid=$(gh api "repos/$REPO/releases/tags/$TAG" -q .id)
-    for aid in $(gh api --paginate "repos/$REPO/releases/$rid/assets" -q ".[] | select(.name==\"$(basename "$f")\") | .id"); do
-      gh api -X DELETE "repos/$REPO/releases/assets/$aid"
+    for try in 1 2 3; do
+      gh release upload "$TAG" -R "$REPO" "$f" --clobber && continue 2
+      sleep "${RETRY_WAIT:-5}"
+      arrived "$f" && { echo "$(basename "$f") arrived whole; carrying on."; continue 2; }
+      rid=$(gh api "repos/$REPO/releases/tags/$TAG" -q .id) || continue
+      for aid in $(gh api --paginate "repos/$REPO/releases/$rid/assets" -q ".[] | select(.name==\"$(basename "$f")\") | .id"); do
+        gh api -X DELETE "repos/$REPO/releases/assets/$aid" || true
+      done
     done
-    gh release upload "$TAG" -R "$REPO" "$f"
+    echo "Could not upload $(basename "$f"). Run this again to finish the release."; return 1
   done
 }
 TAG="v$(node -p "require('./package.json').version")"

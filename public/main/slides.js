@@ -3,7 +3,8 @@
 // ---- presentations (a presentation is its own set of slides; its pictures belong to it and never appear in Media)
 async function loadPres() { pres = await api('/api/pres'); renderPres() }
 function renderPres() {
-  setHtml($('#plist'), pres.map(p => `<div class="row rt${isK(pv,'pres',p.id)||isK(cur,'pres',p.id)?' on':''}" data-id="${p.id}">${presThumb(p.id)}<div><b>${E(p.title)}</b><small>${p.n} slide${p.n===1?'':'s'}</small></div><span><button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button> <button data-a="del" title="Delete">${TRASH}</button></span></div>`).join('') || '<p class="m">No presentations yet. Create one, or import a PowerPoint, a PDF, a folder of PNGs or a single picture.</p>');
+  setHtml($('#plist'), pres.map(p => `<div class="row rt" data-id="${p.id}">${presThumb(p.id)}<div><b>${E(p.title)}</b><small>${p.n} slide${p.n===1?'':'s'}</small></div><span><button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button> <button data-a="del" title="Delete">${TRASH}</button></span></div>`).join('') || '<p class="m">No presentations yet. Create one, or import a PowerPoint, a PDF, a folder of PNGs or a single picture.</p>');
+  $$('#plist .row').forEach(r => r.classList.toggle('on', isK(pv, 'pres', +r.dataset.id) || isK(cur, 'pres', +r.dataset.id)));   // only the mark moves: see markSongs
   paintSel('pres')
 }
 $('#plist').onclick = e => {

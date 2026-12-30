@@ -32,13 +32,13 @@ function start(dbFile, base = 8000) {
 
   // ---- everyone connected. to: which of them (all, unless given)
   const all = () => [...wss.clients, ...secureLine.clients()];
-  const send = (m, to = () => true) => { const s = JSON.stringify(m); for (const c of all()) if (c.readyState === 1 && to(c)) c.send(s); }, windows = c => c.local, phones = c => !c.local;
+  const send = (m, to = () => true) => { const s = JSON.stringify(m); for (const c of all()) if (c.readyState === 1 && to(c)) c.send(s); }, windows = c => c.local, phones = c => !c.local && !c.remote;   // the phone remote listens too, but is not a musician's phone
   const tellPhones = () => send({ type: 'phones', n: all().filter(phones).length });
   const changed = () => send({ type: 'library' }, windows);   // the library or the services changed underneath the main window (Google Drive, or something restored)
 
   // nothing is sent while the parts are being put together: the server does not listen yet
   require('./listen').tell(m => send(m, windows));
-  const live = makeLive({ db, fonts, send }), canva = makeCanva(db, port), md = makeMd({ db, live }), remote = makeRemote({ db, live, md }), mds = c => c.md && remote.isMd(c.md), voice = makeVoice({ db, live, md, tell: m => send(m, mds) }), midi = makeMidi({ db, live, md, voice: () => voice, tell: m => send(m, windows) }); live.setVoice(voice.on);
+  const live = makeLive({ db, fonts, send }), canva = makeCanva(db, port), md = makeMd({ db, live, tell: m => send(m, windows) }), remote = makeRemote({ db, live, md }), mds = c => c.md && remote.isMd(c.md), voice = makeVoice({ db, live, md, tell: m => send(m, mds) }), midi = makeMidi({ db, live, md, voice: () => voice, tell: m => send(m, windows) }); live.setVoice(voice.on);
   const tellVoice = () => { const l = all().filter(c => c.readyState === 1 && mds(c)); voice.connected(l.length, l.length > 0 && l.every(c => c.mic)); };
   const server = http.createServer(), wss = new WebSocketServer({ server, maxPayload: 1e6, verifyClient: ({ req }) => sameOrigin(req) }); wss.on('error', () => {});
   const files = makeFiles({ db, MEDIA, fonts, live });
@@ -61,7 +61,7 @@ function start(dbFile, base = 8000) {
   const secure = secureLine.make({ dir: path.dirname(dbFile), handler: handle, base: 8443, changed: () => live.bcast() }), { sync } = voice; live.setMic(secure.port);
   voice.sync = get => { sync(get); secure.sync(voice.on()); }; server.once('listening', () => secure.sync(voice.on()));
   const join = (ws, req) => {
-    const local = ws.local = isOperator(req);
+    const local = ws.local = isOperator(req); ws.remote = /[?&]remote\b/.test(req.url || '');
     ws.on('error', () => {});   // a malformed message closes that connection, not LAMP
     ws.on('close', () => { if (ws.md) { if (ws.talks) voice.talk({ drop: true }); tellVoice(); } tellPhones(); }); setTimeout(tellPhones, 50);
     ws.send(JSON.stringify({ type: 'state', ...live.view() }));

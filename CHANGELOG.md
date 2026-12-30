@@ -1,5 +1,24 @@
 # Changelog
 
+## v2.14.1 - 2026-12-30
+- Quicker: the phone remote follows the computer at once instead of up to a second and a half later, and phones and tablets do much less work while the metronome runs. This version also brings everything listed under v2.14.0
+- A click on a song no longer loads the whole song list again, which could also swallow the second click of a double-click
+- FreeShow and Churchfront: the slide that is live has a red frame and says Live, and a new live song appears sooner in a long service
+- Rehearsal: drag a section to its place in the song order, with a finger or the mouse
+- What can be taken out has a red minus sign. A section is taken out only after you press Change
+- Notes for the band can belong to a part of the song. Musicians see the note above that part. Write them on the MD's Rehearsal card, or with Band note in the song's ⋯ menu
+- Hold the MD's voice button before this device's microphone is set up, and LAMP offers to turn it on. Choose the computer's microphone instead and it does not ask again
+- The cards of the remote and of the corner button stay inside the screen on an iPhone, also above the keyboard
+
+## v2.14.0 - 2026-12-30
+- Rehearsal: what the band decides on Thursday is there on Sunday. The music director's corner button has a Rehearsal card that keeps the changed chords, tempo, song order and a note for the band with this service
+- The song in the library, and in other services, stays as it was
+- The song order can be changed on the MD's phone, or taken over as it was just played
+- Band note: a line at the top of the musicians' phones, only for songs that have one. Write it on the MD's card, or press ⋯ on a song in the service
+- A song practised from the Service list on a phone has the kept chords and note too
+- Rehearsal changes, in the song's ⋯ menu, shows what was kept and removes it
+- The release script no longer stops when GitHub reports an error for a file that has arrived whole
+
 ## v2.13.1 - 2026-12-30
 - The remote has a new design: the words from top to bottom, and everything else springs out of the round button. To the left are the service, songs, Bible, presentations and media; upwards are messages, text size, chords and the music director
 - The remote can show anything in the service, and media

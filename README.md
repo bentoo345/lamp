@@ -114,12 +114,13 @@ Assistants can search the library, read a song, list presentations and media, lo
 In **Settings › Connections**, choose **Music Director**, tick the switch and scan the code on the MD's phone or iPad, then type the PIN. On an iPad the chart stays in view beside or above the buttons; on a phone there are only buttons.
 
 - **Sections:** tap one to go to it. It waits until the section being sung has finished (**After this**), and every musician sees "Next Chorus" at the top until then. Press **Now** first to go at once; it counts for one press. Tap it again to take it back.
-- **Chords, in the song:** tap a chord of the slide (its word is under it), then the new one. It takes the old chord's place in every musician's chart, on green, for as long as the song is live. **Only this one** changes, unless you choose **Everywhere in this part**. On an iPad you can also tap the chord in the chart itself. **Original chords** puts them back. The song in your library is not changed.
+- **Chords, in the song:** tap a chord of the slide (its word is under it), then the new one. It takes the old chord's place in every musician's chart, on green, for as long as the song is live. **Only this one** changes, unless you choose **Everywhere in this part**. On an iPad you can also tap the chord in the chart itself. **Original chords** puts them back. The song in your library is not changed. To have the changes back on Sunday, press **Keep…** (see Rehearsal).
 - **Chords, on the spot:** for free moments, tap a chord without choosing one first. Everyone sees it large at the top, in their own key, capo or numbers, until **Back to the chart** or the next section. **More** has minor or major, 7, sus, flat, another bass note, **Loop** for several in a row, and **Follow my keyboard**.
 - **Metronome:** tap the tempo at the top. Turn the ring, tap the beat or press **−** and **+**; the whole band follows. **Song's own tempo** goes back.
 - **Service:** the open service. Tap a song and it goes live.
 - **Lower, Higher, Speed up, Slow down:** one tap tells the band, from any tab.
-- **The corner button:** back to the chords, the MD's own key and text size, what a Bluetooth page-turner pedal does, light or dark, and sign out.
+- **Rehearsal**, in the corner button: keeps what the band decided, for the song that is live, with this service. The card shows the changed chords, a new tempo, the song's order and notes for the band. Drag a section to move it. Press **Change** to add sections or take them out; whatever has a red minus sign goes when you tap it. A note can be for the whole song or for one part. Then press **Keep**. **As just played** takes over the order you have just played. It all comes back whenever the song goes live in this service. The library and other services keep the song as it was. A copy of the service keeps it too.
+- **The corner button:** back to the chords, Rehearsal, the MD's own key and text size, what a Bluetooth page-turner pedal does, light or dark, and sign out.
 
 Only a device signed in with the MD's PIN, or the computer, can start, stop or change the metronome. The MD's phone cannot open your library or black the screens. On the computer, whatever the MD called is shown over Live.
 
@@ -174,6 +175,7 @@ Open **Service** in the left column to see all your services, with their dates. 
 - **Add:** press **+** beside a song, passage, slide, picture or music file. A window asks which service it goes into, or makes a new one. **+ Add** in an open service has *Heading* and *Countdown*.
 - **Background:** press **⋯** at the top and choose **Background** for the whole service, or black. **⋯** on a song or passage gives it another (for a countdown, under *Edit*); on a heading, it goes behind everything under it. Without a choice, a song's own background is used, then the heading's, the service's, and last the default for songs or for the Bible.
 - **Private notes:** press **⋯** on an item, then **Note**. Only the main window shows them.
+- **Band notes:** press **⋯** on a song, then **Band note**: one for the whole song, and one for each part. Musicians see the first at the top of their phones and the others above their part, while the song is live or being practised. **Rehearsal changes**, in the same menu, shows the chords and tempo the music director kept, and removes them.
 - **Run sheet:** press **⋯** at the top, then **Run sheet**. LAMP saves a PDF in Downloads and opens it, ready to print: the order, keys, tempos, song sections and your notes.
 
 - **Templates:** press **⋯** at the top, then **Save as template**. Next time, **+ New service** offers it under *Start from*. Songs and Bible passages are left out. Saving with the same name replaces it.
@@ -259,7 +261,7 @@ While a video or YouTube link from the Media tab is live, phones and added scree
 Press **Edit** on the **Main screen** tile to move the words and add a title, key, clock, text labels and borders. Font, size and colour stay in **Aa Text**. Tick **Separate layout for slides and media** to arrange slides differently from songs. In an added screen's options, **Use this font on slides too** and **Use this text size on slides too** make PowerPoint and Canva slides match the screen.
 
 ## Musicians' phones
-**Service**, in the corner button of the phone page, lists the open service. Tap a song to read and practise it on that phone only; **Back to live** returns. Phones can read only the songs in the open service, never your notes or the rest of the library. Untick **Setlist button** in the window below to turn it off.
+**Service**, in the corner button of the phone page, lists the open service. Tap a song to read and practise it on that phone only; **Back to live** returns. Phones can read only the songs in the open service, never your private notes or the rest of the library. A practised song has the order, chords and band note kept at the rehearsal. Untick **Setlist button** in the window below to turn it off.
 
 Press **Edit** on the **Musicians' phones** tile to choose what every phone shows: title, key, clock, section names, next slide, chords, the key, capo, numbers, view and text size buttons, and the metronome. A preview updates as you tick; press **Save** to apply.
 

@@ -9,7 +9,7 @@ const musicLink = s => {
 module.exports = ({ db, live, files, drive, changed, exported }) => {
   const GONE = { error: 'That service is no longer here.' };
   const all = () => { const l = db.services().map(({ items, ...s }) => ({ ...s, n: items.filter(x => x.t !== 'head').length })); return { open: db.service(db.setGet('service.open', '')), list: l.filter(s => !s.tpl), templates: l.filter(s => s.tpl) }; };
-  const save = b => { const s = db.saveService(b); if (b.open) db.setSet('service.open', s.uid); if (s.uid === live.state.svc) live.bcast(); return s; };   // the backgrounds of what is live may have changed
+  const save = b => { const s = db.saveService(b); if (b.open) db.setSet('service.open', s.uid); if (live.state.song || s.uid === live.state.svc) live.bcast(); return s; };   // the backgrounds of what is live, or the note for the band, may have changed
   const linkOf = id => { const r = db.mediaGet(+id); return r && r.type === 'link' ? musicLink(r.file) : ''; };
   return {
     'GET /api/services': all,

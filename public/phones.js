@@ -89,7 +89,7 @@
   for (const x of ['#rail [data-v="settings"]', '#st_tabs [data-t="nw"]', '#st_tabs [data-t="si"]']) document.querySelector(x).addEventListener('click', () => Join.load());
   // what the music director has called, over Live: only while there is something to say
   const ml = document.querySelector('#mdl'), mt = document.querySelector('#mdl_t'), mx = document.querySelector('#mdl_x');
-  window.MDLine = m => { const sw = m.swaps || []; ml.hidden = !m.call && !m.cued && !sw.length; mx.hidden = !m.call && !sw.length; mt.innerHTML = (m.cued ? `${I18N.t('Next')}: <b>${Chords.esc(m.cued.name)}</b> ` : '') + (m.call ? `${I18N.t('MD')}: ` + Screens.callHtml({ ...m.call, was: '' }, 0, false) : '') + (sw.length ? ` ${I18N.t('Changed chords')}: ` + sw.map(x => `<b>${Chords.fmt(x.from)} → ${Chords.fmt(x.to)}</b>`).join(' ') : ''); };
+  window.MDLine = m => { const sw = m.kept ? [] : m.swaps || []; ml.hidden = !m.call && !m.cued && !sw.length; mx.hidden = !m.call && !sw.length; mt.innerHTML = (m.cued ? `${I18N.t('Next')}: <b>${Chords.esc(m.cued.name)}</b> ` : '') + (m.call ? `${I18N.t('MD')}: ` + Screens.callHtml({ ...m.call, was: '' }, 0, false) : '') + (sw.length ? ` ${I18N.t('Changed chords')}: ` + sw.map(x => `<b>${Chords.fmt(x.from)} → ${Chords.fmt(x.to)}</b>`).join(' ') : ''); };
   mx.onclick = () => post('/api/md', { chart: 1 });
   // Appearance (Settings > General)
   const ap = document.createElement('div'); ap.className = 'stc'; ap.style.marginBottom = '10px';
