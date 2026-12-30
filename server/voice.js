@@ -1,6 +1,6 @@
 // The music director's voice: hold the button (or tap it once), say a few words, let go. LAMP listens through this computer's microphone, or the one of the MD's own phone or tablet (public/ear.js), and only while the button is down (listener/listen.swift, "hold").
 // understand() turns the words into one of the things the MD could also press. It knows a small, fixed list, and does nothing when it is not sure.
-const mic = require('./mic'), { C } = require('../pdf'), Spoken = require('../public/spoken'), ears = require('../listen');
+const mic = require('./mic'), { C } = require('../lib/pdf'), Spoken = require('../public/spoken'), ears = require('../lib/listen');
 const NUM = { one: 1, won: 1, two: 2, too: 2, three: 3, four: 4, five: 5, six: 6, sick: 6, seven: 7, for: 4, free: 3, first: 1, second: 2, third: 3, fourth: 4, last: 0 };
 const KIND = { verse: /^V\d*$/, 'pre-chorus': /^Pre-C\d*$/, chorus: /^C\d*$/, bridge: /^B\d*$/, tag: /^Tag\d*$/i, intro: /^Intro\d*$/i, outro: /^(Outro|End)\d*$/i, interlude: /^(Int|Inst|Turn)\d*$/, turnaround: /^Turn\d*$/, refrain: /^Ref\d*$/ };
 const FILL = /\b(okay|ok|so|lets|let us|please|everybody|everyone|band|guys|were|we are|we|will|going|gonna|go|take it|take|sing|play|do|hit|the|to|into|in|it|us|just|and|then|after this|after that|after|now|straight away|right away)\b/g;

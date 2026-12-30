@@ -39,7 +39,7 @@ module.exports = ({ db, MEDIA, fonts, live }) => {
   // ---- presentations own their pictures and their PowerPoint file
   // Reads a .pptx into slides, and keeps the file itself so that the slide editor can open it again
   function readDeck(buf, name) {
-    const deck = require('../pptx').parse(buf, (ext, data, fname) => add(name + ' – ' + fname, ext, data, 'pres', 'image'));
+    const deck = require('../lib/pptx').parse(buf, (ext, data, fname) => add(name + ' – ' + fname, ext, data, 'pres', 'image'));
     let added = 0; for (const f of deck.embedded) if (fonts.addEmbedded(f.family, f.style, f.data)) added++; if (added) live.bcast();
     return { title: name, deck: add(name + ' – PowerPoint', 'pptx', buf, 'pres', 'file'), slides: deck.slides.map(sl => ({ text: sl.text, img: null, bg: null, w: sl.w, h: sl.h, bgc: sl.bgc, bgi: sl.bgi || null, bgo: sl.bgo, els: sl.els, tr: sl.tr, trd: sl.trd })), skipped: deck.skipped, missingFonts: fonts.missing(deck.fonts), fontsAdded: added };
   }

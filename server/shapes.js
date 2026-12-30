@@ -20,7 +20,7 @@ const R = {
   'POST /api/midi': some, 'POST /api/md': obj({ chart: flag }), 'POST /api/remote/setup': obj({ on: flag, md: flag, voice: flag, newPin: flag, newMdPin: flag, get: flag }),
   '/api/battery': none, '/api/facets': none, '/api/youtube/status': none, '/api/youtube/search': none,
   'POST /api/listen/ahead': obj({ now: text(5000), next: text(5000), said: text(5000) }), 'POST /api/extras': obj({ add: text(20), remove: text(20), cancel: flag }), 'POST /api/listen': obj({ words: list(5000, text(500)), follow: flag, subs: flag, lang: text(20), get: flag }),
-  'POST /api/shell': obj({ cmd: text(40), arg: text(5000) }), 'POST /api/net/own': obj({ do: text(20) }),
+  'POST /api/shell': obj({ cmd: text(40), arg: text(20000) }), 'POST /api/net/own': obj({ do: text(20) }),
   'POST /api/drive/connect': obj({ clientId: text(300), clientSecret: text(300), mode: text(20) }), 'POST /api/drive/mode': obj({ mode: text(20) }), 'POST /api/drive/sync': obj({ force: text(20), pull: flag }), 'POST /api/drive/backups': none, 'POST /api/drive/disconnect': none,
   'POST /api/canva/open': obj({ id: text(200) }), 'POST /api/canva/pages': obj({ id: text(200) }), 'POST /api/canva/config': obj({ id: text(300), secret: text(300) }), 'POST /api/canva/logout': none, 'POST /api/canva/login': none, 'POST /api/canva/import': obj({ id: text(200), title: text(1000), type: text(20), page: num }),
   'POST /api/ai': obj({ on: flag, edit: flag }), 'POST /api/gemini': obj({ key: text(300), model: text(100), live: flag }), 'POST /api/gemini/usage': obj({ reset: flag }), 'POST /api/gemini/chat': obj({ contents: list(5000, some), ctx: text(20000) }), 'POST /api/gemini/tool': obj({ name: text(100), args: some }),

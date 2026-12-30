@@ -1,5 +1,5 @@
 // The music director (MD): one phone on stage, with its own PIN, that cues sections and songs and calls out chords (public/md.js). It has nothing of the phone remote: no library, no messages, no black screen.
-const { C } = require('../pdf');
+const { C } = require('../lib/pdf');
 const CHORD = /^[A-G][#b]?(m|dim)?(7|sus4|sus2|maj7)?(\/[A-G][#b]?)?$/;
 
 module.exports = ({ db, live, tell: toWindow = () => {} }) => {

@@ -7,11 +7,13 @@ fs.mkdirSync(app, { recursive: true });
 const arch = process.env.LAMP_ARCH || process.arch;
 const node = path.join(out, process.platform === 'win32' ? 'node.exe' : 'node');
 fs.copyFileSync(process.env.LAMP_NODE || process.execPath, node); fs.chmodSync(node, 0o755);
-const skip = ['start.js', 'web.js'];
-for (const f of fs.readdirSync(root)) if ((f.endsWith('.js') && !skip.includes(f)) || ['package.json', 'package-lock.json', 'google-client.json', 'README.md', 'LICENSE', 'THIRD-PARTY.md'].includes(f)) fs.copyFileSync(path.join(root, f), path.join(app, f));
+for (const f of ['package.json', 'package-lock.json', 'google-client.json', 'LICENSE', 'THIRD-PARTY.md']) if (fs.existsSync(path.join(root, f))) fs.copyFileSync(path.join(root, f), path.join(app, f));
+// the window (main.rs) starts desktop.js here, and assistants that people connected before v3.1.0 look for mcp.js here
+for (const f of ['desktop.js', 'mcp.js']) fs.writeFileSync(path.join(app, f), `process.argv[1] = require('path').join(__dirname, 'lib', '${f}'); require('module').runMain();\n`);
 execFileSync(process.execPath, [path.join(__dirname, 'deckcraft.js')], { stdio: 'inherit' });   // packed into the app, so it works offline
-for (const d of ['public', 'server']) fs.cpSync(path.join(root, d), path.join(app, d), { recursive: true });
-for (const f of fs.readdirSync(path.join(app, 'public/deckcraft'))) if (f.endsWith('.wasm')) require('../decktheme').pack(path.join(app, 'public/deckcraft', f)); else if (/^(README|HOSTING)\.md$|^(\.htaccess|_headers)$/.test(f)) fs.rmSync(path.join(app, 'public/deckcraft', f));   // v2.15.2: 80 MB -> 18; opened again as it is sent (decktheme.js)
+fs.mkdirSync(path.join(app, 'docs')); fs.copyFileSync(path.join(root, 'docs/GUIDE.md'), path.join(app, 'docs/GUIDE.md'));   // the assistant answers from it
+for (const d of ['public', 'server', 'lib']) fs.cpSync(path.join(root, d), path.join(app, d), { recursive: true });
+for (const f of fs.readdirSync(path.join(app, 'public/deckcraft'))) if (f.endsWith('.wasm')) require('../lib/decktheme').pack(path.join(app, 'public/deckcraft', f)); else if (/^(README|HOSTING)\.md$|^(\.htaccess|_headers)$/.test(f)) fs.rmSync(path.join(app, 'public/deckcraft', f));   // v2.15.2: 80 MB -> 18; opened again as it is sent (decktheme.js)
 execSync(`npm install --omit=dev --ignore-scripts --cpu=${arch}`, { cwd: app, stdio: 'inherit' });   // the database library ships ready-built
 // Drop ready-built binaries for other systems: they bloat the app and break the Linux AppImage build
 const foreign = p => {

@@ -1,10 +1,10 @@
 // The library: songs, presentations, media, backgrounds, text styles, fonts and Bibles. How routes work: see api.js
 const fs = require('fs'), path = require('path');
-const bible = require('../bible'), yt = require('../youtube'), openOS = require('../platform'), { send, stop } = require('./pages');
+const bible = require('../lib/bible'), yt = require('../lib/youtube'), openOS = require('../lib/platform'), { send, stop } = require('./pages');
 const BLANK = path.join(__dirname, '..', 'public', 'blank-deck.dat'), said = e => ({ error: String(e.message || e) });
 const numbers = l => (Array.isArray(l) ? l : []).map(Number).filter(Number.isSafeInteger);
 
-const meaning = require('../meaning'), web = require('../webimport');
+const meaning = require('../lib/meaning'), web = require('../lib/webimport');
 module.exports = ({ db, live, files, fonts, exported }) => {
   const OK = { ok: 1 };
   const songs = {
@@ -21,12 +21,12 @@ module.exports = ({ db, live, files, fonts, exported }) => {
     '/api/facets': () => db.facets(),
     'POST /api/songs/bulk': async q => { const b = await q.body(), ids = numbers(b.ids), n = db.bulk(ids, b.set || {}, b.add, b.drop); live.songEdited(ids); return { n }; },
     'POST /api/songs/delete': async q => { const ids = numbers((await q.body()).ids); for (const id of ids) { db.binSong(id); db.remove(id); } live.removed('song', ids); return OK; },
-    'POST /api/songs/export': async q => { const b = await q.body(); try { const r = await require('../export').save(numbers(b.ids).map(db.get).filter(Boolean), b.format, { chords: b.chords !== false }); exported.folder = r.folder; return r; } catch (e) { return said(e); } },
-    'POST /api/songs/translate': async q => require('../translate').translate(db, await q.body()),   // a draft for the editor; nothing is saved here
+    'POST /api/songs/export': async q => { const b = await q.body(); try { const r = await require('../lib/export').save(numbers(b.ids).map(db.get).filter(Boolean), b.format, { chords: b.chords !== false }); exported.folder = r.folder; return r; } catch (e) { return said(e); } },
+    'POST /api/songs/translate': async q => require('../lib/translate').translate(db, await q.body()),   // a draft for the editor; nothing is saved here
     'POST /api/songs/reveal': () => { if (exported.folder) openOS(exported.folder); return {}; },
     'GET /api/songs/:id': q => { const s = db.get(q.id); return s ? { ...s, langs: db.langs(q.id) } : {}; },
     'DELETE /api/songs/:id': q => { db.binSong(q.id); db.remove(q.id); live.removed('song', [q.id]); return OK; },
-    'POST /api/pdf': async q => { try { return { text: await require('../pdf')(await q.raw()) }; } catch (e) { return said(e); } },   // a SongSelect sheet as text
+    'POST /api/pdf': async q => { try { return { text: await require('../lib/pdf')(await q.raw()) }; } catch (e) { return said(e); } },   // a SongSelect sheet as text
   };
 
   const media = {   // scope: media | bg | pres | music
@@ -76,18 +76,18 @@ module.exports = ({ db, live, files, fonts, exported }) => {
     const kept = pr.deck && files.fileOf(pr.deck); if (kept) return bytes(q, fs.readFileSync(kept));
     let changed = false; for (const s of pr.slides) if (!s.keep && s.img) { s.keep = Math.random().toString(36).slice(2, 8); changed = true; } if (changed) db.presSave(pr);
     const picture = id => { const f = files.fileOf(id); if (!f) return null; const video = db.mediaGet(+id).type === 'video'; return { video, ext: path.extname(f).slice(1).toLowerCase().replace('jpeg', 'jpg'), data: video ? null : fs.readFileSync(f) }; };
-    bytes(q, require('../deckmake').make(pr, picture, fs.readFileSync(BLANK)));
+    bytes(q, require('../lib/deckmake').make(pr, picture, fs.readFileSync(BLANK)));
   }
   const pres = {
     'GET /api/pres': () => db.presList(),
-    'POST /api/pres/write': async q => require('../localllm').slides(await meaning.engines(db), await q.body()),   // slides from notes, by the AI that is set up. Nothing is saved here
+    'POST /api/pres/write': async q => require('../lib/localllm').slides(await meaning.engines(db), await q.body()),   // slides from notes, by the AI that is set up. Nothing is saved here
     'POST /api/pres': async q => ({ id: files.savePres(await q.body()) }),
     'POST /api/pres/delete': async q => { numbers((await q.body()).ids).forEach(files.removePres); return OK; },
     'GET /api/pres/:id': q => db.presGet(q.id) || {},
     'DELETE /api/pres/:id': q => { files.removePres(q.id); return OK; },
     'POST /api/pptx': async q => { const buf = await q.raw(); try { return files.readDeck(buf, (q.get('name') || 'Presentation').replace(/\.pptx$/i, '')); } catch (e) { return said(e); } },   // pictures become presentation assets; nothing is saved until the editor's Save
     'GET /api/deck': q => { if (q.get('pres')) return deckOf(q); const f = deckFile(q.get('m')); if (!f) return stop(q.res, 404, 'Not found'); q.res.writeHead(200, { 'Content-Type': 'application/octet-stream' }); send(q.res, f); },
-    'GET /api/deck/frames': q => { const f = deckFile(q.get('m')); if (!f) return stop(q.res, 404, 'Not found'); bytes(q, require('../deckmake').frames(fs.readFileSync(f), +q.get('n') || 0)); },   // only the n-th table or chart of every slide, for the editor to draw
+    'GET /api/deck/frames': q => { const f = deckFile(q.get('m')); if (!f) return stop(q.res, 404, 'Not found'); bytes(q, require('../lib/deckmake').frames(fs.readFileSync(f), +q.get('n') || 0)); },   // only the n-th table or chart of every slide, for the editor to draw
     'POST /api/deck': async q => {   // the slide editor saved: keep the file and read its slides
       const buf = await q.raw(), old = db.presGet(+q.get('id')) || {}, title = old.title || q.get('name') || 'Presentation';
       try {

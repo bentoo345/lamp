@@ -1,5 +1,19 @@
 # Changelog
 
+## v3.1.0 - 2026-12-30
+- LAMP AI does several steps from one request, without a key or the internet: "build Sunday's service from last week's and swap the second song"
+- LAMP AI: copy, open, rename or date a service, add last week's songs, and ask what you sang last week
+- LAMP AI: groups of things ("the first two songs", "everything after the sermon", "put them first"), mixed lists, keys up or down by steps, and notes beside an item
+- LAMP AI: "swap the second song" suggests songs that could take its place; press one or type a name. One Undo takes back the whole request
+- On a Mac, the menus at the top of the screen now do things: LAMP, File, Edit, View, Window and Help, in LAMP's own language
+- LAMP: Check for Updates, and Settings with the usual Cmd + comma
+- File: new song, service or presentation, every kind of import, export, run sheet, recently deleted and backups
+- Edit: Find (Cmd + F) goes to the search box. View: Cmd + 1 to 8 open the tabs
+- Help: the guide, the tour, a check for problems, what is new, and a place to report a problem
+- A menu never closes an editor you have open
+- The GitHub page is short and has a new picture; the full guide has its own page, docs/GUIDE.md
+- For developers: the loose code files are now in the folder lib, and server.js is server/index.js
+
 ## v3.0.0 - 2026-12-30
 - Security: the whole of LAMP was checked and tightened. Nothing looks different, and nothing needs setting up again
 - Nobody on the Wi-Fi can stop LAMP with an odd message, and phones that ask too much are slowed down

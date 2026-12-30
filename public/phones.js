@@ -111,7 +111,7 @@
     ['A message will not go away', 'Press Clear under Messages, or use Clear messages below.'],
     ['Google Drive says needs your decision', 'Both this Mac and Drive changed. Settings › Account: choose which library to keep. A backup is made first.'],
     ['Google says the sign-in has expired', 'Settings › Account: sign in with Google again. LAMP keeps your library as it is.'],
-    ['I deleted something by mistake', 'LAMP keeps a daily copy of the library. Use Open backups folder below and see “Restore” in the README.'],
+    ['I deleted something by mistake', 'LAMP keeps a daily copy of the library. Use Open backups folder below and see “Your data” in the LAMP guide.'],
     ['Pictures or videos are missing on another laptop', 'Press Sync now under Settings › Account on both laptops. Media downloads after the library arrives.'],
     ['The screen looks wrong or frozen', 'Press Reload LAMP below (Cmd+R). Your library is not changed.']];
   hp.innerHTML = `<div class="stc" style="margin-bottom:10px"><h4>Quick fixes</h4><p><button class="hf" data-f="reload">Reload LAMP</button> <button class="hf" data-f="sync">Sync Google Drive now</button> <button class="hf" data-f="clear">Clear messages</button> <button class="hf" data-f="bk">Open backups folder</button></p><p class="m" id="hf_msg"></p></div>

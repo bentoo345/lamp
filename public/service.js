@@ -115,6 +115,9 @@ window.Services = (() => {
   async function template(s) { const n = await ask('Save as a template called', s.name); if (!n || !n.trim()) return; await save(); templates = (await post('/api/services/template', { uid: s.uid, name: n.trim() })).templates || templates; toast('Template saved, without the songs and Bible passages. Choose it when you make a new service.'); }
   async function sheet(s) { await save(); const r = await post('/api/services/sheet', { uid: s.uid, show: true }); toast(r.error || 'Run sheet saved in Downloads', !!r.error); }
   const rename = s => form('Name and date', s.name, s.day, async o => { await save(); const n = await post('/api/services', { uid: s.uid, ...o }); if (open && open.uid === n.uid) open = { ...open, name: n.name, day: n.day }; await refresh(); renderLive(); });
+  // for the assistant: read a service without opening it, and change the name or the date of the open one
+  const read = async uid => { await save(); return api('/api/services/items?uid=' + encodeURIComponent(uid)); };
+  const relabel = async o => { await save(); if (!open) return false; const n = await post('/api/services', { uid: open.uid, ...o }); if (n.error) throw new Error(n.error); if (open.uid === n.uid) open = { ...open, name: n.name, day: n.day }; await refresh(); renderLive(); return true; };
   const copy = s => form('Copy service', s.name, freeSunday(), async o => { await save(); const at = open ? open.uid : '', was = await post('/api/services/open', { uid: s.uid }); await post('/api/services/open', { uid: at }); await fresh({ ...o, bg: was.open.bg || null, items: was.open.items.map(x => ({ ...x, k: key() })) }); });
   async function del(s) { if (!await askYesNo('Delete the service “' + s.name + '”? The songs and slides stay in the library, and the service stays in Recently deleted for 30 days.')) return;
     if (open && open.uid === s.uid) await save(); const d = await post('/api/services/delete', { uid: s.uid }); if (open && open.uid === s.uid) { svcAt = -1; delete localStorage.gsvd; list = d.list; take(d, true); } list = d.list; head(); show(false); }
@@ -269,5 +272,5 @@ window.Services = (() => {
   const up = q('#up_ver'); (up ? up.closest('.stc') : q('#st_ge').lastElementChild).before(card); q('#lb_his').onclick = openHis; q('#lb_bin').onclick = openBin;
 
   start();
-  return { enter, fresh, unmake, freeSunday, day, get list() { return list; }, tab, dock, put: (uid, items) => { adding = items; return into(uid); }, setServiceBg, pop, pick, label, told, add, order, changed, menu: itemMenu, state, library, kept, undo, live() { strip(); if (!q('#v_serv').hidden && !q('#sv_home').hidden) drawList(); q('#tmbar').hidden = !(cur && cur.timer); }, get open() { return open; } };
+  return { enter, fresh, unmake, read, relabel, freeSunday, day, get list() { return list; }, tab, dock, put: (uid, items) => { adding = items; return into(uid); }, setServiceBg, sheet: () => open ? sheet(open) : toast('Open a service first.', 1), pop, pick, label, told, add, order, changed, menu: itemMenu, state, library, kept, undo, live() { strip(); if (!q('#v_serv').hidden && !q('#sv_home').hidden) drawList(); q('#tmbar').hidden = !(cur && cur.timer); }, get open() { return open; } };
 })();

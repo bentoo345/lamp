@@ -114,15 +114,17 @@
   // ---- words the rules share
   const SERVICE = '(?:the |my |our |this |today\'?s |tonight\'?s |sunday\'?s |next )*(?:service|service order|order(?: of service)?|set ?list|set|line ?up|programme|program|running order|plan)', INTO = new RegExp(`\\s+(?:to|in|into|on|onto|from|off|out of|of)\\s+${SERVICE}(?: list| order)?$`, 'i');
   const SEC = '(?:pre[- ]?chorus|post[- ]?chorus|verse|chorus|bridge|tag|intro|introduction|outro|ending|interlude|instrumental|refrain|vamp|turnaround|coda)';
-  const M = '(?:metronome|click(?: track)?|tempo|bpm|beat|speed)', VERBS = 'add|put|insert|include|remove|delete|take|drop|move|swap|replace|clear|empty|set|change|make|start|stop|pause|reset|turn|send|tell|message|show|hide|go|jump|open|close|black|blackout|find|search|label|tag|sort|transpose|undo|use|bring|speed|slow|import|get';
-  const POLITE = /^(?:(?:what if|but|if|hey|hi|hello|ok|okay|so|and|then|also|now|lamp|please|just|actually|can you|could you|would you|will you|can we|could we|shall we|let'?s|i want you to|i want to|i(?:'d| would) like (?:you )?to|we need to|i need (?:you )?to|go ahead and|kindly)\b[\s,:]*)+/i, AFTER = /[\s,]*\b(?:please|as well|too|also|thanks|thank you|for me|for us|now|right now|instead|again please)$/i;
-  const CUT = new RegExp(`(\\s*(?:,|;)?\\s*\\b(?:and then|and also|and|then|also|plus)\\b\\s+|\\s*[,;]\\s*)(?=(?:(?:please|then|also|can you|could you)\\s+)*(?:${VERBS})\\b)`, 'gi');
+  const M = '(?:metronome|click(?: track)?|tempo|bpm|beat|speed)', VERBS = 'add|put|insert|include|remove|delete|take|drop|move|swap|replace|clear|empty|set|change|make|start|stop|pause|reset|turn|send|tell|message|show|hide|go|jump|open|close|black|blackout|find|search|label|tag|sort|transpose|undo|use|bring|speed|slow|import|get|(?:end|finish|close|open|begin) with|rename|call (?:it|this|the service)|reverse|copy|duplicate|build|create|plan|prepare|write';
+  const POLITE = /^(?:(?:what if|but|if|hey|hi|hello|ok|okay|so|and|then|also|now|lamp|please|just|actually|after that|afterwards|next(?=,)|finally|lastly|can you|could you|would you|will you|can we|could we|shall we|let'?s|i want you to|i want to|i(?:'d| would) like (?:you )?to|we need to|i need (?:you )?to|go ahead and|kindly)\b[\s,:]*)+/i, AFTER = /[\s,]*\b(?:please|as well|too|also|thanks|thank you|for me|for us|now|right now|instead|again please|afterwards)$/i;
+  const CUT = new RegExp(`(\\s*(?:,|;)?\\s*\\b(?:and then|and also|but then|and|then|also|plus|but)\\b\\s+|\\s*[,;]\\s*)(?=(?:(?:please|then|also|can you|could you)\\s+)*(?:${VERBS})\\b)`, 'gi');
   const ASKS = /^(?:how|what|what'?s|why|where|where'?s|when|which|who|whose|is|are|am|does|do|did|can i|could i|may i|should|has|have|haven'?t)\b/i;
   const num = s => { const x = String(s || '').toLowerCase().trim(); return ORD[x] || +digits(x).replace(/(st|nd|rd|th)$/, '') || 0; };
   const N = `(\\d+|${NW}(?:[ -](?:and )?${NW})*)`, rx = s => new RegExp(s.replace(/~N/g, N).replace(/~M/g, M).replace(/~S/g, SERVICE), 'i');
 
   function parse(text, lib = {}) {
-    const H = hold(String(text || '').replace(/[\u2018\u2019]/g, '\'').replace(/\s+\n/g, '\n').trim(), lib), out = [], inSvc = q => match(H.plain(q), lib.svc || []).hit;
+    const H = hold(String(text || '').replace(/[\u2018\u2019]/g, '\'').replace(/\s+\n/g, '\n').trim(), lib), out = [], known = [...(lib.songs || []), ...(lib.pres || []), ...(lib.media || [])], whole = known.filter(x => / and | & |,/i.test(x.title || x.name || ''));
+    let other = false;   // the request has moved on to another service: what is in that one is only known when it is open
+    const inSvc = q => match(H.plain(q), lib.svc || []).hit || other && (match(H.plain(q), known).n || 0) >= 80;
 
     // where in the service: "at the top", "after Alabaster Jar", "as number 3"
     function place(s) {
@@ -138,21 +140,106 @@
       if (/^(?:it|that|this|that one|this one|(?:this|that) (?:song|item)|the (?:same|current|live) (?:one|song|item))$/i.test(s)) return { it: true };
       if ((m = rx('^(?:the )?(?:(song|item|number|no\\.?|#|position|presentation|video) ?(?:number )?~N|(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last|\\d+(?:st|nd|rd|th)) (song|item|one|thing|presentation|video|passage))$').exec(s))) { const k = (m[1] || m[4]).toLowerCase(); return { nth: /last/i.test(m[3] || '') ? -1 : num(m[2] || m[3]), kind: { song: 'song', presentation: 'pres', video: 'media' }[k] || '' }; }
       const o = {}; if ((m = /^(?:the |a |an |my |our )?(?:(songs?|hymns?|presentation|slides?(?:how)?|slide show|video|picture|image|photo|bible verses?|verses?|passages?|scriptures?|bible passages?)\s+(?:called |named |titled |from )?)(.+)$/i.exec(s)) && !/^(?:about|on|for|in)\b/i.test(m[2]) && !/^[A-Z]/.test(s)) { const k = m[1].toLowerCase(); if (!/verse|passage|scripture/.test(k) || TOK.test(m[2])) { s = m[2]; if (!/verse|passage|scripture/.test(k)) o.kind = /song|hymn/.test(k) ? 'song' : /pres|slide/.test(k) ? 'pres' : 'media'; } }
+      if ((m = /^(.+?)[\s,]+(?:at|with(?: a)? (?:tempo|speed)(?: of)?|at (?:a )?tempo(?: of)?)\s+(\d{2,3})(?:\s*(?:bpm|beats(?: (?:per|a) minute)?))?$/i.exec(s)) && +m[2] >= 30 && +m[2] <= 240) { s = m[1]; o.bpm = +m[2]; }
       if ((m = /^(.+?)[\s,]+(?:in|to) (?:the )?(?:key of |key )?([A-G])( ?flat| ?sharp|b|#|♭|♯)?( ?minor|m)?(?: major)?$/.exec(s))) { s = m[1]; o.key = m[2] + (m[3] ? /flat|b|♭/.test(m[3]) ? 'b' : '#' : '') + (m[4] ? 'm' : ''); }
+      if (o.key || o.bpm) { const z = /^the (?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last)$/i.test(s) ? { nth: /last/i.test(s) ? -1 : num(s.slice(4)), kind: 'song' } : one(s); if (z && (z.nth || z.it)) return { ...z, ...o }; }
       if ((m = /^(.+?)\s+by\s+(.+)$/i.exec(s))) { s = m[1]; o.by = H.plain(m[2]); }
       const t = TOK.exec(s), k = t && t[0] === s && H.kept[t[1]]; if (k && k.ref) return { ref: k.ref }; if (k) return { name: k.q || k.title, sure: !!k.title, ...o };
       s = H.plain(s).replace(/^(?:the )?(?:song|hymn)s? /, '').trim(); return s ? { name: s, ...o } : null;
     }
+    // several at once: "the first two songs", "the first and third songs", "songs 2 and 3", "all the songs", "everything after the sermon", "them"
+    const KINDS = { song: 'song', hymn: 'song', presentation: 'pres', slideshow: 'pres', video: 'media', picture: 'media', image: 'media', passage: 'bible', verse: 'bible', reading: 'bible', countdown: 'timer', heading: 'head' }, KIND = '(songs?|hymns?|presentations?|slideshows?|videos?|pictures?|images?|(?:bible )?(?:passages?|verses?|readings?)|countdowns?|headings?|items?|ones?|things?)', kindOf = k => KINDS[String(k || '').toLowerCase().replace(/^bible /, '').replace(/s$/, '')] || '';
+    const ORDS = '(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last|\\d+(?:st|nd|rd|th))';
+    function group(s) {
+      s = String(s).trim().replace(/^[,\s]+|[,.!?\s]+$/g, ''); let m;
+      if (/^(?:them|both|both of (?:them|those|these)|all of (?:them|those|these)|those|these|(?:those|these) (?:two |three |four )?(?:songs|items|ones)|they)(?: (?:both|all))?$/i.test(s)) return [{ it: true, all: true }];
+      if ((m = new RegExp('^the (' + ORDS + ')$', 'i').exec(s))) return [{ nth: /last/i.test(m[1]) ? -1 : num(m[1]), kind: '' }];
+      if ((m = rx('^(?:the )?(first|last) ~N(?: ' + KIND + ')?$').exec(s))) { const n = num(m[2]), l = Math.min(20, n); return l ? Array.from({ length: l }, (_, i) => ({ nth: /last/i.test(m[1]) ? i - l : i + 1, kind: kindOf(m[3]) })) : null; }
+      if ((m = new RegExp('^(?:the )?(' + ORDS + '(?:(?:,| and|, and)(?: the)? ' + ORDS + ')+) ' + KIND + '$', 'i').exec(s))) return m[1].match(new RegExp(ORDS, 'gi')).map(x => ({ nth: /last/i.test(x) ? -1 : num(x), kind: kindOf(m[2]) }));
+      if ((m = rx('^(?:the )?(songs|items|numbers) ((?:~N|, | and |,)+)$'.replace('(?:~N', '(?:' + N.slice(1, -1))).exec(s))) { const l = (digits(m[2]).match(/\d+/g) || []).map(Number); return l.length > 1 ? l.map(nth => ({ nth, kind: kindOf(m[1]) })) : null; }
+      m = new RegExp('^(?:(all|every|each)(?: (?:one )?of)?(?: (?:the|my|our|these|those))?(?: other)? ' + KIND + '|the (songs|hymns|presentations|slideshows|videos|pictures|images|(?:bible )?(?:passages|verses|readings)|countdowns|headings)|(everything|all))(?: (?:that (?:comes|is) )?(before|after) (.+?))?(?:,? (?:except(?: for)?|apart from|but not|but keep|and keep) (.+))?$', 'i').exec(s);
+      if (!m || m[4] && !m[5] && !m[7]) return null; const by = m[5] && one(m[6]), but = m[7] ? many(m[7], whole) : []; if (m[5] && !by) return null; return [{ all: true, kind: kindOf(m[2] || m[3]), ...(by ? { [m[5].toLowerCase()]: by } : {}), ...(but.length ? { but } : {}) }];
+    }
     // several things: "a, b and c". A name with "and" in it stays whole when the library has it
     function many(s, list) {
-      const p = s.split(/(\s*,\s*(?:and |then |plus )?|\s+(?:and then|and|then|plus)\s+|\s*&\s*)/i), n = [], out = []; for (let i = 0; i < p.length; i += 2) if (p[i].trim()) n.push(i);
+      const g0 = group(s); if (g0) return g0; const p = s.split(/(\s*,\s*(?:and |then |plus )?|\s+(?:and then|and|then|plus)\s+|\s*&\s*)/i), n = [], out = []; for (let i = 0; i < p.length; i += 2) if (p[i].trim()) n.push(i);
       for (let a = 0; a < n.length; a++) {
         let took = false; for (let b = n.length - 1; b > a; b--) { const x = one(p.slice(n[a], n[b] + 1).join('')); if (x && x.name && list && (match(x.name, list).n || 0) >= 84) { out.push(x); a = b; took = true; break; } }
-        if (!took) { const x = one(p[n[a]]); if (x) out.push(x); }
+        if (!took) { const g = group(p[n[a]]); if (g) { out.push(...g); continue; } const tw = /^(.+?)\s+(?:twice|two times)$/i.exec(p[n[a]].trim()), x = one(tw ? tw[1] : p[n[a]]); if (x) out.push(x, ...(tw ? [x] : [])); }
       }
       return out;
     }
-    const known = [...(lib.songs || []), ...(lib.pres || []), ...(lib.media || [])], whole = known.filter(x => / and | & |,/i.test(x.title || x.name || ''));
+    const COPY = '(?:copy|duplicate|clone|reuse)', NOUN = "(?:service|service order|order(?: of service)?|set ?list|set|line ?up|programme|program|running order|plan|list|songs?|one)";
+    // another service, as words: "last week's", "last Sunday's service", "this one", "the youth service", "27 December"
+    function source(raw) {
+      let t = H.plain(raw).toLowerCase().replace(/[\s,.!?]+$/, '').replace(/^(?:the same as |same as )/, '').replace(new RegExp(`^(?:the )?${NOUN} (?:from|of|on|for|we had|we did) (?=\\S)`), '').replace(/^(?:the|my|our) /, ''), m; const cut = t.replace(new RegExp(`\\s+${NOUN}$`), ''), bareT = cut.replace(/'s$|(?<=week)s$/, '').trim(), list = lib.services || [];
+      if (/^(?:this|the current|current|open|the open)$/.test(bareT) && (cut !== t || /^(?:this|this one)$/.test(t)) || /^(?:here|it)$/.test(t)) return { now: true };
+      if ((m = /^(?:last|previous|the previous) week(?:'?s)?(?: ((?!.*\b(?:to|for|on|and|with|but|as)\b).+))?$/.exec(bareT))) return { week: true, ...(m[1] ? { name: m[1].replace(new RegExp(`\\s*${NOUN}$`), '') || undefined } : {}) };
+      if (/^(?:last|previous|latest|most recent)$/.test(bareT) && cut !== t && !/songs?$/.test(t)) return { last: true };
+      if ((m = new RegExp(`^(?:last|previous) (${WD})(?:'?s)?$`).exec(bareT))) { const x = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12); x.setDate(x.getDate() - ((x.getDay() - DAYS.indexOf(m[1]) + 7) % 7 || 7)); return { day: x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0') }; }
+      if (new RegExp(`^${WHEN}$`).test(bareT)) { const d = day(bareT, now); if (!d) return null; const back = (d.slice(0, 4) - 1) + d.slice(4); return { day: !list.some(x => x.day === d) && new RegExp(DATE).test(bareT) && !/\d{4}/.test(bareT) && list.some(x => x.day === back) ? back : d }; }
+      const s = list.filter(x => score(cut, x.name) >= 80 || score(t, x.name) >= 80); return s.length && bareT ? { name: s[0].name } : null;
+    }
+    // the service that is to be made: "Sunday's service", "a new youth service for 8 January called Camp"
+    function target(raw) {
+      let t = H.plain(raw).trim(), m; if (!new RegExp(`\\b(?:service|set ?list|order|set|line ?up|programme|plan)\\b|^(?:for |on )?(?:the )?${WHEN}(?:'s)?$|\\bnext week`, 'i').test(t)) return null;
+      let name = ''; if ((m = /\s+(?:called|named|titled)\s+(.+)$/i.exec(t))) { name = m[1]; t = t.slice(0, m.index); } const fresh = /\b(?:new|another|separate)\b/i.test(t), w = new RegExp(`\\b${WHEN}\\b`, 'i').exec(t), d = w ? day(w[0], now) : ''; if (w && !d) return null;
+      if (!name) { const left = (w ? t.replace(w[0], ' ') : t).replace(/\bnext week(?:'s)?\b/i, ' ').replace(/'s\b/g, ' ').replace(/\b(?:a|an|the|my|our|this|new|another|separate|for|on|to|me|us|brand|service|set ?list|set|order|of|line ?up|programme|plan)\b/gi, ' ').replace(/\s+/g, ' ').trim(); if (left.split(' ').length > 3) return null; if (left) name = left[0].toUpperCase() + left.slice(1) + ' service'; }
+      return { ...(fresh ? { fresh: true } : {}), ...(d ? { day: d } : {}), ...(name ? { name } : {}) };
+    }
+    // a whole request about services: copying one, reading or opening an older one, its name and its date -> a list of commands, or null
+    function services(raw) {
+      let s = raw.trim().replace(/^[\s,;:.]+|[\s,;.!?]+$/g, ''), m; const lead = POLITE.exec(s); if (lead) s = s.slice(lead[0].length); for (let b = ''; b !== s;) { b = s; s = s.replace(AFTER, '').replace(/[\s,;.!?]+$/, ''); }
+      // "... but without the second song", "... but with X instead of Y"
+      if ((m = /^(.+?),?\s+(?:but |and )?(?:without|except(?: for)?|minus|leaving out|leave out|not)\s+(.+)$/i.exec(s))) { const a = services(m[1]); if (a && a[0].from && a[0].do === 'service') { other = true; const items = many(m[2], whole); return items.length ? [...a, { do: 'remove', items }] : null; } }
+      if ((m = /^(.+?),?\s+(?:but |and )?with\s+(.+?)\s+(?:instead of|in place of|rather than)\s+(.+)$/i.exec(s))) { const a = services(m[1]); if (a && a[0].from && a[0].do === 'service') { other = true; const x = one(m[3]), items = many(m[2], whole); return x && items.length ? [...a, { do: 'replace', a: x, items }] : null; } }
+      if ((m = /^(.+?),?\s+(?:but |and |plus )(?:with |add )?(.+)$/i.exec(s)) && /\b(?:from|same|copy|based)\b/i.test(m[1])) { const a = services(m[1]); if (a && a[0].from && a[0].do === 'service') { other = true; const c = clause(/^(?:add|remove|swap|move|replace|change|put|take)\b/i.test(m[2]) ? m[2] : 'add ' + m[2]); return c && c.do === 'add' ? [...a, c] : null; } }
+      const made = (from, t) => [{ do: 'service', from, ...t, make: true }]; let f, t; if ((m = /^(.+?) again$/i.exec(s)) && (f = source(m[1])) && !f.now && !f.name) return made(f, {});
+      if ((m = new RegExp(`^(?:${COPY}|repeat)\\s+(.+)$`, 'i').exec(s))) {
+        if ((f = source(m[1]))) return made(f, {});
+        for (const x of [...m[1].matchAll(/\s+(?:to|for|onto|into|on|as)\s+/gi)]) if ((f = source(m[1].slice(0, x.index))) && (t = target(m[1].slice(x.index + x[0].length)))) return made(f, t);
+        return null;
+      }
+      if ((m = /^(?:make|build|create|plan|prepare|put together|start|set up|do|fill|have)\s+(?:me |us )?(.+?)\s+(?:from|based on|using|out of|like|with|(?:be )?(?:exactly )?(?:the )?same as|as a copy of|a copy of)\s+(.+)$/i.exec(s)) && (t = target(m[1])) && (f = source(m[2]))) return made(f, t);
+      if ((m = /^(?:start|begin|work|go) (?:from|with|off)\s+(.+)$/i.exec(s)) && (f = source(m[1])) && !/\bsongs?$/i.test(s)) return made(f, {});
+      if ((m = /^(?:use|take|do|repeat|have)\s+(.+?)\s+(?:for|on|as|again for|again on)\s+(.+)$/i.exec(s)) && (f = source(m[1])) && (t = target(m[2]))) return made(f, t);
+      if ((m = new RegExp(`^(?:(?:do|make|use|have|sing|keep|add|run|it's|it is|we(?:'re| are) doing|we(?:'ll| will) do) )?(?:it |everything )?(?:exactly )?(?:the )?same(?: (?:${NOUN}s?|thing|service order))?(?: again)? (?:as|like) (.+)$`, 'i').exec(s))) {
+        if ((f = source(m[1]))) return made(f, {}); const x = /^(.+?)\s+(?:for|on)\s+(.+)$/i.exec(m[1]); return x && (f = source(x[1])) && (t = target(x[2])) ? made(f, t) : null; }
+      if ((m = /^(?:open|go (?:back )?to|load|switch to|show(?: me)?)\s+(.+)$/i.exec(s)) && !/songs?$/i.test(s) && (f = source(m[1])) && (f.week || f.last || f.day && f.day < iso)) return [{ do: 'service', from: f, open: true }];
+      if ((m = /^(?:what|which songs?)(?: songs?)?(?: did we (?:sing|do|use|play|have)| was in| were in| is in|'s in| was| were)(?: (?:on|in))?\s+(.+)$/i.exec(s)) && (f = source(m[1])) && (f.name && /\b(?:was|were|did)\b/i.test(s) || f.week || f.last || f.day && f.day < iso)) return [{ do: 'tell', about: 'then', from: f }];
+      if ((m = /^(?:add|use|include|bring in|bring over|put in|put|insert|get|take)\s+(?:in )?(?:all |all of )?(?:the )?(songs?|items|everything|presentations|passages)\s+(?:from|of|in|we (?:did|sang|had|used)(?: (?:on|in))?)\s+(.+)$/i.exec(s))) { const x = m[2].replace(new RegExp(`\\s+(?:to|in|into|here|as well)(?: ${SERVICE.replace('|next ', '|')})?$`, 'i'), ''); f = source(x); if (f && !f.now) return [{ do: 'addFrom', from: f, kind: kindOf(m[1]) }]; }
+      if ((m = /^(?:add|use|include|bring in|bring over|put in|put|insert)\s+(?:all |all of )?(.+?)\s+(songs|items|presentations|passages)(?:\s+(?:to|in|into) .+)?$/i.exec(s)) && (f = source(m[1] + ' ' + m[2])) && !f.now && !f.name) return [{ do: 'addFrom', from: f, kind: kindOf(m[2]) }];
+      if ((m = /^((?:add|put|insert|include)\s+.+)\s+(?:to|in|into|on|onto)\s+(.+)$/i.exec(s)) && (f = source(m[2])) && (f.week || f.last || f.day && f.day < iso)) { other = true; const c = clause(m[1]); return c && ['add', 'addTheme'].includes(c.do) ? [{ do: 'service', from: f, open: true }, c] : null; }
+      if ((m = /^(.+?)\s+(?:is |should be |will be )?(?:exactly )?(?:the )?same as\s+(.+)$/i.exec(s)) && !ASKS.test(s) && (t = target(m[1])) && (f = source(m[2]))) return made(f, t);
+      // the name and the date of the open service
+      if ((m = new RegExp(`^(?:rename|call)\\s+(?:it|this(?! )|this(?= (?:to|as) )|(?:the|this|my|our)(?: open| current)? (?:service|set ?list|list|order))\\s+(?:to |as |into )?(.+)$`, 'i').exec(s)) || (m = /^(?:change|set) (?:the |its )?(?:service(?:'s)? )?name(?: of (?:the|this|our|my) service)? to\s+(.+)$/i.exec(s))) { const n = H.plain(m[1]).replace(/^["“]|["”]$/g, '').trim(); return n ? [{ do: 'rename', name: n[0].toUpperCase() + n.slice(1) }] : null; }
+      if ((m = new RegExp(`^(?:move|change|set|shift|reschedule|put)\\s+(?:the |its )?(?:(?:date|day)(?: (?:of|for) (?:the|this|our|my) service)?|(?:the|this|our|my)?\\s*service(?:'s)?(?: (?:date|day))?)\\s+(?:to|for|on)\\s+(?:the )?(${WHEN})$`, 'i').exec(s))) { const d = day(m[1], now); return d ? [{ do: 'redate', day: d }] : null; }
+      if (new RegExp(`^(?:reverse|flip|turn around)\\s+(?:the )?(?:order(?: of)?\\s*)?(?:${SERVICE}|everything|it|the songs|the items)?$`, 'i').test(s) && !/^(?:reverse|flip|turn around)$/i.test(s)) return [{ do: 'reverse' }];
+      // "plan Sunday with ..."
+      if ((m = new RegExp(`^(?:plan|prepare|build|make|set up|do|fill|start)\\s+(?:for )?(${WHEN})(?:'s)?\\s*(?:with|using|:|,)\\s+(.+)$`, 'i').exec(s))) { const d = day(m[1], now); other = true; const c = d && clause('add ' + m[2]); return c ? [{ do: 'service', day: d, make: true }, ...(c.do === 'several' ? c.list : [c])] : null; }
+      return null;
+    }
+    // a countdown as an item: "a countdown of 5 minutes", "a countdown until 10:30"
+    const clock = s => {
+      const d = digits(s), n = /(\d+(?:\.\d+)?)[\s-]*(?:min(?:ute)?s?|m)\b/i.exec(d), u = /\b(?:until|till|to|for|at)\s+(\d{1,2})(?::|\.)?(\d\d)?\s*(am|pm)?\b(?![\s-]*min)/i.exec(d);
+      return { timer: n ? +n[1] : 5, until: u && !n ? String((+u[1] % 12) + (/pm/i.test(u[3] || '') ? 12 : /am/i.test(u[3] || '') || +u[1] !== 12 && +u[1] < 13 ? 0 : 12) + (+u[1] > 12 ? 12 : 0)).padStart(2, '0') + ':' + (u[2] || '00') : '' };
+    };
+    // a list with different things in it: "three songs about grace, a welcome slide and John 3:16", each with its own place if it has one
+    function mixed(x) {
+      const p = x.split(/\s*,\s*(?:and |then |plus )?|\s+(?:and then|and|then|plus)\s+|\s*&\s*/i).map(y => y.trim()).filter(Boolean); if (p.length < 2) return null; const parts = []; let special = 0, placed = 0;
+      for (let i = 0; i < p.length; i++) {
+        const w = place(p[i]), q = (w ? w.rest : p[i]).trim(), at = w ? { at: w.at, before: w.before, after: w.after } : null, h = /^(?:a |an |the )?(?:heading|title|section|divider)\s*(?:called|named|for|saying|titled|:)?\s+(.+)$/i.exec(q), y = h || /\bcountdown\b/i.test(q) ? null : theme(q); let it;
+        if (/\bcountdown\b/i.test(q)) it = [clock(q)]; else if (h) it = [{ head: H.plain(h[1]) }]; else if (/^(?:a |an |the |some |our )?(?:new )?welcome (?:slides?|slide ?show|presentation)$/i.test(q)) it = [{ welcome: true }]; else if (y) it = [{ about: y.about, n: y.n }];
+        if (it) special++; else {
+          const u = q.replace(/\s+(?:under|below|beneath|after) (?:it|that|them)$/i, ''), last = parts[parts.length - 1]; it = many(u, whole); if (!it.length) return null;
+          const sure = it.every(z => z.ref || z.sure || z.it || z.nth || (match(z.name, known).n || 0) >= 80); if (!sure && last && !last.at && last.items.length === 1 && (last.items[0].about || last.items[0].head)) { const k = last.items[0].about ? 'about' : 'head'; last.items[0][k] += ' and ' + H.plain(q); if (at) { last.at = at; placed++; } continue; }
+          if (!sure && it.some(z => /^(?:an?|some) /i.test(z.name || ''))) return null;
+        }
+        if (at && i < p.length - 1) placed++; parts.push({ items: it, at });
+      }
+      if (parts.length < 2 && !placed || !special && !placed) return null; const l = []; let run = [];
+      for (const q of parts) { run.push(...q.items); if (q.at) { l.push({ do: 'add', items: run, ...q.at }); run = []; } } if (run.length) l.push({ do: 'add', items: run }); return l.length === 1 ? l[0] : { do: 'several', list: l };
+    }
 
     function trouble(s) {
       const t = H.plain(s).toLowerCase(); if (/^(?:help|help me|diagnose|troubleshoot|(?:run a |do a )?(?:full )?check(?:[- ]?up)?|check (?:everything|the set ?up|my set ?up|for problems)|are we (?:all )?(?:ready|set|good).*|is everything (?:ready|ok|okay|set|working).*|am i ready.*|(?:what'?s|something'?s|something is|what is) wrong.*|(?:it'?s|it is|this is|lamp is|nothing is|nothing'?s) ?(?:not )?working.*|.*\bdoesn'?t work)$/.test(t) && !/phone|sound|metronome|projector|internet|wi-?fi|chord/.test(t)) return { do: 'check', about: 'all' };
@@ -183,6 +270,7 @@
       if (ASKS.test(s) && !/^have\b/i.test(s)) { const q = question(s); if (q) return q; }
       const d = digits(s), low = s.toLowerCase();
 
+      if ((m = rx('^(?:undo|take back|revert) (?:the )?last ~N(?: (?:things?|changes?|steps?|ones?))?$').exec(s)) || (m = /^undo (?:it |that )?(twice)$/i.exec(s))) return { do: 'undo', n: /twice/i.test(m[1]) ? 2 : Math.min(20, num(m[1])) };
       if (/^(?:undo|revert|take (?:that|it) back|put (?:it|that|everything) back)(?: that| it| the last (?:one|thing|change))?$/i.test(s)) return { do: 'undo' };
 
       // a message to the band is passed on as it was typed
@@ -191,6 +279,11 @@
       if (m) { let t = H.back(m[2]).trim().replace(/^(?:to|that|saying)\s+(?=\S)/i, '').replace(/^["“]|["”]$/g, ''); return t ? { do: 'message', text: t[0].toUpperCase() + t.slice(1), all: /everyone|everybody|all|congregation|church|main|projector/i.test(m[1] || '') && !/stage/i.test(m[1] || '') } : { do: 'message', text: '' }; }
       if (/^(?:clear|remove|hide|take (?:down|off)|stop)\s+(?:the |that )?(?:band )?message$/i.test(s)) return { do: 'unmessage' };
 
+      // a private note beside an item of the service
+      if ((m = /^(?:(?:add|put|write|leave|make|set)\s+)?(?:a |the )?(?:private )?note\s+(?:to|on|for|under|beside|next to|by|about)\s+(.+?)(?:\s*[:,]\s*|\s+-\s+|\s+(?:saying|that says|to say|that)\s+)(.+)$/i.exec(s))) { const x = one(m[1]), t = H.back(m[2]).trim().replace(/^["“]|["”]$/g, ''); return x && t ? { do: 'note', item: x, text: t[0].toUpperCase() + t.slice(1) } : null; }
+
+      if ((m = /^(?:add|write|make|put) (?:a |the )?(?:private )?note\s*[:,-]\s*(.+)$/i.exec(s))) { const t = H.back(m[1]).trim(); return { do: 'note', item: { it: true }, text: t[0].toUpperCase() + t.slice(1) }; }
+
       // the metronome
       if ((m = rx('^(?:(?:set|change|put|make|turn|have|get|bring|start|slow|speed|move)\\s+)?(?:(?:the|a|it|things|up|down)\\s+)*(?:~M\\s*)?(?:up |down )?(?:(?:to|at|is|on|of)\\s+)?(?:about |around |roughly )?~N\\s*(?:bpm|beats(?: (?:per|a) minute)?)?$').exec(d)) && (rx('\\b~M\\b').test(s) || /\b(slow|speed|beats)\b/i.test(s)) && !rx('min(?:ute)?s\\b').test(s)) return { do: 'metro', bpm: +m[1] };
       if ((m = rx('^(?:(?:set|change|put|make)\\s+)?(?:the\\s+)?(?:~M|time signature|time)\\s*(?:to|in|into)?\\s*(\\d+)\\s*\\/\\s*(\\d+)$').exec(s))) return { do: 'metro', sig: m[1] + '/' + m[2] };
@@ -198,10 +291,10 @@
       if ((m = /^(?:(?:make|set|have|take|get) )?(?:(?:the )?(?:metronome|click|tempo|beat|it|speed) )?(?:(?:a )?(?:bit|little|touch) )?(faster|slower|quicker)(?: by (\d+))?$/i.exec(d)) || (m = /^(speed up|slow down)(?: (?:the )?(?:metronome|click|tempo|beat|it))?(?: (?:a )?(?:bit|little))?(?: by (\d+))?$/i.exec(d)) || (m = /^(speed|slow) (?:the )?(?:metronome|click|tempo|beat|it) (?:up|down)(?: (?:a )?(?:bit|little))?(?: by (\d+))?$/i.exec(d))) return { do: 'metro', by: (/slow/i.test(m[1]) ? -1 : 1) * (+m[2] || 4) };
 
       // the speaker's timer and countdowns
+      if (/^(?:add|put|insert|include|have|pop|place|stick|slot|queue|schedule|line up)\s/i.test(s)) { const y = mixed(s.replace(/^\S+\s+(?:up\s+|in\s+|on\s+|me\s+)?/i, '').replace(INTO, '')); if (y) return y; }
       if ((m = /\bcountdown\b/i.exec(s)) && !/^(?:remove|delete|take|move|clear)\b/i.test(s)) {
-        const n = /(\d+(?:\.\d+)?)[\s-]*(?:min(?:ute)?s?|m)\b/i.exec(d), u = /\b(?:until|till|to|for|at)\s+(\d{1,2})(?::|\.)?(\d\d)?\s*(am|pm)?\b(?![\s-]*min)/i.exec(d), now = /^(?:start|begin|show|run|play)\b/i.test(s) && !INTO.test(s);
-        const until = u && !n ? String((+u[1] % 12) + (/pm/i.test(u[3] || '') ? 12 : /am/i.test(u[3] || '') || +u[1] !== 12 && +u[1] < 13 ? 0 : 12) + (+u[1] > 12 ? 12 : 0)).padStart(2, '0') + ':' + (u[2] || '00') : '', p = place(s.replace(INTO, ''));
-        return { do: now ? 'countdown' : 'add', ...(now ? { mins: n ? +n[1] : 5, until } : { items: [{ timer: n ? +n[1] : 5, until }], ...(p ? { at: p.at, before: p.before, after: p.after } : {}) }) };
+        const k = clock(s), now = /^(?:start|begin|show|run|play)\b/i.test(s) && !INTO.test(s), p = place(s.replace(INTO, ''));
+        return { do: now ? 'countdown' : 'add', ...(now ? { mins: k.timer, until: k.until } : { items: [k], ...(p ? { at: p.at, before: p.before, after: p.after } : {}) }) };
       }
       if (/\btimer\b/i.test(s) || /^give (?:the )?(?:speaker|preacher|pastor)\b/i.test(s)) {
         const n = /(\d+)[\s-]*min/i.exec(d) || /\b(?:to|for|at)\s+(\d+)$/i.exec(d); if (/^(?:reset|restart)\b/i.test(s)) return { do: 'talk', reset: true }; if (/^(?:stop|pause|turn off)\b/i.test(s)) return { do: 'talk', on: false };
@@ -229,8 +322,14 @@
       // songs: themes, key, tempo
       if (/^(?:label|tag|categori[sz]e|classify|sort|organi[sz]e|group|suggest themes for|find themes for)\s+(?:and \w+ )?(?:all )?(?:of )?(?:the |my |our )*(?:songs?|library|song list)\b/i.test(s) || /^(?:suggest|add|find) (?:song )?themes$/i.test(s)) return { do: 'themes' };
       if ((m = /^(?:label|tag|mark)\s+(.+?)\s+(?:as|with|under)\s+(?:the themes? )?(.+)$/i.exec(s))) return { do: 'tag', item: one(m[1]), tags: H.plain(m[2]).replace(/^a(?:n)? /i, '').replace(/ songs?$/i, '').split(/\s*(?:,|&|\band\b)\s*/i).filter(Boolean) };
+      if ((m = /^(?:(?:set|change|make|put)\s+)?(?:its|the song'?s) (?:tempo|bpm|speed)\s+(?:to|at|=)?\s*(\d+)(?: ?bpm)?$/i.exec(d))) return { do: 'tempo', item: { it: true }, bpm: +m[1] };
+      if ((m = /^(?:set|change|make|put|do|play)\s+(.+?)\s+(?:to |at |in )?(\d{2,3}) ?bpm$/i.exec(d)) && !rx('^(?:the )?~M$').test(m[1])) { const it = one(m[1]); if (it && (it.it || it.nth || it.name && (match(it.name, known).n || 0) >= 80)) return { do: 'tempo', item: it, bpm: +m[2] }; }
+      // up and down by steps: "transpose Way Maker up 2", "take every song down a tone"
+      if ((m = rx("^(?:transpose|raise|lower|take|put|bring|shift|change|move|make|drop)\\s+(?:the key of )?(.+?)\\s+(?:(up|down|higher|lower)\\s+)?(?:by )?(?:(an?|one|another)|~N)?\\s*(semitones?|half[- ]?(?:steps?|tones?)|whole[- ]?(?:steps?|tones?)|tones?|steps?)?(?:\\s+(up|down|higher|lower))?$").exec(s)) && (m[2] || m[6] || /^(?:raise|lower|drop)/i.test(s)) && (m[5] || /^transpose/i.test(s) && m[4])) {
+        const items = many(m[1].replace(/'s key$/i, '').replace(/^(?:the key|its key)$/i, 'it'), whole), k = (num(m[4]) || 1) * (/^(?:tone|step|whole)/i.test(m[5] || '') ? 2 : 1); if (items.length && k < 12) return { do: 'key', ...(items.length > 1 || items[0].all ? { items } : { item: items[0] }), by: /down|lower/i.test(m[2] || m[6] || '') || !(m[2] || m[6]) && /^(?:lower|drop)/i.test(s) ? -k : k };
+      }
       if ((m = /^(?:set|change|make|put)\s+(?:the )?(?:tempo|bpm|speed)\s+(?:of|for)\s+(.+?)\s+(?:to|at|=)\s*(\d+)(?: ?bpm)?$/i.exec(d))) return { do: 'tempo', item: one(m[1]), bpm: +m[2] };
-      if ((m = /^(?:change|set|put|transpose|move|switch|raise|lower|play|do|make)\s+(?:the key of )?(.+?)\s+(?:to|in|into)\s+(the key of |key of |key )?([A-Ga-g])( ?flat| ?sharp|b|#|♭|♯)?( ?minor|m)?(?: major)?$/.exec(s)) && (m[2] || /[A-G]/.test(m[3])) && !/^(?:the )?(?:metronome|tempo|click|screens?)$/i.test(m[1])) { const it = one(m[1].replace(/^the key$/i, 'it')); return { do: 'key', item: it, key: m[3].toUpperCase() + (m[4] ? /flat|b|♭/i.test(m[4]) ? 'b' : '#' : '') + (m[5] ? 'm' : '') }; }
+      if ((m = /^(?:change|set|put|transpose|move|switch|raise|lower|play|do|make)\s+(?:the key of )?(.+?)\s+(?:to|in|into)\s+(the key of |key of |key )?([A-Ga-g])( ?flat| ?sharp|b|#|♭|♯)?( ?minor|m)?(?: major)?$/.exec(s)) && (m[2] || /[A-G]/.test(m[3])) && !/^(?:the )?(?:metronome|tempo|click|screens?)$/i.test(m[1])) { const w = m[1].replace(/^(?:the key|its key|the song'?s key)$/i, 'it').replace(/[\s,]+(?:both|all)$/i, ''), its = many(w, whole).map(y => y.nth && !y.kind ? { ...y, kind: 'song' } : y), more = its.length > 1 || its[0] && its[0].all; return { do: 'key', ...(more ? { items: its } : { item: one(w) }), key: m[3].toUpperCase() + (m[4] ? /flat|b|♭/i.test(m[4]) ? 'b' : '#' : '') + (m[5] ? 'm' : '') }; }
 
       // backgrounds already in LAMP. Designing a new one is left to Gemini
       if ((m = /^(?:use|set|make|put|have)\s+(.+?)\s+(?:as|for|to be)\s+(?:the |my |our )?(?:default |song )?background$/i.exec(s)) || (m = /^(?:set|change|switch)\s+(?:the |my |our )?(?:default |song )?background\s+to\s+(.+)$/i.exec(s))) return { do: 'background', name: H.plain(m[1]).replace(/^the /i, '') };
@@ -244,17 +343,24 @@
       // the service
       if (rx('^(?:clear|empty|wipe|reset)\\s+(?:out )?(?:everything (?:in|from) )?(?:all (?:of )?)?~S$').test(s) || rx('^(?:remove|delete|take|clear)\\s+(?:everything|all(?: (?:the|of the))? (?:songs|items)|all of it|all)(?: (?:out|off))?(?: (?:from|of|in|out of|off) ~S)?$').test(s)) return { do: 'clear' };
       if (/^(?:delete|remove|erase)\s+.+\s+(?:from|in)\s+(?:the |my |our )?(?:library|songs|song list|lamp|computer)$/i.test(s)) return { do: 'refuse', why: 'delete' };
-      if ((m = /^swap\s+(.+?)\s+(?:and|with|for)\s+(.+)$/i.exec(s.replace(INTO, '')))) { const a = one(m[1]), b = one(m[2]); if (!a || !b) return null; return b.nth || b.it || b.name && inSvc(b.name) || b.ref && inSvc(b.ref) ? { do: 'swap', a, b } : { do: 'replace', a, items: [b] }; }
-      if ((m = /^(?:replace|substitute|change)\s+(.+?)\s+(?:with|for|to)\s+(.+)$/i.exec(s.replace(INTO, '')))) { const a = one(m[1]), items = many(m[2], whole); if (a && items.length && (/^replace|^subs/i.test(s) || a.nth || a.ref || a.name && inSvc(a.name))) return { do: 'replace', a, items }; }
+      if ((m = /^(?:swap|switch|exchange)\s+(?:around |round )?(.+?)(?: around| round| over)?$/i.exec(s.replace(INTO, '')))) { const g = group(m[1]); if (g && g.length === 2) return { do: 'swap', a: g[0], b: g[1] }; if (g && g[0].it) return { do: 'swap', a: g[0] }; }
+      if ((m = /^(?:swap|switch|replace|change)\s+(?:out )?(.+?)(?: out)?(?: (?:with|for) (?:something|another|a different|some other)(?: (?:else|song|one))*)?$/i.exec(s.replace(INTO, '')))) { const a = one(m[1]); if (a && !a.key && (a.nth || !/^change/i.test(s) && (a.it || a.ref && inSvc(a.ref) || a.name && !/\s(?:and|with|for|to|by)\s/i.test(a.name) && inSvc(a.name)))) return { do: 'replace', a, items: [] }; }
+      if ((m = /^swap\s+(.+?)\s+(?:and|with|for)\s+(.+)$/i.exec(s.replace(INTO, '')))) { const a = one(m[1]), b = one(m[2]); if (!a || !b) return null; const y = theme(m[2]) || about(m[2]); return b.nth || b.it || b.name && inSvc(b.name) || b.ref && inSvc(b.ref) ? { do: 'swap', a, b, ...(other && b.name ? { either: true } : {}) } : { do: 'replace', a, items: [y ? { about: y.about, n: 1 } : b] }; }
+      if ((m = /^(?:replace|substitute|change)\s+(.+?)\s+(?:with|for|to)\s+(.+)$/i.exec(s.replace(INTO, '')))) { const a = one(m[1]), y = theme(m[2]) || about(m[2]), items = y ? [{ about: y.about, n: y.n }] : many(m[2], whole); if (a && items.length && (/^replace|^subs/i.test(s) || a.nth || a.ref || a.name && inSvc(a.name))) return { do: 'replace', a, items }; }
       if ((m = /^(?:remove|delete|drop|scrap|cut|skip|get rid of|lose|take (?:out|off|away)|take|pull)\s+(.+)$/i.exec(s))) {
         const x = m[1].replace(/\s+(?:out|off|away)$/i, '').replace(INTO, '').replace(/\s+(?:out|off|away)$/i, ''); if (/^take\s/i.test(s) && x === m[1] && !/^take (?:out|off|away)/i.test(s)) return null;
         const items = many(x, (lib.svc || []).filter(y => / and | & |,/i.test(y.title || ''))); return items.length ? { do: 'remove', items } : null;
       }
       if ((m = /^(?:move|shift|bring|put|slide|drag)\s+(.+)$/i.exec(s))) {
         const x = m[1].replace(INTO, ''), ud = rx('^(.+?)\\s+(up|down)(?:\\s+(?:by )?~N(?: (?:places?|spots?|positions?))?| (?:one|a) (?:place|spot|position))?$').exec(x); if (ud && !/^put|^bring/i.test(s)) { const a = one(ud[1]); return a && { do: 'move', a, by: (/up/i.test(ud[2]) ? -1 : 1) * (num(ud[3]) || 1) }; }
-        const p = place(x), a = p && one(p.rest); if (a && !/^put/i.test(s) || a && (a.it || a.nth || a.name && inSvc(a.name) || a.ref && inSvc(a.ref))) return { do: 'move', a, at: p.at, before: p.before, after: p.after };
+        for (const y of [...x.matchAll(/\s+and\s+/gi)]) { const pair = [x.slice(0, y.index), x.slice(y.index + y[0].length)].map(z => { const q = place(z), b = q && one(q.rest); return b && (b.it || b.nth || b.ref || b.name && inSvc(b.name)) ? { do: 'move', a: b, at: q.at, before: q.before, after: q.after } : null; }); if (pair[0] && pair[1]) return { do: 'several', list: pair }; }
+        const p = place(x), l = p ? many(p.rest, (lib.svc || []).filter(y => / and | & |,/i.test(y.title || ''))) : []; if (p && (l.length > 1 || l[0] && l[0].all) && (l.every(y => y.it || y.nth || y.all || inSvc(y.ref || y.name)))) return { do: 'move', items: l, at: p.at, before: p.before, after: p.after };
+        const a = p && one(p.rest); if (a && !/^put/i.test(s) || a && (a.it || a.nth || a.name && inSvc(a.name) || a.ref && inSvc(a.ref))) return { do: 'move', a, at: p.at, before: p.before, after: p.after, ...(other && /^put/i.test(s) && a.name ? { orAdd: true } : {}) };
         if (!/^put/i.test(s)) return null;
       }
+      if ((m = rx('^(?:make|have|set|keep|want)\\s+(.+?)\\s+(?:to be |as )?(?:the )?(?:(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last|final|opening|opener|closing|closer|\\d+(?:st|nd|rd|th))(?: (?:song|one|item))?|number ~N)$').exec(s))) { const a = one(m[1]), w = (m[2] || '').toLowerCase(); if (a && (a.it || a.nth || a.ref || a.name && (match(a.name, known).n || 0) >= 80)) return a.it || a.nth || inSvc(a.ref || a.name) ? { do: 'move', a, at: /^(?:first|open)/.test(w) ? 'start' : /^(?:last|final|clos)/.test(w) ? 'end' : num(w || m[3]) } : { do: 'add', items: [a], at: /^(?:first|open)/.test(w) ? 'start' : /^(?:last|final|clos)/.test(w) ? 'end' : num(w || m[3]) }; }
+      if ((m = /^(end|finish|close|open|begin)(?: up)? with\s+(.+)$/i.exec(s))) { const at = /^(?:open|begin)/i.test(m[1]) ? 'start' : 'end', y = theme(m[2]) || about(m[2]), l = many(m[2], whole); if (y) return { ...y, at }; if (l.length && l.every(y => y.it || y.nth || y.ref || (match(y.name, known).n || 0) >= 80)) return l.length === 1 && (l[0].it || l[0].nth || inSvc(l[0].ref || l[0].name)) ? { do: 'move', a: l[0], at } : { do: 'add', items: l, at }; }
+      if ((m = /^(?:repeat|(?:sing|do|play|add|have|put)(?=.* again\b))\s+(.+)$/i.exec(s.replace(INTO, '')))) { const p = place(m[1].replace(/\s+(?:once )?again\b/i, '')), a = p && one(p.rest); if (a && (a.it || a.nth || a.ref || a.name && (match(a.name, known).n || 0) >= 80)) return { do: 'add', items: [a.nth ? { ...a, here: true } : a], at: p.at, before: p.before, after: p.after }; }
       if ((m = /^(?:put|get|bring|throw|have|send)\s+(.+?)\s+(?:up )?(?:(?:on|onto|to|up on)\s+(?:the |our )?(?:main )?(?:screens?|projector|tv|display|wall)|live)$/i.exec(s)) || (m = /^(?:go live with|make)\s+(.+?)(?:\s+live)?$/i.exec(s)) && /live/i.test(s)) { const x = one(m[1]); return x && { do: 'live', item: x }; }
       if ((m = rx('^(?:make|build|create|plan|put together|prepare|start)\\s+(?:me |us )?(?:a |an |the |this |next )?(?:new )?~S\\s+(?:with|of|about|on|around|for)\\s+(.+)$').exec(s))) { const x = /^(?:about |on |around )?(.+)$/i.exec(m[1])[1], y = theme(x); return y || (/\bwith\b/i.test(s) ? null : { do: 'addTheme', n: 4, about: H.plain(x) }); }
       if (/^(?:add|create|make|write|put)\b.*\bwelcome (?:slides?|slide ?show|presentation)\b/i.test(s)) return { do: 'welcome', add: INTO.test(s) || /^(?:add|put)/i.test(s) };
@@ -262,8 +368,8 @@
         let x = m[1]; const lib2 = /\s+(?:to|in|into)\s+(?:the |my |our )?(?:song )?(?:library|songs|song list|list of songs|lamp)$/i, song = lib2.test(x); x = x.replace(lib2, ''); if (/https?:\/\/|\n/.test(x)) return null;
         const had = INTO.test(x); x = x.replace(INTO, ''); let p = place(x); if (p) x = p.rest.replace(INTO, ''); if (/^(?:use|have)\b/i.test(s) && !had && !p) return null;
         const h = /^(?:a |an |the )?(?:heading|title|section|divider)\s*(?:called|named|for|saying|titled|:)?\s+(.+)$/i.exec(x); if (h) return { do: 'add', items: [{ head: H.plain(h[1]) }], ...p };
-        const y = !song && theme(x); if (y) return { ...y, ...(p ? { at: p.at, before: p.before, after: p.after } : {}) };
-        const items = many(x, whole); for (const i of items) { const e = /^(.+?)\s+(?:to|in|into|on) (?:it|that|there)$/i.exec(i.name || ''); if (e && (match(i.name, known).n || 0) < 80) { i.name = e[1]; const f = refs(e[1]); if (f.length) { delete i.name; i.ref = f[0]; } } }
+        const y = !song && (theme(x) || about(x)); if (y) return { ...y, ...(p ? { at: p.at, before: p.before, after: p.after } : {}) };
+        x = x.replace(/,?\s+but not\s+.+$/i, ''); const items = many(x, whole); for (const i of items) { const e = /^(.+?)\s+(?:to|in|into|on) (?:it|that|there)$/i.exec(i.name || ''); if (e && (match(i.name, known).n || 0) < 80) { i.name = e[1]; const f = refs(e[1]); if (f.length) { delete i.name; i.ref = f[0]; } } }
         if (!items.length || items.some(i => /^(?:a |some )?(?:songs?|something|things?)$/i.test(i.name || ''))) return null; if (song) return items[0].name ? { do: 'web', item: items[0] } : null;
         if (/^(?:a|an|some)\s+(?!.*\b(?:song|hymn)\b)/i.test(x) && !items.some(i => i.ref || i.sure || i.name && match(i.name, known).n >= 80)) return null;   // "add a nice slide about giving": not a name
         if (!p) for (const i of items) {   // "holy light before the sermon", when there is no sermon in the service: still the song, and assistant-do.js says where it went
@@ -276,6 +382,7 @@
       if (/^\S/.test(low) && TOK.test(s) && s.replace(ALL, '').trim() === '') { const x = one(s); return { do: 'find', item: x }; }
       return null;
     }
+    const about = x => { const m = /^(?:something|anything|one|another one|a different one)\s+(?:about|on|for|with the theme(?: of)?)\s+(.+)$/i.exec(x); return m ? { do: 'addTheme', n: 1, about: H.plain(m[1]) } : null; };
     // "three songs about grace", "a communion song"
     function theme(x) {
       let m = rx('^(?:(~N|a|an|some|a few|a couple(?: of)?|several)\\s+)?(?:more |other )?(?:songs?|hymns?)\\s+(?:about|on|for|around|with the theme(?: of)?)\\s+(.+)$'.replace('(~N', '(?:' + N).replace('several)', 'several)')).exec(x);
@@ -287,7 +394,7 @@
     // ---- which service: "to a new service on 4 January", "to Sunday's service", "make a youth service for Friday with ...", "for Sunday, add ..."
     // A service is a list for any occasion: a camp, a wedding, "something on 4 January"
     const OCCASION = 'camp|retreat|wedding|funeral|memorial|conference|rehearsal|practice|concert|party|celebration|event|night|session|fellowship|outreach|assembly|chapel|vigil|baptism|dedication|class|something';
-    const now = lib.now || new Date(), NAMED = '(?: (?:called|named|titled) (.+?))?', JOIN = '(?:,? (?:which is|that is|that\'s|which will be|happening|taking place|held|dated|scheduled|planned|coming up|on|for|at|of))*';
+    const now = lib.now || new Date(), iso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'), NAMED = '(?: (?:called|named|titled) (.+?))?', JOIN = '(?:,? (?:which is|that is|that\'s|which will be|happening|taking place|held|dated|scheduled|planned|coming up|on|for|at|of))*';
     const PLACE = new RegExp(`(?:^|\\s)(?:(to|in|into|on|onto|for|from|out of|of) )?(?:(a|an|the|my|our|that|this) )?(?:(brand new|new|fresh|separate|different|another|empty|blank) )?(?:(${WHEN})(?:'s)? )?((?:(?!(?:a|an|the|to|in|into|on|for|from|of|with|and|new|my|our|this|that|it|make|create|build|plan|prepare|start|set|begin|schedule|open|go|switch|load|edit|use|show|get|add|put|insert|include|remove|delete|erase|bin|scrap|cancel|move|clear|empty|is|are|have|has|having|got|i|we|there|songs?|minutes?)\\b)[a-z][a-z'-]* ){0,3}?)(service|gathering|meeting|set ?list|(?:${OCCASION})(?! (?:service|gathering|meeting|set ?list|${OCCASION})\\b))\\b${NAMED}(?:${JOIN} (${WHEN}))?(?: (?:called|named|titled) (.+))?(?=$|[\\s,.:!?])`, 'i');
     const VERB = /^(?:make|create|build|plan|prepare|start|set up|begin|schedule|open|go to|switch to|load|edit|use|show(?: me)?|new|get|(?:i|we)(?: have|'ve got| have got|'re having|'m having| are having| am having)|there'?s|there is|there will be)\b/i, HAVE = /^(?:(?:i|we)(?: have|'ve got| have got|'re having|'m having| are having| am having)|there'?s|there is|there will be)\b/i, MAKES = /^(?:make|create|build|plan|prepare|start|set up|begin|schedule|new)\b/i, PUTS = /^(?:add|put|insert|include|pop|place|stick|slot|queue|line up|schedule|throw|have|we|i)\b/i;
     function which(raw) {   // -> { c: the service command, rest: what is left of the sentence }
@@ -295,7 +402,7 @@
       if (/^(?:tell|message|text|send|let|notify|ask|remind|warn|tag|label|find|search)\b/i.test(s) || !lead && ASKS.test(s) && !/^(?:what'?s|what is|what songs are) (?:in|on)\b/i.test(s)) return null;
       if ((m = PLACE.exec(s)) && (m[3] || m[4] || (m[5] || '').trim() || m[7] || m[8] || m[9] || new RegExp(`^(?:${OCCASION})$`, 'i').test(m[6]))) {
         const [all, , , fresh, w1, adj, noun, called1, w2, called2] = m, called = called1 || called2, other = new RegExp(`^(?:${OCCASION})$`, 'i').test(noun), a = (adj || '').trim(), kind = a.replace(/^(?:order of|whole|current|next|same|main|entire|a|the|new|and|to)$/i, ''), when = w1 || w2 || '', d = when && day(when, now);
-        if (kind && /\b(?:to|in|into|from|with|and|for|add|put|the|a|of|on|songs?|minute)\b/i.test(kind) || TOK.test(kind)) return null; if (!fresh && !d && !kind && !called && !other) return null; if (other && !d && !fresh && !(lib.services || []).some(x => score((kind + ' ' + noun).trim(), x.name) >= 80) && !(m[1] && many(s.slice(0, m.index).replace(PUTS, ''), known).some(x => x.ref || x.sure || match(x.name, known).hit))) return null;
+        if (kind && /\b(?:to|in|into|from|with|and|for|add|put|the|a|of|on|songs?|minute)\b/i.test(kind) || /\b(?:last|previous|week'?s?)\b/i.test(kind) || TOK.test(kind)) return null; if (!fresh && !d && !kind && !called && !other) return null; if (other && !d && !fresh && !(lib.services || []).some(x => score((kind + ' ' + noun).trim(), x.name) >= 80) && !(m[1] && many(s.slice(0, m.index).replace(PUTS, ''), known).some(x => x.ref || x.sure || match(x.name, known).hit))) return null;
         if (kind && !other && !fresh && !d && !(lib.services || []).some(x => score(kind + ' service', x.name) >= 80 || score(kind, x.name) >= 80) && !MAKES.test(s) && !/^(?:youth|morning|evening|night|prayer|kids|children'?s|christmas|easter|wedding|funeral|carol|communion|baptism|midweek)$/i.test(kind)) return null;
         let rest = (s.slice(0, m.index) + ' ' + s.slice(m.index + all.length)).trim().replace(/\s+/g, ' ');
         const name = called ? H.plain(called) : other ? /^(?:something|event)$/i.test(noun) && !kind ? '' : (kind + ' ' + noun).trim().replace(/^./, x => x.toUpperCase()) : kind ? (kind + ' service').replace(/^./, x => x.toUpperCase()) : '', c = { do: 'service', ...(fresh || MAKES.test(s) && !/^(?:the|my|our|that)$/i.test(m[2] || '') ? { fresh: true } : {}), ...(d ? { day: d } : {}), ...(name ? { name } : {}), ...(/^(?:today|tonight)/i.test(when) ? { soft: true } : {}) };
@@ -325,6 +432,7 @@
     function loose(raw, ask) {
       const lead = (POLITE.exec(raw) || [''])[0], s = raw.slice(lead.length).trim().replace(/[\s,;.!?]+$/, ''), t = H.plain(s).toLowerCase(); let m; if (!t || ask && !/^(?:how|what) about\b|^(?:should|shall|are) we\b/i.test(t)) return [];
       if ((m = /^(.+?),?\s+\bbut\b\s+(.+)$/i.exec(s))) { const a = loose(m[1]), b = loose(m[2]).map(x => x.do === 'maybe' ? x.options[0] : x); if (a.length && b.length) return [...a, ...b]; }
+      { const l = s.split(/\s*,\s*(?:and )?|\s+and\s+/i); if (l.length > 1 && l.every(x => /\b(?:instead of|in place of)\b/i.test(x))) { const r = l.map(x => loose(x)); if (r.every(x => x.length === 1 && x[0].do === 'replace')) return r.flat(); } }
       const maybe = (...options) => [{ do: 'maybe', options }], l = mentions(s), past = /\b(?:did|sang|sung|played|was|were|last (?:week|sunday|time|month)|yesterday)\b/.test(t), no = /\b(?:won'?t|will not|not|aren'?t|don'?t|no longer|skip(?:ping)?|leav(?:e|ing) out|without|drop(?:ping)?|scrap|cancel|cut|take out|too (?:long|many|high|low|hard))\b/.test(t);
       if ((m = /^(.*?)\b(?:instead of|rather than|in place of)\b(.+)$/i.exec(s))) { const b = mentions(m[1]), a = mentions(m[2]).filter(there); if (a.length && b.length) return [{ do: 'replace', a: a[0], items: b }]; if (b.length) return [{ do: 'add', items: b }]; }
       const d = +(/\b(\d{2,3})\b/.exec(digits(t)) || [])[1];
@@ -345,18 +453,25 @@
       return maybe(...(fresh.length ? [{ do: 'add', items: fresh, ...at }] : []), { do: 'live', item: l[0] }, ...(there(l[0]) ? [{ do: 'remove', items: [l[0]] }] : []));
     }
 
+    // "set the metronome to 72 and start it": it is the metronome, not a song
+    const again = (last, s) => { const t = H.plain(s).toLowerCase().replace(/[\s,;.!?]+$/, '').replace(POLITE, ''), m = last && last.r && last.r.do === 'metro' && /^(?:(start|play|turn on|switch on)|(stop|turn off|switch off|pause)) (?:it|that)$|^(?:turn|switch) (?:it|that) (?:(on)|(off))$/.exec(t); if (m) return { do: 'metro', on: !!(m[1] || m[3]) };
+      if (last && last.r && last.r.do === 'remove' && last.r.items.length === 1 && !last.r.items[0].all) { const w = /^(?:add|put|use|have|do|sing)\s+(?:in\s+)?(.+?)\s+(?:(?:in|to take) (?:its|that|his|her|their) (?:place|spot|slot)|there|instead)(?: instead)?$/i.exec(s.trim().replace(/[\s,;.!?]+$/, '').replace(POLITE, '')), y = w && !place(w[1]) && !group(w[1]) && one(w[1]); if (y && y.name) { last.t += ' and ' + s; last.r = { do: 'replace', a: last.r.items[0], items: [y] }; return { do: 'nothing' }; } }
+      const d = last && last.r && ['rename', 'service'].includes(last.r.do) && new RegExp(`^(?:move|change|set|put) (?:it|its date|the date) (?:to|for|on) (${DATE}|(?:this |next )?${WD})$`).exec(t), on = d && day(d[1], now); return on ? { do: 'redate', day: on } : null; };
     for (const sentence of H.s.split(/(?<=[.!?;])\s+|\n+/).filter(x => x.trim())) {
-      if (ASKS.test(sentence.trim()) && !POLITE.test(sentence.trim())) {
+      const first = sentence.split(CUT)[0], asks = ASKS.test(sentence.trim()) && !POLITE.test(sentence.trim()), sv = asks && services(first);
+      if (asks && sv && sentence === first) { out.push(...sv.map(x => ({ ...x, said: H.back(sentence).trim() }))); if (sv[0].do === 'service') other = true; continue; }
+      if (asks && !sv) {
         const v = which(sentence), said = H.back(sentence).trim(); if (v) { out.push({ ...v.c, said }, { ...clause(v.rest), said }); continue; }
         const r = clause(sentence), l = r ? [r] : loose(sentence, true); out.push(...(l.length ? l : [{ do: '' }]).map(x => ({ ...x, said, ask: true }))); continue;
       }
       const p = sentence.split(CUT), got = [];
       for (let i = 0; i < p.length; i += 2) {
-        const v = which(p[i]); if (v) { got.push({ t: p[i], r: v.c }); if (!v.rest) continue; p[i] = v.rest; }
-        const sep = i && !v ? p[i - 1] : '', last = v ? null : got[got.length - 1], r = clause(p[i]), glue = last && last.r && (last.r.do === 'message' && !/^(?:(?:please|then|also|can you|could you)\s+)*(?:add|remove|delete|set|send|tell|clear|black|change|open|turn|find)\b/i.test(p[i]) || !r);
+        const all = services(p[i]); if (all) { all.forEach(r => got.push({ t: p[i], r, done: true })); if (all[0].do === 'service') other = true; continue; }
+        const v = which(p[i]); if (v) { got.push({ t: p[i], r: v.c }); if (v.c.do === 'service') other = true; if (!v.rest) continue; p[i] = v.rest; }
+        const sep = i && !v ? p[i - 1] : '', last = v ? null : got[got.length - 1], r = again(last, p[i]) || clause(p[i]), glue = last && !last.done && last.r && (['message', 'note'].includes(last.r.do) && !(r && ['countdown', 'metro', 'talk', 'listen'].includes(r.do)) && !/^(?:(?:please|then|also|can you|could you)\s+)*(?:add|remove|delete|set|send|tell|clear|black|change|open|turn|find|swap|move|replace|rename)\b/i.test(p[i]) || !r);
         const both = glue && clause(last.t + sep + p[i]); if (both) { last.t += sep + p[i]; last.r = both; } else got.push({ t: p[i], r });
       }
-      for (const { t, r } of got) { const l = r ? [r] : loose(t); for (const x of l.length ? l : [{ do: '' }]) out.push({ ...x, said: H.back(t).trim() }); }
+      for (const { t, r } of got) { const l = r ? r.do === 'several' ? r.list : [r] : loose(t); for (const x of l.length ? l : [{ do: '' }]) out.push({ ...x, said: H.back(t).trim() }); }
     }
     const some = out.filter(x => x.do !== 'nothing'); return some.length ? some : out.slice(0, 1);
   }

@@ -2,7 +2,7 @@
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'lamp-svc-'));
 process.env.HOME = process.env.USERPROFILE = home; process.env.LAMP_PLAY_MS = '150';
-const WebSocket = require('ws'), merge = require('../merge'), { C } = require('../pdf');
+const WebSocket = require('ws'), merge = require('../lib/merge'), { C } = require('../lib/pdf');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 setTimeout(() => { console.error('FAIL  the service checks took too long'); process.exit(1); }, 60000).unref();
 let n = 0; const t = async (name, fn) => { try { await fn(); n++; console.log('  ok  ' + name); } catch (e) { console.error('FAIL  ' + name + '\n      ' + e.message); process.exitCode = 1; } };
@@ -68,7 +68,7 @@ const google = http.createServer(async (q, r) => {
     const at = (await api('/api/services')).open.uid, sv = await api('/api/services', { name: 'Usual', day: '2030-02-03', items: [{ t: 'head', title: 'Worship', note: 'stand' }, { t: 'song', id: s1, title: 'Ordered' }, { t: 'pres', id: 9, title: 'John 1', sub: 'Bible' }, { t: 'timer', title: 'Starts in', mins: 5 }] });
     await api('/api/services/template', { uid: sv.uid, name: 'Weekly' }); const d = await api('/api/services/template', { uid: sv.uid, name: 'Weekly' }); assert.strictEqual(d.templates.length, 1); assert.ok(!d.list.some(s => s.tpl || s.name === 'Weekly'));
     const made = await api('/api/services/new', { name: 'Next week', day: '2030-02-10', from: d.templates[0].uid }), o = (await api('/api/services')).open; assert.strictEqual(o.uid, made.uid); assert.strictEqual(o.items.map(x => x.t).join(), 'head,timer'); assert.strictEqual(o.items[0].note, 'stand'); assert.ok(!o.tpl && o.day === '2030-02-10');
-    const M = require('../merge'), T = { uid: 'a', name: 'W', day: '', items: [], tpl: true, updated: 1 }; assert.strictEqual(M.extra({ services: { a: T } }, { services: { a: { ...T, name: 'X', updated: 2 } } }, { services: { a: { ...T, updated: 3, bg: 4 } } }).services.a.tpl, true);
+    const M = require('../lib/merge'), T = { uid: 'a', name: 'W', day: '', items: [], tpl: true, updated: 1 }; assert.strictEqual(M.extra({ services: { a: T } }, { services: { a: { ...T, name: 'X', updated: 2 } } }, { services: { a: { ...T, updated: 3, bg: 4 } } }).services.a.tpl, true);
     for (const u of [made.uid, sv.uid]) await api('/api/services/delete', { uid: u }); await api('/api/services/open', { uid: at });
   });
   await t('assistants see the song in the order it is sung', async () => { const l = await api('/api/live'); assert.deepStrictEqual(l.item.order, ['Chorus', 'Verse 2', 'Chorus', 'Bridge']); });
@@ -160,7 +160,7 @@ const google = http.createServer(async (q, r) => {
     const sp = (await api('/api/music/link', { url: 'https://open.spotify.com/track/abc123?si=x', name: 'S' })).id, web = (await api('/api/music/link', { url: 'https://example.com/a', name: 'W' })).id, act = b => api('/api/music/spotify', b);
     const r = await act({ do: 'play', id: sp }); assert.deepStrictEqual(r, { app: true, state: 'playing', pos: 61.5, dur: 240, name: 'A Song', artist: 'Someone' }); assert.ok((await act({ do: 'play', id: web })).error && (await act({ do: 'play', id: 1e6 })).error && (await act({ do: 'say hi' })).error); assert.ok((await act({ do: 'seek', to: '12.4; quit' })).error); await act({ do: 'seek', to: 90.2 });
     assert.strictEqual(fs.readFileSync(log, 'utf8'), 'spotify:track:abc123\n90\n'); fs.writeFileSync(say, 'closed'); assert.strictEqual((await act()).state, 'closed'); fs.unlinkSync(say); assert.ok(/Automation/.test((await act({ do: 'pause' })).error)); delete process.env.LAMP_OSASCRIPT;
-    const U = require('../spotify').uri; for (const x of ['https://open.spotify.com/user/x', 'spotify:track:a"b', 'https://evil.com/track/a', '']) assert.strictEqual(U(x), '');
+    const U = require('../lib/spotify').uri; for (const x of ['https://open.spotify.com/user/x', 'spotify:track:a"b', 'https://evil.com/track/a', '']) assert.strictEqual(U(x), '');
   });
   await t('the same song edited on both: the later one stays, the other goes to Recently deleted', async () => {
     const id = (await A.api('/api/songs?q=From A'))[0].id, was = await A.api('/api/songs/' + id); await A.api('/api/songs', { ...was, author: 'Early' }); await wait(15); await D.api('/api/songs', { ...was, author: 'Late' }); for (const L of [A, D, A]) await L.sync();

@@ -1,5 +1,5 @@
 // What is live: one state object, the only function that changes it (go), and what every screen is told about it (view).
-const Screens = require('../public/screens'), { C } = require('../pdf');   // C = public/chords.js
+const Screens = require('../public/screens'), { C } = require('../lib/pdf');   // C = public/chords.js
 
 const LEAD = 200;   // ms before beat one, so that every screen and phone hears of a new song in time to play its first click
 const LANGS = ['', 'zh-Hans', 'zh-Hant', 'ms', 'id', 'ta', 'vi', 'km'];

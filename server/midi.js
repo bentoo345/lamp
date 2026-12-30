@@ -1,5 +1,5 @@
 // What MIDI does: a pad, pedal or key learnt for an action, and the chords played on a keyboard called out to every musician (midi.js brings the notes)
-const { C } = require('../pdf'), midi = require('../midi');
+const { C } = require('../lib/pdf'), midi = require('../lib/midi');
 // the chord held down: the best of the usual shapes, the lowest note counting most. pcs: 0 = C
 const SHAPES = [['', [0, 4, 7]], ['m', [0, 3, 7]], ['dim', [0, 3, 6]], ['sus4', [0, 5, 7]], ['sus2', [0, 2, 7]], ['7', [0, 4, 7, 10]], ['m7', [0, 3, 7, 10]], ['maj7', [0, 4, 7, 11]]];
 const S = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], F = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];

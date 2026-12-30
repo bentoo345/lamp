@@ -1,5 +1,5 @@
 // The phone remote (/remote.html): off until the operator turns it on. Every request carries the PIN; ten wrong ones lock that phone out for five minutes.
-const { randomInt, randomBytes, createHash } = require('crypto'), bible = require('../bible'), guard = require('./guard');
+const { randomInt, randomBytes, createHash } = require('crypto'), bible = require('../lib/bible'), guard = require('./guard');
 
 module.exports = ({ db, live, md: MD }) => {
   const cfg = () => ({ on: false, pin: '', md: false, mdPin: '', voice: false, ...db.setGet('remote', {}) }), tries = guard.pins(), newPin = other => { let p; do p = String(randomInt(100000, 1000000)); while (p === other); return p; };
@@ -44,7 +44,7 @@ module.exports = ({ db, live, md: MD }) => {
     if (md) return (Object.hasOwn(MD, b.do) && b.do !== 'tell' && MD[b.do](b)) || { ok: 1 };
     return (Object.hasOwn(DO, b.do) && await DO[b.do](b)) || now();
   }
-  // a device that is signed in as the MD, on its open line (server.js): what it was let in with must still be the PIN
+  // a device that is signed in as the MD, on its open line (server/index.js): what it was let in with must still be the PIN
   const isMd = pin => { const c = cfg(); return c.md && !!pin && pin === c.mdPin; };
   return { isMd, answer, cfg, setup, allows: k => cfg().on && !!k && guard.same(k, key()) };
 };

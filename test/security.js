@@ -3,7 +3,7 @@
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), zlib = require('zlib');
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'lamp-sec-')), file = path.join(home, 'lamp.db'), ROOT = path.join(__dirname, '..');
 process.env.HOME = process.env.USERPROFILE = home;
-const WebSocket = require('ws'), openDb = require('../db'), wait = ms => new Promise(r => setTimeout(r, ms));
+const WebSocket = require('ws'), openDb = require('../lib/db'), wait = ms => new Promise(r => setTimeout(r, ms));
 setTimeout(() => { console.error('FAIL  the security checks took too long'); process.exit(1); }, 60000).unref();
 process.on('unhandledRejection', e => { console.error('FAIL  LAMP would have stopped: ' + (e && e.message)); process.exitCode = 1; });
 let n = 0;
@@ -92,7 +92,7 @@ let n = 0;
     db.saveService({ uid: 'keep-this-one', name: 'Keep', items: [] }); try { db.importLib({ services: [] }); } catch {} assert.ok(db.service('keep-this-one'), 'a table that is not part of the library was emptied');
   });
   await t('links to this network are refused, however they are written', async () => {
-    const W = require('../webimport'); assert.ok(W.isPrivate, 'not there to test');
+    const W = require('../lib/webimport'); assert.ok(W.isPrivate, 'not there to test');
     for (const a of ['127.0.0.1', '10.0.0.1', '192.168.1.1', '172.16.0.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '::1', '::', '::ffff:127.0.0.1', '::ffff:7f00:1', '::ffff:c0a8:101', '64:ff9b::7f00:1', 'fe80::1', 'fd00::1', 'fec0::1', '2002:7f00:1::', '198.18.0.1', '255.255.255.255']) assert.ok(W.isPrivate(a), a + ' was allowed');
     for (const a of ['8.8.8.8', '1.1.1.1', '2606:4700:4700::1111', '172.32.0.1']) assert.ok(!W.isPrivate(a), a + ' was refused');
     for (const u of ['http://[::ffff:127.0.0.1]:8080/', 'http://2130706433/', 'http://0x7f.1/', 'http://localhost./', 'file:///etc/passwd']) await assert.rejects(W.checkUrl(u), u);

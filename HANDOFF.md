@@ -1,6 +1,6 @@
 # LAMP handover (source of truth)
 
-**Current version: v3.0.0** (2026-12-30, released; security). The release before it: v2.16.0 (it holds everything of v2.15.0 to v2.15.3, which had no release of their own); before it v2.14.1. v2.8.2 has no Windows download (see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
+**Current version: v3.1.0** (2026-12-30, the Mac menu bar, a short README, the code in `lib/`, and the assistant doing several steps). Next, v3.2: presentation editing, layout and smoothness (Ben, 2026-12-30). Released before it: v3.0.0 (security); before that v2.16.0 (it holds everything of v2.15.0 to v2.15.3, which had no release of their own); before it v2.14.1. v2.8.2 has no Windows download (see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
 
 ## What it is
 Songs, Bible, presentations, media and backgrounds on a projector and extra screens; chords and remote control on phones. Long-term vision: one hub, later with sound and lighting. Desktop shell is **Tauri** (Rust, `src-tauri/`), which starts a bundled Node running the local server; the windows are web pages in the system web view (WebKit on Mac). Without Rust, `npm start` opens the browser version (library then in `~/lamp.db`).
@@ -20,10 +20,12 @@ Songs, Bible, presentations, media and backgrounds on a projector and extra scre
 - **The assistant (v2.11.0).** Ben found Gemini and the local model too unreliable, so LAMP reads requests itself. The order is: `commands.js` (text to a list of commands; no page, no server, tested in Node) → `assistant-do.js` (`Doer.run`: does each one and returns a line that says what really happened, with buttons and one Undo) → `helpdesk.js` and `themes.js`. Only the parts that were not understood (`left`) go to a model.
   - A command must be clear or it is not done: a question ("how do I…") never acts, a name that fits several songs gives buttons, and nothing is ever deleted from the library.
   - Gemini has one tool for all of this, `lamp_command`, which takes the same plain sentences. `Doer.seen(c)` = the congregation would see it; those need the tick in Settings.
-  - Apple's model (`localllm.plan`) gets a fixed list of actions and may only name things that were in the message (`planned`). In tests it still added actions that nobody asked for, so each is a button. It got questions about LAMP wrong even with the right part of the guide, so `gemini.help` shows that part of README.md instead: **what is written in README is what the assistant answers**.
+  - Apple's model (`localllm.plan`) gets a fixed list of actions and may only name things that were in the message (`planned`). In tests it still added actions that nobody asked for, so each is a button. It got questions about LAMP wrong even with the right part of the guide, so `gemini.help` shows that part of docs/GUIDE.md instead: **what is written in the guide is what the assistant answers**.
   - **Ben's aim (2026-12-29): no Gemini key and no Apple model needed; the assistant runs by itself on every computer.** So improve `commands.js` first, and never make a feature depend on a model. When he sends a sentence that failed, add it to `test/smoke.js`.
   - `commands.js` reads twice (v2.11.1): `clause` for clear requests, then `loose`, which starts from the library's titles found in the sentence. `loose` changes the service at once (Undo), and gives `{ do: 'maybe', options }` (buttons) for what people would see or hear. `which` takes the service and the day out of a sentence and puts `{ do: 'service' }` before the rest; `day` reads dates (day before month). `fixVerb` and `fixThing` correct command words, never names.
   - `DO.service` opens or makes the service, and the rest of the message goes there. If it must ask first, it returns `hold`, and the rest waits for the button.
+  - **Several steps (v3.1.0).** `services()` runs before `which` and reads whole requests about services: `{ do: 'service', from }` (copy or, with `open`, only open), `tell then`, `addFrom`, `rename`, `redate`, `reverse`. `source` turns "last week's" into `{ week }`, `{ last }`, `{ day }`, `{ name }` or `{ now }`; `from()` in `assistant-do.js` finds it and asks when it is not clear (also when the latest service is older than 13 days). `group` reads "the first two songs", "all the songs except X", "them"; `mixed` reads lists of different things with their own places (`{ do: 'several', list }`). A replacement without a name asks and keeps `asked`, so the next message can be just a title. `other` = the request has moved to another service, whose items are not known while reading; `either` and `orAdd` settle that when it is done.
+  - A wrong word in `POLITE` or `VERBS` changes many sentences: compare old and new on a list of sentences before keeping it ("next" in `POLITE` would have broken "next slide").
   - It reads English only. Its replies are in English too; Settings, the filter and the themes window are translated.
   - A new command: a rule in `commands.js`, a function in `DO`, a sentence in `test/smoke.js`.
 - **Next, v2.11.2: AI presenter on the Mac** (Ben agreed, 2026-12-29). It listens and suggests the Bible passage or slide; going live by itself only if turned on, and the operator's click always wins. Apple's `SpeechAnalyzer` (macOS 26 and later) worked in a trial with computer voices on Ben's Mac: English and French, first words after 0.04 to 0.21 s, helper program 94 KB. It needs `NSMicrophoneUsageDescription`. Singing was not tried. Windows and Linux later (Vosk's small English model is 40 MB, Apache-2.0).
@@ -137,9 +139,11 @@ The music director's panel is `public/md.js`, on the musicians' page (`/stage.ht
 - The song key: `readKey` in `song-editor.js` fills it from the chords until someone chooses one (`keyAuto`).
 
 ## File map
+Since v3.1.0 the code that lay loose in the main folder is in `lib/` and `server.js` is `server/index.js`; only `start.js` stays. Notes below that say `db.js` or `gemini.js` mean `lib/…`. `scripts/prepare.js` writes two small stand-ins into the packed app, `app/desktop.js` (started by `main.rs`) and `app/mcp.js` (the path people's AI assistants already have): keep them.
+
 | File | Role |
 |---|---|
-| `server.js` | opens the library, joins the parts in `server/`, listens; who counts as the operator |
+| `server/index.js` | opens the library, joins the parts in `server/`, listens; who counts as the operator |
 | `public/main/views.js`, `views.css` | the other layouts of the main window |
 | `public/main/slide-bg.js`, `drag.js` | a background dragged onto a slide; anything dragged into the service |
 | `public/main/simple-edit.js` | Simple: change the words of a song |
@@ -149,8 +153,8 @@ The music director's panel is `public/md.js`, on the musicians' page (`/stage.ht
 | `server/secure.js`, `public/line.js`, `public/ear.js` | the secure address, the open line there, and the MD's own microphone |
 | `public/md.js`, `corner.js`, `midi-ui.js` | the MD's page; the corner menu of the musicians' page; MIDI in Settings |
 | `server/files.js`, `pages.js`, `remote.js` | media and PowerPoint files; everything that is not `/api/`; the phone remote and its PIN |
-| `db.js` | SQLite library (songs, presentations, media, Bibles, settings, services, song history, Recently deleted); daily backups |
-| `merge.js` | puts two changed libraries together, against the copy both started from |
+| `lib/db.js` | SQLite library (songs, presentations, media, Bibles, settings, services, song history, Recently deleted); daily backups |
+| `lib/merge.js` | puts two changed libraries together, against the copy both started from |
 | `public/service.js` | saved services, song order, countdown and speaker's timer, Recently deleted, song history (`window.Services`) |
 | `public/music.js`, `spotify.js` | the Music tab and its player (`window.Music`); commands for the Spotify app on a Mac |
 | `public/operator.html` | the main window's page: only its HTML and the list of files it loads |
@@ -161,23 +165,25 @@ The music director's panel is `public/md.js`, on the musicians' page (`/stage.ht
 | `public/chords.js` | shared: chords, slides, slide drawing (`picture`: the one function that draws a designed, picture or video slide for the projector, Screens, Live, added screens and phones; `richBox` inside it), animation playback (`build`), transitions |
 | `public/theme.js` | light/dark and colour schemes (`LOOKS`; add a line to add a scheme) |
 | `public/general.js` | Settings › General (language, clock, metronome sound, updates) and the own Wi-Fi card |
+| `public/menu.js` | the Mac menu bar: the list and what each command does. `main.rs` (`menu`, `chosen`) only draws it and passes on the id. A new command: one line in `LIST`, one in `DO`, and translations. Mac only: on Windows and Linux it would put a bar inside the window |
+| `README.md`, `docs/GUIDE.md`, `docs/DEVELOPING.md` | the GitHub page (keep it short); the full guide, which the assistant also answers from; building and releasing |
 | `public/tour.js` | Settings › Help: the guided tour and the step-by-step guides |
-| `decktheme.js` | the slide editor in LAMP's colours (see The slide editor) |
+| `lib/decktheme.js` | the slide editor in LAMP's colours (see The slide editor) |
 | `public/i18n.js`, `public/lang/*.json` | other languages: see below |
-| `net.js` | addresses, internet check, the Mac's own Wi-Fi |
+| `lib/net.js` | addresses, internet check, the Mac's own Wi-Fi |
 | `public/deckhost.js` | the slide editor window (hosts DeckCraft in an iframe) |
 | `scripts/deckcraft.js` | downloads DeckCraft 0.21.0 (checksum verified) into `public/deckcraft/` |
-| `pptx.js` / `deckmake.js` | reads .pptx into slides / writes slides back to .pptx |
-| `deckfonts.js`, `fonts.js` | fonts for the editor, screens and phones |
-| `canva.js`, `drive.js`, `youtube.js`, `webimport.js`, `pdf.js`, `bible.js`, `search.js` | imports, sync and search |
-| `meaning.js` | songs close in meaning (v2.15): themes and rare words, no model; `ask` lets an AI turn the request into themes and words |
-| `export.js` | songs to PDF (own small PDF writer), OpenLP and CSV, saved in Downloads |
-| `translate.js` | Singable translation of a song (v2.9.1): counts syllables, asks Gemini (`gemini.say`) or Apple's model (`localllm.say`), asks once more for lines that do not fit, refuses the wrong script. Apple's model only for the languages in `APPLE` |
+| `lib/pptx.js` / `lib/deckmake.js` | reads .pptx into slides / writes slides back to .pptx |
+| `lib/deckfonts.js`, `lib/fonts.js` | fonts for the editor, screens and phones |
+| `lib/canva.js`, `lib/drive.js`, `lib/youtube.js`, `lib/webimport.js`, `lib/pdf.js`, `lib/bible.js`, `lib/search.js` | imports, sync and search |
+| `lib/meaning.js` | songs close in meaning (v2.15): themes and rare words, no model; `ask` lets an AI turn the request into themes and words |
+| `lib/export.js` | songs to PDF (own small PDF writer), OpenLP and CSV, saved in Downloads |
+| `lib/translate.js` | Singable translation of a song (v2.9.1): counts syllables, asks Gemini (`gemini.say`) or Apple's model (`localllm.say`), asks once more for lines that do not fit, refuses the wrong script. Apple's model only for the languages in `APPLE` |
 | `public/commands.js`, `assistant-do.js`, `helpdesk.js`, `themes.js` | the assistant: understands, does, finds problems, suggests themes |
 | `public/assistant.js` | the chat and Settings › AI |
-| `gemini.js`, `geminiquota.js`, `localllm.js`, `mcp.js` | Gemini, help from the guide; Apple's model; MCP |
+| `lib/gemini.js`, `lib/geminiquota.js`, `lib/localllm.js`, `lib/mcp.js` | Gemini, help from the guide; Apple's model; MCP |
 | `server/guard.js`, `server/shapes.js` | v3.0: limits, PINs, headers and page rules (CSP); what each request may contain |
-| `desktop.js`, `shell.js`, `platform.js`, `web.js`, `start.js` | launchers and desktop bridge |
+| `lib/desktop.js`, `lib/shell.js`, `lib/platform.js`, `lib/web.js`, `start.js` | launchers and desktop bridge |
 | `publish.command`, `mac-release.command`, `autopublish.sh`, `.github/workflows/build.yml` | releasing |
 | `test/smoke.js`, `test/server.js`, `test/service.js` | `npm test`: helpers; the real server and library; v2.8's parts and two laptops with a stand-in Google Drive |
 | `test/security.js`, `test/pages.js` | attacks on the real server (`npm test`); a library full of code, shown on every page (`npm run test:editor`) |

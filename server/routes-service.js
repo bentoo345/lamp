@@ -1,5 +1,5 @@
 // Services, what is live, messages, Recently deleted, the song history and music. How routes work: see api.js
-const openOS = require('../platform'), spotify = require('../spotify');
+const openOS = require('../lib/platform'), spotify = require('../lib/spotify');
 // Spotify and other music links: https addresses, or spotify: ones as the app copies them
 const musicLink = s => {
   s = String(s || '').trim().slice(0, 500); if (spotify.uri(s) && s.startsWith('spotify:')) return s;
@@ -14,6 +14,7 @@ module.exports = ({ db, live, files, drive, changed, exported }) => {
   return {
     'GET /api/services': all,
     'POST /api/services': async q => save(await q.body()),
+    'GET /api/services/items': q => db.service(q.get('uid')) || GONE,   // one service, without opening it
     'POST /api/services/open': async q => { const b = await q.body(); if (b.uid && !db.service(b.uid)) return GONE; db.setSet('service.open', b.uid || ''); return all(); },
     'POST /api/services/add': async q => { const b = await q.body(), s = db.service(b.uid); return s && Array.isArray(b.items) ? save({ uid: s.uid, items: [...s.items, ...b.items] }) : GONE; },   // to a service that need not be the one that is open
     // a template: a service kept to start others from. One with the same name is replaced
@@ -21,7 +22,7 @@ module.exports = ({ db, live, files, drive, changed, exported }) => {
       db.saveService({ uid: was && was.uid, name, day: '', bg: s.bg || null, items: s.items.filter(x => (x.t || 'song') !== 'song' && !(x.t === 'pres' && x.sub === 'Bible')), tpl: true }); return all(); },
     'POST /api/services/new': async q => { const b = await q.body(), t = db.service(b.from), s = save({ name: b.name, day: b.day, open: true, ...(t ? { bg: t.bg || null, items: t.items.map(({ k, ...x }) => x) } : { items: [] }) }); return { uid: s.uid }; },
     // the run sheet: one page, saved in Downloads and opened to be read or printed
-    'POST /api/services/sheet': async q => { const b = await q.body(), s = db.service(b.uid); if (!s) return GONE; try { const r = await require('../export').saveSheet({ ...s, items: live.setlist(s, true) }); if (b.show) openOS(r.path); return r; } catch (e) { return { error: String(e.message || e) }; } },
+    'POST /api/services/sheet': async q => { const b = await q.body(), s = db.service(b.uid); if (!s) return GONE; try { const r = await require('../lib/export').saveSheet({ ...s, items: live.setlist(s, true) }); if (b.show) openOS(r.path); return r; } catch (e) { return { error: String(e.message || e) }; } },
     'POST /api/services/delete': async q => { db.removeService((await q.body()).uid); drive.run({}); return all(); },
 
     'GET /api/live': () => live.liveNow(),
@@ -37,7 +38,7 @@ module.exports = ({ db, live, files, drive, changed, exported }) => {
     'POST /api/deleted': async q => { const b = await q.body(); if (b.restore) { const r = db.binRestore(+b.restore); changed(); return r || { error: 'That is no longer in Recently deleted.' }; } if (Array.isArray(b.forget)) files.emptyBin({ ids: b.forget.map(Number) }); return db.binList(); },
     'GET /api/history': q => db.plays(q.get('since')),
     'POST /api/history': async q => {
-      const b = await q.body(); if (b.export) { try { const r = require('../export').history(db.plays(b.since)); exported.folder = r.folder; return r; } catch (e) { return { error: String(e.message || e) }; } }
+      const b = await q.body(); if (b.export) { try { const r = require('../lib/export').history(db.plays(b.since)); exported.folder = r.folder; return r; } catch (e) { return { error: String(e.message || e) }; } }
       if (b.remove) db.unplay(+b.remove, String(b.day)); return db.plays();
     },
 

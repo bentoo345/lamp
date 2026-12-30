@@ -1,6 +1,6 @@
 // Everything that is not /api/: LAMP's own pages, fonts, uploaded files (in pieces, so that video can seek) and the slide editor in the colours of the main window.
 const fs = require('fs'), path = require('path');
-const deckTheme = require('../decktheme'), { isFile } = require('./files'), guard = require('./guard');
+const deckTheme = require('../lib/decktheme'), { isFile } = require('./files'), guard = require('./guard');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public');
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.ttf': 'font/ttf',

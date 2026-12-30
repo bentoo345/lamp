@@ -129,6 +129,12 @@ fn run(app: &AppHandle, port: u64, cmd: &str, arg: &Value) -> Value {
             }
             json!(hide)
         }
+        #[cfg(target_os = "macos")]
+        "setMenu" => {
+            let (a, spec) = (app.clone(), serde_json::from_str::<Value>(arg.as_str().unwrap_or("")).unwrap_or(Value::Null));
+            if spec.is_array() { let _ = app.run_on_main_thread(move || { if let Err(e) = menu(&a, &spec) { eprintln!("Menu bar: {e}"); } }); }
+            Value::Null
+        }
         "checkUpdate" => { tauri::async_runtime::spawn(update(app.clone(), true)); Value::Null }
         "escape" => {
             for w in app.webview_windows().values() {
@@ -141,6 +147,49 @@ fn run(app: &AppHandle, port: u64, cmd: &str, arg: &Value) -> Value {
             json!(app.dialog().message(arg.as_str().unwrap_or("")).title("LAMP").buttons(buttons).blocking_show())
         }
         _ => Value::Null,
+    }
+}
+
+// The Mac's menu bar, as public/menu.js describes it
+#[cfg(target_os = "macos")]
+fn menu(app: &AppHandle, spec: &Value) -> tauri::Result<()> {
+    use tauri::menu::{AboutMetadata, Menu, MenuItemBuilder, PredefinedMenuItem as P, Submenu};
+    let bar = Menu::new(app)?;
+    for top in spec.as_array().into_iter().flatten() {
+        let sub = Submenu::new(app, top["t"].as_str().unwrap_or(""), true)?;
+        for x in top["items"].as_array().into_iter().flatten() {
+            let t = x["t"].as_str();
+            if let Some(id) = x["id"].as_str() {
+                let mut b = MenuItemBuilder::with_id(id, t.unwrap_or(""));
+                if let Some(k) = x["k"].as_str() { b = b.accelerator(k); }
+                sub.append(&b.build(app)?)?;
+                continue;
+            }
+            sub.append(&match x["p"].as_str().unwrap_or("") {
+                "about" => P::about(app, t, Some(AboutMetadata {
+                    name: Some("LAMP".into()), version: Some(app.package_info().version.to_string()),
+                    copyright: Some("© 2026 Ben Too. Free software: GPL-3.0".into()), ..Default::default()
+                }))?,
+                "services" => P::services(app, t)?, "hide" => P::hide(app, t)?, "others" => P::hide_others(app, t)?, "all" => P::show_all(app, t)?, "quit" => P::quit(app, t)?,
+                "undo" => P::undo(app, t)?, "redo" => P::redo(app, t)?, "cut" => P::cut(app, t)?, "copy" => P::copy(app, t)?, "paste" => P::paste(app, t)?, "select" => P::select_all(app, t)?,
+                "min" => P::minimize(app, t)?, "max" => P::maximize(app, t)?, "full" => P::fullscreen(app, t)?,
+                _ => P::separator(app)?,
+            })?;
+        }
+        bar.append(&sub)?;
+        match top["id"].as_str() { Some("window") => sub.set_as_windows_menu_for_nsapp()?, Some("help") => sub.set_as_help_menu_for_nsapp()?, _ => {} }
+    }
+    app.set_menu(bar)?;
+    Ok(())
+}
+
+// Something in the menu bar was chosen: the main window does it
+fn chosen(app: &AppHandle, id: &str) {
+    if id == "update" { tauri::async_runtime::spawn(update(app.clone(), true)); return; }
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+        let _ = w.eval(&format!("window.__lamp&&__lamp('menu',{})", json!(id)));
     }
 }
 
@@ -234,6 +283,7 @@ fn main() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .on_menu_event(|app, e| chosen(app, e.id().as_ref()))
         .setup(|app| start(app.handle()))
         .build(tauri::generate_context!())
         .expect("LAMP could not start")

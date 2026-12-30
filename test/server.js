@@ -2,7 +2,7 @@
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), net = require('net');
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'lamp-test-')), file = path.join(home, 'lamp.db');
 process.env.HOME = process.env.USERPROFILE = home;   // nothing touches the real library, backups or settings
-const WebSocket = require('ws'), openDb = require('../db');
+const WebSocket = require('ws'), openDb = require('../lib/db');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 setTimeout(() => { console.error('FAIL  the server checks took too long'); process.exit(1); }, 60000).unref();
@@ -31,7 +31,7 @@ let n = 0;
     assert.ok((await api('/api/remote', null)).denied); await alive();
   });
   await t('extra files: fetched, checked, carried on after a break, taken away again (v2.16.0)', async () => {
-    const P = require('../packs'), zlib = require('zlib'), crypto = require('crypto'), sha = (b, k, e) => crypto.createHash(k).update(b).digest(e), wait4 = async f => { for (let i = 0; i < 80; i++) { const s = await api('/api/extras'); if (f(s)) return s; await wait(100); } throw Error('waited too long: ' + JSON.stringify(await api('/api/extras'))); };
+    const P = require('../lib/packs'), zlib = require('zlib'), crypto = require('crypto'), sha = (b, k, e) => crypto.createHash(k).update(b).digest(e), wait4 = async f => { for (let i = 0; i < 80; i++) { const s = await api('/api/extras'); if (f(s)) return s; await wait(100); } throw Error('waited too long: ' + JSON.stringify(await api('/api/extras'))); };
     const h = Buffer.alloc(512); h.write('package/../../evil.node'); h.write('00000000005\0', 124); h[156] = 48; const tgz = zlib.gzipSync(Buffer.concat([h, Buffer.from('hello'), Buffer.alloc(507 + 1024)])), big = crypto.randomBytes(3e6); let cut = true, asked = [];
     const files = http.createServer((q, r) => { asked.push(q.url + (q.headers.range || '')); const b = q.url === '/e' ? tgz : q.url === '/bad' ? Buffer.alloc(10) : big, at = +(/\d+/.exec(q.headers.range || '') || [0])[0]; r.writeHead(at ? 206 : 200); if (cut && q.url === '/m') { cut = false; r.write(b.subarray(0, 1e6), () => setTimeout(() => r.destroy(), 50)); } else r.end(b.subarray(at)); });
     await new Promise(r => files.listen(0, '127.0.0.1', r)); const F = 'http://127.0.0.1:' + files.address().port; P.fake({ engine: [['engine.tgz', F + '/e', tgz.length, sha(tgz, 'sha512', 'base64')]], small: [['m', F + '/m', big.length, sha(big, 'sha256', 'hex')]], best: [['b', F + '/bad', 10, 'ab'.repeat(32)]] });
@@ -68,7 +68,7 @@ let n = 0;
     assert.ok((await api('/api/remote', { do: 'list', as: 'md', pin: c.pin })).denied); assert.ok((await api('/api/remote', { do: 'now', pin: c.mdPin })).denied);
     await api('/api/services', { name: 'MD', day: '', open: true, items: [{ t: 'song', id: a }, { t: 'head', title: 'Word' }, { t: 'song', id: b }] });
     const l = await md({ do: 'list' }); assert.deepStrictEqual(l.items.map(x => x.title), ['MD one', 'Word', 'MD two']);
-    const { C } = require('../pdf'), S0 = state;
+    const { C } = require('../lib/pdf'), S0 = state;
     await md({ do: 'item', k: l.items[0].k }); await md({ do: 'step', d: 1 }); let s = await S0(); assert.strictEqual(s.slide, 1); const plain = s.song.body;
     await md({ do: 'cue', tok: 'Bridge' }); s = await S0(); assert.strictEqual(s.cued.name, 'Bridge'); assert.strictEqual(s.slide, 1);
     await md({ do: 'cue', tok: 'Chorus' }); s = await S0(); assert.strictEqual(s.cued.name, 'Chorus'); await md({ do: 'cue', tok: 'Chorus' }); s = await S0(); assert.strictEqual(s.cued, null); assert.strictEqual(s.song.body, plain);

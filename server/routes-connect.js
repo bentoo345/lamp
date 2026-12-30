@@ -1,6 +1,6 @@
 // Settings, screens and phones, and everything outside LAMP: this computer, Google Drive, Canva and the AI assistants. How routes work: see api.js
 const path = require('path'), QR = require('qrcode'), Screens = require('../public/screens');
-const shell = require('../shell'), openOS = require('../platform'), net = require('../net'), gemini = require('../gemini'), llm = require('../localllm'), listen = require('../listen'), packs = require('../packs'), { page } = require('./pages');
+const shell = require('../lib/shell'), openOS = require('../lib/platform'), net = require('../lib/net'), gemini = require('../lib/gemini'), llm = require('../lib/localllm'), listen = require('../lib/listen'), packs = require('../lib/packs'), { page } = require('./pages');
 
 module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port, phones, BACKUPS }) => {
   const OK = { ok: 1 };
@@ -22,7 +22,7 @@ module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port
     // the words on slides that are pictures (a PDF, Canva, a photo): { l: one text for each slide, '' where the slide has words of its own, left: pictures still to be read }.
     // It answers at once with what is known. One reader works at a time (v2.15.3: a new one for every slide change froze LAMP with a long PDF), and each picture is remembered
     'GET /api/listen/read': q => {
-      const p = db.presGet(+q.get('pres')), at = +q.get('at') || 0; if (!p || p.bible) return { l: [], left: 0 }; const C = require('../pdf').C, had = db.setGet('seen', {}), has = t => String(t || '').split(/\s+/).filter(w => /\p{L}/u.test(w)).length > 2;
+      const p = db.presGet(+q.get('pres')), at = +q.get('at') || 0; if (!p || p.bible) return { l: [], left: 0 }; const C = require('../lib/pdf').C, had = db.setGet('seen', {}), has = t => String(t || '').split(/\s+/).filter(w => /\p{L}/u.test(w)).length > 2;
       const ids = p.slides.map(s => has(s.text || (s.els && C.richText(s))) || has(s.words) ? [] : [s.img, ...(s.els || []).map(e => e.img || e.fimg)].filter(Boolean).map(Number)), order = [...ids.slice(at), ...ids.slice(0, at)].flat();   // from the slide that is live
       const file = id => { const m = db.mediaGet(id); return m && m.type === 'image' ? m.file : ''; }, todo = [...new Set(order.map(file))].filter(f => f && had[f] === undefined);
       if (todo.length && !reading && listen.pics) {
@@ -68,7 +68,7 @@ module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port
       return { title, slides: got.map((f, i) => ({ text: '', bg: null, img: files.add(title + ' – ' + (+b.page || i + 1), f.ext, f.data, 'pres'), ...(b.type === 'anim' ? { hold: true } : {}) })) };
     }),
   };
-  const aiNow = () => ({ ...ai(), connect: { command: process.execPath, args: [path.join(__dirname, '..', 'mcp.js')], env: {} } }), llmNow = async () => ({ ...llm.cfg(db), status: await llm.status(db) });
+  const aiNow = () => ({ ...ai(), connect: { command: process.execPath, args: [path.join(__dirname, '..', 'lib', 'mcp.js')], env: {} } }), llmNow = async () => ({ ...llm.cfg(db), status: await llm.status(db) });
   const assistants = {
     'GET /api/ai': aiNow,
     'POST /api/ai': async q => { const b = await q.body(), a = ai(); if ('on' in b) a.on = !!b.on; if ('edit' in b) a.edit = !!b.edit; db.setSet('ai', a); return aiNow(); },

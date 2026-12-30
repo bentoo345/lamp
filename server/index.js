@@ -5,8 +5,8 @@
 //   server/api.js      /api/ requests, with the routes in routes-library, routes-service and routes-connect
 //   server/pages.js    everything else: LAMP's pages, fonts and uploaded files
 const http = require('http'), fs = require('fs'), path = require('path'), { WebSocketServer } = require('ws');
-const openDb = require('./db'), makeFonts = require('./fonts'), makeCanva = require('./canva'), makeDrive = require('./drive'), net = require('./net');
-const makeLive = require('./server/live'), makeFiles = require('./server/files'), makeRemote = require('./server/remote'), makeMd = require('./server/md'), makeMidi = require('./server/midi'), makeVoice = require('./server/voice'), makeSubs = require('./server/subs'), secureLine = require('./server/secure'), guard = require('./server/guard'), makeApi = require('./server/api'), makePages = require('./server/pages');
+const openDb = require('../lib/db'), makeFonts = require('../lib/fonts'), makeCanva = require('../lib/canva'), makeDrive = require('../lib/drive'), net = require('../lib/net');
+const makeLive = require('./live'), makeFiles = require('./files'), makeRemote = require('./remote'), makeMd = require('./md'), makeMidi = require('./midi'), makeVoice = require('./voice'), makeSubs = require('./subs'), secureLine = require('./secure'), guard = require('./guard'), makeApi = require('./api'), makePages = require('./pages');
 
 const isLocal = a => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(a);
 // The operator is this Mac addressed as this Mac: a website that points its own name at 127.0.0.1 does not count
@@ -41,8 +41,8 @@ function start(dbFile, base = 8000) {
 
   // nothing is sent while the parts are being put together: the server does not listen yet
   const live = makeLive({ db, fonts, send }), canva = makeCanva(db, port), md = makeMd({ db, live, tell: m => send(m, windows) }), remote = makeRemote({ db, live, md }), mds = c => c.md && remote.isMd(c.md), voice = makeVoice({ db, live, md, tell: m => send(m, mds) }), midi = makeMidi({ db, live, md, voice: () => voice, tell: m => send(m, windows) }); live.setVoice(voice.on);
-  require('./packs').init(path.dirname(dbFile), over => { send({ type: 'extras', ...require('./packs').status() }, windows); if (over) { const l = require('./listen'); send({ type: 'heard', state: l.status() }, windows); voice.sync(); } }); const mic = require('./server/mic'); mic.init(() => all().filter(c => c.main && c.readyState === 1).pop());
-  const ears = require('./listen'), subs = makeSubs({ live, send }); ears.tell(m => { send(m, windows); subs.hear(m, ears.status().subs); });
+  require('../lib/packs').init(path.dirname(dbFile), over => { send({ type: 'extras', ...require('../lib/packs').status() }, windows); if (over) { const l = require('../lib/listen'); send({ type: 'heard', state: l.status() }, windows); voice.sync(); } }); const mic = require('./mic'); mic.init(() => all().filter(c => c.main && c.readyState === 1).pop());
+  const ears = require('../lib/listen'), subs = makeSubs({ live, send }); ears.tell(m => { send(m, windows); subs.hear(m, ears.status().subs); });
   const tellVoice = () => { const l = all().filter(c => c.readyState === 1 && mds(c)); voice.connected(l.length, l.length > 0 && l.every(c => c.mic)); };
   const full = req => !isOperator(req) && all().filter(c => c._socket && c._socket.remoteAddress === req.socket.remoteAddress).length >= 150;   // open lines from one device
   const server = http.createServer(), wss = new WebSocketServer({ server, maxPayload: 1e6, verifyClient: ({ req }) => sameOrigin(req) && !full(req) }); wss.on('error', () => {});

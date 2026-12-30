@@ -19,5 +19,5 @@ try { require('child_process').execFileSync(process.execPath, [path.join(__dirna
 
 // With Rust installed this opens the desktop app; without it, LAMP opens in the browser
 let rust = true; try { require('child_process').execSync('cargo --version', { stdio: 'ignore' }); } catch { rust = false; }
-const app = spawn(rust ? 'npm run icons && npx tauri dev' : 'node web.js', { cwd: __dirname, stdio: 'inherit', shell: true });
+const app = spawn(rust ? 'npm run icons && npx tauri dev' : 'node lib/web.js', { cwd: __dirname, stdio: 'inherit', shell: true });
 app.on('close', code => process.exit(code || 0));

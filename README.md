@@ -1,480 +1,57 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg"><img src="docs/images/logo-light.svg" width="140" alt="LAMP logo: an oil lamp whose flame is a set of sound levels"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg"><img src="docs/images/logo-light.svg" width="120" alt="LAMP logo: an oil lamp whose flame is a set of sound levels"></picture></p>
 
-<h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/wordmark-dark.svg"><img src="docs/images/wordmark-light.svg" width="360" alt="LAMP: Lights, Audio, Media and Projection"></picture></h1>
+<h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/wordmark-dark.svg"><img src="docs/images/wordmark-light.svg" width="320" alt="LAMP: Lights, Audio, Media and Projection"></picture></h1>
 
-*“Your word is a lamp to my feet and a light to my path.” (Psalm 119:105)*
+<p align="center">Songs, Bible, slides and media on the projector,<br>with live chords on every musician's phone. Free, for Mac, Windows and Linux.</p>
 
-A free, open-source worship presentation app for Mac, Windows and Linux: songs, Bible, slides and media on the projector, with live chords on every musician's phone.
+<p align="center"><b><a href="https://github.com/bentoo345/lamp/releases/latest">Download</a></b> · <a href="docs/GUIDE.md">Guide</a> · <a href="CHANGELOG.md">What's new</a> · <a href="https://github.com/bentoo345/lamp/issues">Report a problem</a></p>
 
-![version](https://img.shields.io/badge/version-2.1.4-e0a63a) ![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-555) ![built with](https://img.shields.io/badge/built%20with-Tauri%20%2B%20Node.js-24c8db) [![licence](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
+<p align="center"><img src="https://img.shields.io/github/v/release/bentoo345/lamp?color=e0a63a&label=version" alt="Newest version"> <img src="https://img.shields.io/badge/Mac%20%7C%20Windows%20%7C%20Linux-555" alt="Mac, Windows and Linux"> <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-blue" alt="Licence: GPL-3.0"></a></p>
 
-**[Download the latest release](../../releases/latest)** · [Run from source](#run-from-source) · [How to use](#using-lamp) · [Changelog](CHANGELOG.md)
+![The LAMP window: songs, preview, live slides and screens](docs/images/operator.png)
 
-![LAMP operator window](docs/images/operator.png)
-
-## The idea
-One hub for running a service. Projection and media are here today; sound mixing assisted by AI and lighting control are planned and **not built yet**.
-
-## Features
-- **Slide editor:** press ✎ on any presentation to edit it in a full PowerPoint-style editor (DeckCraft), then **Done**. Your fonts are loaded for you, and PowerPoint animations and transitions are kept. Tables and charts are drawn for the projector as you save; a few other items (such as SmartArt) stay in the file but do not show. Right-click a presentation for slide order, backgrounds and video-slide settings. The editor is downloaded once, on first start or build (`npm run deckcraft` repeats it). **Done** saves and **Cancel** discards. The editor follows LAMP's light or dark setting.
-- **Appearance:** Settings > General has six colour schemes with previews. The slide editor follows them.
-- **Empty first slide:** a song without an *Intro* section goes live on its background with no words; press **Next** for the first words. Add an Intro section to leave it out. If you searched for words, a double-click still jumps to the slide that has them.
-- **Canva:** import a presentation as editable slides, still pictures or animated videos (only editable slides can be changed, and they do not bring Canva's animations).
-- **Drive mirrors your library:** songs are kept in one library file; deleted media and backgrounds are removed from Drive at the next sync (the visible folder’s copies go to the Drive bin).
-- **Type:** Inter for the interface and lyrics, with Plus Jakarta Sans headings, JetBrains Mono clocks, Geist in the dark console, and SF Pro on Apple devices. Song and slide fonts can still be changed.
-- **Coloured messages:** send band messages in yellow (default), red or blue.
-- **Look:** a short loading window on start-up, and on macOS a Dock icon that follows light and dark mode while LAMP is open.
-
-- **Songs:** searchable library with sections, chords, transpose, Nashville numbers, several artists per song, and import from SongSelect PDF (experimental), OpenLP song files (.xml), text chord charts and ChordPro, from the "+ Add song" menu or by dropping files or folders on the list. Filter by key, theme, time signature, BPM or chords, edit one song by section or as one text, change many at once, and export to PDF, OpenLP or CSV. Import removes copyright notes, page labels, bar lines and repeat signs, (N.C.) and directions such as (To Ch. 3), and joins split words like "Ho - ly".
-- **Added screens:** make your own stage screens, TV screens or livestream lower thirds, each with its own formatting. Open one on a connected display, or on any phone, tablet or computer on the same Wi-Fi.
-- **Layouts:** five layouts of the same window, under **Settings › General**: LAMP's own, a Simple one for somebody who has never used LAMP, and three that follow FreeShow, OpenLP and Churchfront Screens. See [Layouts](#layouts).
-- **Metronome:** follows each song's tempo and time signature, and beats together on every added screen. Choose its sound under **Settings › General**.
-- **Languages:** use LAMP in English, Vietnamese, Khmer, Simplified or Traditional Chinese, Malay, Indonesian or Tamil (**Settings › General**). The phones follow. Songs, slides, Bible text and names are never translated, and the slide editor and some technical set-up text stay in English. The translations were made with AI, so corrections are welcome: they are in `public/lang`.
-- **Bible:** import your own Bible from CSV. The Bible tab opens on the list of all books; click a book to see its chapters. The version picker and Import button sit at the top. Or search by reference or abbreviation (John 3:16, Jn 3:16-18, 1 Cor 13, Ps 23, Rom 8:28,31) or by any words. Click a verse to preview it and double-click to send it live, like everywhere else in LAMP. Shift-click selects a range, and the buttons stay greyed out until something is selected. No Bible text is included with LAMP.
-- **Two languages on one slide:** a second language under each line of a song, or two Bible versions together. Paste the translation, or let AI draft one that fits the tune.
-- **Run sheet:** the service on one printable page, with keys, song sections and notes.
-- **The service on phones:** musicians can open any song in the service to practise, without changing what is live.
-- **Saved services:** start from a template, or keep a list of your services, like folders. Name and date each one, give it its own background (or one for each part), open or copy an earlier one, and add headings, notes, countdowns and music. Several people can plan on their own laptops (see [Google Drive sync](#google-drive-sync)).
-- **Song order:** arrange a song for one service (V1 C V2 C B C) and still change it on the spot with a key.
-- **Timers:** a countdown on the main screen, and a speaker's timer that only confidence screens show.
-- **Recently deleted and song history:** get things back for 30 days, and see how often each song was used.
-- **Music:** play your own sound files, and Spotify links through your own Spotify app (on a Mac).
-- **Whole service on one page:** the order of worship runs top to bottom in the Live column, with a coloured title bar for each part (songs blue, presentations purple, media green); keep pressing Next, or Prev to go back.
-- **Hotkeys and settings:** press a key to jump the live song to its chorus, bridge, verse and so on. Orange tags at the top right of each section in the Live column remind you of its key. An experimental option (off by default) also tags the screens that show a slide. **Settings** (bottom of the left column) opens a pop-up where you can turn hotkeys on or off, remap every key and choose which tags to show.
-- **Live control:** separate Preview and Live columns, service order, cross-fades, and Show, Black or Desktop output. A clock and the computer's battery level sit at the top.
-- **Lyrics that stay put:** "Split: 2 lines" puts exactly two lines of the song on the projector (the last slide of a section may have fewer). Each line stays on one line and the whole song uses one text size. Preview and Live cards never squeeze words; a long line simply wraps.
-- **Phones:** musicians on the same Wi-Fi scan a QR code and follow along with chords and the metronome. No app to install, and you choose what they see.
-- **The Mac as the host (experimental):** **Settings › Connections** lists the addresses phones can use, tests the Mac's internet and shows which phones are connected, so you can run a band without a router (see below).
-- **LAMP AI:** press **AI** in the left rail and say what you want: add songs to the service, set the metronome, send the band a message, or find out why nothing is showing. It works offline, without a key. Gemini and Apple's model are optional helpers (see below).
-- **AI assistants (MCP):** let Claude or Gemini run LAMP for you: search songs, put one live, jump to the chorus, look up a Bible passage, black out the screen, or write a new slideshow (see below).
-- **Saves and releases itself:** in a Git copy of the project, each start commits, pushes and publishes the GitHub Release for the new version.
-- **Presentations:** import PowerPoint (editable, including embedded fonts), PDF or pictures, bring in Canva designs, and edit slides in the app.
-- **Transitions and animation:** cross-fade, push, wipe, zoom or cut between slides, PowerPoint click animations within a slide (appear, fade, fly, wipe, zoom, blinds, chequerboard, box, circle, diamond, split, wheel, wedge, strips and more), and animated Canva slides.
-- **Media and backgrounds:** pictures, video and looping backgrounds.
-
-## Without a router: your own network for the band
-Phones need to reach the Mac over Wi-Fi. On busy networks (churches, schools, hotels, guest Wi-Fi) that often fails: many have *client isolation* or a firewall, so devices can reach the internet but not each other, and LAMP cannot get past it. The cure is a network only you control. Open **Settings › Connections** for the Mac's addresses, a QR code, the phones connected, and a check of the Mac's firewall (a *Block all incoming connections* setting stops every phone).
-
-1. **A small travel router (most reliable).** About US$25 to 40 (for example GL.iNet or TP-Link). Plug it into power only, then join the Mac and every phone to it. No internet or venue network needed, and it works the same every week. The Mac has no internet on it, so YouTube, Canva and the assistant do not work during the service; songs, slides and phone chords do.
-2. **The Mac makes its own Wi-Fi, with nothing plugged in (experimental).** In **Settings › Connections**, under *No router?*, press **Turn on the Mac’s Wi-Fi**. macOS asks for your password (LAMP never sees it), and a few seconds later the phones can join; the address and QR codes change by themselves. The first time, choose the Wi-Fi’s name and password in the Mac’s Sharing settings: LAMP shows the steps, and will not start a network that has no password. The Mac leaves its present Wi-Fi and has no internet meanwhile. LAMP adds one harmless network entry, *LAMP network*, so that the Mac has something to share from; **Remove what LAMP added** undoes it. If the button does not work on your macOS, the steps to switch it on by hand are below it. Apple does not support this use, so try it well before a service.
-3. **The Mac shares another connection.** The Mac shares *from* an iPhone on a USB cable (Personal Hotspot on, tap Trust) or Ethernet through an adapter; it cannot share the Wi-Fi it is itself using. In **System Settings › General › Sharing › Internet Sharing**, share from that connection to computers using *Wi-Fi*, set a name and a WPA2/WPA3 password, and switch it on. Phones join it like any Wi-Fi (their addresses start `192.168.2.`). Some Macs and macOS versions let phones see the network but not join it; try another channel in *Wi-Fi Options*, restart, or use option 1.
-4. **Everyone on one iPhone hotspot.** Join the Mac and all phones to the iPhone's Personal Hotspot (turn on *Maximise Compatibility*). If a phone joins but never appears in the phone count, the hotspot is not letting devices talk to each other.
-
-The first time, macOS asks whether LAMP may accept incoming connections: choose **Allow**. LAMP changes the Mac's network settings only when you press **Set up** or **Remove the network entry**. Not tried by the developer: option 2 with real phones, and whether an iPhone hotspot isolates devices.
-
-## LAMP AI (the built-in assistant)
-Press **AI** in the left rail and type what you want, in English. It needs no key, no account and no internet: LAMP reads your request itself, on this computer, and uses the names in your own library. Small typing mistakes are fine, and so is looser wording, such as "we won't be doing Amazing Grace this week". If people would see or hear the change at once, or LAMP is less sure, it shows buttons first.
-
-| You can say | |
-|---|---|
-| **The service** | "add Amazing Grace, How Great Thou Art and Psalm 23" · "put it after the welcome" · "remove the third song" · "move the offering to the end" · "replace Holy Holy Holy with Be Thou My Vision" · "add three songs about grace" · "add a heading called Communion" |
-| **Which service** | "add Amazing Grace to a new service on 4 January" · "add Psalm 23 for Sunday" · "make a youth service for Friday with Amazing Grace" · "open the service on 3 January". Without a day or a name, it is the service that is open. A service is only a list of things for a day, so any occasion works: "I have something on 4 January" · "add Amazing Grace to 4 January" · "we have a youth camp on 8 January, add Psalm 23" |
-| **The screens** | "show Amazing Grace" · "go to the chorus" · "next slide" · "black screen" · "show the words" · "start a five minute countdown" |
-| **The band** | "set the metronome to 72" · "tell the band last chorus twice" · "start a 30 minute timer" |
-| **Songs** | "change Amazing Grace to the key of G" · "find songs about hope" · "songs in E" · "when did we last sing Amazing Grace?" · "suggest themes for my songs" |
-| **Help desk** | "nothing is showing on the projector" · "the phones cannot connect" · "there is no sound" · "check everything" |
-
-Several things in one message are fine. Every part gets its own line that says what really happened. If a name fits several songs, LAMP asks which one. **Undo** takes back the whole message. It never deletes anything from your library.
-
-**Help desk.** LAMP looks at what is really going on (is the main screen open, is Black on, are phones connected, is a song missing) and gives you a button that puts it right.
-
-**Songs from the web.** If a song is not in your library, ask for it by name ("add Amazing Grace by John Newton to the service") and press **Find it on the web**. LAMP finds pages with a plain web search (if you have a Gemini key, Google Search is a backup), opens the best one, reads the chord chart or lyrics from it with LAMP's own importer, and saves a **new** song. It never types the lyrics itself and never overwrites a song you already have. It tells you which website it used and the song's first line; always open the song and check the words and chords, because web charts are often wrong. If you name a key ("in the key of E"), LAMP reads the key the chart is really written in from its chords and moves the chords to yours, and says so. To change the key of a song you already have, say "change Amazing Grace to the key of G"; this also repairs a song whose key label does not match its chords. Pages that load their chords with JavaScript or refuse automated visitors cannot be read; LAMP tries the next result; or paste a link, or the song itself. Only public web pages are opened, one at a time, and never addresses on your own network. **Licensing:** most lyrics and chord charts are copyrighted. Use this for public-domain hymns and for songs your church licence (for example CCLI) covers; LAMP shows a reminder the first time. For licensed charts, **Add song › SongSelect PDFs** remains the proper route.
-
-**Two optional helpers** in **Settings › AI**, for what LAMP cannot read by itself:
-
-- **The Mac's own AI** (Apple's model; a Mac with an Apple chip, macOS 26 or later, and Apple Intelligence turned on): free, on by itself, nothing to download, and nothing leaves the Mac. When the song search finds nothing, it looks for songs that fit ("for a friend in hospital"). It drafts translations, and it works out loosely worded requests, such as "the drummer thinks 68 would be better". It can be wrong, so it shows you buttons and does only what you press.
-- **Gemini** (Google, needs a free key): longer jobs, conversation, writing a slideshow or drawing a background. Get a key at `aistudio.google.com/apikey` (**Create API key**), paste it in **Settings › AI**, press **Save key**, then **Test and list models**. It cannot make photographs. It may change what is on the screens only if you tick **Let Gemini change what is on the screens**.
-
-**Gemini's free limits.** The free Gemini allowance is small and Google changes it without notice. Limits belong to your Google project and to each *model* separately (so a new key in the same project gives you nothing), and daily limits reset at midnight Pacific time. In practice regular Flash models allow only a handful of requests a day, while **Flash-Lite** allows far more, so LAMP defaults to Flash-Lite; **Test and list models** in Settings › AI suggests the most generous model for your key. Each question costs one request and each job (add a song, build a service) a few more. LAMP keeps requests small, and when one model's allowance runs out it moves to the next model automatically and pauses the empty one until it resets. **Settings › AI › Usage and limits** shows what LAMP has sent today (requests and tokens per model), the limits Google has told it about, which models are paused, and when daily limits reset. Google does not let apps ask how much allowance is left, so these are LAMP's own counts for this Mac (use of the same key elsewhere also counts); the true figures are in Google AI Studio (aistudio.google.com, Usage).
-
-Ways to stay within the free allowance: use Flash-Lite; ask for several things in one message; do the building before the service rather than during it; and press **New chat** for unrelated questions. There is no unlimited free Gemini. If you outgrow it, Google's pay-as-you-go tier is inexpensive for this kind of use (its terms say paid-tier data is not used to improve Google's products, which the free tier's can be). What LAMP does by itself has no limits.
-
-**Privacy:** what LAMP does by itself, and what Apple's model does, stays on your computer. A web search for a song sends its title to a search site. If you use Gemini, only what LAMP could not do itself is sent to Google, with the song, service and Bible text that Gemini looks up. On the free tier Google may use this to improve its products, so do not type private information. The key is kept only in LAMP's own data on your computer.
-
-## Listening
-**Which computers?** A Mac with an Apple chip and macOS 26 or later can do this at once. On Windows, Linux and other Macs, open **Settings › AI** and press **Add** under **Listening**. LAMP fetches the files itself, once; there is no other program to install, and it works without the internet afterwards.
-
-| | Download | Good for |
-|---|---|---|
-| **Small** | about 82 MB | clear speech, a microphone close by |
-| **Best** | about 670 MB | a noisy room, accents and mumbling; it also writes full stops and commas. For a computer with 16 GB of memory |
-
-If both are there, LAMP uses Best. **Remove** deletes them again. They understand English. The first time, the computer asks whether LAMP may use the microphone.
-
-Two buttons above the live slides use the computer's microphone: **AI control** and **Subtitles**. Use either, or both. Press again to turn it off.
-
-**AI control follows.** In a song it goes to the next slide as the last words are sung, or to another part. In a presentation it goes to the slide whose words are being spoken: a line of it, or a few words that other slides do not have. When a speaker uses other words, the Mac's own AI (if it has one) first suggests the next slide and moves when the next sentence agrees. PDFs work too: their words are kept when you import them. Older PDFs, Canva slides and photos are read once by the Mac, in the background.
-
-**AI control does what you ask:**
-
-| Say | What happens |
-|---|---|
-| "Can we do Amazing Grace", "put up Amazing Grace" | the song goes live |
-| "Add Amazing Grace to the service" | it goes to the end of the service |
-| "Add this song", "put this song up" | the same, for the song in Preview |
-| "Next song", "previous song" | the next or previous song of the service |
-| "Next slide", "previous slide" | the same as Next and Prev, animation clicks first. During a song, say it on its own |
-| "Turn to John 3:16"; "verse 18" while a passage is live | the passage is offered; the verse is shown |
-| "Black screen", "clear the screen", "show the words" | the same as Black, Clear and Show |
-
-Everyday and broken English work, and a title that is heard slightly wrong. **Undo** is in the button underneath for a few seconds. When LAMP is not sure, that button shows its guess: press it to accept. Whatever you press comes first: AI control then waits five seconds. Untick **Act by itself** to get suggestions only. Pick your kind of English (Singapore, India, Australia and others) in the list next to it. You can also type "start listening" or "stop listening" in the AI.
-
-**Subtitles** shows what is said on your **Lower third** (add one under Screens), two lines at a time, in the place of the slide's words. They go away a few seconds after the last word. Songs keep their own words. For another added screen, press its **Edit** and tick **Live subtitles**: they run along the bottom. Subtitles are off again each time LAMP stops listening, so a microphone never puts words on a livestream by surprise.
-
-Choose the spoken language in the list; the first time, macOS may need to fetch Apple's speech file for it. Malay is not among Apple's languages. "Next slide" and Bible verses are understood in English only. Speech recognition makes mistakes, with names above all. For good results, use the sound from the mixer as the Mac's microphone (System Settings › Sound › Input).
-
-**Move slides by itself** lets LAMP turn the slides of the song or passage that is live. It is off until you tick it. Verses and other songs always wait for you. Whatever you press comes first: LAMP then waits five seconds. It never moves while the screens are black or cleared.
-
-- It needs a Mac with macOS 26 or later and an Apple chip, and listens for English. On other computers the button is not shown. It is not in the Simple layout.
-- The first time, macOS asks whether LAMP may use the microphone. If you said no: **System Settings › Privacy & Security › Microphone**. If the Mac has no speech file for English yet, LAMP asks before macOS fetches it from Apple.
-- Speech works best. Singing with a loud band is harder: a microphone feed from the sound desk with only the voices helps. LAMP uses the microphone chosen in **System Settings › Sound › Input**.
-- Nothing leaves the Mac, and no sound or words are kept.
-
-## AI assistants (MCP)
-LAMP includes an [MCP](https://modelcontextprotocol.io) server, so assistants such as **Claude Desktop**, **Claude Code** and **Gemini CLI** can work the app while you talk to them: "find our songs about grace and put the best one live", "go to the chorus", "black out the screen", "show John 3:16-18" or "make a welcome slideshow from these announcements".
-
-1. Open LAMP and go to **Settings › AI**. Assistants are allowed to control the screens by default (untick to block them). Tick **Let assistants add and edit songs and presentations** only if you want them to; they can never delete anything.
-2. Open the section for your assistant. It shows the exact lines to paste, with this computer's paths filled in, and a **Copy** button.
-3. Restart the assistant (Claude Desktop) or run the command (Claude Code). Keep LAMP open while you use it.
-
-Assistants can search the library, read a song, list presentations and media, look up the Bible you imported, put an item live, move to the next or previous slide, a numbered slide or a named section, black or clear the screen, set the fade and lines per slide, control a live video, and add songs or text slideshows. They cannot change the service list yet. The MCP bridge runs on your Mac and sends nothing anywhere itself, though what you ask the assistant and what it reads from LAMP go to that assistant's own service. Do not use it with songs you do not want an AI service to see. The Gemini phone and web apps cannot use local MCP servers, but Gemini CLI can.
-
-## Music director (MD mode)
-In **Settings › Connections**, choose **Music Director**, tick the switch and scan the code on the MD's phone or iPad, then type the PIN. On an iPad the chart stays in view beside or above the buttons; on a phone there are only buttons.
-
-- **Sections:** tap one to go to it. It waits until the section being sung has finished (**After this**), and every musician sees "Next Chorus" at the top until then. Press **Now** first to go at once; it counts for one press. Tap it again to take it back.
-- **Chords, in the song:** tap a chord of the slide (its word is under it), then the new one. It takes the old chord's place in every musician's chart, on green, for as long as the song is live. **Only this one** changes, unless you choose **Everywhere in this part**. On an iPad you can also tap the chord in the chart itself. **Original chords** puts them back. The song in your library is not changed. To have the changes back on Sunday, press **Keep…** (see Rehearsal).
-- **Chords, on the spot:** for free moments, tap a chord without choosing one first. Everyone sees it large at the top, in their own key, capo or numbers, until **Back to the chart** or the next section. **More** has minor or major, 7, sus, flat, another bass note, **Loop** for several in a row, and **Follow my keyboard**.
-- **Metronome:** tap the tempo at the top. Turn the ring, tap the beat or press **−** and **+**; the whole band follows. **Song's own tempo** goes back.
-- **Service:** the open service. Tap a song and it goes live.
-- **Lower, Higher, Speed up, Slow down:** one tap tells the band, from any tab.
-- **Rehearsal**, in the corner button: keeps what the band decided, for the song that is live, with this service. The card shows the changed chords, a new tempo, the song's order and notes for the band. Drag a section to move it. Press **Change** to add sections or take them out; whatever has a red minus sign goes when you tap it. A note can be for the whole song or for one part. Then press **Keep**. **As just played** takes over the order you have just played. It all comes back whenever the song goes live in this service. The library and other services keep the song as it was. A copy of the service keeps it too.
-- **The corner button:** back to the chords, Rehearsal, the MD's own key and text size, what a Bluetooth page-turner pedal does, light or dark, and sign out.
-
-Only a device signed in with the MD's PIN, or the computer, can start, stop or change the metronome. The MD's phone cannot open your library or black the screens. On the computer, whatever the MD called is shown over Live.
-
-**Voice commands** (on Windows, Linux and older Macs, first add Listening in Settings › AI): tick **Voice commands** under **Music Director** in Settings › Connections. On the MD's page, hold the button, speak and let go; a short tap also works, and LAMP then listens for about two seconds. Slide your finger off the button to cancel. LAMP shows what it understood, with **Undo**. Say a song's name ("can we do Amazing Grace") and it goes live, also when it is only in the library; "next song" works too. English only.
-
-**Which microphone:** the computer's (the one chosen in System Settings › Sound), or the MD's own phone or tablet. For the second, open the corner button on the MD's page, choose **Use this device's microphone** and press **Continue**. The browser warns that it does not know the certificate, because your own computer made it: on an iPhone or iPad press **Show Details**, then **visit this website**; on Android press **Advanced**, then **Proceed**. Do this only on your own Wi-Fi. Then tap the voice button once and allow the microphone.
-
-You can say:
+## What it does
 
 | | |
 |---|---|
-| Sections | "chorus", "verse two", "bridge now", "chorus after this", "again", "from the top" |
-| Slides | "next", "go back" |
-| Chords | "six minor", "one five six minor four", "E over G sharp", "four to six minor", "original chords"; choose a chord on the page, then say the new one, or "change this chord to six minor"; "change the first D to G", "all the Ds to G", "flat 7", "diminished 2" |
-| The band | "lower" or "play less", "higher" or "play more", "speed up", "slow down", "last time", "wrap up" |
-| Songs | "go to Morning Light", then "go" or tap **Go** |
-| Others | "stop the metronome", "undo" |
+| **Songs** | Import from SongSelect, OpenLP and ChordPro, transpose, and arrange for each service |
+| **Bible** | Your own Bibles, found by reference or by words |
+| **Slides** | PowerPoint, PDF and Canva, with a full slide editor inside LAMP |
+| **Phones** | Musicians scan a code for chords in their own key. No app to install |
+| **Remote** | Run the service from a phone, or lead the band from the music director's page |
+| **Screens** | Projector, confidence screens and livestream lower thirds, each with its own layout |
+| **Sharing** | Several people plan the same service through Google Drive |
+| **LAMP AI** | Type or say "add Amazing Grace to Sunday". It runs on your own computer, with no key |
 
-The microphone is open while an MD's page is connected (only the MD's own, if every MD uses their own), but what it hears is thrown away except while the button is held. No sound is kept or sent anywhere.
-
-## MIDI (Mac)
-Connect a pedal, pad or keyboard to the Mac by USB or Bluetooth, then tick **Use MIDI pedals, pads and keyboards** in **Settings › Hotkeys**. Click an action (next slide, verse, chorus, bridge, black and others), then press the pad: from then on the pad does it, at once. In Ableton Live, choose the MIDI output called **LAMP**.
-
-**Follow my keyboard** shows the chords you play to every musician, until the next song or section. Switch it on with a pad, or on the MD's phone under **Chords**, **More**. It needs three notes or more held together.
-
-## Phone remote and messages
-
-**Phone remote:** open **Settings › Connections**, choose **Remote**, tick **Allow remotes**, then scan the QR code on a phone on the same network and enter the PIN. You see every slide of the live item from top to bottom: tap one to jump to it, or use **Prev**, **Black** and **Next**. Everything else comes out of the round button in the corner. To the left:
-
-- **Service:** the open service; tap an item to show it.
-- **Songs:** the whole library, with search.
-- **Bible:** browse books and chapters, or search a reference or word; show a verse or a passage.
-- **Presentations:** all of them, with search. Live slides show as pictures. An animated slide has one card before clicking and one per click, so you can see what Next will bring (new items are outlined in orange; video slides show the frame each click stops on); tap any card to jump there.
-- **Media:** videos and pictures, with search.
-
-Upwards: **Message**, **Text size**, **Chords** and **Music director**. **Remote**, in the round button there, switches back (PIN needed).
-
-The remote is off by default and **New PIN** replaces the old one. The connection is not encrypted, so use a network you trust. After ten wrong PINs a phone has to wait five minutes, and phones that ask too much are slowed down.
-
-**Messages:** open **Messages** in the left column, type and press Enter. Choose where it goes under **Send to** (main screen, musicians' phones, any added screen) and how long it stays (**Clear after**). **Quick phrases** send with one click: press **Edit** to write your own, or **Keep as phrase** to save what you have typed. Phones with the remote can use them but not change them.
-
-The version you are running is shown at the bottom of **Settings**.
-
-## Appearance and help
-
-**Settings › General** has six colour schemes, each with a light and a dark side, shown as previews: LAMP Classic, Sunday Coffee, Midnight Mocha, Olive Grove, Still Waters and Rose of Sharon. **Theme** there sets the app to follow your computer's dark or light mode, or to stay dark or light. Screens (the projector, confidence monitors) stay black. The phone remote is always dark. The musician phone view is dark by default and has Light mode and Dark mode in its corner button. The slide editor has the same colours. **Settings › Help** has a guided tour of the window, short step-by-step guides, quick fixes and answers to common problems.
-
-## Services
-
-Open **Service** in the left column to see all your services, with their dates. Click one to open it, and **All services** to go back. **⋯** beside a service renames, copies or deletes it. Changes are saved as you make them.
-
-- **Add:** press **+** beside a song, passage, slide, picture or music file. A window asks which service it goes into, or makes a new one. **+ Add** in an open service has *Heading* and *Countdown*.
-- **Background:** press **⋯** at the top and choose **Background** for the whole service, or black. **⋯** on a song or passage gives it another (for a countdown, under *Edit*); on a heading, it goes behind everything under it. Without a choice, a song's own background is used, then the heading's, the service's, and last the default for songs or for the Bible.
-- **Private notes:** press **⋯** on an item, then **Note**. Only the main window shows them.
-- **Band notes:** press **⋯** on a song, then **Band note**: one for the whole song, and one for each part. Musicians see the first at the top of their phones and the others above their part, while the song is live or being practised. **Rehearsal changes**, in the same menu, shows the chords and tempo the music director kept, and removes them.
-- **Run sheet:** press **⋯** at the top, then **Run sheet**. LAMP saves a PDF in Downloads and opens it, ready to print: the order, keys, tempos, song sections and your notes.
-
-- **Templates:** press **⋯** at the top, then **Save as template**. Next time, **+ New service** offers it under *Start from*. Songs and Bible passages are left out. Saving with the same name replaces it.
-
-- **Song order:** press **⋯** on a song, then **Song order**. Press the sections in the order you will sing them, drag to move one, press **×** to remove one, or type it: `V1 C V2 C B C` (`Cx2` repeats). It belongs to that service only; the song itself does not change.
-- **Changing it on the spot:** a section's key (such as **C** for chorus) jumps to it, and Next then carries on with the plan from there. **Shift** and the key sings that section next. **R** starts the section again. The row of sections above the live slides does the same with the mouse (right-click for more), and **Back to the plan** undoes the changes.
-- **Countdown:** choose words, a number of minutes or a time of day, a background, the font, size and colour, and whether to go on to the next item at zero. While it is live, **− 1 min** and **+ 1 min** change it.
-- **Speaker's timer** (under Screens): set the minutes and press **Start**. It shows on confidence screens only, orange near the end and red when over.
-- **Music:** open **Music** in the left column to add sound files (MP3, M4A, AAC, WAV, FLAC, AIFF), which play through this computer with loop and fade out. On a Mac, ▶ on a Spotify link plays the whole song in your own Spotify app, with pause, position and fade out in LAMP. Install Spotify and sign in there first; the first time, macOS asks whether LAMP may control Spotify. A free account keeps its adverts and limits. On Windows and Linux the link opens instead. Spotify does not allow its music at public services, so use it for rehearsal.
-- **Undo a deletion:** press **Undo** straight away, or open **Settings › General › Recently deleted…** within 30 days (on the computer where it was deleted).
-- **Song history:** **Settings › General › Song history…** shows when each song was used and exports a table to help with CCLI reports. A song counts once a day, after a minute live. Remove a day if it was only a rehearsal.
-
-## Google Drive sync
-
-LAMP can keep songs, presentations, Bibles, pictures and videos, fonts, shared styles and the service order the same on every laptop that signs in to the same Google account. Everything is stored in a hidden app folder in that account's Google Drive, so it does not appear in your normal files and uses your Drive storage. Each laptop keeps its own full copy and works offline.
-
-**Where are the files?** You choose under **Settings › Account › Keep files in**:
-
-- **A hidden app folder** (the default). Google hides it from the Drive file list, but it uses your storage. To remove it, open Google Drive on the web, then **Settings › Manage apps**, find your LAMP app, and choose **Options › Delete hidden app data**.
-- **A visible folder, "LAMP Sync", in My Drive.** You can see and open it. You can move or rename it freely: LAMP follows it. If it is deleted, or a file is removed from it, LAMP says so on the Account tab and puts everything back at the next sync, with no action needed. Choose the folder type before you connect; changing it later means pressing **Disconnect** and connecting again once. Files in it have readable names, such as "Media - Easter Background.jpg"; please do not rename, move or edit the files inside.
-
-Each laptop keeps its own full copy, so nothing is lost if the Drive copy goes.
-
-**Signing in:** if your copy of LAMP includes a Google client (see below), press **Sign in with Google** and approve in your normal browser, where passkeys and saved logins work. If not, follow the one-off setup.
-
-**For whoever publishes LAMP (once):** do steps 1 to 3 below, then put the client ID and secret in `google-client.json` and share that version. Everyone who downloads it can then sign in without any setup. Google treats the secret of a desktop app as non-confidential. The two Drive scopes used are not "sensitive", so Google verification should not be needed; check the OAuth consent screen after publishing.
-
-**One-off setup (about ten minutes):**
-
-1. Go to [console.cloud.google.com](https://console.cloud.google.com), create a project, and under **APIs & Services › Library** enable **Google Drive API**.
-2. Under **OAuth consent screen**, choose **External**, fill in the app name (LAMP) and your email, and add the scopes `.../auth/drive.appdata` and `.../auth/drive.file`. Then press **Publish app**, otherwise sign-in expires after a week.
-3. Under **Credentials**, create an **OAuth client ID** of type **Desktop app**. Copy the client ID and client secret.
-4. In LAMP open **Settings › Account**, paste both and press **Connect**. Approve in the browser. Google warns that the app is unverified: choose **Advanced**, then **Go to LAMP**.
-5. On every other laptop, paste the **same** client ID and secret and sign in with the **same** Google account.
-
-**How it works:** several people can work at the same time. LAMP checks every two minutes. If both sides changed, it puts the changes together: new songs and services from everyone are kept, and two people can plan the same service. If two people changed the same song, the later change stays and the other version goes to Recently deleted. Nothing changes while something is live. LAMP asks which library to keep only when a laptop that already has its own songs connects for the first time. Every laptop needs version 2.8 or later. A backup is made before any library is replaced. Deleting a picture or font on one laptop does not delete it from Drive. Remote and screen settings, the PIN, and sign-in details stay on each laptop.
-
-## Layouts
-**Settings › General › Layout** lays the main window out in another way. The songs, slides, services, shortcuts and menus are the same in each, and what is live stays live when you change it. The choice is kept on this computer only.
-
-| View | Layout |
-| --- | --- |
-| LAMP | columns: library, Preview, Live, screens |
-| Simple | large words and few buttons: the service or a song on the left, this slide and the next one, and Back, Next, Hide the words, Black screen and **Change the words** (chords stay in place). One click on a song is live. **Show me how** opens a one-minute tutorial; **Exit Simple** goes back |
-| FreeShow | service, one large grid of slides, screens; the library along the bottom. One click on a slide sends it live |
-| OpenLP | library, Preview, Live; on the right the service, the backgrounds and the screens. Click **Backgrounds** or **Screens** to open or close it |
-| Churchfront | buttons along the top; the service or the library on the left, a large grid of slides, all screens on the right |
-
-**Dragging** works in every layout: drag songs, Bible verses, presentations, media and music into the service, and drag its rows into order. Where the library covers the service, hold what you drag over **Service** until it opens. Esc gives up; **Undo** takes it back.
-
-FreeShow and Churchfront show the slides of the whole service, one item under another; **Whole service** above them turns this off. There, drag a background from the library onto a slide: it goes on from there until the next slide with one of its own. Drag the edge of the library to make it larger.
-
-In the last three, the **Library** panel holds your songs, Bible, presentations, backgrounds, media and music. These layouts follow the layouts of [FreeShow](https://freeshow.app), [OpenLP](https://openlp.org) and Churchfront Screens, with thanks to the people who make them. LAMP is not made by them or connected with them, and uses none of their code or artwork.
-
-## Added screens
-Under **Screens**, press **+ Add screen** and pick a starting point:
-
-| Start from | For | Starts with |
-| --- | --- | --- |
-| Confidence screen | musicians and singers | chords, next slide, title, key, clock, beat dots |
-| Audience screen | a second room or TV | words and backgrounds; slides fill the screen |
-| Lower third / Upper third | a livestream | words along the bottom or top on green, ready to key out |
-| Blank screen | your own mix | nothing: tick only what you want |
-
-- **Arrange:** in the editor, drag each item (words, next slide, title, key, clock, beat dots) on the preview, and pull its corner to resize it. **Reset positions** puts them back.
-- **Format:** font, size, colours, alignment, bold, capitals, shadow, a box behind the words, chords or numbers, how presentation slides appear, whether it fades between slides and whether it goes black on **Black**. Fade is off for stage screens to start with.
-- **Label:** **+ Text label** and **+ Border** add your own headings and rectangles. Drag a label by its box, or a border by its name tag, and pull the corner to resize.
-- **Songs and slides:** tick **Separate layout for slides and media**, then switch between the **Songs** and **Slides and media** tabs. Each has its own items, labels and formatting.
-- **What each screen shows:** a table of all added screens, with a tick for words, next slide, backgrounds and videos, and a language for the songs. A screen for another room can show the Chinese words of a song that has them. The main screen follows the service.
-- **Organise:** drag a screen by its title to reorder the column, and double-click the title to rename it.
-- **Open** shows the screen in its own window (a spare display is filled; Esc leaves full screen). **Link** gives a QR code and address for another device on the same Wi-Fi.
-
-Other devices can fetch the presentation slide that is live (and the next one), plus the live background or media once a screen shows them; nothing else from your library. Other devices are also sent the fonts used by the live presentation and by your screens. Fonts that exist only as `.ttc` files on the Mac are not sent.
-
-**Confidence screen or Musicians’ phones?** A **confidence screen** is a monitor facing the band: you design it and everyone sees the same thing. **Musicians’ phones** is the built-in page people open with the QR code: each person chooses their own key, capo, chords or numbers and text size, and there is nothing to set up.
-
-## Animated Canva slides
-Import with animations and LAMP looks for the places where each slide's video rests, so that **Next** moves through them one click at a time. For presentations imported earlier, open the editor, wait for **Clicks checked**, then **Save**. If a slide is wrong, edit its **Clicks at** times (in seconds: before the first click, then after each one). Added screens show the next click in **Next slide**.
-
-While a video or YouTube link from the Media tab is live, phones and added screens show it too, without sound, following Pause and Restart and staying in step with the projector, even after a phone has been asleep (phones need internet for YouTube). Lower thirds, upper thirds and blank screens leave videos out; tick **Live videos and pictures** in a screen's options to change that. The metronome's time signature can be changed from the **Metronome** tile; it lasts until the next song.
-
-## The main screen and slide fonts
-Press **Edit** on the **Main screen** tile to move the words and add a title, key, clock, text labels and borders. Font, size and colour stay in **Aa Text**. Tick **Separate layout for slides and media** to arrange slides differently from songs. In an added screen's options, **Use this font on slides too** and **Use this text size on slides too** make PowerPoint and Canva slides match the screen.
-
-## Musicians' phones
-**Service**, in the corner button of the phone page, lists the open service. Tap a song to read and practise it on that phone only; **Back to live** returns. Phones can read only the songs in the open service, never your private notes or the rest of the library. A practised song has the order, chords and band note kept at the rehearsal. Untick **Setlist button** in the window below to turn it off.
-
-Press **Edit** on the **Musicians' phones** tile to choose what every phone shows: title, key, clock, section names, next slide, chords, the key, capo, numbers, view and text size buttons, and the metronome. A preview updates as you tick; press **Save** to apply.
-
-Phones can also flash the edge of the screen on the beat (tick **Flash the screen edge on the beat** in the same window), which makes a phone work like another confidence monitor. When the live song has a metronome, phones show the beat with a speaker button for the click sound. **Start/Stop** is only on the computer and on devices signed in with the music director's PIN, and applies to everyone.
-
-## Metronome
-The metronome follows the live song's **tempo and time signature** (the song's **Details** tab; SongSelect PDFs fill both in). A song without both, a presentation or a media item has no metronome. **Stop** turns it off until you press **Start**. **−**, **+** and **Tap** adjust the tempo for the moment without changing the song.
-
-A new song starts on beat one, at its own tempo. **Settings › General** sets the sound, pitch and loudness of the first beat and of the others for every device, and can also play the click on this computer.
-
-Each screen can show beat dots, flash its edge, or both. In a screen's window or on another device, press **Click sound** to hear it; on iPhone and iPad (iOS 16.4 or newer) it plays with the silent switch on. Each screen measures the delay to the LAMP computer. If one device still looks or sounds early or late, use **−** and **+** beside the sound button; Bluetooth speakers add delay of their own.
-
-## Two languages on one slide
-**Songs:** edit the song, press **Language** and tick **Second language**. A second box opens beside the words. If you have the translation, type or paste it there. If not, there are two ways. **Find published…** searches the web for the words churches sing in that language: press a page, check the words, then **Use these words** (use only what your church licence covers; some websites cannot be read, so you can also search in your browser and paste). **Translate with AI** writes a draft with about as many syllables in each line as the original. Sing it through, change what you like, and ask someone who speaks the language to check it before a service. A song can keep several languages: choose another in the list and paste or translate that one too. Every language of the song shows as a button, marked **Published** or **AI**; press one to write in it, or change the mark below. Under **Language**, the first list is what the screens show first; tick **Second language** and choose what goes under it. Either can be the original or a translation, and a service can choose for each song (⋯, *Languages*). The original language is in *Details*. Unticking *Second language* hides it but keeps the words; to remove a language, clear its boxes. Translating needs a free Gemini key (*Settings, AI*) or, on a Mac with macOS 27, Apple's own model, which does not know every language. A translation of a copyrighted song may need permission from its owner. Each line goes under the matching line, and a blank line starts a new slide in both. Type `-` to leave a line without. In *Whole song* you can paste the complete song at once; sections are matched by their headings, or in order. The second language is smaller, and shows on the main screen and audience screens. Phones and confidence screens show it when chords are off.
-
-**Bible:** import two versions, then choose the other one under **Second version**.
-
-## Search and Bibles
-Song search looks at titles, artists, themes and lyrics, forgives typing mistakes and lists exact wording first. When few songs have the words, songs that are **close in meaning** come after them, with the reason: try "slow songs about trusting God in a storm", "something for Good Friday" or a line you half remember. This works without the internet or AI. If nothing is found, the Mac's own AI looks by itself. **Ask AI** looks again; the AI gets what you typed, not your songs. A Bible can be imported from one CSV (Book Name, Book Number, Chapter, Verse, Text) or from separate books.csv and verses.csv files.
-
-## YouTube videos
-In **Media**, press **+ Add from YouTube…** and paste a link. To search inside LAMP, create a free YouTube Data API v3 key in Google Cloud Console and save it in the same window. Preview, Live and Screens play a muted copy; the projector fills the screen, trimming the edges slightly. Videos stream through YouTube's player, so internet is needed and adverts may appear. Nothing is downloaded.
-
-## Themes for songs
-**Suggest themes and group by theme:** under **Songs › Filter**, press **Suggest themes**. LAMP reads the words of your songs and suggests up to three themes for each. Press the ones you do not want, then **Save**. Tick **Group by theme** to sort the list by them. The suggestions come from a list of words, so check them.
-
-## Text style
-**Change the font and size:** **Aa Text** above the Preview column sets the global style (font, size, colour, alignment, position, bold, capitals, shadow) for all songs or all Bible passages. To make one song different, edit it, open the **Style** tab and tick **Use this song's own text style**. The **Backgrounds** tab sets a default for songs, for the Bible and for presentations. A song can have its own (right-click it, *Background*), and so can a service or any part of it. Right-click a background for the same choices. Text that would not fit is shrunk automatically, and very long Bible verses are split over several slides.
+Lighting and sound mixing are planned and not built yet.
 
 ## Download
 
-Get the latest version from the [Releases page](https://github.com/bentoo345/lamp/releases/latest). No other software is needed.
-
-| Computer | File | First launch |
+| Computer | File | The first time |
 |---|---|---|
-| Mac (Apple Silicon) | `..._aarch64.dmg` | Drag LAMP to Applications and open it. If macOS blocks it: System Settings, Privacy & Security, **Open Anyway**. |
-| Mac (Intel) | `..._x64.dmg` | As above. |
-| Windows 10 or 11 | `..._x64-setup.exe` | If SmartScreen appears: **More info**, **Run anyway**. Allow private networks when the firewall asks. |
-| Linux | `..._amd64.AppImage` or `..._amd64.deb` | AppImage: `chmod +x`, then run it. Debian or Ubuntu: install the `.deb`. |
+| Mac with an Apple chip | `aarch64.dmg` | Drag LAMP to Applications and open it. If macOS blocks it: System Settings, Privacy & Security, **Open Anyway** |
+| Mac with an Intel chip | `x64.dmg` | The same |
+| Windows 10 or 11 | `x64-setup.exe` | If SmartScreen appears: **More info**, **Run anyway** |
+| Linux | `.deb` or `.AppImage` | AppImage: make it executable, then run it |
 
-LAMP is free, open-source software and is not code-signed, hence the first-launch warnings. Windows and Linux builds have had little testing. LAMP uses the system's web view (WebKit on Mac and Linux, WebView2 on Windows).
+All are on the [releases page](https://github.com/bentoo345/lamp/releases/latest). The warnings appear because LAMP is not signed with a paid developer account. Windows and Linux have had little testing.
 
-## Run from source
-1. Install [Node.js](https://nodejs.org) 22 or newer.
-2. Clone or download this repository.
-3. Mac: double-click `start.command`. Windows: double-click `start.bat`. Or, in a terminal, run `npm install && npm start`.
+## Start in five steps
 
-`npm install` fetches `better-sqlite3`, `pdfjs-dist`, `qrcode`, `ws`, `subset-font`, the app fonts and the Tauri command-line tool. With [Rust](https://rustup.rs) installed (on macOS, also run `xcode-select --install`), `npm start` opens the desktop app; without it, LAMP opens in the browser. LAMP no longer uses Electron. If macOS will not open `start.command`, right-click it and choose **Open**.
+1. In **Songs**, press **+ Add song**.
+2. Press **+** on a song to put it in the service.
+3. Connect the projector as a second display, then press **Open** under **Main screen**.
+4. Click a song to preview it. Double-click to show it.
+5. Press **QR code**, and let the band scan it on the same Wi-Fi.
 
-## One-click Google sign-in (maintainer, once)
+The [guide](docs/GUIDE.md) explains everything else.
 
-In [Google Cloud Console](https://console.cloud.google.com): create a project, enable the Google Drive API, set up the consent screen (External, then **Publish app**), and create an OAuth client of type **Desktop app**. Add its two values as repository secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (Settings, Secrets and variables, Actions). Releases built afterwards only ask people to sign in.
+## More
 
-## Automatic updates (maintainer, once)
+- [Build LAMP yourself](docs/DEVELOPING.md)
+- [Security report](docs/security/AUDIT-3.0.md)
+- [Other people's work in LAMP](THIRD-PARTY.md), including the slide editor, [DeckCraft](https://github.com/storytold/deckcraft)
 
-Run `npx tauri signer generate -w ~/.tauri/lamp.key`. Add repository secrets `TAURI_SIGNING_PRIVATE_KEY` (contents of `lamp.key`), `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `TAURI_UPDATER_PUBKEY` (contents of `lamp.key.pub`). Keep the key safe and never commit it: losing it stops updates for installed copies. Installed copies then offer each new release at launch (not the `.deb`).
+Copyright © 2026 Ben Too. LAMP is free software under the [GNU General Public License, version 3](LICENSE), with no warranty. Versions up to 2.8.2 were released under the MIT licence.
 
-## Adding songs from the web
-
-Ask the assistant for a song. If it cannot read a chart itself, it opens a search in your browser; paste the chart or its address back into the chat.
-
-## Phone remote
-
-Switch it on under Settings, Connections. From a phone on the same Wi-Fi you can run slides, pick songs, Bible verses and presentations, and send messages to chosen screens.
-
-## Releasing (maintainer)
-Raise the version in `package.json`, add its entry to `CHANGELOG.md`, then double-click `mac-release.command`. It publishes to GitHub (which builds Windows and Linux) and builds the Mac downloads on your Mac.
-
-## Credits
-The presentation editor is [DeckCraft](https://github.com/storytold/deckcraft) by the ArtCraft Team (MIT OR Apache-2.0), and LAMP's own slide editor follows its layout. See [THIRD-PARTY.md](THIRD-PARTY.md).
-
-## Licence
-
-Copyright © 2026 Ben Too. LAMP is free software under the [GNU General Public License, version 3](LICENSE): use it, change it and share it freely. If you share a changed version, you must share its source code under the same licence. It comes with no warranty. Versions up to 2.8.2 were released under the MIT licence and stay so. The parts LAMP is built from keep their own licences: see [THIRD-PARTY.md](THIRD-PARTY.md). Song lyrics, Bible text and media are not included and keep their own licences.
-
-## Using LAMP
-
-1. **Add songs.** In **Songs**, press **+ Add song**.
-2. **Build the service.** Press **+** on a song, or right-click an item and add it to the service.
-3. **Open the screen.** Connect the projector as a second display (not mirrored), then press **Open** under Main screen.
-4. **Put a song on the projector.** Click it to preview it, double-click to send it live. Slides, Bible passages and media work the same way.
-5. **Connect musicians.** Press **QR code** and have them scan it on the same Wi-Fi.
-
-| Key | Action |
-| --- | --- |
-| → , Page Down or Space | Next slide |
-| ← or Page Up | Previous slide |
-| Enter | Send the preview live |
-| . (full stop) | Black screen on or off |
-| 0 | Clear: hide the words or slide on audience screens, keep the background; press again to bring it back |
-| 1 to 9 | Verse 1 to 9 |
-| C | Chorus; press again for the next chorus |
-| P, B, T, H | Pre-Chorus, Bridge, Tag, Post-Chorus |
-| I | Intro, Interlude, Instrumental and Turnaround; press again for the next one |
-| E | Ending |
-| O | Outro and Other; press again for the next one |
-| Cmd + R | Reload the window |
-| Esc | Leave full screen |
-
-Section hotkeys act on the live song and are ignored while you type or a window is open. Turn them (or the navigation keys) off, or change any key, under **Settings**.
-
-**Presentations** imports PowerPoint, PDF or picture files. **+ New › Write with AI** turns your notes into slides, in one of four looks, and opens them in the slide editor. It needs the AI under Settings › AI. Check the facts before you use them. **Backgrounds** holds backgrounds, mainly for songs. **Media** holds videos and photos. MP4 (H.264) is the safest video format.
-
-### Running a service
-
-Add songs, presentations and media with **+**, then arrange them in the **Service** tab. With **Whole service** on (above the Live column), every item is listed in order. Press **Next** (or the right arrow or space) to start and keep going: it plays any animation clicks, then the next slide, then the next item. **Prev** (left arrow) steps back the same way. Click any slide to jump to it.
-
-**Fade** is the time, in seconds, to cross-fade to whatever comes next, including Black. 0 cuts.
-
-**Remove or delete:** a cross (×) only takes an item out of the service. The bin icon deletes it.
-
-### Transitions and animation
-
-Edit a presentation and choose **Transition** at the top for every slide, or under a single slide. **Standard** is a cross-fade over the Fade time. When Fade is above 0 it also sets the length of the other transitions. PowerPoint slide transitions are matched to the nearest LAMP one on import.
-
-PowerPoint entrance and exit animations are imported too: appear, fade, fly in, float, wipe and zoom (others become a fade). Each **Next** plays one click. Emphasis effects and motion paths are not played. Re-import decks added before v0.7.1.
-
-Clicking the live slide again in the **Live** column, or clicking the projector window, also plays the next animation click.
-
-**Points one by one:** tick **Points on click** under a slide. Each **Next** then brings in one more line. On a designed slide with several text boxes, the top box is treated as the title and stays.
-
-### Importing songs
-
-Use **+ Add song** on the Songs tab, then **Import from files** (pick as many as you like). You can also drop files or a whole folder onto the song list. **Paste a song** takes words and chords copied from anywhere.
-
-- **SongSelect PDFs** (letter or Nashville number charts), **OpenLP song files** (`.xml`, the OpenLyrics format), text chord charts and ChordPro can be mixed in one import.
-- **OpenLP:** title, alternate title, authors, CCLI number, key, themes, tempo, chords and the slide breaks are kept, and the verse order is followed. If a file has no key, one is worked out from its chords.
-- **Many files at once:** LAMP shows how many songs it found, combines files that are the same song (matched by CCLI number or title, for example a PDF and an OpenLP file) and skips songs already in your library, then asks you to confirm. Files it cannot read are listed.
-- **Clean-up:** copyright footers, page labels, bar lines, repeat signs, "(N.C.)" and directions such as "(To Chorus)" are dropped. Number charts are converted to letters in the song's key, so transposing works and phones can still show numbers.
-- **One file** opens in the editor and is saved only if you press **Save**.
-
-### Editing and finding songs
-
-- **By section or Whole song:** the switch at the top of the song editor changes between a box for each section and the whole song as one text. In one text, `[Verse 1]` on its own line starts a section, a blank line starts a new slide, and `[G]` in the words is a chord.
-- **Keep stanzas apart:** if the end of one stanza shares a slide with the start of the next, click between those two lines in the editor's preview. A new slide starts there, whatever number of lines you show, and verses of the same length follow (untick the box above the preview to change only one). **Join with the slide above** undoes it.
-- **Filter** (next to the search box): key, theme, time signature, with or without chords, and a slider for the BPM. Songs with words only carry a **No chords** label.
-- **Several songs at once:** press **Select**, or Shift-click and Cmd/Ctrl-click, then **Edit…** to add or remove themes, or to set the artists, time signature or tempo. Only what you fill in changes.
-
-### Exporting songs
-
-Press **Export…** above the song list to export every song shown, or select some first. Files go to your Downloads folder.
-
-- **PDF:** a song sheet for each song, with or without chords.
-- **OpenLP:** one `.xml` file per song (OpenLyrics format), with chords, themes, slide breaks and the verse order. OpenLP has no Post-Chorus, Tag, Interlude or similar, so those become "Other".
-- **CSV:** one table for Excel, Numbers or Google Sheets.
-
-### Canva (optional)
-
-Open **Presentations → Canva** and follow the one-off set-up shown there. Each design can be imported three ways:
-
-- **Still slides:** one picture per page.
-- **Animated slides:** one short video per page. The slide waits on its first frame until you press **Next** (untick **Play on click** to play straight away). Tick **Loop** to repeat one. Exporting takes a while for long designs.
-- **One video:** the whole design, added to Media.
-
-- **Editable slides:** text, shapes and pictures you can change in LAMP. Canva offers this only for some designs; if it refuses, LAMP asks page by page and brings any refused page in as a still picture, or leaves it out if Canva refuses that too. Canva's animations do not come across.
-
-**Canva Pro elements:** Canva does not release Pro photos, graphics or other premium parts that your Canva account has not paid for, and LAMP does not work round that. It names the pages concerned and has an **Open in Canva** button. Replace those parts with free ones, or pay for them in Canva, then import again. If Canva lets you download the design as a PowerPoint (**Share › Download › PPTX**), **Import file** opens it.
-
-Still and animated imports are pictures or video and cannot be edited as objects.
-
-## Troubleshooting
-
-- **No GitHub Release appeared (project owner):** open `autopublish.log` in the project folder. The usual reasons are that `gh` is not installed or not signed in (`brew install gh`, then `gh auth login`), or that GitHub has newer changes (click Pull origin in GitHub Desktop).
-- **AI cannot find or read a song on the web:** the computer must be online, and some sites block automated readers. Paste a link to a chord page into the chat, copy the song itself and paste that, or use **Add song**.
-- **AI does not understand a request:** say it more plainly, with the name of the song: "add Amazing Grace to the service". It reads English only.
-- **AI says every Gemini model is at its free limit:** what LAMP does by itself still works. Wait for the time it gives you, or until the daily reset shown in **Settings › AI › Usage and limits**.
-- **AI says it could not reach Google, or the key was not accepted:** the Mac must be online (not on an offline phone network), and a VPN, proxy or firewall must not block `generativelanguage.googleapis.com`. Press **Test and list models** in **Settings › AI**: it names the problem and shows how fast Google answers. "Google is overloaded" is common on the free tier; LAMP retries and switches to a lighter model by itself, so just try again in a minute.
-- **Phones cannot open the page:** see *your own network for the band* above, and check **Settings › Connections** for a firewall warning.
-- **An assistant says LAMP is not running:** open the LAMP app first, and check that **Settings › AI** is ticked.
-
-## Updating
-
-Download the newest release, unzip it and double-click `start.command`. Your library is kept outside the app folder, so it carries over. Quit LAMP before opening the new version.
-
-## Your data
-
-Songs, media, fonts and Canva keys stay on your computer, in `~/Library/Application Support/LAMP`, and are never part of this repository. LAMP keeps a daily copy of the library database (the newest seven) in `lamp-backups` in the same folder. To restore one, quit LAMP, move `lamp.db`, `lamp.db-wal` and `lamp.db-shm` aside, then copy the backup there as `lamp.db`. Pictures and videos are not included, so keep your originals. Only use songs and media that you are licensed to use.
-
-## For developers
-
-Start with [HANDOFF.md](HANDOFF.md) (architecture, decisions, known issues); [CLAUDE.md](CLAUDE.md) holds the working rules for Claude Code. `npm test` runs offline checks; `npm run test:editor` drives the real slide editor (see the top of `test/editor.js`).
-
-**Auto-publish (project owner only):** each time LAMP starts from a Git copy on a Mac where the GitHub CLI is signed in as the owner, `autopublish.sh` runs in the background (not when `LAMP_NO_AUTOPUBLISH` is set or Claude Code started it). It commits any changes, pushes the branch and, if this version has no GitHub Release yet, tags it and creates the Release from the top `CHANGELOG.md` entry (it needs the [GitHub CLI](https://cli.github.com) signed in once: `brew install gh`, then `gh auth login`). It never pushes over newer work on GitHub and refuses to commit personal files (databases, PDFs, PowerPoints, videos, keys). `autopublish.log` in the project folder shows what the last run did. Switch it off with `touch ~/.lamp-no-autopublish`, or just the releases with `touch ~/.lamp-no-autorelease` (delete the file to switch back on).
-
-**MCP:** `mcp.js` is the assistant bridge (plain Node, no dependencies; see *AI assistants* above). `HANDOFF.md` lists its tools.
-
-To release by hand (for example if auto-publish could not), double-click `publish.command`. It commits (if anything is left), tags, pushes and creates the GitHub Release, and does nothing if the version is already released. It needs the GitHub CLI signed in with `gh auth login` and write access to the repository.
+*“Your word is a lamp to my feet and a light to my path.” (Psalm 119:105)*
