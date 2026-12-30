@@ -1,5 +1,51 @@
 # Changelog
 
+## v2.16.0 - 2026-12-30
+- Listening on Windows and Linux, and on Macs that could not do it: AI control, subtitles and the music director's voice. In Settings, AI, press Add under Listening. LAMP fetches what it needs by itself: no other program to install, no account, and no sound leaves the computer. This version also brings everything listed under v2.15.3, v2.15.2, v2.15.1 and v2.15.0
+- Two sizes: Small (about 82 MB) for clear speech, and Best (about 670 MB) for noise, accents and mumbling. LAMP itself stays the same size. Remove takes them away again
+- A download carries on where it stopped, and every file is checked before it is used
+- "Next slide, please" also works while a song is live, when it is said on its own
+- Song names from the library are recognised from the first request on
+- "Add The Open Gate to the service" is understood when "add" is heard as "at" or "and"
+
+## v2.15.3 - 2026-12-30
+- The Presenter button is now AI control, and you can talk to it: "can we do All Hail King Jesus", "add this song", "put this song up", "next song", "black screen". It acts at once, with Undo; when it is not sure, it asks. This version also brings everything listed under v2.15.2, v2.15.1 and v2.15.0
+- Music director: say a song's name with the button held, and it goes live, also when it is not in the service. Undo is on the phone
+- Accents, broken English and words heard wrongly are understood better, also Singlish ("can do Still Waters lah"). There is a choice for the kind of English, Singapore included
+- Fixed: LAMP froze when a PDF was live and the presenter was on. It read all the pages again at every slide change
+- Fixed: AI control follows PDFs. New ones have their words from the moment they are imported, on every computer. Older ones are read once, in the background
+- A talk in other words than the slides: the Mac's own AI suggests the next slide, and moves on when the next sentence agrees
+- Presentations, + New, Write with AI: your notes become slides in one of four looks, and open in the slide editor as ordinary text. It adds nothing to the size of LAMP
+
+## v2.15.2 - 2026-12-30
+- Presenter and Subtitles are two buttons now, over Live. Use either, or both. This version also brings everything listed under v2.15.1 and v2.15.0
+- The presenter goes to the slide whose words are being spoken, by itself. It needs a line of the slide, or a few of its own words. Untick Move slides by itself to get suggestions only
+- It also reads slides that are pictures: PDFs, Canva slides and photos. The Mac reads their words by itself, once
+- Fixed: "next slide" worked only now and then. It now works each time, does animation clicks first, and is understood when it is heard as "next flight" or "next stride". "Next" as a sentence of its own is enough
+- Fixed: "John three sixteen", heard as "John 316", is John 3:16, also in the subtitles. Where two verses fit (John 118), both are offered
+- Fixed: a suggestion could change under the pointer, so that the click did nothing
+- The Mac's own AI (Apple's model) is part of LAMP now: on by itself, with no key, no download and no Terminal command. It needs an Apple chip, macOS 26 or later and Apple Intelligence. LAMP works without it
+- Song search: when nothing is found, the Mac's own AI looks for songs that fit. Funeral, wedding, new year, sickness and worry are understood on every computer, without AI
+- The AI's help finds more answers in the guide, for example "make the words bigger"
+- The app is about 60 MB smaller
+
+## v2.15.1 - 2026-12-30
+- Live subtitles (Mac, macOS 26 or later): press Listen, tick Subtitles on screens, and what is said appears on your lower third as it is spoken. Any other added screen can show them too, with Live subtitles in its Edit. Nothing to install, and the sound stays on the Mac. This version also brings everything listed under v2.15.0
+- Songs keep their own words. Subtitles go away a few seconds after the last word, and are off again each time you start listening
+- Choose the language that is spoken, among those the Mac can recognise. Malay is not one of them
+- The listening presenter understands "next slide, please" and "previous slide" in presentations and Bible passages
+- While a Bible passage is live, "verse 18" or "chapter 4 verse 2" is enough: LAMP goes to that verse, or suggests it if it is not in the passage
+- Fixed: naming John 3:1 while John 3:16 was live suggested nothing
+- The AI understands "turn on subtitles"
+
+## v2.15.0 - 2026-12-30
+- Search songs by what they are about: type "slow songs about trusting God in a storm" or half-remembered words in the usual search box. Songs with those exact words come first, then the ones close in meaning, each with the reason. This needs no internet and no AI
+- If AI is set up, Ask AI under the results looks again. It gets only what you typed, never your songs
+- If no song has the words, Look on the web is there too
+- Song editor, Language: every language of the song shows as a button, marked Published (the words churches sing) or AI (a draft). Press one to write in it
+- Find published… searches the web for the words in that language. You choose the page, check the words, and LAMP puts them beside the song
+- LAMP asks before an AI draft replaces published words
+
 ## v2.14.1 - 2026-12-30
 - Quicker: the phone remote follows the computer at once instead of up to a second and a half later, and phones and tablets do much less work while the metronome runs. This version also brings everything listed under v2.14.0
 - A click on a song no longer loads the whole song list again, which could also swallow the second click of a double-click

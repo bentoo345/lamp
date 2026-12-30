@@ -2,9 +2,11 @@
 // Started and stopped by listen.js. Writes one JSON object a line:
 //   {"ready":"en_GB"}   {"t":"words so far"} (may still change)   {"t":"words","f":true} (settled)   {"level":0.2} (loudness)   {"error":"mic|language|old|device", "say":"..."}
 // Reads one a line: {"words":["names and lines to expect"]}. When LAMP goes, its input closes and this program ends.
-// listen <language> [get] [hold] [far] [file <sound file>]: hold = for the music director's button (server/voice.js): the microphone is open, but its sound is thrown away except between {"open":true} and {"open":false}; {"done":true} follows once those words are settled; {"d":["other ways","to hear it"]} is a second opinion, with "e" when that part is settled. far = the sound comes from the MD's own phone or tablet, so this computer's microphone stays closed: {"open":true,"far":true}, then {"pcm":"base64"} (16 kHz, 16 bits, one channel). get = may fetch Apple's speech file for that language; file = for tests, in place of the microphone
+// listen read <picture> ...: writes the words in each picture, {"read":"file","text":"..."} (Apple's Vision, also on this computer only)
+// listen <language> [langs] [get] [hold] [far] [file <sound file>]: langs = only says which languages this Mac can recognise; hold = for the music director's button (server/voice.js): the microphone is open, but its sound is thrown away except between {"open":true} and {"open":false}; {"done":true} follows once those words are settled; {"d":["other ways","to hear it"]} is a second opinion, with "e" when that part is settled. far = the sound comes from the MD's own phone or tablet, so this computer's microphone stays closed: {"open":true,"far":true}, then {"pcm":"base64"} (16 kHz, 16 bits, one channel). get = may fetch Apple's speech file for that language; file = for tests, in place of the microphone
 import Speech
 import AVFoundation
+import Vision
 
 let lock = NSLock()
 func put(_ o: [String: Any]) {
@@ -50,7 +52,19 @@ final class Feed {   // sound in any format -> the format the recogniser wants
 @main struct Listen {
   static func main() async {
     let a = Array(CommandLine.arguments.dropFirst()), want = a.first ?? "en", file = a.firstIndex(of: "file").map { a[$0 + 1] }
+    if want == "read" {   // the words in pictures (PDF pages and slides that are pictures): one line for each file
+      for f in a.dropFirst() {
+        func seen(_ langs: [String]) -> String {
+          let r = VNRecognizeTextRequest(); r.recognitionLevel = .accurate; r.recognitionLanguages = langs
+          try? VNImageRequestHandler(url: URL(fileURLWithPath: f)).perform([r]); return (r.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+        }
+        let han = seen(["zh-Hans", "zh-Hant", "en-US"]), n = han.unicodeScalars.filter { (0x4E00...0x9FFF).contains($0.value) }.count   // the Chinese reader sees Chinese or nothing; the other one is better at our own letters
+        put(["read": f, "text": n > 3 ? han : seen(["en-US"])])
+      }
+      exit(0)
+    }
     guard SpeechTranscriber.isAvailable else { stop("old") }
+    if a.contains("langs") { put(["langs": await SpeechTranscriber.supportedLocales.map { $0.identifier(.bcp47) }]); exit(0) }
     // the language as this Mac speaks it (English of Britain, say), if the recogniser knows it
     let all = await SpeechTranscriber.supportedLocales, have = await SpeechTranscriber.installedLocales
     let fits: (Locale) -> Bool = { $0.identifier(.bcp47) == want || $0.language.languageCode?.identifier == Locale(identifier: want).language.languageCode?.identifier }

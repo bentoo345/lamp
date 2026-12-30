@@ -27,18 +27,24 @@ $('#fgrp').onchange = () => { localStorage.gfgrp = $('#fgrp').checked ? 1 : 0; l
 $('#fsug').onclick = () => { fpShow(false); Themes.open() };
 // the song in the preview is marked in the list. Only the mark moves: a list made again between the two clicks of a double-click would lose the second one
 const markSongs = () => $$('#list .row').forEach(r => r.classList.toggle('on', isK(pv, 'song', +r.dataset.id)));
-let loadN = 0;
+let loadN = 0, asked = {}, tried = '', askSoon = 0;   // asked: what the AI found for the words in the box
 async function load() {
-  const f = fv(), n = ++loadN, got = await api(songUrl(f));
+  const f = fv(), n = ++loadN, got = await api(songUrl(f)), q = $('#q').value.trim();
+  // few songs have these words: also those that are close in meaning (meaning.js), after them
+  const near = q.length > 2 && !fOn(f) && got.length < 8 ? asked.q === q ? asked : await api('/api/songs/like?q=' + encodeURIComponent(q) + '&not=' + got.map(s => s.id)) : null;
   if (n !== loadN) return;
   songs = byTheme() ? got.map((s, i) => [topTheme(s), i, s]).sort((a, b) => !a[0] - !b[0] || a[0].localeCompare(b[0]) || a[1] - b[1]).map(x => x[2]) : got;   // songs without a theme come last
   facets();
   paintF();   // a slow answer to an older search is dropped
+  const like = near ? near.songs.filter(s => !got.some(x => x.id === s.id)) : [];
+  songs = [...songs, ...like];
   const any = fOn(f) || $('#q').value.trim();
-  $('#lcount').textContent = songs.length + (songs.length === 500 ? '+' : '') + ' song' + (songs.length === 1 ? '' : 's') + (any ? ' found' : '');
+  $('#lcount').textContent = like.length && !got.length ? 'No song has these words' : got.length + (got.length === 500 ? '+' : '') + ' song' + (got.length === 1 ? '' : 's') + (any ? ' found' : '');
   $('#lexp').disabled = !songs.length;
-  let g = null; const head = s => { if (!byTheme()) return ''; const t = topTheme(s); if (t === g) return ''; g = t; return `<div class="vc"${t ? ' data-raw' : ''}>${E(t || 'No theme yet')}</div>`; };
-  $('#list').innerHTML = songs.map(s => head(s) + `<div class="row${isK(pv,'song',s.id)?' on':''}" data-id="${s.id}"><i class="ck"></i><div><b>${E(s.title)}</b><small>${s.chords?'':'<i class="nc" title="This song has words only">No chords</i>'}${E(sub(s))}</small></div><span><button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button></span></div>`).join('') || (any ? '<p class="m">No songs match.</p>' : '<p class="m">No songs yet. Use “+ Add song”, or drop song files here.</p>');
+  let g = null; const head = s => { if (like.includes(s)) { if (g === like) return ''; g = like; return `<div class="vc">${near.by ? 'Suggested by AI' : 'Close in meaning'}</div>`; } if (!byTheme()) return ''; const t = topTheme(s); if (t === g) return ''; g = t; return `<div class="vc"${t ? ' data-raw' : ''}>${E(t || 'No theme yet')}</div>`; };
+  $('#list').innerHTML = songs.map(s => head(s) + `<div class="row${isK(pv,'song',s.id)?' on':''}" data-id="${s.id}"><i class="ck"></i><div><b>${E(s.title)}</b><small>${s.chords?'':'<i class="nc" title="This song has words only">No chords</i>'}${like.includes(s) && s.why ? `<span data-raw>${E(s.why)}</span>` : E(sub(s))}</small></div><span><button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button></span></div>`).join('') + (near && !near.by && (near.ai || !got.length) ? `<div class="more">${near.ai ? '<button id="q_ai" title="The AI gets what you typed, not your songs">✦ Ask AI</button>' : ''}${got.length ? '' : '<button id="q_web">Look on the web</button>'}</div>` : '') || (any ? '<p class="m">No songs match.</p>' : '<p class="m">No songs yet. Use “+ Add song”, or drop song files here.</p>');
+  // nothing at all, and the AI is on this computer: it is asked by itself once the typing stops. Any other AI waits for the button
+  clearTimeout(askSoon); if (near && near.own && !near.by && !songs.length && tried !== q) askSoon = setTimeout(() => { const b = $('#q_ai'); if (b && $('#q').value.trim() === q) askSongs(b, true); }, 600);
   if (!S.songs.mode) S.songs.set = new Set([...S.songs.set].filter(id => songs.some(s => s.id === id)));
   paintSel('songs')
 }
@@ -97,7 +103,19 @@ document.addEventListener('keydown', e => {
     $('#fbtn').focus()
   }
 }, true);
+async function askSongs(b, quietly) {
+  const q = $('#q').value.trim();
+  b.disabled = true; b.textContent = I18N.t('Asking…');
+  const r = await api('/api/songs/ask', { method: 'POST', body: JSON.stringify({ q }) }).catch(e => ({ error: e.message }));
+  if ($('#q').value.trim() !== q) return;
+  tried = q;
+  if (r.error || !r.songs.length) { if (!quietly) toast(r.error || 'The AI found no songs in your library for this.', !!r.error); b.textContent = I18N.t('✦ Ask AI'); b.disabled = false; return }
+  asked = { ...r, q };
+  load()
+}
 $('#list').onclick = e => {
+  if (e.target.id === 'q_ai') return askSongs(e.target);
+  if (e.target.id === 'q_web') { const t = $('#q').value.trim().replace(/"/g, ''); if ($('#asst').hidden) askToggle(); return askSend('find "' + t + '" on the web') }
   const r = e.target.closest('.row');
   if (!r) return;
   const id = +r.dataset.id, a = e.target.dataset.a, s = songs.find(x => x.id === id);

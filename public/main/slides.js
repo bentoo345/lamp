@@ -62,16 +62,18 @@ async function renderPdf(buf, title, label) {
       cv = document.createElement('canvas');
     cv.width = Math.round(vp.width);
     cv.height = Math.round(vp.height);
+    // the words of the page are in the file itself: kept beside the picture, so that AI control can follow a talk (listen-ui.js)
+    const say = await pg.getTextContent().then(t => { let s = '', y = null; for (const i of t.items) { if (!i.str) { if (i.hasEOL) s += '\n'; continue } if (y !== null && Math.abs(i.transform[5] - y) > 3 && !/\s$/.test(s)) s += '\n'; y = i.transform[5]; s += i.str + (i.hasEOL ? '\n' : '') } return s.replace(/[ \t]+/g, ' ').replace(/\n\s*/g, '\n').trim().slice(0, 1500) }).catch(() => '');
     const cx = cv.getContext('2d');
     cx.fillStyle = '#fff';
     cx.fillRect(0, 0, cv.width, cv.height);
     await pg.render({ canvasContext: cx, viewport: vp }).promise;
     const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .9));
-    ids.push(await putAsset(blob, title + ' – ' + String(n).padStart(3, '0') + '.jpg', 'pres'));
+    ids.push({ img: await putAsset(blob, title + ' – ' + String(n).padStart(3, '0') + '.jpg', 'pres'), words: say });
     pg.cleanup()
   }
   await task.destroy();
-  return { title, bg: null, slides: ids.map(id => ({ text: '', img: id, bg: null })) }
+  return { title, bg: null, slides: ids.map(x => ({ text: '', img: x.img, bg: null, ...(x.words ? { words: x.words } : {}) })) }
 }
 let importNotes = [];
 async function importPptx(f) {
@@ -287,7 +289,10 @@ $('#pdel').onclick = async() => {
   await bulkDelete('pres', [id]);
   if (!pres.some(p => p.id === id)) pd.close()
 };
-$('#pnew').onclick = () => editPres(0);
+$('#pnew').onclick = e => { e.stopPropagation(); $('#pnmenu').hidden = !$('#pnmenu').hidden };
+$('#pnmenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#pnmenu').hidden = true; b.dataset.a === 'ai' ? SlideWriter.open() : editPres(0) };
+addEventListener('click', () => { $('#pnmenu').hidden = true });
+addEventListener('keydown', e => { if (e.key === 'Escape') $('#pnmenu').hidden = true });
 // ---- designed slides (the slide editor itself is in deckhost.js)
 const r1 = v => Math.round(v * 10) / 10;
 const blankSlide = () => ({ text: '', img: null, bg: null, w: 960, h: 540, bgc: '#000000', els: [newBox(960, 540, '#ffffff')] });

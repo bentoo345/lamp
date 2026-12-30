@@ -30,6 +30,16 @@ let n = 0;
     await api('/api/remote/setup', { on: true });
     assert.ok((await api('/api/remote', null)).denied); await alive();
   });
+  await t('extra files: fetched, checked, carried on after a break, taken away again (v2.16.0)', async () => {
+    const P = require('../packs'), zlib = require('zlib'), crypto = require('crypto'), sha = (b, k, e) => crypto.createHash(k).update(b).digest(e), wait4 = async f => { for (let i = 0; i < 80; i++) { const s = await api('/api/extras'); if (f(s)) return s; await wait(100); } throw Error('waited too long: ' + JSON.stringify(await api('/api/extras'))); };
+    const h = Buffer.alloc(512); h.write('package/../../evil.node'); h.write('00000000005\0', 124); h[156] = 48; const tgz = zlib.gzipSync(Buffer.concat([h, Buffer.from('hello'), Buffer.alloc(507 + 1024)])), big = crypto.randomBytes(3e6); let cut = true, asked = [];
+    const files = http.createServer((q, r) => { asked.push(q.url + (q.headers.range || '')); const b = q.url === '/e' ? tgz : q.url === '/bad' ? Buffer.alloc(10) : big, at = +(/\d+/.exec(q.headers.range || '') || [0])[0]; r.writeHead(at ? 206 : 200); if (cut && q.url === '/m') { cut = false; r.write(b.subarray(0, 1e6), () => setTimeout(() => r.destroy(), 50)); } else r.end(b.subarray(at)); });
+    await new Promise(r => files.listen(0, '127.0.0.1', r)); const F = 'http://127.0.0.1:' + files.address().port; P.fake({ engine: [['engine.tgz', F + '/e', tgz.length, sha(tgz, 'sha512', 'base64')]], small: [['m', F + '/m', big.length, sha(big, 'sha256', 'hex')]], best: [['b', F + '/bad', 10, 'ab'.repeat(32)]] });
+    assert.strictEqual((await api('/api/extras', { add: '../x' })).busy, null); assert.ok((await api('/api/extras', { add: 'small' })).busy); await wait4(s => !s.busy && s.model === 'small'); assert.ok(asked.some(x => /^\/mbytes=[1-9]/.test(x)), asked.join());   // the second part only
+    assert.ok(fs.existsSync(path.join(P.dir('engine'), 'evil.node')) && !fs.existsSync(path.join(home, 'evil.node'))); assert.deepStrictEqual(fs.readFileSync(path.join(P.dir('small'), 'm')), big);
+    await api('/api/extras', { add: 'best' }); assert.strictEqual((await wait4(s => !s.busy)).why, 'check'); assert.strictEqual((await api('/api/extras')).model, 'small');
+    const s = await api('/api/extras', { remove: 'small' }); assert.ok(!s.model && !fs.existsSync(path.join(home, 'lamp-extras')), 'left behind: ' + (fs.existsSync(path.join(home, 'lamp-extras')) && fs.readdirSync(path.join(home, 'lamp-extras')))); files.close();
+  });
   await t('a damaged presentation gives an error, not a crash', async () => {
     const id = (await api('/api/pres', { title: 'P', slides: [{ els: [{ t: 'box', x: 1, y: 1, w: 1, h: 1, paras: [{}] }] }] })).id;
     assert.strictEqual((await fetch(B + '/api/deck?pres=' + id)).status, 500); await alive();

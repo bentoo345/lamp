@@ -1,8 +1,8 @@
-const songSearch = require('./search'), merge = require('./merge');
+const songSearch = require('./search'), meaning = require('./meaning'), merge = require('./merge');
 const { randomInt, randomUUID } = require('crypto');
 const Database = require('better-sqlite3');
 module.exports = file => {
-  let index = null;
+  let index = null, near = null;
   const db = new Database(file);
   db.pragma('journal_mode = WAL');
   db.exec(`
@@ -215,6 +215,13 @@ module.exports = file => {
       if (!index || index.ver !== ver) index = { ver, ...songSearch.makeIndex(db.prepare('SELECT id,title,author,tags,body,langs FROM songs').all().map(s => { let t = {}; try { t = JSON.parse(s.langs).t || {}; } catch {} return { ...s, body: s.body + '\n' + Object.values(t).flat().map(x => x[1]).join('\n') }; })) };
       const byId = new Map(rows.map(r => [r.id, r]));
       return songSearch.find(index, q).map(id => byId.get(id)).filter(Boolean).slice(0, 200);
+    },
+    // songs close in meaning to what was typed, best first, each with why; `want` = what an AI made of it. not: found already
+    like(q, not = [], want = null) {
+      const w = want || meaning.read(q); if (!meaning.worth(w)) return []; const ver = db.prepare('SELECT total_changes()').pluck().get();
+      if (!near || near.ver !== ver) near = { ver, ...meaning.index(db.prepare('SELECT id,title,author,tags,body,langs,tempo,skey AS key FROM songs').all().map(({ langs, ...s }) => { let t = {}; try { t = JSON.parse(langs).t || {}; } catch {} return { ...s, more: Object.values(t).flat().map(x => x[1]).join('\n') }; })) };
+      const l = near.find(w, new Set(not)), row = db.prepare("SELECT s.id,s.title,s.author,s.skey AS key,s.tempo,s.tags,s.body LIKE '%[%]%' AS chords, (s.langs LIKE '%\"t\":{\"%' OR s.body LIKE '%{tr:%') AS more FROM songs s WHERE s.id=?");
+      return l.map(x => ({ ...row.get(x.id), why: x.why }));
     },
     facets() {
       const col = c => db.prepare(`SELECT DISTINCT ${c} AS v FROM songs WHERE ${c}<>'' ORDER BY ${c}`).all().map(r => r.v);

@@ -1,6 +1,6 @@
 // The music director's voice: hold the button (or tap it once), say a few words, let go. LAMP listens through this computer's microphone, or the one of the MD's own phone or tablet (public/ear.js), and only while the button is down (listener/listen.swift, "hold").
 // understand() turns the words into one of the things the MD could also press. It knows a small, fixed list, and does nothing when it is not sure.
-const { spawn } = require('child_process'), { C } = require('../pdf'), ears = require('../listen');
+const mic = require('./mic'), { C } = require('../pdf'), Spoken = require('../public/spoken'), ears = require('../listen');
 const NUM = { one: 1, won: 1, two: 2, too: 2, three: 3, four: 4, five: 5, six: 6, sick: 6, seven: 7, for: 4, free: 3, first: 1, second: 2, third: 3, fourth: 4, last: 0 };
 const KIND = { verse: /^V\d*$/, 'pre-chorus': /^Pre-C\d*$/, chorus: /^C\d*$/, bridge: /^B\d*$/, tag: /^Tag\d*$/i, intro: /^Intro\d*$/i, outro: /^(Outro|End)\d*$/i, interlude: /^(Int|Inst|Turn)\d*$/, turnaround: /^Turn\d*$/, refrain: /^Ref\d*$/ };
 const FILL = /\b(okay|ok|so|lets|let us|please|everybody|everyone|band|guys|were|we are|we|will|going|gonna|go|take it|take|sing|play|do|hit|the|to|into|in|it|us|just|and|then|after this|after that|after|now|straight away|right away)\b/g;
@@ -10,9 +10,11 @@ const SAY = [[/^(lower|soft|softer|quiet|quieter|smaller|bring down|come down|dr
 function understand(text, at) {
   let s = ' ' + String(text || '').toLowerCase().replace(/['’]/g, '').replace(/♯/g, ' sharp ').replace(/♭/g, ' flat ').replace(/\b([a-g])#/g, '$1 sharp').replace(/\b([a-g])(\d)\b/g, '$1 $2').replace(/\b([a-g])2([a-g])\b/g, '$1 to $2').replace(/[^a-z0-9/]+/g, ' ').trim() + ' ';
   for (const [a, b] of [[/\b(pre|free|3) ?(chorus|course|corus)\b/g, 'pre-chorus'], [/\b(score us|core us|course|corus|chorous|cores|choruses)\b/g, 'chorus'], [/\b(versus|vs|verses|worse)\b/g, 'verse'], [/\b(bridges|british)\b/g, 'bridge'], [/\b(target|tar it|t it|tagged)\b/g, 'tag'], [/\b(minor|miner|mynah|mina)\b/g, 'minor'], [/\b(minima|minimum|miners)\b/g, 'minor'], [/\bturn(ed)? around\b/g, 'turnaround'], [/^ pre $/, 'pre-chorus'], [/^ (oh true|all true|out row|outer|outre) $/, 'outro'], [/^ (under|and do|un do) $/, 'undo'], [/^ (rap|red|wake|rip) up $/, 'wrap up']]) s = s.replace(a, b);
+  s = s.replace(/ (?:can|could|shall|should) (?:we|you|i)(?= )| (?:can )?or (?:not|cannot)(?= )/g, ' ').replace(/ (?:lah|leh|lor|ah|hor|eh|um|uh|er|pls|can)(?= )/g, ' ');   // "can we do the chorus lah"
   s = s.trim().replace(/\b(diminish|diminishes|diminishing|dim)\b/g, 'diminished').replace(/\b(flap|flats|flatten)\b/g, 'flat').replace(/\b(flat|sharp) (sixth|seventh)\b/g, (m, a, b) => a + ' ' + (b === 'sixth' ? 6 : 7)); if (!s) return null;
   // LAMP has just asked which of several chords is meant: "the first one", "second and third", "number two", "all of them"
   if (at.which) { const n = order(s.replace(/ (one|ones|chord|chords)$/, '')); if (/^(all|both|every|everywhere)( of)?( them| the)?( ones?)?$/.test(s) || n) return { do: 'nth', ...(n ? { nth: n } : { all: true }) }; }
+  { const t = Spoken.plain(text).split(' ').length > 2 && song(text, at, .86); if (t && (t.do === 'hop' || t.sure && !SECTION.test(Spoken.plain(t.title)))) return t; }   // a whole title is clearer than a word in it: "can we do Verse of Praise"
   if (/^(undo|undo that|cancel|cancel that|never mind|scratch that)$/.test(s)) return { do: 'undo' };
   if (/^(go|yes|go ahead|do it|confirm)$/.test(s)) return { do: 'yes' };
   if (/^((back to )?(the )?(original|normal) chords?|(back )?to (the )?chart|(the )?chart)$/.test(s)) return { do: 'chart' };
@@ -49,10 +51,14 @@ function understand(text, at) {
     if (m && (!m[3] || /^\d$/.test(digits(m[3].replace(/^to$/, 'two').replace(/^for$/, 'four'))))) {
       const n = m[1] ? NUM[m[1]] : m[3] ? +digits(m[3]) : 0, kind = { ending: 'outro', instrumental: 'interlude', instruments: 'interlude', solo: 'interlude' }[m[2]] || m[2], p = pick(kind, n, at) || (/\b(verse|chorus|bridge) (to|for)\b/.test(s) && 0); return p ? { do: 'cue', tok: p.tok, name: p.name, now: when } : null; } }
   { const w = digits(r.replace(/\bchords?\b/g, ' ').trim()).split(/\s+/), l = []; let i = 0; while (i < w.length) { const c = chord(w.slice(i)); if (!c) break; l.push(c[0]); i += c[1]; } if (i === w.length && l.length && l.length < 9 && !(l.length === 1 && w[0] === 'a' && w.length === 1)) return { do: 'chords', list: l, row: l.length > 1 }; }
-  // a song of the service, by enough of its title. It only goes live after "go" or a tap
-  { const q = s.replace(/^(okay |ok |so )?(lets |let us )?(go to |go into |go |move to |move on to |do |play |sing |next song |the song |song )+/, ''), words = x => [...new Set(x.toLowerCase().replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' '))], w = words(q);
-    const near = (at.songs || []).map(x => { const t = words(x.title); return { x, s: w.filter(y => t.includes(y)).length / Math.max(w.length, t.length * .6) }; }).filter(o => o.s >= .6).sort((a, b) => b.s - a.s); if (near.length && (near.length === 1 || near[0].s > near[1].s)) return { do: 'song', k: near[0].x.k, title: near[0].x.title }; }
-  return null;
+  // a song by its name, however it is asked for: "can we do Still Waters", "next one Silver Road" (spoken.js). Songs of the service come before the rest of the library
+  return song(text, at, .62);
+}
+const SECTION = /^(?:the |a |one |two |three |four |last |first |\d )*(?:verse|chorus|bridge|tag|intro|outro|refrain|ending|pre chorus|prechorus|interlude)(?: \w+)?$/;
+function song(text, at, least) {
+  const list = [...(at.songs || []).map(x => ({ ...x, here: true })), ...(at.library || [])]; if (!list.length) return null; const w = Spoken.wish(text, list, true); if (!w || w.it) return null;
+  if (w.do === 'next' || w.do === 'back') return { do: 'hop', d: w.do === 'next' ? 1 : -1 }; if (w.n < least || w.weak && !w.sure) return null;
+  const x = w.hit || w.some[0]; return { do: 'song', ...(x.k ? { k: x.k } : { id: x.id }), title: x.title, sure: w.sure, ...(w.hit ? {} : { unsure: true }) };
 }
 // "first", "second and last", "number two" -> [1], [2, 0], [2]; 0 is the last one
 const ORD = { first: 1, '1st': 1, one: 1, second: 2, '2nd': 2, two: 2, third: 3, '3rd': 3, three: 3, fourth: 4, '4th': 4, four: 4, fifth: 5, '5th': 5, five: 5, last: 0, final: 0 };
@@ -92,23 +98,23 @@ function best(list, at) {
 
 // ---- the button. tell(message): to every device that is signed in as the MD
 function make({ db, live, md, tell }) {
-  const S = live.state, can = ears.canHold; let child = null, ready = false, why = '', here = 0, away = false, alone = false, idle = 0, cur = null, back = null, ask = null, choose = null;
-  const wanted = () => { const c = db.setGet('remote', {}); return !!(can && c.md && c.voice); }, status = () => ({ can, ready, why });
+  const S = live.state; let child = null, ready = false, why = '', here = 0, away = false, alone = false, idle = 0, cur = null, back = null, ask = null, choose = null;
+  const wanted = () => { const c = db.setGet('remote', {}); return !!(ears.canHold && c.md && c.voice); }, status = () => ({ can: ears.canHold, add: ears.status().add, ready, why });
   const write = o => { try { child.stdin.write(JSON.stringify(o) + '\n'); } catch {} };
   const at = later => {
     const s = S.song, sl = s ? C.live(s.body, S.lps) : [], sung = sl.slice(0, S.slide + 1).filter(x => !x.empty).map(x => x.name).reverse();
-    return { parts: s ? C.parts(s.src || s.body) : [], now: sung[0], sung, key: s && (s.key || C.guessKey(s.body)) || 'C', songs: md.list().items.filter(x => x.t === 'song').map(x => ({ k: x.k, title: x.title })), later, which: !!choose && choose.until > Date.now() };
+    return { parts: s ? C.parts(s.src || s.body) : [], now: sung[0], sung, key: s && (s.key || C.guessKey(s.body)) || 'C', songs: md.list().items.filter(x => x.t === 'song').map(x => ({ k: x.k, title: x.title })), library: db.songIndex().map(x => ({ id: x.id, title: x.title })), later, which: !!choose && choose.until > Date.now() };
   };
-  function stop() { const c = child; child = null; ready = false; cur = null; if (c) { try { c.stdin.end(); } catch {} c.kill(); } }
+  function stop() { mic.done('voice'); const c = child; child = null; ready = false; cur = null; if (c) { try { c.stdin.end(); } catch {} c.kill(); } }
   function start(get) {
-    if (child || !can) return; why = '';
-    alone = away; const c = child = spawn(ears.FILE, ['en', 'hold', ...(alone ? ['far'] : []), ...(get ? ['get'] : [])], { stdio: ['pipe', 'pipe', 'ignore'] }); let rest = ''; c.stdout.setEncoding('utf8'); c.stdin.on('error', () => {});
+    if (child || !ears.canHold) return; why = '';
+    alone = away; const c = child = ears.open(['en', 'hold', ...(alone ? ['far'] : []), ...(get ? ['get'] : [])]); let rest = ''; c.stdout.setEncoding('utf8'); c.stdin.on('error', () => {});
     const failed = w => { if (child !== c) return; stop(); why = w; tell({ type: 'voice', on: false, bad: w.split(':')[0] }); };
     c.stdout.on('data', d => {
       if (child !== c) return; const l = (rest + d).split('\n'); rest = l.pop();
       for (const x of l) {
         let m; try { m = JSON.parse(x); } catch { continue; }
-        if (m.error) return failed(m.error + (m.say === 'get' ? ':get' : '')); if (m.ready) { ready = true; why = ''; if (cur) open(); } else if (m.getting) why = 'getting';
+        if (m.mic) { mic.want('voice', o => child === c && c.stdin.writableLength < 2e6 && write(o), w => failed(w)); continue; } if (m.error) return failed(m.error + (m.say === 'get' ? ':get' : '')); if (m.ready) { ready = true; why = ''; if (cur) open(); } else if (m.getting) why = 'getting';
         else if (m.done) { const o = cur; if (o && o.shut) setTimeout(() => cur === o && act(), 70); } else { if (Array.isArray(m.d)) also(m); if (m.t !== undefined) hear(String(m.t), m.f); }
       }
     });
@@ -128,7 +134,7 @@ function make({ db, live, md, tell }) {
     const o = cur; if (!o) return; if (!f) o.soft = t; else if (o.shut && o.soft) return void (o.alt = t); else { o.sure = (o.sure + ' ' + (t.length >= o.soft.length * .7 ? t : o.soft)).trim(); o.soft = ''; }   // when the button is let go, Apple's settled words are often worse than those just before ("Go to verse 2." became ". to."): kept as a second opinion only
     tell({ type: 'voice', on: !o.shut, text: words(o) });
   }
-  function open() { const o = cur; if (o.opened) return; o.opened = true; const s = at(); write({ words: ['chorus', 'pre-chorus', 'verse', 'verse two', 'bridge', 'tag', 'intro', 'outro', 'turnaround', 'one', 'four', 'five', 'six minor', 'two minor', 'four to six minor', 'chorus again', 'last chorus', 'again', 'slow down', 'undo', 'change this chord', 'first', 'second', 'last', 'all', 'flat seven', 'flat six', 'two diminished', 'play more', 'play less', ...(s.key ? NOTES(s.key) : []), ...s.parts.map(p => p.name), ...s.songs.map(x => x.title)] }); write({ open: true, ...(o.far ? { far: true } : {}) }); for (const m of o.snd) write(m); o.snd = []; tell({ type: 'voice', on: true, text: '' }); if (o.tap) o.t = setTimeout(() => cur === o && close(), 2600); }
+  function open() { const o = cur; if (o.opened) return; o.opened = true; const s = at(); write({ words: ['chorus', 'pre-chorus', 'verse', 'verse two', 'bridge', 'tag', 'intro', 'outro', 'turnaround', 'one', 'four', 'five', 'six minor', 'two minor', 'four to six minor', 'chorus again', 'last chorus', 'again', 'slow down', 'undo', 'change this chord', 'first', 'second', 'last', 'all', 'flat seven', 'flat six', 'two diminished', 'play more', 'play less', ...(s.key ? NOTES(s.key) : []), ...s.parts.map(p => p.name), 'can we do', 'next song', ...s.songs.map(x => x.title), ...s.library.slice(0, 60).map(x => x.title)] }); write({ open: true, ...(o.far ? { far: true } : {}) }); for (const m of o.snd) write(m); o.snd = []; tell({ type: 'voice', on: true, text: '' }); if (o.tap) o.t = setTimeout(() => cur === o && close(), 2600); }
   function close() { const o = cur; if (!o || o.shut) return; if (!o.opened) { cur = null; return tell({ type: 'voice', on: false }); } o.shut = true; clearTimeout(o.t); write({ open: false }); o.t = setTimeout(() => cur === o && act(), 1200); }
   const fresh = b => ({ sure: '', soft: '', kept: '', two: [], more: [], snd: [], far: !!b.far, pick: b.pick && typeof b.pick === 'object' ? { sec: String(b.pick.sec || ''), from: String(b.pick.from || ''), ...(Number.isInteger(b.pick.at) ? { at: b.pick.at } : {}) } : null, later: !!b.later, tap: !!b.tap });
   // on: the button goes down (tap: it was only touched, so listen for a moment and stop by itself); !on: it is let go; drop: the finger slid away
@@ -152,9 +158,11 @@ function make({ db, live, md, tell }) {
     }
     choose = null;
     if (p.do === 'which' || (p.do === 'this' && !pick)) return say(pick ? 'Now say the new chord' : 'Tap the chord first', '', { open: 'chords' });
-    if (p.do === 'yes') { const x = ask && ask.until > Date.now() && ask; ask = null; if (!x) return say('Not understood', '', { miss: true }); back = null; const r = md.item({ k: x.k }); return r && r.error ? say(r.error, '', { miss: true }) : say('Now', x.title); }
+    if (p.do === 'yes') { const x = ask && ask.until > Date.now() && ask; ask = null; if (!x) return say('Not understood', '', { miss: true }); return sing(x, say); }
     if (p.do === 'undo') { if (undo()) say('Undone', ''); else say('Nothing to undo', '', { miss: true }); return; }
-    if (p.do === 'song') { ask = { k: p.k, title: p.title, until: Date.now() + 15000 }; return say('Go to {}?', p.title, { ask: p.k }); }
+    if (p.do === 'hop') { const l = md.list().items.filter(x => x.t === 'song'), all = md.list().items, i = all.findIndex(x => x.k === S.part), y = p.d > 0 ? all.slice(i + 1).find(x => x.t === 'song') : all.slice(0, Math.max(0, i)).reverse().find(x => x.t === 'song'); return y && l.length ? sing(y, say) : say(p.d > 0 ? 'There is no song after this in the service.' : 'There is no song before this in the service.', '', { miss: true }); }
+    if (p.do === 'song' && p.sure) return sing(p, say);   // Ben, v2.15.3: saying its name is enough. Undo is on the page for half a minute
+    if (p.do === 'song') { ask = { id: p.id, k: p.k, title: p.title, until: Date.now() + 15000 }; return say('Go to {}?', p.title, { ask: p.k || 'id' + p.id }); }
     if (!S.song && ['cue', 'swap', 'this'].includes(p.do)) return say('No song is live.', '', { miss: true });
     ask = null; const was = live.snap(); let a = '', b = '';
     if (p.do === 'cue') { if (!p.now && S.cued && S.cued.tok === p.tok) { a = 'After this'; b = p.name; } else { live.cue(p.tok, p.now); a = p.now ? 'Now' : 'After this'; b = p.name; } }
@@ -164,9 +172,13 @@ function make({ db, live, md, tell }) {
     else if (p.do === 'swap') { for (const n of p.at) { const r = md.swap({ sec: p.sec, from: p.from, to: p.to, at: n }); if (r && r.error) return say(r.error, '', { miss: true }); } a = 'Chords'; b = p.from + ' → ' + p.to; }
     back = { was, until: Date.now() + 30000 }; say(a, b, { undo: true });
   }
+  function sing(x, say) {
+    const was = live.before(), r = x.k ? md.item({ k: x.k }) : live.go({ songId: x.id, slide: 0, blank: false }); if (r && r.error) return say(r.error, '', { miss: true });
+    was.now(); ask = null; back = { was: was.back, until: Date.now() + 30000 }; say('Now', x.title, { undo: true });
+  }
   const undo = () => { const x = back && back.until > Date.now() && back; back = null; if (x) x.was(); return !!x; };
   process.on('exit', () => { if (child) child.kill(); });
-  return { status, sync, connected, talk, sound, undo, done, on: wanted };
+  return { status, sync, rest: stop, connected, talk, sound, undo, done, on: wanted };
 }
 module.exports = make; const NOTES = key => C.diatonic(key).map(c => c.replace('dim', ' diminished').replace('m', ' minor').replace('#', ' sharp').replace(/b(?= |$)/, ' flat'));
 Object.assign(module.exports, { understand, best, guess });

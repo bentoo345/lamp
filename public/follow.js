@@ -29,19 +29,51 @@
     }
     return best;
   }
+  // what the recogniser makes of "slide" after "next", and the word "next" as a sentence of its own
+  const SLIDE = /^(.*?) ?\b(next|nex|mix|mixed|neck|nest|necks|text|previous|last) (?:slides?|slight|flights?|strides?|sides?|slice|sly|slights?|slate|slime|sled|sliding|light|page|one|verse)( please| pls| now| thanks| thank you| can| lah| la| ah)?$/, NEXT = /^(?:(?:ok|okay|alright|and|right|so|yes) )?(?:next(?: next)?(?: please| pls| lah| la| ah| can)?|(?:can|please|go|move) (?:go )?next|move on|next one)$/;
+  // Somebody speaks about the slides: which one do the words belong to? A line of it was said, or several of its own words (those that few other slides have).
+  // The next slide needs least. Another one ahead needs more, and one that is past is only suggested
+  function about(T, S, slides, at) {
+    const big = w => !SMALL.has(w) && (w.length > 3 || !/^[a-z0-9]+$/.test(w)), sets = S.map(s => new Set(s.filter(big))), recent = T.slice(-18), few = Math.max(1, Math.floor(S.length / 4)), here = S[at] || []; let best = null;
+    sets.forEach((set, i) => {
+      if (i === at || !set.size) return; const next = i === at + 1;
+      const own = [...set].filter(w => !here.some(x => near(x, w)) && sets.filter(x => x.has(w)).length <= few), said = own.filter(w => recent.some(x => near(x, w))).length;
+      let line = 0; for (const l of String(slides[i]).split('\n')) { const L = split(l), n = L.filter(big).length; if (n < 2 || !L.some(w => own.includes(w))) continue; const g = fit(T, L); if (g.n >= Math.ceil(L.length * .75) && g.s >= L.reduce((a, w) => a + worth(w), 0) * .7 && g.after <= 8) line = Math.max(line, n); }
+      const s = line * 1.5 + said + (next ? 1.5 : 0), sure = next ? line >= 2 || said >= Math.min(3, Math.max(2, own.length)) : i > at && (line >= 3 || said >= 5), maybe = sure || line >= 2 || said >= (next ? 2 : 4);
+      if (maybe && (!best || s > best.s)) best = { kind: 'slide', i, sure, s };
+    });
+    return best && { kind: best.kind, i: best.i, sure: best.sure };
+  }
   // slides: the words on each slide of what is live, in order; at = the slide showing
   function make() {
-    let done = [], part = [], from = 0, raw = '', rawPart = '', sung = 0;
+    let done = [], part = [], from = 0, raw = '', rawPart = '', sung = 0, last = '';   // last: the sentence heard last
     const all = () => done.concat(part);
     return {
-      hear(text, final) { if (final) { done = done.concat(split(text)); part = []; raw = (raw + ' ' + text).slice(-400); rawPart = ''; if (done.length > 400) { const cut = done.length - 200; done = done.slice(cut); from = Math.max(0, from - cut); } } else { part = split(text); rawPart = text; } },
+      hear(text, final) {
+        if (final) { done = done.concat(split(text)); part = []; raw = (raw + ' ' + text).slice(-400); rawPart = ''; if (done.length > 400) { const cut = done.length - 200; done = done.slice(cut); from = Math.max(0, from - cut); } } else { part = split(text); rawPart = text; }
+        from = Math.min(from, all().length); last = String(text).trim().split(/[.?!;:,]+\s+/).pop();   // the settled words are often fewer than the first guess: what comes next must still count as new
+      },
       moved() { from = all().length; sung = 0; },   // another slide: only what is heard from now on says when to leave it
-      clear() { done = []; part = []; from = 0; sung = 0; raw = rawPart = ''; },
+      clear() { done = []; part = []; from = 0; sung = 0; raw = rawPart = last = ''; },
+      since: n => all().slice(Math.max(from, all().length - n)).join(' '),   // the words heard since the slide changed
       tail: (n = 9) => (raw + ' ' + rawPart).trim().split(/\s+/).slice(-n).join(' '),
-      look({ slides = [], at = 0, others = [], refs }) {
+      // place: the book and chapter that is live, { ref: 'John 3', digits }, so that "verse 18" is enough. asks: "next slide, please" counts. talk: somebody speaks about these slides and does not read them out
+      look({ slides = [], at = 0, others = [], refs, place, asks, talk }) {
         const heard = all(), T = heard.slice(Math.max(from, heard.length - 24)), S = slides.map(split);
         // a verse named just now
-        if (refs) { const t = (raw + ' ' + rawPart).trim().split(/\s+/).slice(-14).join(' '), r = refs(t); if (r.length) return { kind: 'ref', ref: r[r.length - 1] }; }
+        const named = refs ? refs((raw + ' ' + rawPart).trim().split(/\s+/).slice(-14).join(' ')) : [], full = named[named.length - 1] || '';
+        if (place) {
+          const m = [...place.digits(T.slice(-12).join(' ')).matchAll(/(?:\bchapter (\d+) )?\bverses? (\d+)(?: (?:(?:to|through|until|and) )?(?:verse )?(\d+))?\b/g)].pop();
+          if (m && !new RegExp('[:–-]' + m[2] + '\\b').test(full)) return { kind: 'ref', ref: (m[1] ? place.ref.replace(/\d+$/, m[1]) : place.ref) + ':' + m[2] + (+m[3] > +m[2] ? '-' + m[3] : ''), v: m[1] && m[1] !== /\d+$/.exec(place.ref)[0] || +m[3] > +m[2] ? 0 : +m[2] };
+        }
+        if (full) return { kind: 'ref', ref: full, ...(named.alt ? { alt: named.alt } : {}) };
+        // "next slide, please". "On the next slide we see" is not a request; when that is not certain it is only suggested
+        if (asks) {
+          const S9 = T.slice(-9).join(' '), m = SLIDE.exec(S9), one = !m && /(?:^| )(?:next|on)(?: next)?( please| pls| lah| la| ah| can| one)?$/.exec(S9) && NEXT.test(split(last).join(' ')), lead = m && m[1].replace(/ ?\bthe$/, '').split(' ').pop(), dir = one || m && !/^(?:previous|last)$/.test(m[2]) ? 1 : -1;
+          // sure: at once. Otherwise the main window waits for a short pause, in case the sentence goes on
+          if ((m || one) && !(m && /^(?:last|text|neck|nest|necks|mix|mixed)$/.test(m[2]) && !/^(?:slides?|slight)$/.test(S9.replace(/( please| pls| now| thanks| thank you| can| lah| la| ah)$/, '').split(' ').pop())) && !(m && / one$/.test(m[0]) && m[1]) && !(m && /^(?:on|in|this|that|of|for|a|my|our|your|his|her|their)$/.test(lead))) return { kind: 'slide', i: Math.max(0, Math.min(slides.length - 1, at + dir)), dir, asked: true, sure: !!m && (!!m[3] || lead === 'to' || !m[1]) };
+        }
+        if (talk) return about(heard.slice(Math.max(from, heard.length - 30)), S, slides, at);
         const none = { s: 0, w: 0, n: 0, end: -1, after: 99 }, cur = S[at] && S[at].length ? fit(T, S[at]) : none, next = S[at + 1] && S[at + 1].length ? fit(T, S[at + 1]) : none, len = (S[at] || []).length; sung = Math.max(sung, cur.n);
         const on = (f, i) => f.end >= S[i].length - 1 && f.after <= 1 && S[i + 1] ? i + 1 : i;   // that slide has been sung to its end as well
         if (S[at + 1] && len) {

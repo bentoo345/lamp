@@ -6,7 +6,7 @@
 //   server/pages.js    everything else: LAMP's pages, fonts and uploaded files
 const http = require('http'), fs = require('fs'), path = require('path'), { WebSocketServer } = require('ws');
 const openDb = require('./db'), makeFonts = require('./fonts'), makeCanva = require('./canva'), makeDrive = require('./drive'), net = require('./net');
-const makeLive = require('./server/live'), makeFiles = require('./server/files'), makeRemote = require('./server/remote'), makeMd = require('./server/md'), makeMidi = require('./server/midi'), makeVoice = require('./server/voice'), secureLine = require('./server/secure'), makeApi = require('./server/api'), makePages = require('./server/pages');
+const makeLive = require('./server/live'), makeFiles = require('./server/files'), makeRemote = require('./server/remote'), makeMd = require('./server/md'), makeMidi = require('./server/midi'), makeVoice = require('./server/voice'), makeSubs = require('./server/subs'), secureLine = require('./server/secure'), makeApi = require('./server/api'), makePages = require('./server/pages');
 
 const isLocal = a => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(a);
 // The operator is this Mac addressed as this Mac: a website that points its own name at 127.0.0.1 does not count
@@ -37,8 +37,9 @@ function start(dbFile, base = 8000) {
   const changed = () => send({ type: 'library' }, windows);   // the library or the services changed underneath the main window (Google Drive, or something restored)
 
   // nothing is sent while the parts are being put together: the server does not listen yet
-  require('./listen').tell(m => send(m, windows));
   const live = makeLive({ db, fonts, send }), canva = makeCanva(db, port), md = makeMd({ db, live, tell: m => send(m, windows) }), remote = makeRemote({ db, live, md }), mds = c => c.md && remote.isMd(c.md), voice = makeVoice({ db, live, md, tell: m => send(m, mds) }), midi = makeMidi({ db, live, md, voice: () => voice, tell: m => send(m, windows) }); live.setVoice(voice.on);
+  require('./packs').init(path.dirname(dbFile), over => { send({ type: 'extras', ...require('./packs').status() }, windows); if (over) { const l = require('./listen'); send({ type: 'heard', state: l.status() }, windows); voice.sync(); } }); const mic = require('./server/mic'); mic.init(() => all().filter(c => c.main && c.readyState === 1).pop());
+  const ears = require('./listen'), subs = makeSubs({ live, send }); ears.tell(m => { send(m, windows); subs.hear(m, ears.status().subs); });
   const tellVoice = () => { const l = all().filter(c => c.readyState === 1 && mds(c)); voice.connected(l.length, l.length > 0 && l.every(c => c.mic)); };
   const server = http.createServer(), wss = new WebSocketServer({ server, maxPayload: 1e6, verifyClient: ({ req }) => sameOrigin(req) }); wss.on('error', () => {});
   const files = makeFiles({ db, MEDIA, fonts, live });
@@ -61,12 +62,12 @@ function start(dbFile, base = 8000) {
   const secure = secureLine.make({ dir: path.dirname(dbFile), handler: handle, base: 8443, changed: () => live.bcast() }), { sync } = voice; live.setMic(secure.port);
   voice.sync = get => { sync(get); secure.sync(voice.on()); }; server.once('listening', () => secure.sync(voice.on()));
   const join = (ws, req) => {
-    const local = ws.local = isOperator(req); ws.remote = /[?&]remote\b/.test(req.url || '');
+    const local = ws.local = isOperator(req); ws.remote = /[?&]remote\b/.test(req.url || ''); ws.screen = /[?&]screen\b/.test(req.url || '');
     ws.on('error', () => {});   // a malformed message closes that connection, not LAMP
-    ws.on('close', () => { if (ws.md) { if (ws.talks) voice.talk({ drop: true }); tellVoice(); } tellPhones(); }); setTimeout(tellPhones, 50);
+    ws.on('close', () => { mic.gone(ws); if (ws.md) { if (ws.talks) voice.talk({ drop: true }); tellVoice(); } tellPhones(); }); setTimeout(tellPhones, 50);
     ws.send(JSON.stringify({ type: 'state', ...live.view() }));
     ws.on('message', async (data, bin) => {
-      if (bin) { await ws.asked; if (ws.mic && mds(ws)) voice.sound(data); return; }   // the MD's own microphone (public/ear.js)
+      if (bin) { if (ws.main) return mic.from(ws, data); await ws.asked; if (ws.mic && mds(ws)) voice.sound(data); return; }   // the MD's own microphone (public/ear.js)
       let m; try { m = JSON.parse(data); } catch { return; } if (!m || typeof m !== 'object') return;
       if (m.type === 'time') return ws.send(JSON.stringify({ type: 'time', t: m.t, now: Date.now() }));   // any screen may ask the time, to keep the beat
       // the music director's page: signs in with the PIN, then says when the voice button goes down and up. Everything else it asks goes through /api/remote
@@ -75,6 +76,7 @@ function start(dbFile, base = 8000) {
         if (mds(ws)) { ws.talks = !!m.on && !m.tap; voice.talk(m); } return; }
       if (m.type === 'unvoice') { if (mds(ws)) voice.undo(); return; }
       if (!local) return;   // only the host computer can control the slides
+      if (m.type === 'main') { ws.main = true; return; } if (m.type === 'mic') return mic.says(ws, m.error);   // LAMP's main window, and its microphone (public/mic.js)
       if (m.type === 'metro') { live.setMetro(!!m.on); live.bcast(); return; }
       try { if (m.type === 'vpos') live.videoAt(m.t); else if (m.type === 'go') live.go(m); } catch (e) { console.error('Go:', e.message); }
     });

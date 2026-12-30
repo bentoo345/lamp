@@ -82,7 +82,7 @@ Several things in one message are fine. Every part gets its own line that says w
 
 **Two optional helpers** in **Settings › AI**, for what LAMP cannot read by itself:
 
-- **Apple's model** (macOS 27, free, on your Mac): works out loosely worded requests, such as "the drummer thinks 68 would be better". It can be wrong, so it shows you buttons and does only what you press.
+- **The Mac's own AI** (Apple's model; a Mac with an Apple chip, macOS 26 or later, and Apple Intelligence turned on): free, on by itself, nothing to download, and nothing leaves the Mac. When the song search finds nothing, it looks for songs that fit ("for a friend in hospital"). It drafts translations, and it works out loosely worded requests, such as "the drummer thinks 68 would be better". It can be wrong, so it shows you buttons and does only what you press.
 - **Gemini** (Google, needs a free key): longer jobs, conversation, writing a slideshow or drawing a background. Get a key at `aistudio.google.com/apikey` (**Create API key**), paste it in **Settings › AI**, press **Save key**, then **Test and list models**. It cannot make photographs. It may change what is on the screens only if you tick **Let Gemini change what is on the screens**.
 
 **Gemini's free limits.** The free Gemini allowance is small and Google changes it without notice. Limits belong to your Google project and to each *model* separately (so a new key in the same project gives you nothing), and daily limits reset at midnight Pacific time. In practice regular Flash models allow only a handful of requests a day, while **Flash-Lite** allows far more, so LAMP defaults to Flash-Lite; **Test and list models** in Settings › AI suggests the most generous model for your key. Each question costs one request and each job (add a song, build a service) a few more. LAMP keeps requests small, and when one model's allowance runs out it moves to the next model automatically and pauses the empty one until it resets. **Settings › AI › Usage and limits** shows what LAMP has sent today (requests and tokens per model), the limits Google has told it about, which models are paused, and when daily limits reset. Google does not let apps ask how much allowance is left, so these are LAMP's own counts for this Mac (use of the same key elsewhere also counts); the true figures are in Google AI Studio (aistudio.google.com, Usage).
@@ -92,7 +92,36 @@ Ways to stay within the free allowance: use Flash-Lite; ask for several things i
 **Privacy:** what LAMP does by itself, and what Apple's model does, stays on your computer. A web search for a song sends its title to a search site. If you use Gemini, only what LAMP could not do itself is sent to Google, with the song, service and Bible text that Gemini looks up. On the free tier Google may use this to improve its products, so do not type private information. The key is kept only in LAMP's own data on your computer.
 
 ## Listening
-Press **Listen**, above the live slides. LAMP hears the words through the Mac's microphone and suggests what comes next, in one button under it: the next slide as the last words are sung, another part of the song, another song in the open service, or a Bible verse someone names ("turn to John chapter 3, verse 16"). Press the suggestion to show it. Press **Listening** to turn the microphone off. You can also type "start listening" or "stop listening" in the AI.
+**Which computers?** A Mac with an Apple chip and macOS 26 or later can do this at once. On Windows, Linux and other Macs, open **Settings › AI** and press **Add** under **Listening**. LAMP fetches the files itself, once; there is no other program to install, and it works without the internet afterwards.
+
+| | Download | Good for |
+|---|---|---|
+| **Small** | about 82 MB | clear speech, a microphone close by |
+| **Best** | about 670 MB | a noisy room, accents and mumbling; it also writes full stops and commas. For a computer with 16 GB of memory |
+
+If both are there, LAMP uses Best. **Remove** deletes them again. They understand English. The first time, the computer asks whether LAMP may use the microphone.
+
+Two buttons above the live slides use the computer's microphone: **AI control** and **Subtitles**. Use either, or both. Press again to turn it off.
+
+**AI control follows.** In a song it goes to the next slide as the last words are sung, or to another part. In a presentation it goes to the slide whose words are being spoken: a line of it, or a few words that other slides do not have. When a speaker uses other words, the Mac's own AI (if it has one) first suggests the next slide and moves when the next sentence agrees. PDFs work too: their words are kept when you import them. Older PDFs, Canva slides and photos are read once by the Mac, in the background.
+
+**AI control does what you ask:**
+
+| Say | What happens |
+|---|---|
+| "Can we do Amazing Grace", "put up Amazing Grace" | the song goes live |
+| "Add Amazing Grace to the service" | it goes to the end of the service |
+| "Add this song", "put this song up" | the same, for the song in Preview |
+| "Next song", "previous song" | the next or previous song of the service |
+| "Next slide", "previous slide" | the same as Next and Prev, animation clicks first. During a song, say it on its own |
+| "Turn to John 3:16"; "verse 18" while a passage is live | the passage is offered; the verse is shown |
+| "Black screen", "clear the screen", "show the words" | the same as Black, Clear and Show |
+
+Everyday and broken English work, and a title that is heard slightly wrong. **Undo** is in the button underneath for a few seconds. When LAMP is not sure, that button shows its guess: press it to accept. Whatever you press comes first: AI control then waits five seconds. Untick **Act by itself** to get suggestions only. Pick your kind of English (Singapore, India, Australia and others) in the list next to it. You can also type "start listening" or "stop listening" in the AI.
+
+**Subtitles** shows what is said on your **Lower third** (add one under Screens), two lines at a time, in the place of the slide's words. They go away a few seconds after the last word. Songs keep their own words. For another added screen, press its **Edit** and tick **Live subtitles**: they run along the bottom. Subtitles are off again each time LAMP stops listening, so a microphone never puts words on a livestream by surprise.
+
+Choose the spoken language in the list; the first time, macOS may need to fetch Apple's speech file for it. Malay is not among Apple's languages. "Next slide" and Bible verses are understood in English only. Speech recognition makes mistakes, with names above all. For good results, use the sound from the mixer as the Mac's microphone (System Settings › Sound › Input).
 
 **Move slides by itself** lets LAMP turn the slides of the song or passage that is live. It is off until you tick it. Verses and other songs always wait for you. Whatever you press comes first: LAMP then waits five seconds. It never moves while the screens are black or cleared.
 
@@ -124,7 +153,7 @@ In **Settings › Connections**, choose **Music Director**, tick the switch and 
 
 Only a device signed in with the MD's PIN, or the computer, can start, stop or change the metronome. The MD's phone cannot open your library or black the screens. On the computer, whatever the MD called is shown over Live.
 
-**Voice commands (Mac with an Apple chip, macOS 26 or later):** tick **Voice commands** under **Music Director** in Settings › Connections. On the MD's page, hold the button, speak and let go; a short tap also works, and LAMP then listens for about two seconds. Slide your finger off the button to cancel. LAMP shows what it understood, with **Undo**. English only.
+**Voice commands** (on Windows, Linux and older Macs, first add Listening in Settings › AI): tick **Voice commands** under **Music Director** in Settings › Connections. On the MD's page, hold the button, speak and let go; a short tap also works, and LAMP then listens for about two seconds. Slide your finger off the button to cancel. LAMP shows what it understood, with **Undo**. Say a song's name ("can we do Amazing Grace") and it goes live, also when it is only in the library; "next song" works too. English only.
 
 **Which microphone:** the computer's (the one chosen in System Settings › Sound), or the MD's own phone or tablet. For the second, open the corner button on the MD's page, choose **Use this device's microphone** and press **Continue**. The browser warns that it does not know the certificate, because your own computer made it: on an iPhone or iPad press **Show Details**, then **visit this website**; on Android press **Advanced**, then **Proceed**. Do this only on your own Wi-Fi. Then tap the voice button once and allow the microphone.
 
@@ -275,12 +304,12 @@ A new song starts on beat one, at its own tempo. **Settings › General** sets t
 Each screen can show beat dots, flash its edge, or both. In a screen's window or on another device, press **Click sound** to hear it; on iPhone and iPad (iOS 16.4 or newer) it plays with the silent switch on. Each screen measures the delay to the LAMP computer. If one device still looks or sounds early or late, use **−** and **+** beside the sound button; Bluetooth speakers add delay of their own.
 
 ## Two languages on one slide
-**Songs:** edit the song, press **Language** and tick **Second language**. A second box opens beside the words. If you have the translation, type or paste it there. If not, choose a language and press **Translate to fit the tune**: AI writes a draft with about as many syllables in each line as the original. Sing it through, change what you like, and ask someone who speaks the language to check it before a service. A song can keep several languages: choose another in the list and paste or translate that one too. The languages the song has are at the top of each list. Under **Language**, the first list is what the screens show first; tick **Second language** and choose what goes under it. Either can be the original or a translation, and a service can choose for each song (⋯, *Languages*). The original language is in *Details*. Unticking *Second language* hides it but keeps the words; to remove a language, clear its boxes. Translating needs a free Gemini key (*Settings, AI*) or, on a Mac with macOS 27, Apple's own model, which does not know every language. A translation of a copyrighted song may need permission from its owner. Each line goes under the matching line, and a blank line starts a new slide in both. Type `-` to leave a line without. In *Whole song* you can paste the complete song at once; sections are matched by their headings, or in order. The second language is smaller, and shows on the main screen and audience screens. Phones and confidence screens show it when chords are off.
+**Songs:** edit the song, press **Language** and tick **Second language**. A second box opens beside the words. If you have the translation, type or paste it there. If not, there are two ways. **Find published…** searches the web for the words churches sing in that language: press a page, check the words, then **Use these words** (use only what your church licence covers; some websites cannot be read, so you can also search in your browser and paste). **Translate with AI** writes a draft with about as many syllables in each line as the original. Sing it through, change what you like, and ask someone who speaks the language to check it before a service. A song can keep several languages: choose another in the list and paste or translate that one too. Every language of the song shows as a button, marked **Published** or **AI**; press one to write in it, or change the mark below. Under **Language**, the first list is what the screens show first; tick **Second language** and choose what goes under it. Either can be the original or a translation, and a service can choose for each song (⋯, *Languages*). The original language is in *Details*. Unticking *Second language* hides it but keeps the words; to remove a language, clear its boxes. Translating needs a free Gemini key (*Settings, AI*) or, on a Mac with macOS 27, Apple's own model, which does not know every language. A translation of a copyrighted song may need permission from its owner. Each line goes under the matching line, and a blank line starts a new slide in both. Type `-` to leave a line without. In *Whole song* you can paste the complete song at once; sections are matched by their headings, or in order. The second language is smaller, and shows on the main screen and audience screens. Phones and confidence screens show it when chords are off.
 
 **Bible:** import two versions, then choose the other one under **Second version**.
 
 ## Search and Bibles
-Song search looks at titles, artists, themes and lyrics, forgives typing mistakes and lists exact wording first. A Bible can be imported from one CSV (Book Name, Book Number, Chapter, Verse, Text) or from separate books.csv and verses.csv files.
+Song search looks at titles, artists, themes and lyrics, forgives typing mistakes and lists exact wording first. When few songs have the words, songs that are **close in meaning** come after them, with the reason: try "slow songs about trusting God in a storm", "something for Good Friday" or a line you half remember. This works without the internet or AI. If nothing is found, the Mac's own AI looks by itself. **Ask AI** looks again; the AI gets what you typed, not your songs. A Bible can be imported from one CSV (Book Name, Book Number, Chapter, Verse, Text) or from separate books.csv and verses.csv files.
 
 ## YouTube videos
 In **Media**, press **+ Add from YouTube…** and paste a link. To search inside LAMP, create a free YouTube Data API v3 key in Google Cloud Console and save it in the same window. Preview, Live and Screens play a muted copy; the projector fills the screen, trimming the edges slightly. Videos stream through YouTube's player, so internet is needed and adverts may appear. Nothing is downloaded.
@@ -363,7 +392,7 @@ Copyright © 2026 Ben Too. LAMP is free software under the [GNU General Public L
 
 Section hotkeys act on the live song and are ignored while you type or a window is open. Turn them (or the navigation keys) off, or change any key, under **Settings**.
 
-**Presentations** imports PowerPoint, PDF or picture files. **Backgrounds** holds backgrounds, mainly for songs. **Media** holds videos and photos. MP4 (H.264) is the safest video format.
+**Presentations** imports PowerPoint, PDF or picture files. **+ New › Write with AI** turns your notes into slides, in one of four looks, and opens them in the slide editor. It needs the AI under Settings › AI. Check the facts before you use them. **Backgrounds** holds backgrounds, mainly for songs. **Media** holds videos and photos. MP4 (H.264) is the safest video format.
 
 ### Running a service
 

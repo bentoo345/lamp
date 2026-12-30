@@ -27,6 +27,20 @@ function patch(file, look) {
   const c = read(look), at = c && spot(file); if (!at) return null;
   const j = Buffer.from(JSON.stringify(theme(c))); return j.length > at.len ? null : { from: at.from, size: at.size, bytes: Buffer.concat([j, Buffer.alloc(at.len - j.length, ' ')]) };
 }
+// Packed inside the app the .wasm is compressed (80 MB -> 18), and scripts/prepare.js has written down where the theme is, in a .json beside it.
+// stream(file, look) gives it as it was, in LAMP's colours: { size, pipe(res) }
+const zip = f => fs.existsSync(f + '.br') && !fs.existsSync(f) ? f + '.br' : '';
+function pack(file) {
+  const z = require('zlib'), K = z.constants, b = fs.readFileSync(file), at = spot(file); spots.delete(file);
+  fs.writeFileSync(file + '.br', z.brotliCompressSync(b, { params: { [K.BROTLI_PARAM_QUALITY]: 6, [K.BROTLI_PARAM_LGWIN]: 24, [K.BROTLI_PARAM_SIZE_HINT]: b.length } }));
+  if (!z.brotliDecompressSync(fs.readFileSync(file + '.br')).equals(b)) throw new Error('The slide editor could not be compressed'); fs.writeFileSync(file + '.json', JSON.stringify({ size: b.length, spot: at })); fs.rmSync(file);
+}
+function unpack(file, look) {
+  const o = JSON.parse(fs.readFileSync(file + '.json', 'utf8')); if (o.spot) spots.set(file, o.spot); const t = look && patch(file, look); let at = 0;
+  const fix = new (require('stream').Transform)({ transform(b, e, ok) {
+    if (t && at < t.from + t.bytes.length && at + b.length > t.from) { b = Buffer.from(b); const a = Math.max(0, t.from - at); t.bytes.copy(b, a, Math.max(0, at - t.from)); } at += b.length; ok(null, b); } });
+  return { size: o.size, pipe: res => { const bad = () => res.destroy(); fs.createReadStream(zip(file)).on('error', bad).pipe(require('zlib').createBrotliDecompress()).on('error', bad).pipe(fix).pipe(res); } };
+}
 // the editor's page: asks for that .wasm, and waits on LAMP's background
 function page(html, look) {
   const c = read(look); if (!c) return html;
@@ -34,4 +48,4 @@ function page(html, look) {
   return html.replace(/<link rel="preload"[^>]*_bg\.wasm"[^>]*>/, '').replace(/(module_or_path: '[^']*_bg\.wasm)'/, `$1?look=${q}'`).replace(/Loading DeckCraft/, 'Loading')
     .replace('</head>', `<style>html,body{background:${l[0]}!important}#deckcraft_loading{color:${l[4]}!important}html.dark,html.dark body{background:${d[0]}!important}html.dark #deckcraft_loading{color:${d[4]}!important}</style><script>if(/[?&]dark/.test(location.search))document.documentElement.className='dark'</script></head>`);
 }
-module.exports = { read, theme, patch, page, contrast };
+module.exports = { zip, pack, unpack, read, theme, patch, page, contrast };

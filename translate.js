@@ -34,10 +34,11 @@ Reply only with the lines, each with its number, as "1. words". One line for eac
 const read = (text, lines, lang) => { const got = new Map(); for (const l of String(text).split('\n')) { const m = /^\W*(\d+)\s*[.):．、]\s*(.+)$/.exec(l.trim()); if (m) got.set(+m[1], m[2].replace(/^[(（][^)）]*\d[^)）]*[)）]\s*|\s*[(（]\s*\d+[^)）]*[)）]$/g, '').replace(/\*\*/g, '').replace(/[{}[\]]/g, '').trim()); } return lines.map((_, i) => { const t = got.get(i + 1) || ''; return written(lang, t) ? t : ''; }); };
 
 // b = { title, lang, sections: [{ label, lines }] } -> { sections: [[line, …], …], by, off } (off = lines that are still clearly longer or shorter), or { error }
-async function translate(db, b, engines = { gemini: p => gemini.say(db, p), local: llm.say }) {
+async function translate(db, b, given) {
+  const engines = given || { gemini: p => gemini.say(db, p), local: llm.say };
   const lang = LANGS[b.lang], title = String(b.title || '').slice(0, 200), secs = (Array.isArray(b.sections) ? b.sections : []).slice(0, 60).map(s => ({ label: String(s.label || '').slice(0, 60), lines: (Array.isArray(s.lines) ? s.lines : []).slice(0, 60).map(l => String(l).replace(/\s+/g, ' ').trim().slice(0, 300)) }));
   if (!lang) return { error: 'Choose a language first.' }; if (!secs.some(s => s.lines.some(Boolean))) return { error: 'This song has no words to translate yet.' };
-  const have = { gemini: !!gemini.cfg(db).key, local: !!llm.cfg(db).model }, able = (await llm.status()).available; if (!have.gemini && !have.local) have.local = able;   // free and on this Mac: nothing to set up
+  const have = { gemini: !!gemini.cfg(db).key, local: given ? !!given.local && !!llm.cfg(db).model : await llm.ready(db) };
   const small = have.local && !APPLE.includes(b.lang); if (small) have.local = false;
   const order = (llm.cfg(db).prefer === 'local' ? ['local', 'gemini'] : ['gemini', 'local']).filter(p => have[p]), errs = [];
   if (!order.length) return { error: small ? 'Apple’s model does not know this language well enough. Add a free Gemini key in Settings, AI, or paste a translation.' : 'To translate, first set up AI in Settings, AI: a free Gemini key is enough.' };

@@ -187,9 +187,10 @@ function guideFor(question, n = 3, cap = 5000) {   // Features always, plus the 
 }
 // the few lines of the guide that answer a question best, for when there is no AI model. A word that is rare in the guide counts for more
 let LINES = null;
+const ALSO = { bigger: 'size', larger: 'size', smaller: 'size', big: 'size', small: 'size', click: 'metronome', preacher: 'speaker', pastor: 'speaker', laptop: 'computer', crash: 'backup', crashes: 'backup', lost: 'deleted', ppt: 'powerpoint', pptx: 'powerpoint', wifi: 'network', lyrics: 'words', colour: 'colour', color: 'colour' };   // words people use -> words the guide uses
 function help(question, n = 2) {
   if (!LINES) LINES = sections().filter(s => !/^(LAMP AI|Songs from the web|One-|Releasing|Credits|Licence|Automatic)/.test(s.title)).flatMap(s => s.text.replace(/^#+ .*$/gm, '').split(/\n(?=\s*(?:[-*]|\d+\.) )|\n\s*\n/).filter(t => !/^\s*(?:#|\||!\[)/.test(t) && t.trim().length > 30).map(t => { const text = t.replace(/^\s*(?:[-*]|\d+\.) /, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim(); return { title: s.top ? '' : s.title.replace(/^.* › /, ''), text, ws: new Set(words(s.title + ' ' + text)), head: new Set(words((s.top ? '' : s.title) + ' ' + (/^\*\*([^*]+)\*\*/.exec(text) || [, ''])[1])) }; }));
-  const ws = words(question).filter(w => !/^(lamp|please|help|want|need|know|work|tell)$/.test(w)); if (!ws.length) return [];
+  const ws = words(String(question).toLowerCase().replace(/\b(?:words?|lyrics|text|letters)\b(?=.*\b(?:big|small|larg)|.*\bsize)|\b(?:big|small|larg)\w*(?= (?:words|lyrics|text|letters))/g, 'text size').replace(/[a-z]+/g, w => ALSO[w] || w)).filter(w => !/^(lamp|please|help|want|need|know|work|tell)$/.test(w)); if (!ws.length) return [];
   const rare = w => Math.log(1 + LINES.length / (1 + LINES.filter(l => l.ws.has(w)).length)), all = ws.reduce((t, w) => t + rare(w), 0);
   const l = LINES.map(x => ({ x, n: ws.reduce((t, w) => t + (x.ws.has(w) ? rare(w) * (x.head.has(w) ? 1.5 : 1) : 0), 0) / all })).filter(r => r.n >= .5 && (ws.length > 1 || r.x.head.has(ws[0]))).sort((a, b) => b.n - a.n || a.x.text.length - b.x.text.length);
   return l.filter(r => r.n >= l[0].n * .85).slice(0, n).map(r => ({ title: r.x.title, text: r.x.text.slice(0, 700) }));

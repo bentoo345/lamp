@@ -85,7 +85,7 @@ let whole = false, edSig = '';
 const readWhole = () => { secs = toEd(Chords.fromWhole($('#wtx').value)); unpack(kept); if (duo) readTwo() };
 // A song keeps every language it was given. s.tr = a section's words in each of them, so that they go along when it is moved, renamed or copied;
 // s.second = the one on the slides, in the language `lang`. kept = all of them while the song is one text: headings are half typed there
-let lang = 'zh', kept = {}, translating = false;
+let lang = 'zh', kept = {}, translating = false, by = {};   // by: where the words of a language come from, { ms: 'pub', zh: 'ai' }
 const pack = () => { const t = {}; for (const s of secs) for (const [l, w] of Object.entries(s.tr || {})) if (w.trim()) (t[l] = t[l] || []).push([Chords.joinLabel(s), w]); return t };
 function unpack(t) {
   secs.forEach(s => { s.tr = {} });
@@ -103,7 +103,7 @@ let one = 'orig', two = '', duo = false;   // duo: the other box is open
 const langsNow = () => {
   stash();
   const t = pack(), ok = l => l === 'orig' || !!t[l], a = ok(one) ? one : 'orig', b = two && two !== a && ok(two) ? two : '';
-  return { ...Chords.setPair(a, b), last: lang, orig: F('orig').value, t }
+  return { ...Chords.setPair(a, b), last: lang, orig: F('orig').value, by: Object.fromEntries(Object.entries(by).filter(([l, v]) => v && t[l])), t }
 };
 const readTwo = () => { const got = Chords.giveSecond(secs.map(s => ({ label: Chords.joinLabel(s), text: s.text })), $('#wt2').value); secs.forEach((s, i) => { s.second = got[i].second }) };
 function pair(a, b, words) {   // words: the language to write in the other box, when both are translations
@@ -125,15 +125,25 @@ $('#ed_two').onchange = e => {
   pair(one, !e.target.checked ? '' : one !== 'orig' ? 'orig' : t[lang] ? lang : Object.keys(t)[0] || freeLang());
   if (!e.target.checked && Object.keys(t).length) $('#msg').textContent = I18N.t('Not shown any more. The words stay with the song.')
 };
-$('#tr_w').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.l !== lang) pair(one, two, b.dataset.l) };
+$('#tr_w').onclick = e => {
+  const b = e.target.closest('button'), l = b && b.dataset.l;
+  if (!l || duo && l === lang) return;
+  $('#msg').textContent = '';
+  if (l === 'orig') return duo && pair('orig', '');
+  if ([one, two].includes(l)) pair(one, two, l); else pair(one, l, l);
+  localStorage.gtrl = l
+};
+$('#tr_w').onchange = e => { const l = e.target.value; if (e.target.id === 'tr_add' && l) { $('#msg').textContent = ''; localStorage.gtrl = l; pair(one === l ? 'orig' : one, l, l) } };
+$('#tr_by').onclick = e => { const b = e.target.closest('button'); if (b) { by[lang] = by[lang] === b.dataset.b ? '' : b.dataset.b; markLangs() } };
 // ...or a translation that can be sung to the same tune, as a draft to change
 const TRL = [['zh', '简体中文'], ['zh-Hant', '繁體中文'], ['ms', 'Bahasa Melayu'], ['ta', 'தமிழ்'], ['id', 'Bahasa Indonesia'], ['vi', 'Tiếng Việt'], ['km', 'ខ្មែរ'], ['en', 'English'], ['hi', 'हिन्दी'], ['ja', '日本語'], ['ko', '한국어'], ['fil', 'Filipino'], ['th', 'ไทย'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['pt', 'Português']];
+const markOf = (B, l) => B && B[l] === 'pub' ? I18N.t('Published') : B && B[l] === 'ai' ? I18N.t('AI') : '';
 const tname = l => (TRL.find(x => x[0] === l) || [])[1] || I18N.t('Other language');
 F('orig').innerHTML = TRL.map(([v, t]) => `<option value="${v}" data-raw>${t}</option>`).join('') + '<option value="other">Other language</option>';
 F('orig').onchange = () => { if (duo && lang === F('orig').value && !secondText().trim()) { const n = freeLang(); pair(one === lang ? n : one, two === lang ? n : two, n) } else markLangs() };
 // the choices in a list of languages: those the song has, then (add) the others. not: the one that is chosen in the other list
-const langOpts = (orig, have, now, not, add) => {
-  const o = l => `<option value="${l}" data-raw${l === now ? ' selected' : ''}>${E(l === 'orig' ? tname(orig) + ' (' + I18N.t('original') + ')' : tname(l))}</option>`, mine = ['orig', ...have].filter(l => l !== not);
+const langOpts = (orig, have, now, not, add, B) => {
+  const o = l => `<option value="${l}" data-raw${l === now ? ' selected' : ''}>${E(l === 'orig' ? tname(orig) + ' (' + I18N.t('original') + ')' : tname(l) + (markOf(B, l) && ' · ' + markOf(B, l)))}</option>`, mine = ['orig', ...have].filter(l => l !== not);
   if (!add) return mine.map(o).join('');
   return `<optgroup label="${E(I18N.t('In this song'))}">${mine.map(o).join('')}</optgroup><optgroup label="${E(I18N.t('Add a language'))}">${[...TRL.map(x => x[0]), 'other'].filter(l => l !== orig && l !== not && !have.includes(l)).map(o).join('')}</optgroup>`
 };
@@ -151,12 +161,12 @@ function pickLang(s, now, fn, own) {
   let a = own && !now ? '' : ok(P[0]) ? P[0] : 'orig', b = a && ok(P[1]) ? P[1] : '';
   const val = () => !a ? '' : b ? a + '+' + b : a;
   const draw = () => {
-    A.innerHTML = (own ? `<option value="">${E(I18N.t('As set in the song'))}</option>` : '') + langOpts(origOf(s), have, a);
+    A.innerHTML = (own ? `<option value="">${E(I18N.t('As set in the song'))}</option>` : '') + langOpts(origOf(s), have, a, '', false, L.by);
     A.value = a;
     on.checked = !!b;
     $('#lg_two').hidden = !a;
     B.hidden = !b;
-    B.innerHTML = langOpts(origOf(s), have, b, a);
+    B.innerHTML = langOpts(origOf(s), have, b, a, false, L.by);
     if (b) B.value = b;
     const x = Chords.slides(Chords.plan({ body: s.body, langs: L }, null, val()).body)[0];
     $('#lg_p').innerHTML = x ? `<div class="in tx"><div>${Chords.html(x, 0, false, false, '', true)}</div></div>` : ''
@@ -183,14 +193,18 @@ async function songLang(id) {
 const markLangs = () => {   // the lists above the words, with what this song has
   stash();
   const o = F('orig').value, have = Object.keys(pack()), l = [one, two].filter(x => x && x !== 'orig');
-  $('#ed_one').innerHTML = langOpts(o, have, one, '', true);
-  $('#tr_l').innerHTML = langOpts(o, have, two, one, true);
+  $('#ed_one').innerHTML = langOpts(o, have, one, '', true, by);
+  $('#tr_l').innerHTML = langOpts(o, have, two, one, true, by);
   $('#ed_ln').textContent = l.length || have.length ? [one, two].filter(Boolean).map(x => tname(x === 'orig' ? o : x)).join(' + ') : tname(o);
   $('#ed_two').checked = !!two;
   $('#tr_l').hidden = !two;
-  $('#tr_w').innerHTML = l.map(x => `<button type="button" data-l="${x}" data-raw${x === lang ? ' class="on"' : ''}>${E(tname(x))}</button>`).join('');
-  $('#tr_w').hidden = l.length < 2;
-  $('#tr_go').disabled = translating || lang === 'other'
+  // every language of the song, with where its words come from. Press one to write in it; the original closes the second box
+  const all = [...new Set([...have, ...l])], tag = (x, t) => t ? `<i class="${by[x] || ''}">${E(t)}</i>` : '';
+  $('#tr_w').innerHTML = [['orig', tname(o), I18N.t('original')], ...all.map(x => [x, tname(x), markOf(by, x)])].map(([x, n, t]) => `<button type="button" data-l="${x}" data-raw class="${(duo ? x === lang : x === 'orig') ? 'on' : ''}" aria-pressed="${duo ? x === lang : x === 'orig'}">${E(n)}${tag(x, t)}</button>`).join('')
+    + `<select id="tr_add" data-names aria-label="${E(I18N.t('Add a language'))}"><option value="">${E('+ ' + I18N.t('Add a language'))}</option>${[...TRL.map(x => x[0]), 'other'].filter(x => x !== o && !all.includes(x)).map(x => `<option value="${x}">${E(tname(x))}</option>`).join('')}</select>`;
+  $$('#tr_by button').forEach(b => { const on = by[lang] === b.dataset.b; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) });
+  $('#tr_go').disabled = translating || lang === 'other';
+  $('#tr_fi').disabled = lang === 'other'
 };
 // which language words can be in, by their letters
 const LETTERS = { ja: /[\p{Script=Hiragana}\p{Script=Katakana}]/u, ko: /\p{Script=Hangul}/u, zh: /\p{Script=Han}/u, 'zh-Hant': /\p{Script=Han}/u, ta: /\p{Script=Tamil}/u, km: /\p{Script=Khmer}/u, th: /\p{Script=Thai}/u, hi: /\p{Script=Devanagari}/u, vi: /[ăđơưạảấầẩậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i };
@@ -203,6 +217,7 @@ function settle(to) {
   const t = secondText(), l = to || guessLang(t);
   if (l === lang || l === F('orig').value || [one, two].includes(l) || secs.some(s => ((s.tr || {})[l] || '').trim())) return false;
   secs.forEach(s => { delete (s.tr || {})[lang] });
+  if (by[lang]) { by[l] = by[lang]; delete by[lang] }
   if (whole) delete kept[lang];
   if (one === lang) one = l; else two = l;
   lang = l;
@@ -221,7 +236,7 @@ $('#tr_go').onclick = async() => {
   const b = $('#tr_go'), msg = t => { $('#msg').textContent = t };
   if (b.disabled) return;
   if (whole) readWhole();
-  if (secs.some(s => s.second) && !await askYesNo('Replace the second language with a new translation?')) return;
+  if (secs.some(s => s.second) && !await askYesNo(I18N.t(by[lang] === 'pub' ? 'These are the published words. Replace them with an AI draft?' : 'Replace the second language with a new translation?'))) return;
   const song = editing, to = lang, was = secs.map(s => s.text), label = b.textContent;
   b.disabled = translating = true;
   b.textContent = I18N.t('Translating…');
@@ -235,8 +250,50 @@ $('#tr_go').onclick = async() => {
   if (whole) readWhole();
   if (secs.length !== was.length || secs.some((s, i) => s.text !== was[i])) return msg('The words changed while LAMP was translating. Press Translate again.');
   secs.forEach((s, i) => { let n = 0; s.second = s.text.split('\n').map(l => !l.trim() ? '' : sungLine(l) ? r.sections[i][n++] : null).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim() });
+  by[to] = 'ai';
   renderSecs();
   msg('✓ ' + I18N.t('A draft by {}. Sing it through, and ask someone who speaks the language to check it.').replace('{}', () => r.by) + (r.off ? ' ' + I18N.t('Lines that may not fit the tune: {}').replace('{}', r.off) : ''))
+};
+// ...or the published words, from a page on the web or pasted. They are put beside the song like any pasted words
+let fwN = 0;
+$('#tr_fi').onclick = () => {
+  $('#fw_t').textContent = F('title').value + ' · ' + tname(lang);
+  for (const k of ['#fw_q', '#fw_w']) $(k).value = '';
+  $('#fw_l').innerHTML = $('#fw_m').textContent = '';
+  $('#fw_ok').disabled = true;
+  fwN++;
+  $('#fwd').showModal();
+  $('#fw_q').focus()
+};
+const fwPost = (p, b) => api('/api/songs/words/' + p, { method: 'POST', body: JSON.stringify(b) }).catch(e => ({ error: e.message })), fwSay = t => { $('#fw_m').textContent = I18N.t(t) };
+$('#fw_go').onclick = async () => {
+  const n = ++fwN; $('#fw_l').innerHTML = ''; fwSay('Searching…');
+  const r = await fwPost('find', { title: F('title').value, author: F('author').value, known: $('#fw_q').value, lang });
+  if (n !== fwN) return;
+  fwSay(r.error || '');
+  $('#fw_l').innerHTML = (r.pages || []).map(x => `<button type="button" data-u="${E(x.url)}" data-raw><b>${E(x.title)}</b><small>${E(x.site)}</small></button>`).join('')
+};
+$('#fw_q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#fw_go').click() } };
+$('#fw_l').onclick = async e => {
+  const b = e.target.closest('button'), n = ++fwN; if (!b) return;
+  $$('#fw_l button').forEach(x => x.classList.toggle('on', x === b)); fwSay('Reading the page…');
+  const r = await fwPost('read', { url: b.dataset.u, lang, original: secs.map(s => s.text.split('\n').map(sungLine).join('\n')).join('\n') });
+  if (n !== fwN) return;
+  fwSay(r.error || 'Check that these are the right words, and take out what does not belong.');
+  if (r.text) { $('#fw_w').value = r.text; $('#fw_ok').disabled = false }
+};
+$('#fw_w').oninput = () => { $('#fw_ok').disabled = !$('#fw_w').value.trim() };
+$('#fw_br').onclick = () => api('/api/shell', { method: 'POST', body: JSON.stringify({ cmd: 'openUrl', arg: 'https://www.google.com/search?q=' + encodeURIComponent([$('#fw_q').value.trim() || F('title').value, tname(lang), 'lyrics'].join(' ')) }) });
+$('#fw_ok').onclick = async () => {
+  if (whole) readWhole();
+  if (secs.some(s => s.second) && !await askYesNo('Replace the second language with these words?')) return;
+  const got = Chords.giveSecond(secs.map(s => ({ label: Chords.joinLabel(s), text: s.text })), $('#fw_w').value);
+  secs.forEach((s, i) => { s.second = got[i].second });
+  by[lang] = 'pub';
+  $('#fwd').close();
+  renderSecs();
+  $('#tr_fi').focus();
+  $('#msg').textContent = I18N.t('Published words added. Check that each line is beside the right one.')
 };
 $('#wt2').oninput = () => { readTwo(); edPv() };
 function setWhole(on) {
@@ -349,6 +406,7 @@ async function edit(id, draft) {
     const L = editing.langs || {}, has = secs.some(s => s.second), t = secondText(), words = secs.map(s => s.second);
     const [a, b] = Chords.langPair(L, '', editing.body);
     duo = false;
+    by = { ...L.by };
     unpack(L.t);
     F('orig').value = origOf(editing);
     lang = L.on || L.last || freeLang();

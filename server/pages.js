@@ -58,6 +58,7 @@ module.exports = ({ files, fonts, live, remote, canva }) => {
     }
     if (p.startsWith('/media/')) return media(req, res, u, local);
     const f = path.join(PUB, p === '/' ? (local ? 'operator.html' : 'stage.html') : p), look = p.startsWith('/deckcraft/') && ['GET', 'HEAD'].includes(req.method) && u.searchParams.get('look');
+    if (f.startsWith(PUB) && f.endsWith('.wasm') && deckTheme.zip(f)) { const o = deckTheme.unpack(f, look); res.writeHead(200, { 'Content-Type': MIME['.wasm'], 'Content-Length': o.size, 'Cache-Control': FOREVER }); return req.method === 'HEAD' ? res.end() : o.pipe(res); }   // as packed in the app
     if (!f.startsWith(PUB) || !isFile(f)) return stop(res, 404, 'Not found');
     if (look && editor(req, res, f, look)) return;
     res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', ...(/^\/deckcraft\/.+-[0-9a-f]{16}/.test(p) ? { 'Cache-Control': FOREVER } : {}) }); send(res, f);

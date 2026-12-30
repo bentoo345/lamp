@@ -44,9 +44,15 @@
 
   // ---- numbers said as words
   const ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '), TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
-  const ORD = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10 }, NW = '(?:' + [...ONES, ...TENS, 'hundred'].join('|') + ')';
+  const ORD = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10 }, NW = '(?:' + [...ONES, ...TENS, 'hundred'].sort((a, b) => b.length - a.length).join('|') + ')';   // the longest first: "sixteen" is not "six"
+  // "twenty eight" is 28, "a hundred and nineteen" 119, but "three sixteen" is two numbers: 3 16
   const digits = s => String(s).replace(new RegExp(`\\b(?:a )?${NW}(?:[ -]+(?:and )?${NW})*\\b`, 'gi'), m => {
-    let n = 0; for (const w of m.toLowerCase().split(/[ -]+/)) { const o = ONES.indexOf(w), t = TENS.indexOf(w); if (o >= 0) n += o; else if (t >= 0) n += (t + 2) * 10; else if (w === 'hundred') n = (n || 1) * 100; } return n; });
+    const out = []; let n = null, unit = 0, and = false;   // unit: how much the last word may still take (20 -> up to 9, 100 -> up to 99)
+    for (const w of m.toLowerCase().split(/[ -]+/)) {
+      if (w === 'a') continue; if (w === 'and') { and = true; continue; } const o = ONES.indexOf(w), v = o >= 0 ? o : (TENS.indexOf(w) + 2) * 10;
+      if (w === 'hundred') { n = (n || 1) * 100; unit = 99; } else if (n !== null && v > 0 && v <= unit) { n += v; unit = o < 0 ? 9 : 0; } else { if (n !== null) out.push(n + (and ? ' and' : '')); n = v; unit = o < 0 ? 9 : 0; } and = false;
+    }
+    return [...out, n].join(' '); });
 
   // ---- Bible references, typed or spoken: "Jeremiah 29:11", "first Corinthians 13, verses four to seven", "Romans 8.28"
   const BOOK = '(?:(?:[123]|1st|2nd|3rd|first|second|third|i{1,3})\\s*(?:samuel|sam|kings|chronicles|chron|chr|corinthians|cor|thessalonians|thess|timothy|tim|peter|pet|john|jn)|genesis|gen|exodus|exod?|leviticus|lev|numbers|deuteronomy|deut|joshua|josh|judges|ruth|ezra|nehemiah|neh|esther|job|psalms?|ps|proverbs|prov|ecclesiastes|eccl|song of (?:songs|solomon)|isaiah|isa|jeremiah|jer|lamentations|lam|ezekiel|ezek|daniel|dan|hosea|joel|amos|obadiah|jonah|micah|nahum|habakkuk|hab|zephaniah|haggai|zechariah|zech|malachi|mal|matthew|matt|mt|mark|mk|luke|lk|john|jn|acts|romans|rom|galatians|gal|ephesians|eph|philippians|phil|colossians|col|titus|philemon|hebrews|heb|james|jas|jude|revelations?|rev)';
@@ -54,7 +60,14 @@
   const REF = new RegExp(`\\b${BOOK}\\.?,?\\s+(?:chapter\\s+)?\\d+(?:(?:\\s*[:.]\\s*|\\s*,?\\s*(?:and\\s+)?(?:verses?|vv?\\.?)\\s*|\\s+)\\d+)?(?:\\s*(?:-|–|—|to|through|until)\\s*(?:verse\\s+)?\\d+(?::\\d+)?)?(?:\\s*,\\s*\\d+(?:\\s*[-–]\\s*\\d+)?(?![\\d:]|\\s*\\w))*`, 'gi');
   const tidyRef = s => s.replace(/^(1st|first|i(?=\s))\s*/i, '1 ').replace(/^(2nd|second|ii(?=\s))\s*/i, '2 ').replace(/^(3rd|third|iii(?=\s))\s*/i, '3 ').replace(/^([123])(?=[a-z])/i, '$1 ').replace(/([a-z])[.,]+\s+(?=(chapter\s+)?\d)/i, '$1 ').replace(/\bchapter\s+/i, '')
     .replace(/(\d)(?:\s*,?\s*(?:and\s+)?(?:verses?|vv?\.?)\s*|\s*[:.]\s*|\s+)(\d)/i, '$1:$2').replace(/\s*(?:–|—|\bto\b|\bthrough\b|\buntil\b|-)\s*(?:verse\s+)?/i, '-').replace(/^(\d )?([a-z])/, (m, n, c) => (n || '') + c.toUpperCase());
-  const refs = s => [...String(s).replace(NUMS, (m, b, t) => b + ' ' + digits(t)).matchAll(REF)].map(m => tidyRef(m[0].trim()));
+  // A recogniser writes "John three sixteen" as "John 316". A number above the book's last chapter is a chapter and a verse; where two places fit (John 118: 1:18 or 11:8), both() gives the second
+  const CHAP = { genesis: 50, exodus: 40, leviticus: 27, numbers: 36, deuteronomy: 34, joshua: 24, judges: 21, ruth: 4, '1 samuel': 31, '2 samuel': 24, '1 kings': 22, '2 kings': 25, '1 chronicles': 29, '2 chronicles': 36, ezra: 10, nehemiah: 13, esther: 10, job: 42, psalms: 150, proverbs: 31, ecclesiastes: 12, 'song of songs': 8, isaiah: 66, jeremiah: 52, lamentations: 5, ezekiel: 48, daniel: 12, hosea: 14, joel: 3, amos: 9, obadiah: 1, jonah: 4, micah: 7, nahum: 3, habakkuk: 3, zephaniah: 3, haggai: 2, zechariah: 14, malachi: 4, matthew: 28, mark: 16, luke: 24, john: 21, acts: 28, romans: 16, '1 corinthians': 16, '2 corinthians': 13, galatians: 6, ephesians: 6, philippians: 4, colossians: 4, '1 thessalonians': 5, '2 thessalonians': 3, '1 timothy': 6, '2 timothy': 4, titus: 3, philemon: 1, hebrews: 13, james: 5, '1 peter': 5, '2 peter': 3, '1 john': 5, '2 john': 1, '3 john': 1, jude: 1, revelation: 22 };
+  const places = r => {
+    const m = /^(.+?) (\d{2,6})((?:-\d+)?)$/.exec(r); if (!m) return [r]; const b = m[1].toLowerCase(), k = CHAP[b] ? b : Object.keys(CHAP).find(x => x.startsWith(b)), top = CHAP[k]; if (!top || top < 2 || +m[2] <= top) return [r];
+    const l = []; for (let i = 1; i < m[2].length && i < 4; i++) { const c = +m[2].slice(0, i), v = m[2].slice(i); if (c >= 1 && c <= top && v[0] !== '0' && +v <= (k === 'psalms' ? 176 : 89)) l.push(m[1] + ' ' + c + ':' + v + m[3]); } return l.length ? l : [r]; };
+  const found = s => [...String(s).replace(NUMS, (m, b, t) => b + ' ' + digits(t)).matchAll(REF)].map(m => [m[0], places(tidyRef(m[0].trim()))]);
+  const refs = s => found(s).map(x => x[1][0]), both = s => { const l = found(s); return l.length ? l[l.length - 1][1] : []; };
+  const written = s => found(s).reduce((t, [was, l]) => /\d{3}|\d\.\d/.test(was) && l.length === 1 && l[0].includes(':') ? t.replace(was, l[0]) : t, String(s));   // for subtitles: John 316 -> John 3:16, only where there is no doubt
 
   // ---- days: "4th jan", "Sunday the 4th of January", "4/1", "next Sunday", "tomorrow", "Christmas Eve" -> 2027-01-04. Without a year it is the next one to come
   const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'], MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -196,7 +209,8 @@
       }
 
       // the screens
-      if ((m = /^(?:(start|begin|stop|end)|turn|switch) (?:(on|off) )?(?:the )?(?:listening(?: presenter)?|listener|microphone|mic)(?: (on|off))?$/i.exec(s)) && (m[1] || m[2] || m[3])) return { do: 'listen', on: /start|begin|on/i.test(m[1] || m[2] || m[3]) };
+      if ((m = /^(?:(start|begin|show|stop|end|hide)|turn|switch) (?:(on|off) )?(?:the )?(?:live )?(?:subtitles?|captions?)(?: (on|off))?$/i.exec(s)) && (m[1] || m[2] || m[3])) return { do: 'listen', subs: true, on: /start|begin|show|on/i.test(m[2] || m[3] || m[1]) };
+      if ((m = /^(?:(start|begin|stop|end)|turn|switch) (?:(on|off) )?(?:the )?(?:listening(?: presenter)?|(?:the )?ai control|(?:ai )?presenter|listener|microphone|mic)(?: (on|off))?$/i.exec(s)) && (m[1] || m[2] || m[3])) return { do: 'listen', on: /start|begin|on/i.test(m[1] || m[2] || m[3]) };
       if (/^(?:(?:go |turn |make |set )?(?:the |all )?(?:screens? |projector |it )?(?:to )?(?:black|blank)(?: ?out)?(?: (?:the |all )?(?:screens?|projector|everything|it))?|(?:turn off|hide) (?:the |all )?screens?)$/i.test(s)) return { do: 'screen', to: 'black' };
       if (/^(?:clear|hide|take (?:off|down)|remove) (?:the |all )?(?:words|lyrics|slides?|text|screens?)$/i.test(s)) return { do: 'screen', to: 'clear' };
       if (/^(?:(?:show|bring back|unhide|restore|turn on|put back)(?: (?:the )?(?:words|lyrics|screens?|slides?|text|it))?(?: (?:again|back))?|un-?(?:black|blank|clear|hide)(?: (?:the )?(?:screens?|words))?|bring (?:it|(?:the )?(?:words|screens?|lyrics)) back)$/i.test(s)) return { do: 'screen', to: 'show' };
@@ -347,6 +361,6 @@
     const some = out.filter(x => x.do !== 'nothing'); return some.length ? some : out.slice(0, 1);
   }
 
-  const api = { parse, match, score, refs, digits, norm, day };
+  const api = { parse, match, score, refs, both, written, digits, norm, day };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Commands = api;
 })(typeof window === 'undefined' ? globalThis : window);

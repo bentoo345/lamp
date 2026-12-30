@@ -607,9 +607,10 @@ const offline = on => {
 };
 function connect() {
   ws = new WebSocket('ws://' + location.host);
-  ws.onopen = () => { offline(false); go({ fade: +(localStorage.gfade || 0), lps: LPS() }) };
+  ws.onopen = () => { offline(false); ws.send('{"type":"main"}'); go({ fade: +(localStorage.gfade || 0), lps: LPS() }) };
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
+    if (m.type === 'mic') return window.Mic && Mic.heard(m, ws); if (m.type === 'extras') return window.Extras && Extras.draw(m);
     if (m.type === 'midi') { if (window.Midi) Midi.draw(m) } else if (m.type === 'heard') { if (window.Listen) Listen.heard(m) } else if (m.type === 'library') { if (window.Services) Services.library() } else if (m.type === 'kept') { if (window.Services) Services.kept(m) } else if (m.type === 'state') {
       Chords.off = m.now - Date.now();
       if (window.Services) Services.state(m);
@@ -635,7 +636,7 @@ function connect() {
       clr = !!m.clear;
       if (document.activeElement !== $('#fade')) $('#fade').value = m.fade || 0;
       renderLive();
-      if (window.Listen) Listen.state()
+      if (window.Listen) { Listen.screens(m.screens || []); Listen.state() }
     } else if (m.type === 'phones') { phones = m.n; renderOut() } else if (m.type === 'net') {
       info.ips = m.ips;
       renderOut();

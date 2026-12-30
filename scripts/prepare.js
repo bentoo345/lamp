@@ -11,6 +11,7 @@ const skip = ['start.js', 'web.js'];
 for (const f of fs.readdirSync(root)) if ((f.endsWith('.js') && !skip.includes(f)) || ['package.json', 'package-lock.json', 'google-client.json', 'README.md', 'LICENSE', 'THIRD-PARTY.md'].includes(f)) fs.copyFileSync(path.join(root, f), path.join(app, f));
 execFileSync(process.execPath, [path.join(__dirname, 'deckcraft.js')], { stdio: 'inherit' });   // packed into the app, so it works offline
 for (const d of ['public', 'server']) fs.cpSync(path.join(root, d), path.join(app, d), { recursive: true });
+for (const f of fs.readdirSync(path.join(app, 'public/deckcraft'))) if (f.endsWith('.wasm')) require('../decktheme').pack(path.join(app, 'public/deckcraft', f)); else if (/^(README|HOSTING)\.md$|^(\.htaccess|_headers)$/.test(f)) fs.rmSync(path.join(app, 'public/deckcraft', f));   // v2.15.2: 80 MB -> 18; opened again as it is sent (decktheme.js)
 execSync(`npm install --omit=dev --ignore-scripts --cpu=${arch}`, { cwd: app, stdio: 'inherit' });   // the database library ships ready-built
 // Drop ready-built binaries for other systems: they bloat the app and break the Linux AppImage build
 const foreign = p => {
@@ -25,6 +26,12 @@ if (process.platform === 'darwin') try {
   execFileSync('swiftc', ['-O', '-swift-version', '5', '-parse-as-library', '-target', (arch === 'x64' ? 'x86_64' : 'arm64') + '-apple-macos26.0', path.join(root, 'listener/listen.swift'), '-o', ears], { stdio: ['ignore', 'ignore', 'pipe'] });
   execFileSync('strip', ['-x', ears], { stdio: 'ignore' }); execFileSync('codesign', ['-f', '-s', '-', ears], { stdio: 'ignore' });
 } catch (e) { fs.rmSync(path.join(out, 'lamp-listen'), { force: true }); console.log('Packed without listening: ' + String(e.stderr || e.message).split('\n')[0]); }
+// and its own AI (localllm.js): only Macs with an Apple chip have the model
+if (process.platform === 'darwin' && arch !== 'x64') try {
+  const ai = path.join(out, 'lamp-ai');
+  execFileSync('swiftc', ['-O', '-swift-version', '5', '-parse-as-library', '-target', 'arm64-apple-macos26.0', path.join(root, 'listener/ai.swift'), '-o', ai], { stdio: ['ignore', 'ignore', 'pipe'] });
+  execFileSync('strip', ['-x', ai], { stdio: 'ignore' }); execFileSync('codesign', ['-f', '-s', '-', ai], { stdio: 'ignore' });
+} catch (e) { fs.rmSync(path.join(out, 'lamp-ai'), { force: true }); console.log('Packed without the Mac\'s own AI: ' + String(e.stderr || e.message).split('\n')[0]); }
 // and its MIDI ears (midi.js), in the same way
 if (process.platform === 'darwin') try {
   const ears = path.join(out, 'lamp-midi');

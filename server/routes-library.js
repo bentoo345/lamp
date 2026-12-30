@@ -4,11 +4,18 @@ const bible = require('../bible'), yt = require('../youtube'), openOS = require(
 const BLANK = path.join(__dirname, '..', 'public', 'blank-deck.dat'), said = e => ({ error: String(e.message || e) });
 const numbers = l => (Array.isArray(l) ? l : []).map(Number).filter(Number.isSafeInteger);
 
+const meaning = require('../meaning'), web = require('../webimport');
 module.exports = ({ db, live, files, fonts, exported }) => {
   const OK = { ok: 1 };
   const songs = {
     'GET /api/songs': q => db.search(q.get('q') || '', Object.fromEntries(['key', 'theme', 'time', 'chords', 'min', 'max', 'all'].map(k => [k, q.get(k)]))),
     'POST /api/songs': async q => { const b = await q.body(); if (Array.isArray(b)) return { id: db.saveMany(b) }; const id = db.save(b); live.songEdited([+id]); return { id }; },
+    // close in meaning to what was typed (meaning.js); not = found already. ask: the same with the help of an AI, when somebody presses the button
+    'GET /api/songs/like': async q => { const e = await meaning.engines(db); return { songs: db.like(q.get('q') || '', (q.get('not') || '').split(',').map(Number)), ai: e.length > 0, own: !!(e[0] || {}).own }; },   // own: the AI is on this computer, so it may be asked without a press
+    'POST /api/songs/ask': async q => { const b = await q.body(), errs = []; for (const say of await meaning.engines(db)) { const r = await meaning.ask(b.q, say); if (!r.error) return { songs: db.like(b.q, Array.isArray(b.not) ? b.not.map(Number) : [], r.want), by: r.by }; errs.push(r.error); } return { error: errs.join(' ') || 'First set up AI in Settings, AI.' }; },
+    // the published words of a song in another language: pages that may have them, and the words on one of them (webimport.js). Nothing is saved here
+    'POST /api/songs/words/find': async q => { const b = await q.body(); try { return { pages: await web.searchWords(b) }; } catch (e) { return { error: String(e.message || e) }; } },
+    'POST /api/songs/words/read': async q => { const b = await q.body(); try { return await web.readWords(b); } catch (e) { return { error: String(e.message || e) }; } },
     'GET /api/songs/index': () => db.songIndex(),
     'GET /api/songs/words': () => db.songWords(),   // title, themes and words of every song, to suggest themes from
     '/api/facets': () => db.facets(),
@@ -73,6 +80,7 @@ module.exports = ({ db, live, files, fonts, exported }) => {
   }
   const pres = {
     'GET /api/pres': () => db.presList(),
+    'POST /api/pres/write': async q => require('../localllm').slides(await meaning.engines(db), await q.body()),   // slides from notes, by the AI that is set up. Nothing is saved here
     'POST /api/pres': async q => ({ id: files.savePres(await q.body()) }),
     'POST /api/pres/delete': async q => { numbers((await q.body()).ids).forEach(files.removePres); return OK; },
     'GET /api/pres/:id': q => db.presGet(q.id) || {},

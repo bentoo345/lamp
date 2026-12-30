@@ -17,6 +17,7 @@ window.Doer = (() => {
   const itemFor = (x, kind) => kind === 'song' ? songItem(x) : kind === 'pres' ? presItem(x) : mediaItem(x);
   // a name -> one thing in the library, or the possible ones
   function find(o) {
+    if (o.id && o.kind) { const x = (o.kind === 'pres' ? lib.pres : lib.songs).find(x => x.id === o.id); if (x) return { hit: { x, kind: o.kind, title: x.title, author: x.author } }; }
     const all = [['song', lib.songs], ['pres', lib.pres], ['media', lib.media]].filter(([k]) => !o.kind || k === o.kind).flatMap(([kind, l]) => l.map(x => ({ x, kind, title: x.title, author: x.author }))), r = Commands.match(o.name, all, o.by);
     return r.hit ? { hit: r.hit } : r;
   }
@@ -134,7 +135,7 @@ window.Doer = (() => {
       keep(() => svc.splice(svc.indexOf(old), 1)); return [yes('Removed “{}”.', old.title), ...out];
     }),
     clear() { const n = svc.length; if (!n) return yes('The service is already empty.'); svc = []; svcAt = -1; renderLive(); return yes('Emptied the service: {} items taken out.', n); },
-    listen: async c => { if (!Listen.can) return no('Listening needs a Mac with macOS 26 or later.'); await Listen.turn(c.on); return yes(c.on ? 'Listening is on. Suggestions appear over Live.' : 'Listening is off.'); },
+    listen: async c => { if (!Listen.can) return no(window.Extras && Extras.can ? 'Listening is not added yet. Open Settings, AI, and press Add under Listening.' : 'This computer cannot listen yet.'); if (c.subs) { const s = await Listen.subs(c.on); return !c.on ? yes('Subtitles are off.') : s === 'none' ? no('No screen shows subtitles yet. Under Screens, add a Lower third, or tick Live subtitles in a screen’s Edit.') : s ? yes('Subtitles are on. They show what is said, except over songs.') : no('Listening did not start, so there are no subtitles.'); } await Listen.turn(c.on); return yes(c.on ? 'AI control is on. It shows what it hears over Live.' : 'AI control is off.'); },
     refuse: c => c.why === 'service' ? no('I never delete a whole service. Open Service, press ⋯ beside it and choose Delete.') : no('I can take things out of a service, but I never delete them from your library. Right-click a song to delete it.'),
     leave: () => yes('All right, nothing was changed.'),
     async undo() { const f = undos.pop(); if (!f) return no('There is nothing to undo.'); return await f() === false ? no('The service has been changed since, so nothing was undone.') : yes('Undone.'); },

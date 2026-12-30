@@ -21,5 +21,5 @@ window.Ear = (() => {
   // the screen stays on while the MD's page is open: also only on the secure address
   async function awake() { try { if (state === 'on' && !document.hidden && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch {} }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(); if (ac && state === 'on') ac.resume(); } });
-  return { can, start, get on() { return state === 'on'; }, get state() { return state; }, use(send, changed) { out = send; tell = changed; }, down() { if (state !== 'on') return; if (ac.state !== 'running') ac.resume(); for (const b of ring) out(b); ring = []; live = true; }, up() { live = false; } };
+  return { WORK, can, start, get on() { return state === 'on'; }, get state() { return state; }, use(send, changed) { out = send; tell = changed; }, down() { if (state !== 'on') return; if (ac.state !== 'running') ac.resume(); for (const b of ring) out(b); ring = []; live = true; }, up() { live = false; } };
 })();

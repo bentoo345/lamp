@@ -1,7 +1,8 @@
 // Added screens: presets, safe defaults and metronome timing. Shared by the server, screen.html and the operator.
 (function () {
   const BASE = { name: 'Screen', type: 'blank', font: '', size: 100, color: '#ffffff', chordColor: '#e0a63a', bg: '#000000', align: 'center', pos: 'middle',
-    bold: true, caps: false, shadow: true, band: false, chords: false, numbers: false, section: false, media: true, videos: true, forceFont: false, forceSize: false, black: true, fade: true, flash: false, slides: 'box', lang: '' };   // lang: '' = the languages of the main screen, 'orig' = the original, or a language such as 'zh' where the song has it
+    bold: true, caps: false, shadow: true, band: false, chords: false, numbers: false, section: false, media: true, videos: true, forceFont: false, forceSize: false, black: true, fade: true, flash: false, slides: 'box', lang: '', subs: false };   // subs: live subtitles while somebody speaks (server/subs.js)
+    // lang: '' = the languages of the main screen, 'orig' = the original, or a language such as 'zh' where the song has it
   // every item on a screen is a box in % of the screen: [on, x, y, width, height]
   const boxes = o => Object.fromEntries(['words', 'next', 'title', 'key', 'clock', 'metro', 'timer'].map((k, i) => { const [on, x, y, w, h] = o[i] || [0, 3, 90, 25, 7]; return [k, { on: !!on, x, y, w, h }]; }));
   const full = [1, 4, 4, 92, 92], NX = [0, 4, 72, 92, 22], TI = [0, 3, 3, 54, 7], KY = [0, 58, 3, 17, 7], CL = [0, 77, 3, 20, 7], ME = [0, 30, 90, 40, 7], on = b => [1, ...b.slice(1)];
@@ -90,6 +91,7 @@
       o[k] = typeof d === 'boolean' ? (v === undefined ? d : !!v) : PICK[k] ? (PICK[k].includes(v) ? v : d) : /^#/.test(d) ? (/^#[0-9a-f]{6}$/i.test(v) ? v : d) : typeof d === 'number' ? num(v, 30, 200, d) : String(v === undefined ? d : v).slice(0, 60);
     if (!/^[\w-]{0,12}$/.test(o.lang)) o.lang = '';
     }
+    if (s.subs === undefined) o.subs = o.type === 'lower' || o.type === 'upper';   // shown only once Subtitles is ticked beside Listen
     if (s.videos === undefined) o.videos = o.type === 'stage' || o.type === 'audience';   // lower thirds, upper thirds and blank screens stay clear of videos
     o.name = o.name.trim() || BASE.name;
     o.boxes = {};
@@ -100,7 +102,7 @@
     o.extras = extras(s.extras);
     // a second layout for slides and media: every setting except the screen's name and kind
     o.pres = null;
-    if (s.pres) { const { id, name, type, pres, ...rest } = clean({ ...s.pres, type: o.type, pres: null }); o.pres = rest; }
+    if (s.pres) { const { id, name, type, pres, ...rest } = clean({ ...s.pres, type: o.type, pres: null }); o.pres = { ...rest, subs: o.subs }; }
     return o;
   }
   const bpmOf = (v, d) => { const n = parseFloat(v); return n > 0 ? Math.round(Math.min(300, Math.max(30, n))) : d; };

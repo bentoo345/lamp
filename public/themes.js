@@ -5,27 +5,27 @@
   const LIST = Object.fromEntries(`
 Praise: worship, adoration | praise*, hallelujah=2, alleluia=2, exalt*, magnify=2, glorify=2, shout*, bless the lord=2, sing to the lord=2, clap*, dance*
 Grace: mercy, forgiveness | grace=3, mercy=2, mercies=2, forgive*=2, undeserv*=2, pardon*=2, favour, favor, my chains=2, sinner*
-Cross: calvary, the blood, crucifixion, good friday | cross=2, calvary=3, crucified=3, nails*, thorns=2, blood=2, sacrifice*=2, lamb of god=2, wounds=2, tree
+Cross: calvary, the blood, crucifixion, good friday, lent | cross=2, calvary=3, crucified=3, nails*, thorns=2, blood=2, sacrifice*=2, lamb of god=2, wounds=2, tree
 Resurrection: easter, risen | risen=3, resurrect*=3, empty grave=3, empty tomb=3, rose again=3, he is alive=3, stone was rolled=3, conquered the grave=3, grave*, tomb=2, the third day=2
 Salvation: redemption, gospel, testimony | saved=2, salvation=3, redeem*=3, rescue*=2, ransom*=2, saviour, savior, set free=2, new creation=3, born again=3, lost and found=2, once was lost=3
 Holy Spirit: spirit, pentecost, revival | holy spirit=4, spirit of god=3, spirit=2, breath of=2, wind=1, fire, pour out=2, fall afresh=3, revival=3, holy ghost=4
-Love of God: love, god's love | love=1, loves me=3, your love=2, his love=2, beloved=2, the father's love=3, how deep=2, unfailing=2, reckless=2
-Faithfulness: faithful, goodness, promises | faithful*=3, goodness=2, promise*=2, never fail*=2, morning by morning=2, unchang*=2, never change*=2, steadfast=2, always good=2
-Trust: faith, courage, fear | trust*=3, faith=2, believe=2, fear=1, not be afraid=3, no longer afraid=3, lean on=2, hold on=1, anchor=2, storm*=1, rely=2, waters=1
-Hope: comfort, encouragement | hope=3, tomorrow=2, morning comes=3, weary=1, sorrow*=1, tears=1, darkest=1, joy comes=2, waiting=1
+Love of God: love, god's love, wedding, marriage | love=1, loves me=3, your love=2, his love=2, beloved=2, the father's love=3, how deep=2, unfailing=2, reckless=2
+Faithfulness: faithful, goodness, promises, new year, anniversary | faithful*=3, goodness=2, promise*=2, never fail*=2, morning by morning=2, unchang*=2, never change*=2, steadfast=2, always good=2
+Trust: faith, courage, fear, afraid, scared, worry, worried, anxiety, anxious | trust*=3, faith=2, believe=2, fear=1, not be afraid=3, no longer afraid=3, lean on=2, hold on=1, anchor=2, storm*=1, rely=2, waters=1
+Hope: comfort, encouragement, funeral, memorial, grief, bereavement, mourning | hope=3, tomorrow=2, morning comes=3, weary=1, sorrow*=1, tears=1, darkest=1, joy comes=2, waiting=1
 Peace: rest, stillness | peace=3, be still=4, still my soul=4, quiet=2, calm=2, rest=2, it is well=4, stillness=3
 Joy: celebration, happy | joy*=3, rejoic*=3, glad*=2, happy=2, celebrat*=3, smile=1, laughter=2
 Thanksgiving: thanks, gratitude, thankful, harvest | thank*=3, grateful=3, gratitude=4, give thanks=4, harvest=2, count your=2
-Surrender: dedication, commitment, offering, consecration | surrender*=4, i give you=2, my life=1, all to=1, take my=2, here i am=3, have your way=4, lay it down=3, lay down=2, follow you=2, i will follow=3, yours alone=2
+Surrender: dedication, commitment, offering, consecration, baptism | surrender*=4, i give you=2, my life=1, all to=1, take my=2, here i am=3, have your way=4, lay it down=3, lay down=2, follow you=2, i will follow=3, yours alone=2
 Guidance: leading | lead me=4, guide*=3, shepherd=3, path*=2, footsteps=2, light to my=3, lamp=2, show me=1, direct my=3, valley=1
 Creation: majesty, greatness of god | mountain*=1, ocean*=1, star*=1, heavens=1, creat*=2, oceans=1, majest*=2, creator=3, sun and moon=2, earth=1, sky=1, skies=1, universe=2, galax*=2
 Holiness: holy, reverence | holy=2, holy holy=3, pure=1, purity=2, clean heart=3, refine*=2, reverence=3, awe=2, holiness=3
-Healing: restoration, brokenness | heal*=3, broken*=2, restore*=2, wounded=2, make me whole=3, bind up=2, scars=1
+Healing: restoration, brokenness, sick, sickness, illness, hospital | heal*=3, broken*=2, restore*=2, wounded=2, make me whole=3, bind up=2, scars=1
 Prayer: seeking god, hunger | pray*=3, seek*=2, hunger*=2, thirst*=2, draw me=3, closer=2, i need you=2, long for=2, hear my cry=3, your presence=2
-Mission: evangelism, justice, outreach, sending | nations=2, go and tell=3, send me=4, send us=4, tell the world=3, justice=3, poor=1, every tribe=2, all the world=1, proclaim=2, hands and feet=3
+Mission: evangelism, justice, outreach, sending, missionary, missionaries | nations=2, go and tell=3, send me=4, send us=4, tell the world=3, justice=3, poor=1, every tribe=2, all the world=1, proclaim=2, hands and feet=3
 Communion: lord's supper, the table | communion=4, bread=3, cup=2, wine=2, table=2, remember*=1, body broken=3, broken for=2, feast=1
 Christmas: advent, nativity | bethlehem=4, manger=4, christmas=4, emmanuel=3, immanuel=3, shepherds=3, angels=1, newborn=3, born=1, star of=2, noel=4, wise men=4, virgin=3
-Heaven: eternity, second coming, return of christ | eternity=2, eternal=1, heaven=1, when he comes=3, come again=3, return*=1, glory land=3, forevermore=1, that day=1, streets of gold=4, home=1, face to face=3
+Heaven: eternity, second coming, return of christ, funeral, memorial | eternity=2, eternal=1, heaven=1, when he comes=3, come again=3, return*=1, glory land=3, forevermore=1, that day=1, streets of gold=4, home=1, face to face=3
 Victory: spiritual warfare, battle, power | victor*=3, battle*=3, enemy=2, enemies=2, overcom*=3, conquer*=2, triumph*=3, armour=2, armor=2, giants=2, defeated=3, mighty=1, strongholds=3
 Unity: fellowship, church, family | together=2, unity=4, one body=3, brothers=2, sisters=2, family=2, his church=3, your church=3, we are one=4`.trim().split('\n').map(l => {
     const [, name, also, words] = /^([^:]+): ([^|]*)\| (.+)$/.exec(l);
@@ -33,14 +33,20 @@ Unity: fellowship, church, family | together=2, unity=4, one body=3, brothers=2,
   }));
   const plain = s => String(s || '').replace(/\{[^}]*\}|\[[^\]]*\]/g, '').toLowerCase().replace(/’/g, '\'').replace(/\s+/g, ' ');
   // up to three themes for { title, body }, the strongest first. A word sung many times counts at most three times; one in the title counts double
-  function suggest(s) {
+  function count(s) {
     const body = plain(s.body), title = plain(s.title), l = [];
     for (const [name, { words }] of Object.entries(LIST)) { let n = 0, kinds = 0; for (const [re, w] of words) { const c = Math.min(3, (body.match(re) || []).length) + 2 * (title.match(re) || []).length; if (c) { n += c * w; kinds++; } } if (n >= 5 && (kinds > 1 || n >= 6)) l.push([name, n + kinds]); }
-    l.sort((a, b) => b[1] - a[1]); return l.filter(x => x[1] >= l[0][1] * .5).slice(0, 3).map(x => x[0]);
+    return l;
+  }
+  function suggest(s) {
+    const l = count(s); l.sort((a, b) => b[1] - a[1]); return l.filter(x => x[1] >= l[0][1] * .5).slice(0, 3).map(x => x[0]);
   }
   // the theme somebody means: "the blood" is Cross
   const named = q => { const t = plain(q).replace(/^(the|our|a) /, '').replace(/s$/, ''), same = x => x.toLowerCase().replace(/^(the|our|a) /, '').replace(/s$/, '') === t; return Object.keys(LIST).find(same) || Object.keys(LIST).find(k => LIST[k].also.some(same)) || ''; };
-  const pure = { suggest, named, names: Object.keys(LIST) };
+  // for the search by meaning (meaning.js): how strongly a song has each theme, and the themes a request points to. "storm" points to Trust, "good friday" is Cross
+  const scores = s => Object.fromEntries(count(s)), meant = q => {
+    const t = ' ' + plain(q).trim() + ' ', o = {}; for (const [name, { also, words }] of Object.entries(LIST)) { let n = [name.toLowerCase(), ...also].some(x => t.includes(' ' + x + ' ') || t.includes(' ' + x + 's ')) ? 3 : 0; if (!n) for (const [re, w] of words) if (w > 1 && t.match(re)) n = Math.max(n, Math.min(2, w / 1.5)); if (n) o[name] = n; } return o; };
+  const pure = { suggest, named, scores, meant, names: Object.keys(LIST) };
   if (typeof module !== 'undefined' && module.exports) { module.exports = pure; return; }
 
   // ---- the window: each song with its suggestions; press one to leave it out

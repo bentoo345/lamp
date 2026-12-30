@@ -187,4 +187,27 @@ async function importSong(base, a) {
     return { result: { added: true, id: r.id, title, key: key || 'not found', ...(was && was !== key ? { chart_was_in: was, moved_semitones: moved } : {}), ...(note ? { key_note: note } : {}), has_chords: hasChords, lines: nonEmpty(body).length, from: url ? new URL(url).hostname.replace(/^www\./, '') : '', first_lines: first, note: 'Saved as a new song. The operator should open it and check the words and chords.' } };
   } catch (e) { return { error: String(e.message || e) }; }
 }
-module.exports = { searchSong, parseResults, findDup, importSong, extract, checkUrl, isPrivate, keyOf };
+// ---- the published words of a song in another language (v2.15). The page is read once, and the person checks the words before they are used
+const WORDS = { zh: '歌词 简体', 'zh-Hant': '歌詞 繁體', ms: 'lirik Bahasa Melayu', id: 'lirik Bahasa Indonesia', ta: 'பாடல் வரிகள் Tamil lyrics', vi: 'lời bài hát tiếng Việt', km: 'Khmer lyrics ទំនុក', en: 'English lyrics', hi: 'Hindi lyrics बोल', ja: '歌詞 日本語', ko: '가사 한국어', fil: 'Tagalog lyrics', th: 'เนื้อเพลง ภาษาไทย', es: 'letra en español', fr: 'paroles en français', de: 'deutscher Text', pt: 'letra em português' };
+const LETTERS = { zh: 'Han', 'zh-Hant': 'Han', ta: 'Tamil', km: 'Khmer', hi: 'Devanagari', th: 'Thai', ko: 'Hangul', ja: 'Han}\\p{Script=Hiragana}\\p{Script=Katakana' };
+async function searchWords({ title, known, author, lang }) {
+  const name = String(known || '').trim().slice(0, 120), t = String(title || '').trim().slice(0, 120); if (!name && !t) throw new Error('Give the song title.');
+  const q = `"${name || t}" ${name ? '' : String(author || '').split(',')[0].slice(0, 60)} ${WORDS[lang] || 'lyrics'}`.replace(/\s+/g, ' ').trim(), u = SEARCH_URL + (SEARCH_URL.includes('?') ? '&' : '?') + 'q=' + encodeURIComponent(q);
+  let found = []; try { found = parseResults((await getPage(u)).html); } catch (e) {} if (!found.length) found = await bing(q);
+  const good = found.filter(r => about(r, name || t)); if (!good.length && !found.length) throw new Error('The web search found nothing, or the search site asked for a captcha. Search in your browser, then paste the words here.');
+  return [...good, ...found.filter(r => !good.includes(r))].slice(0, 6);
+}
+// the longest run of lines in that language. Lines of the original between them (a page with both) and chords are left out
+const HEAD = /^\W*(?:verse|chorus|bridge|pre-?chorus|intro|outro|ending|tag|interlude|reff?|korus|rangkap|ayat|bait|coro|verso|estrofa|refrain|strophe|副歌|主歌|橋段|桥段)[\s\d:.\])]*$/i;
+function wordsIn(html, lang, original = '') {
+  const t = dec(String(html).replace(/<(script|style|noscript|nav|header|footer|aside|form|svg|iframe)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<\s*(br|\/p|\/div|\/li|\/h\d|\/tr|\/td)\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, ''));
+  const orig = new Set(String(original).split('\n').map(plain).filter(Boolean)), sc = LETTERS[lang], own = sc && new RegExp(`[\\p{Script=${sc}}]`, 'gu'), all = /\p{L}/gu;
+  const ok = l => l.length >= 2 && l.length <= 90 && !NOISE.test(l) && (sc ? (l.match(own) || []).length >= Math.max(2, (l.match(all) || []).length * .6) : l.split(' ').length >= 2 && /\p{Script=Latin}/u.test(l));
+  let best = [], cur = [], off = 0; const flush = () => { if (cur.filter(Boolean).length > best.filter(Boolean).length) best = cur; cur = []; off = 0; };
+  for (const x of t.split('\n')) { const l = uncode(x).replace(/\s+/g, ' ').trim(); if (!l || HEAD.test(l)) { if (cur.length && cur[cur.length - 1]) cur.push(''); continue; } if (orig.has(plain(l)) || C.isChordLine(l)) continue; if (ok(l)) { cur.push(l); off = 0; } else if (++off > 2) flush(); }
+  flush(); return best.filter(Boolean).length >= 4 ? best.join('\n').trim() : '';
+}
+async function readWords({ url, lang, original }) {
+  const text = wordsIn((await getPage(String(url || ''))).html, lang, original); return text ? { text } : { error: 'No words in this language could be read on that page. Try another, or open it in your browser and paste the words here.' };
+}
+module.exports = { searchWords, readWords, wordsIn, searchSong, parseResults, findDup, importSong, extract, checkUrl, isPrivate, keyOf };

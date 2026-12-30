@@ -1,6 +1,6 @@
 // Settings, screens and phones, and everything outside LAMP: this computer, Google Drive, Canva and the AI assistants. How routes work: see api.js
 const path = require('path'), QR = require('qrcode'), Screens = require('../public/screens');
-const shell = require('../shell'), openOS = require('../platform'), net = require('../net'), gemini = require('../gemini'), llm = require('../localllm'), listen = require('../listen'), { page } = require('./pages');
+const shell = require('../shell'), openOS = require('../platform'), net = require('../net'), gemini = require('../gemini'), llm = require('../localllm'), listen = require('../listen'), packs = require('../packs'), { page } = require('./pages');
 
 module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port, phones, BACKUPS }) => {
   const OK = { ok: 1 };
@@ -15,10 +15,28 @@ module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port
     'POST /api/md': async q => { if ((await q.body()).chart) live.chart(); return OK; },   // back to the chart, from the main window
     'POST /api/remote/setup': async q => { const b = await q.body(), c = remote.setup(b); voice.sync(b.voice || b.get ? (b.get ? 'get' : true) : false); live.bcast(); return { ...c, ears: voice.status() }; },
   };
+  let reading = null;
   const computer = {
     '/api/battery': () => openOS.battery(),
     'GET /api/listen': () => listen.status(),
-    'POST /api/listen': async q => { const b = await q.body(); return b.words ? listen.words(b.words) : b.on ? listen.start(b) : listen.stop(); },   // the microphone, on or off (listen.js)
+    // the words on slides that are pictures (a PDF, Canva, a photo): { l: one text for each slide, '' where the slide has words of its own, left: pictures still to be read }.
+    // It answers at once with what is known. One reader works at a time (v2.15.3: a new one for every slide change froze LAMP with a long PDF), and each picture is remembered
+    'GET /api/listen/read': q => {
+      const p = db.presGet(+q.get('pres')), at = +q.get('at') || 0; if (!p || p.bible) return { l: [], left: 0 }; const C = require('../pdf').C, had = db.setGet('seen', {}), has = t => String(t || '').split(/\s+/).filter(w => /\p{L}/u.test(w)).length > 2;
+      const ids = p.slides.map(s => has(s.text || (s.els && C.richText(s))) || has(s.words) ? [] : [s.img, ...(s.els || []).map(e => e.img || e.fimg)].filter(Boolean).map(Number)), order = [...ids.slice(at), ...ids.slice(0, at)].flat();   // from the slide that is live
+      const file = id => { const m = db.mediaGet(id); return m && m.type === 'image' ? m.file : ''; }, todo = [...new Set(order.map(file))].filter(f => f && had[f] === undefined);
+      if (todo.length && !reading && listen.pics) {
+        const by = new Map(todo.slice(0, 200).map(f => [files.inMedia(f), f])); let some = {}; const keep = () => { if (Object.keys(some).length) db.setSet('seen', Object.fromEntries(Object.entries({ ...db.setGet('seen', {}), ...some }).slice(-1500))); some = {}; }, every = setInterval(keep, 1000);
+        reading = listen.read([...by.keys()], (f, t) => { if (by.has(f)) { some[by.get(f)] = t.slice(0, 1500); by.delete(f); } }).then(() => { clearInterval(every); for (const f of by.values()) some[f] = ''; keep(); reading = null; });   // what could not be read is not tried again and again
+      }
+      return { l: ids.map((l, i) => has(p.slides[i].words) ? p.slides[i].words : l.map(id => had[file(id)] || '').filter(Boolean).join('\n')), left: listen.pics ? todo.length : 0 };
+    },
+    'POST /api/listen/ahead': async q => { const b = await q.body(); return await llm.ready(db) ? llm.ahead(b) : { next: false, no: true }; },   // is the speaker on the next slide already? (localllm.js)
+    // files that LAMP can fetch by itself, so that computers without speech recognition can listen too (packs.js)
+    'GET /api/extras': () => ({ ...packs.status(), own: !!listen.status().own }),
+    'POST /api/extras': async q => { const b = await q.body(); if (b.remove) { listen.stop(); voice.rest(); await new Promise(ok => setTimeout(ok, 300)); return packs.remove(String(b.remove)); } return b.cancel ? packs.cancel() : packs.add(String(b.add || '')); },
+    'GET /api/listen/langs': () => listen.langs(),
+    'POST /api/listen': async q => { const b = await q.body(); return b.words ? listen.words(b.words) : listen.want(b); },   // the microphone, on or off (listen.js)
     'POST /api/shell': async q => { const b = await q.body(); return { r: await shell.call(String(b.cmd), b.arg) }; },   // the desktop app's window controls, confirmations and web links
     'GET /api/net': q => net.report(port(), phones(), q.get('quick') === '1'),   // addresses, internet test and the phones connected
     'POST /api/net/own': async q => net.ownSet((await q.body()).do),   // asks for the Mac's password

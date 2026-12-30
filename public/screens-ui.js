@@ -59,11 +59,12 @@ window.ScreensUI = (() => {
     edit(null, Screens.clean({ ...p, name, id: 's' + Date.now().toString(36) }));
   };
   // ---- editor: the preview follows every change; items are dragged and resized on it
+  const WHOLE = ['name', 'subs'];   // the same in both layouts
   const fields = () => [...dlgS.querySelectorAll('[data-k]')], LABEL = { words: 'Words / slide', next: 'Next slide', title: 'Title', key: 'Key', clock: 'Clock', metro: 'Beat dots', timer: 'Speaker’s timer' };
   // `lay()` is the layout being edited: the screen itself (songs) or its second layout for slides and media
   const lay = () => mode === 'pres' && draft.pres ? draft.pres : draft;
   const read = () => {
-    const L = lay(); for (const f of fields()) (f.dataset.k === 'name' ? draft : L)[f.dataset.k] = f.type === 'checkbox' ? f.checked : f.value;
+    const L = lay(); for (const f of fields()) (WHOLE.includes(f.dataset.k) ? draft : L)[f.dataset.k] = f.type === 'checkbox' ? f.checked : f.value;
     dlgS.querySelectorAll('[data-box]').forEach(f => L.boxes[f.dataset.box].on = f.checked); return draft = Screens.clean(draft);
   };
   const post = () => frame.contentWindow.postMessage({ draft, mode, main: isMain }, location.origin);
@@ -90,7 +91,7 @@ window.ScreensUI = (() => {
     el.onpointerup = () => el.onpointermove = el.onpointerup = null;
   };
   const fill = () => {
-    const L = lay(); for (const f of fields()) f[f.type === 'checkbox' ? 'checked' : 'value'] = (f.dataset.k === 'name' ? draft : L)[f.dataset.k];
+    const L = lay(); for (const f of fields()) f[f.type === 'checkbox' ? 'checked' : 'value'] = (WHOLE.includes(f.dataset.k) ? draft : L)[f.dataset.k];
     dlgS.querySelectorAll('[data-box]').forEach(f => f.checked = L.boxes[f.dataset.box].on); q('#sc_sizev').textContent = L.size + '%';
     q('#sc_split').checked = !!draft.pres; q('#sc_tabs').hidden = !draft.pres; q('#sc_tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
     rows(); handles();
@@ -129,7 +130,7 @@ window.ScreensUI = (() => {
     const id = draft.id; await save(list.filter(s => s.id !== id)); if (window.lamp && lamp.closeScreen) lamp.closeScreen(id); open.delete(id); dlgS.close();
   };
   // ---- what each screen shows, side by side: the words in one language for the room and in another next door, no background on the livestream, and so on
-  const COLS = { words: ['Words', s => s.boxes.words], next: ['Next slide', s => s.boxes.next], media: ['Backgrounds', s => s], videos: ['Videos and pictures', s => s], black: ['Goes black', s => s] };
+  const COLS = { words: ['Words', s => s.boxes.words], next: ['Next slide', s => s.boxes.next], media: ['Backgrounds', s => s], videos: ['Videos and pictures', s => s], black: ['Goes black', s => s], subs: ['Subtitles', s => s] };
   function who() {
     const lang = s => `<select data-l aria-label="Language of the songs"${s.chords ? ' disabled title="Chords are written over the original"' : ''}><option value="">As on the main screen</option><option value="orig">The original</option>${TRL.map(([v, t]) => `<option value="${v}" data-raw>${t}</option>`).join('')}</select>`;
     q('#sw_t').innerHTML = `<tr><th></th>${Object.values(COLS).map(c => `<th>${c[0]}</th>`).join('')}<th>Language</th></tr>` + list.map(s => `<tr data-id="${s.id}"><th data-raw>${E(s.name)}</th>${Object.entries(COLS).map(([k, [n, at]]) => { const o = at(s); return `<td><input type="checkbox" data-c="${k}" aria-label="${n}"${(k in s ? o[k] : o.on) ? ' checked' : ''}></td>`; }).join('')}<td>${lang(s)}</td></tr>`).join('');

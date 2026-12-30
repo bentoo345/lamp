@@ -50,8 +50,8 @@ function askYesNo(text) {
   }
   async function noteUpdate() {
     let u = null, l = null; try { u = await fetch('/api/gemini/usage').then(r => r.json()); l = await fetch('/api/llm').then(r => r.json()); } catch {}
-    const local = l && l.prefer === 'local' && l.model, gem = u && cfg && cfg.hasKey;
-    $('#as_note').textContent = !gem && !(l && l.model) ? 'Works on this computer. Nothing is sent anywhere.' : 'Answers can be wrong: check before a service.' + (local || !gem ? '' : ' · ' + u.model + ' · ' + u.total + ' request' + (u.total === 1 ? '' : 's') + ' today');
+    const mine = l && l.model && l.status.available, local = mine && l.prefer === 'local', gem = u && cfg && cfg.hasKey;
+    $('#as_note').textContent = !gem && !mine ? 'Works on this computer. Nothing is sent anywhere.' : 'Answers can be wrong: check before a service.' + (local || !gem ? '' : ' · ' + u.model + ' · ' + u.total + ' request' + (u.total === 1 ? '' : 's') + ' today');
   }
   const close = () => { $('#asst').hidden = true; $('#ask_btn').classList.remove('on'); };
   window.askToggle = () => $('#asst').hidden ? open() : close();
@@ -130,7 +130,7 @@ function askYesNo(text) {
       if (!got) { cmds = Commands.parse(text, await Doer.library()); r = await Doer.run(cmds); }
       show(r); if (r.lines.length) hist.push({ role: 'user', parts: [{ text }] }, { role: 'model', parts: [{ text: words(r.lines) }] });
       rest = r.left.map(c => c.said).join(' '); does = r.left.some(c => !c.ask); if (!rest) return;
-      const lm = await fetch('/api/llm').then(x => x.json()).catch(() => ({})); cfg = await fetch('/api/gemini').then(x => x.json()).catch(() => cfg); const apple = !!lm.model, gem = !!(cfg && cfg.hasKey);
+      const lm = await fetch('/api/llm').then(x => x.json()).catch(() => ({})); cfg = await fetch('/api/gemini').then(x => x.json()).catch(() => cfg); const apple = !!(lm.model && lm.status.available), gem = !!(cfg && cfg.hasKey);
       const byApple = async () => { if (!does || !apple) return false; const w = thinking(); try { const p = await post('/api/llm/plan', { text: rest }); if (p.error || !await confirm(p.actions)) return false; hist.push({ role: 'user', parts: [{ text: rest }] }, { role: 'model', parts: [{ text: '(I showed the operator buttons for what they may have meant.)' }] }); return true; } finally { w(); } };
       const byGuide = async () => !does && await helpFrom(rest), here = async () => await byApple() || await byGuide();   // what this computer can do by itself
       if (gem && lm.prefer !== 'local') return await gemini(rest, here); if (await here()) return; if (gem) return await gemini(rest, async () => false);
@@ -188,15 +188,15 @@ function askYesNo(text) {
     const d = await fetch('/api/llm').then(r => r.json()).catch(() => null); if (!d) return;
     appleOn = d.model === 'apple'; $('#lc_prefer').value = d.prefer;
     $('#lc_apple').disabled = !d.status.available; $('#lc_apple').textContent = appleOn ? 'Turn off' : 'Turn on';
-    $('#lc_state').innerHTML = !d.status.available ? 'Not available on this computer (needs a Mac with macOS 27).' : appleOn ? '<b style="color:#2e9e63">✓ Apple’s model is on.</b>' : 'Off.';
+    $('#lc_state').innerHTML = !d.status.available ? { off: 'Apple Intelligence is off. Turn it on in System Settings › Apple Intelligence & Siri.', getting: 'macOS is still fetching the model. Try again later.' }[d.status.why] || 'Not on this computer. It needs a Mac with an Apple chip and macOS 26 or later. LAMP works without it.' : appleOn ? '<b style="color:#2e9e63">✓ On. Nothing to set up.</b>' : 'Off.'; $('#lc_order').hidden = !(appleOn && d.status.available && cfg && cfg.hasKey); $('#lc_apple').parentNode.hidden = !d.status.available;
   }
   window.lcOpen = lcShow;
-  $('#lc_apple').onclick = async () => { await post('/api/llm', appleOn ? { model: '', prefer: 'gemini' } : { model: 'apple', prefer: 'local' }); lcShow(); };
+  $('#lc_apple').onclick = async () => { await post('/api/llm', appleOn ? { model: '' } : { model: 'apple' }); lcShow(); };
   $('#lc_prefer').onchange = e => post('/api/llm', { prefer: e.target.value });
 
   // ---- Settings, AI: key, model, permission
   async function gmShow() {
-    try { cfg = await fetch('/api/gemini').then(r => r.json()); } catch { cfg = null; }
+    try { cfg = await fetch('/api/gemini').then(r => r.json()); } catch { cfg = null; } lcShow();
     if (!cfg) { $('#gm_state').textContent = 'Could not reach LAMP.'; return; }
     $('#gm_state').innerHTML = cfg.hasKey ? '<b style="color:var(--ok)">Key saved</b> (ends …' + A(cfg.keyTail) + ') <button id="gm_rm">Remove key</button>' : 'No key yet.';
     if (cfg.hasKey) $('#gm_rm').onclick = async () => { if (!await askYesNo('Remove the Gemini key from LAMP?')) return; cfg = await post('/api/gemini', { key: '' }); gmShow(); };

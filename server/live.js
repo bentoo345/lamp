@@ -143,6 +143,9 @@ module.exports = ({ db, fonts, send }) => {
   const snap = () => { const k = { ...state }, id = k.song && k.song.id, m = db.setGet('metroOn', true); return () => {
     if (id !== (state.song && state.song.id) || k.part !== state.part || (state.pres && state.pres.id) !== (k.pres && k.pres.id)) return bcast();
     if (id) state.song = inOrder(id, k.song.order, k.song.lang); for (const x of ['slide', 'step', 'blank', 'clear', 'cued', 'call', 'follow', 'swaps']) state[x] = k[x]; setMetro(m); if (state.msg !== k.msg) setMsg({}); else bcast(); }; };
+  // the same for a change of song: call it before; the function it gives goes back to what was live, unless somebody has moved on to yet another item
+  const before = () => { const k = { ...state }, m = db.setGet('metroOn', true); let id = 0; return { now: () => { id = state.song && state.song.id; }, back: () => {
+    if (!id || !state.song || state.song.id !== id) return false; const { msg, lps, ...rest } = k; const rs = state.vid.rs + 1; Object.assign(state, rest); state.vid = { ...k.vid, rs }; if (k.song) state.song = inOrder(k.song.id, k.song.order, k.song.lang) || k.song; setMetro(m); bcast(); return true; } }; };
   let voiceOn = () => false; const setVoice = f => { voiceOn = f; }; let micAt = () => 0; const setMic = f => { micAt = f; };   // the port of the secure address, server/secure.js
   let keys = 0; const setKeys = n => { if (n !== keys) { keys = n; bcast(); } };   // MIDI devices connected: the MD's phone then offers to follow the keyboard
 
@@ -232,5 +235,5 @@ module.exports = ({ db, fonts, send }) => {
     bcast();
   };
 
-  return { mine, keptSwaps, state, go, cue, call, swap, chart, snap, setVoice, setMic, follow, setKeys, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, setlist, phoneList, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
+  return { mine, keptSwaps, state, go, cue, call, swap, chart, snap, before, setVoice, setMic, follow, setKeys, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, setlist, phoneList, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
 };
