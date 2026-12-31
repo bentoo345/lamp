@@ -48,7 +48,7 @@ module.exports = x => {
     if (!guard.outside(p)) return json(res, 429, { error: 'That was asked very often. Wait a moment, then try again.' });   // Gemini, YouTube, Canva and other services
     const r = await table[key]({ req, res, url, path: p, id: id ? +id[1] : 0, get: n => url.searchParams.get(n), body: async () => { const b = await body(req, local ? LIMIT : 5e6), no = shapes.check(key, b); if (no) throw bad(400, no); return b; }, raw: () => raw(req, FILES), json: (code, o) => json(res, code, o) });
     if (r !== undefined && !res.headersSent) json(res, 200, r);
-    if (req.method !== 'GET' && res.statusCode < 400 && /^\/api\/(songs|pres|services|settings|media|deleted|bible\/(import|delete))(\/|$)/.test(p)) x.saved(seat && seat.id);
+    if (req.method !== 'GET' && res.statusCode < 400 && /^\/api\/(songs|pres|services|settings|media|folders|deleted|bible\/(import|delete))(\/|$)/.test(p)) x.saved(seat && seat.id);
   };
 };
 module.exports.json = json; module.exports.routes = () => names;

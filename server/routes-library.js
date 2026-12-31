@@ -6,9 +6,11 @@ const numbers = l => (Array.isArray(l) ? l : []).map(Number).filter(Number.isSaf
 
 const meaning = require('../lib/meaning'), web = require('../lib/webimport');
 module.exports = ({ db, live, files, fonts, exported }) => {
-  const OK = { ok: 1 };
+  const OK = { ok: 1 }, folders = require('./folders')(db);
   const songs = {
-    'GET /api/songs': q => db.search(q.get('q') || '', Object.fromEntries(['key', 'theme', 'time', 'chords', 'min', 'max', 'all'].map(k => [k, q.get(k)]))),
+    'GET /api/songs': q => db.search(q.get('q') || '', { ...Object.fromEntries(['key', 'theme', 'time', 'chords', 'min', 'max', 'all'].map(k => [k, q.get(k)])), ...(q.get('folder') ? { ids: folders.ids(q.get('folder')) } : {}) }),
+    'GET /api/folders': () => folders.list(),
+    'POST /api/folders': async q => folders.change(await q.body()),
     'POST /api/songs': async q => { const b = await q.body(); if (Array.isArray(b)) return { id: db.saveMany(b) }; const id = db.save(b); live.songEdited([+id]); return { id }; },
     // close in meaning to what was typed (meaning.js); not = found already. ask: the same with the help of an AI, when somebody presses the button
     'GET /api/songs/like': async q => { const e = await meaning.engines(db); return { songs: db.like(q.get('q') || '', (q.get('not') || '').split(',').map(Number)), ai: e.length > 0, own: !!(e[0] || {}).own }; },   // own: the AI is on this computer, so it may be asked without a press

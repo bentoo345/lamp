@@ -6,7 +6,8 @@ const musicLink = s => {
   try { const u = new URL(s); if (u.protocol !== 'https:' || !u.hostname.includes('.')) return ''; const m = u.hostname === 'open.spotify.com' && /\/(track|album|playlist|artist|episode|show)\/(\w+)/.exec(u.pathname); return m ? `https://open.spotify.com/${m[1]}/${m[2]}` : u.href; } catch { return ''; }
 };
 
-module.exports = ({ db, live, files, drive, changed, exported }) => {
+module.exports = ({ db, live, files, fonts, drive, changed, exported }) => {
+  const check = require('./check')({ db, files, fonts, live });
   const GONE = { error: 'That service is no longer here.' };
   const all = () => { const l = db.services().map(({ items, ...s }) => ({ ...s, n: items.filter(x => x.t !== 'head').length })); return { open: db.service(db.setGet('service.open', '')), list: l.filter(s => !s.tpl), templates: l.filter(s => s.tpl) }; };
   const save = b => { const s = db.saveService(b); if (b.open) db.setSet('service.open', s.uid); if (live.state.song || s.uid === live.state.svc) live.bcast(); return s; };   // the backgrounds of what is live, or the note for the band, may have changed
@@ -16,6 +17,7 @@ module.exports = ({ db, live, files, drive, changed, exported }) => {
     'POST /api/services': async q => {   // was: the items this window started from. If another window or computer has changed them since, the two are put together, as for Google Drive
       const { was, ...b } = await q.body(), cur = was && b.items && b.uid && db.service(b.uid), keyed = l => l.every(x => x && x.k); if (!cur || JSON.stringify(cur.items) === JSON.stringify(was) || ![was, cur.items, b.items].every(keyed)) return save(b);
       return { ...save({ ...b, items: merge.list(was, b.items, cur.items, true) }), both: true }; },
+    'GET /api/services/check': q => { const s = db.service(q.get('uid')); return s ? { list: check(s) } : GONE; },   // before it starts: check.js
     'GET /api/services/items': q => db.service(q.get('uid')) || GONE,   // one service, without opening it
     'POST /api/services/open': async q => { const b = await q.body(); if (b.uid && !db.service(b.uid)) return GONE; db.setSet('service.open', b.uid || ''); return all(); },
     'POST /api/services/add': async q => { const b = await q.body(), s = db.service(b.uid); return s && Array.isArray(b.items) ? save({ uid: s.uid, items: [...s.items, ...b.items] }) : GONE; },   // to a service that need not be the one that is open

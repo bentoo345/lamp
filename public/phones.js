@@ -45,6 +45,7 @@
   };
   let timer;
   const send = async text => {
+    if (window.Sunday && Sunday.only('Messages are not sent while you practise.')) return;
     await targets();   // screens may have been added or removed
     const to = [...q('#mg_to').querySelectorAll('input:checked')].map(c => c.value), secs = +q('#mg_secs').value;
     if (text && !to.length) { q('#mg_now').textContent = 'Tick at least one screen under Send to.'; return; }

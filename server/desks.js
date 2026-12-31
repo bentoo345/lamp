@@ -4,7 +4,7 @@ const { randomBytes, randomInt, createHash } = require('crypto'), guard = requir
 const NAME = 'lamp_desk', DAYS = 30, MOST = 12;
 const MAY = {
   slides: [
-    ['GET', /^\/api\/(songs|songs\/(like|index|words)|songs\/\d+|facets|media|settings|fonts|pres|pres\/\d+|deck\/frames|services|services\/items|live|msg|history|general|qr|bible\/(status|search))$/],
+    ['GET', /^\/api\/(songs|songs\/(like|index|words)|songs\/\d+|facets|media|settings|fonts|pres|pres\/\d+|deck\/frames|services|services\/items|services\/check|folders|live|msg|history|general|qr|bible\/(status|search))$/],
     ['POST', /^\/api\/(go|msg|songs|services|services\/(open|add|new)|settings|bible\/passage)$/],
   ],
 };

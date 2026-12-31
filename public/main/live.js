@@ -17,6 +17,7 @@ function toast(msg, plain, undo, says) {   // says: another word on the button t
 }
 function svcAdd(...items) { svc.push(...items); renderLive() }   // to the service that is open; the + buttons ask which service first (Services.add)
 function renderSvc() {
+  setTimeout(() => window.Sunday && Sunday.notes());
   for (const s of svc) if (!s.k) s.k = Math.random().toString(36).slice(2, 10);
   localStorage.gset = JSON.stringify(svc);
   localStorage.gsat = svcAt;
@@ -529,6 +530,7 @@ function renderOut1() {
   renderMode()
 }
 async function setMode(m) {
+  if (m === 'desktop' && window.Sunday && Sunday.only('Desktop is left alone while you practise.')) return;
   if (m === 'desktop') {
     if (!window.lamp) return alert('Desktop mode works in the LAMP app: it hides the output window so your wallpaper shows on the projector display.');
     desk = await lamp.setDesktop(true);
@@ -559,7 +561,7 @@ function goItem(n, i, st) {
   if (!s || svcT(s) === 'head') return;
   if (gone(s)) return sayGone(s);
   const t = svcT(s);
-  if (t === 'track') return Music.play(s.id);
+  if (t === 'track') return Sunday.only('Music is not played while you practise.') || Music.play(s.id);
   svcAt = n;
   if (t === 'timer') return go({ timer: { k: s.k, title: s.title, mins: s.mins, until: s.until, bg: s.bg, auto: s.auto, font: s.font, size: s.size, color: s.color }, part: s.k, blank: false });
   go({ part: s.k, ...(t === 'song' ? { order: s.order || null, lang: s.lang || '' } : {}), [t === 'song' ? 'songId' : t === 'pres' ? 'presId' : 'mediaId']: s.id, slide: i, step: st || 0, blank: false })
@@ -608,13 +610,14 @@ const offline = on => {
 };
 function connect() {
   ws = new WebSocket('ws://' + location.host + (AWAY ? '/?desk' : ''));
-  ws.onopen = () => { offline(false); if (AWAY) return api('/api/info').then(i => { if (!(i.desk && i.desk.parts.includes('slides'))) location.replace('/join.html') }, () => {});   // its own fade and lines do not count
+  ws.onopen = () => { offline(false); if (window.Sunday) Sunday.tell(); if (AWAY) return api('/api/info').then(i => { if (!(i.desk && i.desk.parts.includes('slides'))) location.replace('/join.html') }, () => {});   // its own fade and lines do not count
     ws.send('{"type":"main"}'); go({ fade: +(localStorage.gfade || 0), lps: LPS() }) };
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.type === 'mic') return window.Mic && Mic.heard(m, ws); if (m.type === 'extras') return window.Extras && Extras.draw(m);
     if (m.type === 'part') return window.Parts && Parts.hear(m); if (m.type === 'desks') return window.Join && Join.load();
     if (m.type === 'midi') { if (window.Midi) Midi.draw(m) } else if (m.type === 'heard') { if (window.Listen) Listen.heard(m) } else if (m.type === 'library') { if (window.Services) Services.library() } else if (m.type === 'kept') { if (window.Services) Services.kept(m) } else if (m.type === 'state') {
+      if (!!m.practice !== !!(window.Sunday && Sunday.practising)) return;   // sent just before practice began or ended
       Chords.off = m.now - Date.now();
       if (window.Services) Services.state(m);
       if (window.ScreensUI) ScreensUI.state(m);

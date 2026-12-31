@@ -1,5 +1,6 @@
 // LAMP's server: opens the library, puts the parts in server/ together, and listens. The main window, the projector, the phones and the assistants all talk to it.
 //   server/live.js     what is live, and the one function that changes it
+//   server/practice.js a window that practises: a "what is live" of its own
 //   server/files.js    pictures, video, music and PowerPoints beside the library
 //   server/remote.js   the phone remote and its PIN
 //   server/api.js      /api/ requests, with the routes in routes-library, routes-service and routes-connect
@@ -36,7 +37,7 @@ function start(dbFile, base = 8000, more = {}) {   // more.parts: the tests brin
 
   // ---- everyone connected. to: which of them (all, unless given)
   const all = () => [...wss.clients, ...secureLine.clients()];
-  const send = (m, to = () => true) => { const s = JSON.stringify(m); for (const c of all()) if (c.readyState === 1 && to(c)) c.send(s); }, windows = c => c.local, phones = c => !c.local && !c.remote && !c.desk;   // the phone remote listens too, but is not a musician's phone
+  const send = (m, to = () => true) => { const s = JSON.stringify(m); for (const c of all()) if (c.readyState === 1 && to(c) && !(c.practice && m.type === 'state')) c.send(s); }, windows = c => c.local, phones = c => !c.local && !c.remote && !c.desk;   // the phone remote listens too, but is not a musician's phone
   const tellPhones = () => send({ type: 'phones', n: all().filter(phones).length });
   const changed = () => send({ type: 'library' }, c => c.local || c.desk);   // the library or the services changed underneath the main window (Google Drive, or something restored)
   // something was saved in one window: the others read it again. by: the joined computer that did it, or nothing for this one
@@ -46,6 +47,8 @@ function start(dbFile, base = 8000, more = {}) {   // more.parts: the tests brin
   const live = makeLive({ db, fonts, send }), canva = makeCanva(db, port), md = makeMd({ db, live, tell: m => send(m, windows) }), remote = makeRemote({ db, live, md }), mds = c => c.md && remote.isMd(c.md), voice = makeVoice({ db, live, md, tell: m => send(m, mds) }), midi = makeMidi({ db, live, md, voice: () => voice, tell: m => send(m, windows) }); live.setVoice(voice.on);
   require('../lib/packs').init(path.dirname(dbFile), over => { send({ type: 'extras', ...require('../lib/packs').status() }, windows); if (over) { const l = require('../lib/listen'); send({ type: 'heard', state: l.status() }, windows); voice.sync(); } }); const mic = require('./mic'); mic.init(() => all().filter(c => c.main && c.readyState === 1).pop());
   const ears = require('../lib/listen'), subs = makeSubs({ live, send }); ears.tell(m => { send(m, windows); subs.hear(m, ears.status().subs); });
+  // the library changed under what is live: those who practise see it too
+  for (const f of ['songEdited', 'presEdited', 'removed']) { const real = live[f]; live[f] = (...a) => { real(...a); for (const c of all()) if (c.practice) c.practice[f](...a); }; }
   const tellDesks = () => setTimeout(() => send({ type: 'desks' }, windows), 60).unref();   // Settings, Connections shows who is here
   const tellVoice = () => { const l = all().filter(c => c.readyState === 1 && mds(c)); voice.connected(l.length, l.length > 0 && l.every(c => c.mic)); };
   const full = req => !isOperator(req) && all().filter(c => c._socket && c._socket.remoteAddress === req.socket.remoteAddress).length >= 150;   // open lines from one device
@@ -92,6 +95,10 @@ function start(dbFile, base = 8000, more = {}) {   // more.parts: the tests brin
         if (mds(ws)) { ws.talks = !!m.on && !m.tap; voice.talk(m); } return; }
       if (m.type === 'unvoice') { if (mds(ws)) voice.undo(); return; }
       if (m.type === 'part') { if (typeof m.part === 'string' && inPart(ws, m.part)) parts.ask(m.part, m.do); return; }
+      if (local || ws.desk && ws.desk.parts.includes('slides')) {   // practising: this window's presses go to a stage of its own (practice.js)
+        if (m.type === 'practice') { if (!!m.on === !!ws.practice) return; ws.practice = m.on ? require('./practice')({ db, fonts, tell: s => { if (ws.readyState === 1 && ws.practice) ws.send(JSON.stringify(s)); } }) : null; if (ws.practice) ws.practice.bcast(); else ws.send(JSON.stringify({ type: 'state', ...live.view() })); return; }
+        if (ws.practice && ['go', 'metro', 'vpos'].includes(m.type)) { if (local || !require('./shapes').check('POST /api/go', m)) try { if (m.type === 'go') ws.practice.go(m); else if (m.type === 'metro') { ws.practice.setMetro(!!m.on); ws.practice.bcast(); } } catch (e) { console.error('Practice:', e.message); } return; }
+      }
       if (ws.desk && ws.desk.parts.includes('slides') && !require('./shapes').check('POST /api/go', m)) {   // a joined computer: what is live, and nothing else on this line
         try { if (m.type === 'go') live.go(m); else if (m.type === 'metro') { live.setMetro(!!m.on); live.bcast(); } } catch (e) { console.error('Go:', e.message); } return; }
       if (!local) return;   // only the host computer can control the slides

@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.4.0 - 2026-12-31
+- Check this service, in the ⋯ of an open service: missing songs, pictures, files and fonts, songs without words or a key, words too small to read, a closed main screen, a computer on its battery. Each line has a button that goes there
+- Notes for volunteers: the note on an item, such as "Dim the lights", now shows above Live when that item is next, in the Simple layout too. Never on the screens or phones
+- Practice, also in the ⋯: go through the whole service while the screens and phones stay as they are
+- Folders for songs, presentations and media. Right-click something and choose Folders; one thing can be in several. Deleting a folder deletes nothing in it, and Google Drive keeps folders in step
+- On the run sheet, a line beside each note makes it stand out
+- Fixed: in high contrast, the "No chords" label was hard to read
+
 ## v3.3.0 - 2026-12-31
 - Accessibility settings, in Settings, General: larger text, high contrast, less movement, no reliance on colour, and no flashing
 - Text and buttons at 100, 110, 125 or 150%. On a Mac also in the View menu (Cmd + and Cmd -); on Windows and Linux, Ctrl + and Ctrl -

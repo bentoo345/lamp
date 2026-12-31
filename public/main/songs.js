@@ -7,7 +7,7 @@ const fv = () => {
   return { key: $('#fk').value, theme: $('#fth').value, time: $('#ft').value, chords: fChords, min: bpmHi && a > bpmLo ? a : '', max: bpmHi && b < bpmHi ? b : '' }
 };
 const fOn = f => [f.key, f.theme, f.time, f.chords, f.min || f.max].filter(Boolean).length,
-  songUrl = (f, more = '') => '/api/songs?q=' + encodeURIComponent($('#q').value) + Object.entries(f).map(([k, v]) => '&' + k + '=' + encodeURIComponent(v)).join('') + more;
+  songUrl = (f, more = '') => '/api/songs?q=' + encodeURIComponent($('#q').value) + (window.Folders && Folders.at('songs') ? '&folder=' + Folders.at('songs').id : '') + Object.entries(f).map(([k, v]) => '&' + k + '=' + encodeURIComponent(v)).join('') + more;
 function paintF() {
   const f = fv(), n = fOn(f), span = bpmHi - bpmLo || 1, a = +$('#fb0').value, b = +$('#fb1').value;
   $('#fnum').hidden = !n;
@@ -31,7 +31,7 @@ let loadN = 0, asked = {}, tried = '', askSoon = 0;   // asked: what the AI foun
 async function load() {
   const f = fv(), n = ++loadN, got = await api(songUrl(f)), q = $('#q').value.trim();
   // few songs have these words: also those that are close in meaning (meaning.js), after them
-  const near = q.length > 2 && !fOn(f) && got.length < 8 ? asked.q === q ? asked : await api('/api/songs/like?q=' + encodeURIComponent(q) + '&not=' + got.map(s => s.id)) : null;
+  const near = q.length > 2 && !fOn(f) && !(window.Folders && Folders.at('songs')) && got.length < 8 ? asked.q === q ? asked : await api('/api/songs/like?q=' + encodeURIComponent(q) + '&not=' + got.map(s => s.id)) : null;
   if (n !== loadN) return;
   songs = byTheme() ? got.map((s, i) => [topTheme(s), i, s]).sort((a, b) => !a[0] - !b[0] || a[0].localeCompare(b[0]) || a[1] - b[1]).map(x => x[2]) : got;   // songs without a theme come last
   facets();

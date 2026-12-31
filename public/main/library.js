@@ -132,7 +132,7 @@ function bgOpts(sel, mode = 'song') {
 }
 const bgVal = v => v === '' ? null : v === 'none' ? 'none' : +v;
 // ---- multi-select (shift-click a range, ctrl/cmd-click to add, right-click for the menu) shared by Media, Backgrounds and Presentations
-const GR = { songs: { el: '#list', item: '.row', list: () => songs }, media: { el: '#mgrid', item: '.mc', list: () => media }, bg: { el: '#bgrid', item: '.mc', list: () => bgs }, pres: { el: '#plist', item: '.row', list: () => pres } };
+const GR = { songs: { el: '#list', item: '.row', list: () => songs }, media: { el: '#mgrid', item: '.mc', list: () => window.Folders ? Folders.only('media', media) : media }, bg: { el: '#bgrid', item: '.mc', list: () => bgs }, pres: { el: '#plist', item: '.row', list: () => window.Folders ? Folders.only('pres', pres) : pres } };
 const S = { songs: { set: new Set(), a: null, mode: false }, media: { set: new Set(), a: null }, bg: { set: new Set(), a: null }, pres: { set: new Set(), a: null } };
 const paintSel = k => {
   $$(GR[k].el + ' ' + GR[k].item).forEach(c => c.classList.toggle('sel2', S[k].set.has(+c.dataset.id) && (k !== 'songs' || S[k].mode || S[k].set.size > 1)));
@@ -299,8 +299,9 @@ function selMenu(k, e) {
     paintSel(k)
   }
   const ids = [...s.set], n = ids.length, cm = $('#cm');
-  const items = k === 'songs' ? (n > 1 ? [[`Edit ${n} songs`, 'r'], [`Export ${n} songs`, 'x'], [`Add ${n} to service`, 'a'], ['Clear selection', 'c'], [`Delete ${n} songs`, 'd']] : [['Preview', 'p'], ['Send live', 'l'], ['Add to service', 'a'], ['Edit', 'r'], ...(songs.find(y => y.id === id && y.more) ? [['Languages', 'y']] : []), ['Background', 'g'], ['Export', 'x'], ['Delete', 'd']]) : n > 1 ? [[`Delete ${n} items`, 'd'], ...(k === 'bg' ? [] : [[`Add ${n} to service`, 'a']]), ['Clear selection', 'c']]
-    : [['Preview', 'p'], ...(k === 'bg' ? [['Default for songs', 'b'], ['Default for the Bible', 'bb'], ['Default for presentations', 'bp'], ...(Services.open ? [['Behind this service', 'bs']] : [])] : [['Send live', 'l'], ['Add to service', 'a']]), [k === 'pres' ? 'Edit' : 'Rename', 'r'], ...(k === 'pres' ? [['Slide order and backgrounds', 's']] : []), ['Delete', 'd']];
+  const FO = k === 'bg' || AWAY || View.now === 'simple' ? [] : [['Folders…', 'fo']];
+  const items = k === 'songs' ? (n > 1 ? [[`Edit ${n} songs`, 'r'], [`Export ${n} songs`, 'x'], [`Add ${n} to service`, 'a'], ...FO, ['Clear selection', 'c'], [`Delete ${n} songs`, 'd']] : [['Preview', 'p'], ['Send live', 'l'], ['Add to service', 'a'], ['Edit', 'r'], ...(songs.find(y => y.id === id && y.more) ? [['Languages', 'y']] : []), ['Background', 'g'], ...FO, ['Export', 'x'], ['Delete', 'd']]) : n > 1 ? [[`Delete ${n} items`, 'd'], ...(k === 'bg' ? [] : [[`Add ${n} to service`, 'a']]), ['Clear selection', 'c']]
+    : [['Preview', 'p'], ...(k === 'bg' ? [['Default for songs', 'b'], ['Default for the Bible', 'bb'], ['Default for presentations', 'bp'], ...(Services.open ? [['Behind this service', 'bs']] : [])] : [['Send live', 'l'], ['Add to service', 'a']]), [k === 'pres' ? 'Edit' : 'Rename', 'r'], ...(k === 'pres' ? [['Slide order and backgrounds', 's']] : []), ...FO, ['Delete', 'd']];
   cm.innerHTML = items.map(([t, a]) => `<button data-a="${a}"${a==='d'?' class="danger"':''}>${a==='d'?TRASH+' ':''}${t}</button>`).join('');
   cm.hidden = false;
   cm.style.left = Math.min(e.clientX, innerWidth - 210) + 'px';
@@ -309,6 +310,7 @@ function selMenu(k, e) {
     const a = ev.target.dataset.a;
     cm.hidden = true;
     if (!a) return;
+    if (a === 'fo') { const x = n === 1 && GR[k].list().find(y => y.id === id); return Folders.put(k, ids, x ? '“' + (x.title || x.name) + '”' : '') }
     if (k === 'songs') {
       const x = songs.find(y => y.id === id);
       if (a === 'd') n > 1 ? bulkDelete(k, ids) : delSong(id);
@@ -401,7 +403,7 @@ function renderGrid(k, btns, empty) {
 function renderMedia() {
   setHtml($('#bgdef'), TABBG().map(([k, name, , same, under, now]) => { const v = now || under; return `<button data-k="${k}"><span class="mon">${mById(v) ? stillBg(mById(v)) : ''}</span><span><b>${name}</b><small${now && now !== 'none' ? ' data-raw' : ''}>${E(now && now !== 'none' ? bgSays(now) : now === 'none' ? 'No background' : same)}</small></span></button>` }).join(''));
   paintStills();
-  renderGrid('media', '<button data-a="svc" title="Add to service">+</button><button data-a="del" title="Delete">' + TRASH + '</button>', 'No media yet. Add photos, videos and other items.');
+  renderGrid('media', '<button data-a="svc" title="Add to service">+</button><button data-a="del" title="Delete">' + TRASH + '</button>', window.Folders && Folders.at('media') ? 'This folder is empty.' : 'No media yet. Add photos, videos and other items.');
   renderGrid('bg', '<button data-a="del" title="Delete">' + TRASH + '</button>', 'No backgrounds yet. Add images or looping videos to use behind songs.')
 }
 function gridClick(k, e) {
@@ -435,6 +437,7 @@ async function upload(files, scope) {
     st.textContent = 'Adding ' + (i + 1) + ' of ' + a.length + ': ' + a[i].name + '…';
     try { ids.push(await putAsset(a[i], a[i].name, scope)) } catch (err) { bad.push(a[i].name + ': ' + err.message) }
   }
+  if (scope === 'media' && window.Folders) await Folders.born('media', ids);
   st.textContent = ids.length ? '✓ Added ' + ids.length + ' file(s).' : '';
   await loadMedia();
   if (bad.length) alert('Could not add:\n' + bad.join('\n'));

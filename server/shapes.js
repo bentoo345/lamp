@@ -12,12 +12,13 @@ const ref = either(num, v => v === 'none' ? '' : 'should be a number');   // a m
 const ids = obj({ ids: list(1e5, num) }), uid = text(64), RAW = any;   // RAW: a file, not values
 
 const song = obj({ id: num, title: text(1000), author: text(2000), key: text(60), tempo: text(60), tags: text(5000), body: text(1e6), ccli: text(200), timesig: text(60), langs: some });
-const item = obj({ k: text(64), t: text(20), id: num, title: text(1000), name: text(1000), order: list(500, text(300)), lang: text(20), mins: num, until: text(40), bg: ref, bpm: num, band: text(2000), bandIn: some, swaps: some });
+const item = obj({ k: text(64), t: text(20), id: num, title: text(1000), name: text(1000), order: list(500, text(300)), lang: text(20), mins: num, until: text(40), bg: ref, bpm: num, note: text(2000), band: text(2000), bandIn: some, swaps: some });
 const service = { uid, name: text(300), day: text(20), bg: ref, open: flag, tpl: flag, items: list(2000, item), was: list(2000, item) };
 const screen = { id: text(64), name: text(200), type: text(40), boxes: some, extras: list(200, some) };
 const R = {
   '/api/general': obj({ lang: text(20), clock: any, click: some, calm: flag }), 'POST /api/phone': some, 'POST /api/main': obj(screen), 'POST /api/screens': obj({ screens: list(100, obj(screen)) }),
   'POST /api/join': obj({ pin: text(20), name: text(200), leave: flag }), 'POST /api/desks': obj({ on: flag, newPin: flag, remove: text(20), seat: text(20), parts: list(20, text(20)) }),
+  'POST /api/folders': obj({ id: text(64), kind: text(10), name: text(300), add: list(1e5, num), drop: list(1e5, num), remove: flag }),
   'POST /api/midi': some, 'POST /api/md': obj({ chart: flag }), 'POST /api/remote/setup': obj({ on: flag, md: flag, voice: flag, newPin: flag, newMdPin: flag, get: flag }),
   '/api/battery': none, '/api/facets': none, '/api/youtube/status': none, '/api/youtube/search': none,
   'POST /api/listen/ahead': obj({ now: text(5000), next: text(5000), said: text(5000) }), 'POST /api/extras': obj({ add: text(20), remove: text(20), cancel: flag }), 'POST /api/listen': obj({ words: list(5000, text(500)), follow: flag, subs: flag, lang: text(20), get: flag }),

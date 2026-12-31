@@ -237,7 +237,7 @@ window.Doer = (() => {
       go({ metro: o }); undos.push(() => go({ metro: { bpm: m.bpm, sig: m.sig, on: m.on } })); return c.on !== undefined ? yes(c.on ? 'The metronome is on.' : 'The metronome is off.') : c.sig ? yes('The metronome counts {}.', c.sig) : yes(m.on ? 'The metronome is at {} BPM.' : 'The metronome is set to {} BPM. It is off.', o.bpm);
     },
     async message(c) {
-      if (!c.text) return no('What should the message say?'); const { screens } = await api('/api/msg'); let to = ['phones', ...screens.filter(s => s.type === 'stage').map(s => s.id)];
+      if (!c.text) return no('What should the message say?'); if (Sunday.practising) return no('Messages are not sent while you practise.'); const { screens } = await api('/api/msg'); let to = ['phones', ...screens.filter(s => s.type === 'stage').map(s => s.id)];
       if (c.all) to = ['main', 'phones', ...screens.map(s => s.id)]; else { let p = {}; try { p = JSON.parse(localStorage.gmsgto || '{}'); } catch {} const own = Object.keys(p).filter(k => p[k] && k !== 'main' && (k === 'phones' || screens.some(s => s.id === k))); if (own.length) to = own; }
       await post('/api/msg', { text: c.text, to, secs: +(localStorage.gmsgs || 10), color: localStorage.gmsgc || 'yellow' }); undos.push(() => { post('/api/msg', { text: '' }); });
       return !c.all && !phones && to.length === 1 ? yes('Sent: “{}”. No phones are connected, so nobody may see it.', c.text) : yes(c.all ? 'On every screen: “{}”' : 'Sent to the band: “{}”', c.text);

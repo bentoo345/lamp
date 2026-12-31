@@ -5,7 +5,7 @@ const $ = s => document.querySelector(s),
   // this window is on another computer, which has joined the one LAMP runs on (server/desks.js): it may show, plan and add, and the rest is hidden (views.css) or refused
   AWAY = !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname),
   api = (u, o) => fetch(u, o).then(async r => { const j = await r.json(); if (AWAY && r.status === 403 && o && o.method && o.method !== 'GET') toast('That can only be done on the main computer.', 1); return j; }).then(j => {
-    if (o && o.method && /^\/api\/(songs|pres)/.test(u)) { cache.clear(); setTimeout(redraw) }
+    if (o && o.method && /^\/api\/(songs|pres)/.test(u)) { cache.clear(); setTimeout(redraw); if (window.Folders && o.method === 'POST' && j && j.id && /^\/api\/(songs|pres)$/.test(u) && !JSON.parse(o.body).id) Folders.born(u.slice(5), j.id) }
     return j
   }),
   E = Chords.esc;

@@ -43,7 +43,7 @@ window.Services = (() => {
   }
   async function switchTo(uid) { await save(); svcAt = -1; delete localStorage.gsvd; take(await post('/api/services/open', { uid }), true); }
   async function library() {   // something changed underneath: read everything again, without disturbing the page
-    cache.clear(); await Promise.all([load(), loadPres(), loadMedia(), loadSettings()]);
+    cache.clear(); await Promise.all([Folders.load(), load(), loadPres(), loadMedia(), loadSettings()]);
     if (pv && !pv.timer) { const x = kind(pv) === 'media' ? mById(pv.id) : await api(`/api/${kind(pv) === 'song' ? 'songs' : 'pres'}/${pv.id}`); if (!x || !x.id) { pv = null; renderPv(); } }
     await save(); take(await api('/api/services')); if (!q('#sv_home').hidden) drawList();
   }
@@ -124,8 +124,8 @@ window.Services = (() => {
     if (open && open.uid === s.uid) await save(); const d = await post('/api/services/delete', { uid: s.uid }); if (open && open.uid === s.uid) { svcAt = -1; delete localStorage.gsvd; list = d.list; take(d, true); } list = d.list; head(); show(false); }
   const pop = (e, items, fn) => { const cm = $('#cm'); e.preventDefault(); e.stopPropagation(); menu.hidden = true; cm.innerHTML = items.map(([x, a, now]) => `<button data-a="${a}"${a === 'd' ? ' class="danger"' : ''}><span>${x}</span>${now ? `<small data-raw>${E(now)}</small>` : ''}</button>`).join(''); cm.hidden = false;
     cm.style.left = Math.min(e.clientX, innerWidth - 230) + 'px'; cm.style.top = Math.max(4, Math.min(e.clientY, innerHeight - 40 - items.length * 34)) + 'px'; cm.onclick = ev => { const b = ev.target.closest('button'); cm.hidden = true; if (b) fn(b.dataset.a); }; };
-  const svMenu = (s, e, inside) => pop(e, [...(inside ? [] : [['Open', 'open']]), ['Name and date', 'n'], ...(inside ? [['Background', 'g', bgName(open.bg)]] : []), ['Run sheet', 'p'], ['Copy to a new service', 'c'], ['Save as template', 'm'], ...(inside && svc.length ? [['Remove all items', 'x']] : []), ['Delete', 'd']], async a => {
-    if (a === 'open') enter(s.uid); else if (a === 'n') rename(s); else if (a === 'g') serviceBg(); else if (a === 'c') copy(s); else if (a === 'p') sheet(s); else if (a === 'm') template(s); else if (a === 'd') del(s); else if (a === 'x' && await askYesNo('Clear the service order?')) { svc = []; svcAt = -1; renderLive(); } });
+  const svMenu = (s, e, inside) => pop(e, [...(inside ? [] : [['Open', 'open']]), ['Name and date', 'n'], ...(inside ? [['Background', 'g', bgName(open.bg)]] : []), ...(inside ? [['Check this service', 'k'], ['Practice', 'q']] : []), ['Run sheet', 'p'], ['Copy to a new service', 'c'], ['Save as template', 'm'], ...(inside && svc.length ? [['Remove all items', 'x']] : []), ['Delete', 'd']], async a => {
+    if (a === 'open') enter(s.uid); else if (a === 'n') rename(s); else if (a === 'g') serviceBg(); else if (a === 'k') Sunday.open(); else if (a === 'q') Sunday.practise(); else if (a === 'c') copy(s); else if (a === 'p') sheet(s); else if (a === 'm') template(s); else if (a === 'd') del(s); else if (a === 'x' && await askYesNo('Clear the service order?')) { svc = []; svcAt = -1; renderLive(); } });
   q('#sv_more').onclick = async e => { await save(); if (open) svMenu(open, e, true); };
   q('#sv_list').onclick = e => { const x = e.target.closest('.svr'), s = x && list.find(s => s.uid === x.dataset.u); if (!s) return; if (e.target.closest('button')) svMenu(s, e); else enter(s.uid); };
   q('#sv_list').onkeydown = e => { if (e.key === 'Enter' && e.target.matches('.svr')) enter(e.target.dataset.u); };
@@ -143,7 +143,7 @@ window.Services = (() => {
       ...(i ? [['Move up', 'u']] : []), ...(i < svc.length - 1 ? [['Move down', 'w']] : []), ['Duplicate', 'c'], ['Remove', 'd']];
     pop(e, items, async a => { const j = () => svc.findIndex(x => x.k === s.k), me = () => svc[j()];
       if (a === 'o') order(s); else if (a === 'y') pickLang(itemData('song', s.id), s.lang || '', v => { if (!me()) return; if (v) me().lang = v; else delete me().lang; renderLive(); if (j() === svcAt && matches(s, cur)) go({ lang: v }); if (pv && pv.part === s.k) previewSvc(me()); }, true); else if (a === 'g') pickBg(s); else if (a === 'u' || a === 'w') svcMove(j(), j() + (a === 'u' ? -1 : 1)); else if (a === 'l') goItem(j(), 0); else if (a === 't') timerForm(s);
-      else if (a === 'n') { const v = await ask('A note for this item. It shows here and on the run sheet, never on the screens or phones. Leave it empty to remove it.', s.note || ''); if (v === null || !me()) return; if (v.trim()) me().note = v.trim(); else delete me().note; renderLive(); }
+      else if (a === 'n') { const v = await ask('A note for whoever runs this, such as “Dim the lights”. It shows above Live when this is next, and on the run sheet, never on the screens or phones. Leave it empty to remove it.', s.note || ''); if (v === null || !me()) return; if (v.trim()) me().note = v.trim(); else delete me().note; renderLive(); }
       else if (a === 'b') bandNote(s.k);
       else if (a === 'h') { if (await askYesNo('Remove the chords and the tempo kept at the rehearsal? The song is then played as it is in the library.') && me()) { delete me().swaps; delete me().bpm; renderLive(); } }
       else if (a === 'r') { const v = await ask('Heading', s.title); if (v && v.trim() && me()) { me().title = v.trim(); renderLive(); } }
@@ -273,5 +273,5 @@ window.Services = (() => {
   const up = q('#up_ver'); (up ? up.closest('.stc') : q('#st_ge').lastElementChild).before(card); q('#lb_his').onclick = openHis; q('#lb_bin').onclick = openBin;
 
   start();
-  return { enter, fresh, unmake, read, relabel, freeSunday, day, get list() { return list; }, tab, dock, put: (uid, items) => { adding = items; return into(uid); }, setServiceBg, sheet: () => open ? sheet(open) : toast('Open a service first.', 1), pop, pick, label, told, add, order, changed, menu: itemMenu, state, library, kept, undo, live() { strip(); if (!q('#v_serv').hidden && !q('#sv_home').hidden) drawList(); q('#tmbar').hidden = !(cur && cur.timer); }, get open() { return open; } };
+  return { flush: save, enter, fresh, unmake, read, relabel, freeSunday, day, get list() { return list; }, tab, dock, put: (uid, items) => { adding = items; return into(uid); }, setServiceBg, sheet: () => open ? sheet(open) : toast('Open a service first.', 1), pop, pick, label, told, add, order, changed, menu: itemMenu, state, library, kept, undo, live() { strip(); if (!q('#v_serv').hidden && !q('#sv_home').hidden) drawList(); q('#tmbar').hidden = !(cur && cur.timer); }, get open() { return open; } };
 })();
