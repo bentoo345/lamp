@@ -325,7 +325,7 @@ function syncCard() {
   scAt = at;
   if (on) mirror()
 }
-// Runs with the screen only while a video is showing; otherwise it looks four times a second, which costs next to nothing
+// Runs with the screen only while a video is showing; otherwise it looks twice a second, which costs next to nothing
 let mirT = 0;
 function mirror() {
   const mon = cur && $('#lvgrid .card.on .mon');
@@ -350,8 +350,8 @@ function mirror() {
 }
 (function turn(t) {
   if (t - mirT < 32) return requestAnimationFrame(turn);
-  mirT = t;
-  if (mirror() === false) setTimeout(() => requestAnimationFrame(turn), 250); else requestAnimationFrame(turn)
+  mirT = t === 1e15 ? 0 : t;
+  if (mirror() === false) setTimeout(turn, 500, 1e15); else requestAnimationFrame(turn)
 })(100);
 $('#flow').onclick = () => {
   flowOn = !flowOn;
@@ -567,13 +567,14 @@ function goItem(n, i, st) {
   go({ part: s.k, ...(t === 'song' ? { order: s.order || null, lang: s.lang || '' } : {}), [t === 'song' ? 'songId' : t === 'pres' ? 'presId' : 'mediaId']: s.id, slide: i, step: st || 0, blank: false })
 }
 const clicks = (x, i) => kind(x) === 'pres' ? Chords.steps(x.slides[i]) : 0;
+let round = false;
 function next() {
   if (!cur) {
     if (flowOn && svc.length && (!pv || $('#rail [data-v=serv]').classList.contains('on'))) return goItem(near(0, 1), 0);
     return sendPv()
   }
   if (lvStep < clicks(cur, idx)) return go({ step: lvStep + 1, blank: false });   // animation clicks come first
-  if (idx < SL(cur).length - 1) return go({ slide: idx + 1, blank: false });
+  if (idx < SL(cur).length - 1 || round) return go({ slide: idx + 1, blank: false });   // round: the last section is being repeated
   if (matches(svc[svcAt], cur)) goItem(near(svcAt + 1, 1), 0)
 }
 let backing = false;
@@ -610,19 +611,20 @@ const offline = on => {
 };
 function connect() {
   ws = new WebSocket('ws://' + location.host + (AWAY ? '/?desk' : ''));
-  ws.onopen = () => { offline(false); if (window.Sunday) Sunday.tell(); if (AWAY) return api('/api/info').then(i => { if (!(i.desk && i.desk.parts.includes('slides'))) location.replace('/join.html') }, () => {});   // its own fade and lines do not count
+  ws.onopen = () => { offline(false); ws.send('{"type":"once"}'); if (window.Sunday) Sunday.tell(); if (AWAY) return api('/api/info').then(i => { if (!(i.desk && i.desk.parts.includes('slides'))) location.replace('/join.html') }, () => {});   // its own fade and lines do not count
     ws.send('{"type":"main"}'); go({ fade: +(localStorage.gfade || 0), lps: LPS() }) };
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.type === 'mic') return window.Mic && Mic.heard(m, ws); if (m.type === 'extras') return window.Extras && Extras.draw(m);
     if (m.type === 'part') return window.Parts && Parts.hear(m); if (m.type === 'desks') return window.Join && Join.load();
     if (m.type === 'midi') { if (window.Midi) Midi.draw(m) } else if (m.type === 'heard') { if (window.Listen) Listen.heard(m) } else if (m.type === 'library') { if (window.Services) Services.library() } else if (m.type === 'kept') { if (window.Services) Services.kept(m) } else if (m.type === 'state') {
+      if (!Chords.deck(m)) return ws.close();   // the slides that this window already has
       if (!!m.practice !== !!(window.Sunday && Sunday.practising)) return;   // sent just before practice began or ended
       Chords.off = m.now - Date.now();
       if (window.Services) Services.state(m);
       if (window.ScreensUI) ScreensUI.state(m);
       if (window.General) General.state(m);
-      if (window.MDLine) MDLine(m);
+      round = !!(m.loop && !m.cued && m.song); if (window.MDLine) MDLine(m);
       const ch = Chords.lps !== (m.lps || 0);
       Chords.lps = m.lps || 0;
       $('#lps').value = String(Chords.lps);
@@ -643,6 +645,7 @@ function connect() {
       if (document.activeElement !== $('#fade')) $('#fade').value = m.fade || 0;
       renderLive();
       if (window.Listen) { Listen.screens(m.screens || []); Listen.state() }
+    } else if (m.type === 'band') { if (window.BandLine) BandLine(m.list);
     } else if (m.type === 'phones') { phones = m.n; renderOut() } else if (m.type === 'net') {
       info.ips = m.ips;
       renderOut();

@@ -1,5 +1,29 @@
 # Changelog
 
+## v3.6.0 - 2026-12-31
+- Fixed: what musicians said did not reach the music director when LAMP was run from source: files of an older LAMP were left in the packed copy and ran in place of the new ones
+- Fixed: "no music director is connected" while the MD looked at the chords. The MD stays the MD, and taps what somebody said to go back and answer
+- Phones and iPads that slept or lost the Wi-Fi notice it and connect again by themselves. "Sent to the music director" now means that the MD's device has it
+- The whole band sees who said what, and the MD's answer, in small letters for a few seconds
+- The worship leader's PIN page has the same six boxes as the others
+- One menu for the round button: the same on the chords, music director, worship leader and remote pages. "Text size" has the same name and card on all of them, and the remote has a light mode too
+- Fixed: an iPad that had once been the music director stayed so, which hid "Tell the MD" and the worship leader's buttons
+- Fixed: phones and iPads could keep parts of an older LAMP and show other menus than the computer. Pages now open themselves again after an update
+- The worship leader's page is marked "Leader", with "Tell the music director" above its buttons
+- Large presentations are much lighter on the Wi-Fi: phones and screens get the slides once, not again at every click
+- The phone remote is only told that something changed, instead of being sent everything
+- LAMP rests more when nothing is happening: fewer wake-ups in the main window, on phones and on confidence screens, which saves battery
+- A smaller download: fonts and files that LAMP never opens are no longer packed
+
+## v3.5.0 - 2026-12-31
+- The band can answer the music director: "Tell the MD" in the menu of a musician's phone. The music director sees who said it, and answers that one person
+- Change the key for the whole band, if you tick it in Settings, Connections. Phones show the new key first, it only begins with the next part, and any musician can press "Not ready" to hold it
+- Loop: the part being sung repeats until the music director lets it go
+- Count in: every phone shows a large 1, 2, 3, 4 at the song's tempo. The projector shows nothing
+- A page for the worship leader, with a PIN of its own: Again, Next part, Last time and End. The music director decides
+- Voice commands understand much more, such as "up a tone", "loop this", "move on", "count us in", "chorus twice", "take us back to the bridge" and "tell the drummer yes"
+- LAMP AI understands "loop this part", "count the band in" and "take the band up a tone"
+
 ## v3.4.0 - 2026-12-31
 - Check this service, in the ⋯ of an open service: missing songs, pictures, files and fonts, songs without words or a key, words too small to read, a closed main screen, a computer on its battery. Each line has a button that goes there
 - Notes for volunteers: the note on an item, such as "Dim the lights", now shows above Live when that item is next, in the Simple layout too. Never on the screens or phones

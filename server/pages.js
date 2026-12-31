@@ -11,7 +11,9 @@ const FOREVER = 'max-age=31536000, immutable';
 // a file that vanishes or is really a folder must end that request, not the app
 const send = (res, f, opt) => fs.createReadStream(f, opt).on('error', () => res.destroy()).pipe(res);
 const stop = (res, code, text) => { res.writeHead(code); res.end(text); };
-const html = (req, res, f, text = fs.readFileSync(f, 'utf8'), more = {}) => { res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Security-Policy': guard.policy(text, req.headers.host, /[\\/]deckcraft[\\/]/.test(f)), ...more }); res.end(text); };
+// v3.6: a page is always asked for again, and names its scripts with the build, so that no iPad mixes a new page with an old script it had kept
+const BUILD = require('./build'), stamp = t => t.replace(/(<(?:script|link)\b[^>]*?\b(?:src|href)=")(\/?[\w\/-]+\.(?:js|css))"/g, (x, a, u) => /fonts\.css$/.test(u) ? x : `${a}${u}?b=${BUILD}"`);
+const html = (req, res, f, text = stamp(fs.readFileSync(f, 'utf8')), more = {}) => { res.writeHead(200, { 'Cache-Control': 'no-store', 'Content-Type': MIME['.html'], 'Content-Security-Policy': guard.policy(text, req.headers.host, /[\\/]deckcraft[\\/]/.test(f)), ...more }); res.end(text); };
 const page = (res, msg) => { res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" }); res.end('<!doctype html><meta charset="utf-8"><body style="font:18px system-ui;padding:40px">' + msg.replace(/[<>&]/g, '')); };
 const pdfjsFile = n => { for (const d of [path.join(ROOT, 'node_modules'), ...(require.resolve.paths('pdfjs-dist') || [])]) { const f = path.join(d, 'pdfjs-dist', 'build', n); if (fs.existsSync(f)) return f; } return null; };
 
@@ -64,7 +66,9 @@ module.exports = ({ files, fonts, live, remote, canva }) => {
     if (f.endsWith('.wasm') && deckTheme.zip(f)) { const o = deckTheme.unpack(f, look); res.writeHead(200, { 'Content-Type': MIME['.wasm'], 'Content-Length': o.size, 'Cache-Control': FOREVER }); return req.method === 'HEAD' ? res.end() : o.pipe(res); }   // as packed in the app
     if (!isFile(f)) return stop(res, 404, 'Not found');
     if (look && editor(req, res, f, look)) return; if (f.endsWith('.html')) return html(req, res, f);
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', ...(/^\/deckcraft\/.+-[0-9a-f]{16}/.test(p) ? { 'Cache-Control': FOREVER } : {}) }); send(res, f);
+    if (/^\/deckcraft\/.+-[0-9a-f]{16}/.test(p)) res.setHeader('Cache-Control', FOREVER);
+    else { const s = fs.statSync(f), tag = `"${s.size.toString(36)}-${Math.round(s.mtimeMs).toString(36)}"`; res.setHeader('Cache-Control', 'no-cache'); res.setHeader('ETag', tag); if (req.headers['if-none-match'] === tag) { res.writeHead(304); return res.end(); } }   // kept, but LAMP is asked each time whether it is still the same
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); send(res, f);
   };
 };
 Object.assign(module.exports, { send, stop, page });

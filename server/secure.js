@@ -29,7 +29,7 @@ function make({ dir, handler, base, changed }) {
 const lines = new Map();
 function line(req, res, url, join) {
   if (req.method === 'GET') {
-    const id = require('crypto').randomBytes(16).toString('hex'), c = Object.assign(new EventEmitter(), { readyState: 1, _socket: req.socket, send: s => { if (c.readyState === 1) res.write('data: ' + s + '\n\n'); } });
+    const id = require('crypto').randomBytes(16).toString('hex'), c = Object.assign(new EventEmitter(), { readyState: 1, terminate: () => res.destroy(), close: () => res.end(), _socket: req.socket, send: s => { if (c.readyState === 1) res.write('data: ' + s + '\n\n'); } });
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' }); c.send(JSON.stringify({ type: 'line', id })); lines.set(id, c);
     const t = setInterval(() => res.write(': \n\n'), 15000); t.unref(); res.on('error', () => {}); res.on('close', () => { clearInterval(t); lines.delete(id); c.readyState = 3; c.emit('close'); }); return join(c, req);
   }

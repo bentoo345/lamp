@@ -15,6 +15,8 @@ module.exports = ({ db, fonts, send }) => {
     talk: { secs: 1800, end: 0, left: 0 }, msg: null,
     follow: false,   // the chords played on the MD's keyboard are called out, until the next song or section (midi.js)
     swaps: [],   // chords the MD has changed in the song's own chart: [{ sec, from, to, at }], see swap in chords.js. Never written into the library
+    shift: 0, rise: null,   // v3.5: semitones that the whole band plays above the song's own key; and the key that comes with the next section { n, key, hold: who is not ready }
+    loop: null, count: null,   // the section that goes round, { name }; the bar that is counted before a song, { t0, bpm, beats, end }
     call: null, cued: null,   // from the music director (md.js): the chords called out, and the section that comes after this one
   };
   const bcast = () => send({ type: 'state', ...view() });
@@ -72,9 +74,10 @@ module.exports = ({ db, fonts, send }) => {
   // the live song in the languages that added screens ask for: { zh: its words }. A song without that language is shown as on the main screen
   const otherWords = () => {
     const o = {}, s = state.song, want = s ? [...new Set(screens().map(x => x.lang).filter(Boolean))] : []; if (!want.length) return o; const L = db.langs(s.id);
-    for (const l of want) if (l === 'orig' || l === L.on || (L.t || {})[l]) { const x = inOrder(s.id, s.order, l); if (x) o[l] = x.body; } return o;
+    for (const l of want) if (l === 'orig' || l === L.on || (L.t || {})[l]) { const x = laid(s.id, s.order, l); if (x) o[l] = x.body; } return o;
   };
-  const view = () => ({ ...state, ...(state.song ? { song: { ...state.song, alt: otherWords() } } : {}), metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), gen: genCfg(), md: !!db.setGet('remote', {}).md, voice: voiceOn(), mic: micAt(), keys, ...kept(), main: mainCfg(), fontsV: fonts.v, ...bgNow(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
+  const BUILD = require('./build'), mdCfg = () => { const c = db.setGet('remote', {}), on = !!c.md; return { md: on, asks: on && c.band !== false, lead: on && !!c.lead, tune: on && !!c.keys, rm: !!c.on, build: BUILD }; };   // asks: musicians may answer; tune: the MD may change the key
+  const view = () => ({ ...state, ...(state.song ? { song: { ...state.song, alt: otherWords() } } : {}), metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), gen: genCfg(), ...mdCfg(), voice: voiceOn(), mic: micAt(), keys, ...kept(), main: mainCfg(), fontsV: fonts.v, ...bgNow(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
   // files on screen now: the slide (and the next one, for "Next slide"), and the background or media item
   const liveFiles = () => {
     const v = view(), slides = new Set(), other = new Set();
@@ -95,6 +98,9 @@ module.exports = ({ db, fonts, send }) => {
   // order = section names (chords.js, parts); src = the song as written
   const songSlides = () => state.song ? C.live(state.song.body, state.lps) : [];
   const inOrder = (id, order, lang) => { const s = db.get(id); return s ? C.plan({ ...s, langs: db.langs(id) }, Array.isArray(order) ? order.slice(0, 200).map(String) : null, String(lang || '')) : null; };   // lang: which languages, see chords.js inLang
+  // the live song in the key the band plays it in. The library, and everybody's own key and capo, stay as they are
+  const keyOf = s => s && (s.key || C.guessKey(s.body)) || '';
+  const laid = (id, order, lang) => { const s = inOrder(id, order, lang), n = state.shift; if (!s || !n) return s; const k = keyOf(s), fl = C.useFlat(k, n), up = t => C.transposeText(t, n, fl); return { ...s, key: k && C.tr(k, n, fl), body: up(s.body), ...(s.src ? { src: up(s.src) } : {}) }; };
   // the service as a list for reading: on the run sheet (notes too) and on musicians' phones
   const setlist = (s, notes) => s.items.map(x => {
     const t = x.t || 'song', g = t === 'song' ? db.get(x.id) : null, ps = g && Array.isArray(x.order) && x.order.length ? C.parts(g.body) : [];
@@ -114,25 +120,47 @@ module.exports = ({ db, fonts, send }) => {
   const mine = () => state.song ? itemOf(state.song.id, state.part, state.svc) : null;
   const keptSwaps = (x, key) => x && x.swaps && Array.isArray(x.swaps.l) ? C.moved(x.swaps.l, x.swaps.key, key) : [];
   const kept = () => { const m = mine(); return { band: m && m.x.band || '', notes: m && m.x.bandIn || {}, kept: !!m && JSON.stringify(state.swaps) === JSON.stringify(keptSwaps(m.x, state.song.key)) }; };
-  const reorder = order => { const p = C.place(songSlides(), state.slide); state.song = inOrder(state.song.id, order, state.song.lang); state.slide = C.findPlace(songSlides(), p); };
+  const reorder = order => { const p = C.place(songSlides(), state.slide); state.song = laid(state.song.id, order, state.song.lang); state.slide = C.findPlace(songSlides(), p); };
   // on the spot: sing this section after the one that is live now (or go straight to it)
   const insert = (tok, jump) => {
     const src = state.song.src || state.song.body, have = C.parts(src).map(p => p.tok); if (!have.includes(tok)) return;
-    const order = (state.song.order || have).filter(t => have.includes(t)); state.song = inOrder(state.song.id, order, state.song.lang);   // the same slides as before, now with every section marked
+    const order = (state.song.order || have).filter(t => have.includes(t)); state.song = laid(state.song.id, order, state.song.lang);   // the same slides as before, now with every section marked
     const sung = () => C.sections(songSlides()).filter(s => !s.empty), at = sung().filter(s => s.i <= state.slide).length;
-    order.splice(at, 0, tok); state.song = inOrder(state.song.id, order, state.song.lang);
+    order.splice(at, 0, tok); state.song = laid(state.song.id, order, state.song.lang);
     if (jump) { state.slide = sung()[at].i; state.step = 0; state.blank = state.clear = false; }
   };
 
   // the music director's cue: now, or after the section that is live. Another cue takes the place of one still waiting; the same one again takes it back
   const partAt = () => (C.sections(songSlides()).filter(s => s.i <= state.slide).pop() || { i: 0 }).i;
   const nth = () => C.sections(songSlides()).filter(s => !s.empty && s.i <= state.slide).length;
-  const cue = (tok, now) => {
+  const cue = (tok, now, more = {}) => {   // more: { times: 2, loop: true }
     const was = state.cued, p = C.parts(state.song.src || state.song.body).find(p => p.tok === tok); if (!p) return;
     if (was) { reorder(was.before); state.cued = null; if (!now && was.tok === tok) return bcast(); }
-    const before = state.song.order || null; insert(tok, now); if (now) { state.call = null; state.follow = false; } else state.cued = { tok, name: p.name, before, at: nth() };
+    const before = state.song.order || null; insert(tok, now); for (let i = 1; i < Math.min(4, more.times || 1); i++) insert(tok); if (now) { state.call = null; state.follow = false; state.loop = more.loop ? { name: p.name } : null; land(); } else state.cued = { tok, name: p.name, before, at: nth(), ...(more.loop ? { loop: true } : {}), ...(more.times > 1 ? { times: Math.min(4, more.times) } : {}) };
     count(); bcast();
   };
+  // ---- v3.5: another key for everybody. It never comes in the middle of a section: phones show it first, and it begins with the next section (or that section once more). A musician who is not ready holds it, until the MD goes on
+  const land = () => { const r = state.rise; if (!r || r.hold || !state.song) return; const from = keyOf(state.song); state.shift = r.n; state.rise = null; state.song = laid(state.song.id, state.song.order, state.song.lang); state.swaps = C.moved(state.swaps, from, keyOf(state.song)); state.call = null; };
+  // o: { by } semitones more, { home } the song's own key, { go } although somebody is not ready, or nothing: take it back
+  const rise = o => {
+    if (!state.song) return { error: 'No song is live.' }; const k = keyOf(state.song), r = state.rise; if (!k) return { error: 'This song has no chords.' };
+    if (o.go) { if (r) r.hold = ''; return bcast(); } if (!o.by && !o.home) { state.rise = null; return bcast(); }
+    const n = o.home ? 0 : (((r ? r.n : state.shift) + o.by + 5) % 12 + 12) % 12 - 5, d = n - state.shift; state.rise = d ? { n, key: C.tr(k, d, C.useFlat(k, d)), hold: '' } : null;
+    if ((songSlides()[state.slide] || {}).empty) land(); bcast();   // nobody is singing yet
+  };
+  const hold = who => { if (state.rise && !state.rise.hold) { state.rise.hold = who; bcast(); } };
+  // the section that is live goes round until it is let go, or another one is cued
+  const section = () => { const x = state.song && songSlides()[partAt()]; return x && !x.empty ? C.parts(state.song.src || state.song.body).find(p => p.name === x.name) : null; };
+  const after = () => (C.sections(songSlides()).find(s => s.i > state.slide && !s.empty) || {}).i;
+  const loop = on => { if (!on) { state.loop = null; if (state.cued) delete state.cued.loop; return bcast(); } const s = section(); if (!s) return { error: state.song ? 'The song has not begun yet.' : 'No song is live.' }; if (state.cued) cue(state.cued.tok); state.loop = { name: s.name }; bcast(); };   // the last press counts: what was waiting is taken back
+  // one bar counted on every phone, 1 2 3 4, and the song's beat goes on from there
+  let countT = 0; const countIn = () => {
+    if (!state.song) return { error: 'No song is live.' }; if (!state.metro.bpm) return { error: 'This song has no tempo yet.' }; if (!state.metro.beats) goMetro({ bpm: state.metro.bpm, give: true });
+    const { bpm, beats } = state.metro, t0 = Date.now() + LEAD + 300, end = t0 + beats * 60000 / bpm; state.metro = { ...state.metro, t0 }; state.count = { t0, bpm, beats, end };
+    clearTimeout(countT); countT = setTimeout(() => { state.count = null; bcast(); }, end - Date.now() + 60); countT.unref(); bcast();
+  };
+  // the operator's ×, or MD mode is switched off: nothing waits or goes round any more, and the song's own key comes back with the next section
+  const calm = () => { state.loop = null; state.rise = null; if (state.shift) rise({ home: true }); chart(); };
   const root = c => /^[A-G][#b]?/.exec(c)[0];   // C to C/E is the same chord, changed
   const call = c => { state.call = c ? { ...c, was: c.row || !state.call || state.call.row || state.call.key !== c.key ? '' : root(state.call.list[0]) === root(c.list[0]) ? state.call.was : state.call.list[0] } : null; if (!c) state.follow = false; bcast(); };
   const follow = on => { state.follow = !!on; if (!on) state.call = null; bcast(); };
@@ -142,10 +170,10 @@ module.exports = ({ db, fonts, send }) => {
   // how things are now -> a function that puts them back, as long as the same item is live
   const snap = () => { const k = { ...state }, id = k.song && k.song.id, m = db.setGet('metroOn', true); return () => {
     if (id !== (state.song && state.song.id) || k.part !== state.part || (state.pres && state.pres.id) !== (k.pres && k.pres.id)) return bcast();
-    if (id) state.song = inOrder(id, k.song.order, k.song.lang); for (const x of ['slide', 'step', 'blank', 'clear', 'cued', 'call', 'follow', 'swaps']) state[x] = k[x]; setMetro(m); if (state.msg !== k.msg) setMsg({}); else bcast(); }; };
+    if (id) { state.shift = k.shift; state.song = laid(id, k.song.order, k.song.lang); } for (const x of ['rise', 'loop', 'slide', 'step', 'blank', 'clear', 'cued', 'call', 'follow', 'swaps']) state[x] = k[x]; setMetro(m); if (state.msg !== k.msg) setMsg({}); else bcast(); }; };
   // the same for a change of song: call it before; the function it gives goes back to what was live, unless somebody has moved on to yet another item
   const before = () => { const k = { ...state }, m = db.setGet('metroOn', true); let id = 0; return { now: () => { id = state.song && state.song.id; }, back: () => {
-    if (!id || !state.song || state.song.id !== id) return false; const { msg, lps, ...rest } = k; const rs = state.vid.rs + 1; Object.assign(state, rest); state.vid = { ...k.vid, rs }; if (k.song) state.song = inOrder(k.song.id, k.song.order, k.song.lang) || k.song; setMetro(m); bcast(); return true; } }; };
+    if (!id || !state.song || state.song.id !== id) return false; const { msg, lps, ...rest } = k; const rs = state.vid.rs + 1; Object.assign(state, rest); state.vid = { ...k.vid, rs }; if (k.song) state.song = laid(k.song.id, k.song.order, k.song.lang) || k.song; setMetro(m); bcast(); return true; } }; };
   let voiceOn = () => false; const setVoice = f => { voiceOn = f; }; let micAt = () => 0; const setMic = f => { micAt = f; };   // the port of the secure address, server/secure.js
   let keys = 0; const setKeys = n => { if (n !== keys) { keys = n; bcast(); } };   // MIDI devices connected: the MD's phone then offers to follow the keyboard
 
@@ -176,12 +204,14 @@ module.exports = ({ db, fonts, send }) => {
 
   // ---- everything that changes what is live: the main window (WebSocket), phones with the PIN, and assistants (POST /api/go)
   const go = m => {
+    const own = !!state.song && m.songId === undefined, old = state.slide, sec = own ? partAt() : -1, q = state.cued; let round = false;
+    if (own && state.loop && !q && m.slide !== undefined && m.order === undefined && m.insert === undefined && +m.slide === old + 1 && (songSlides().length === old + 1 || after() === old + 1)) { m = { ...m, slide: sec }; round = true; }   // from the last slide of the section back to its first
     if (m.slide !== undefined && state.song && m.songId === undefined) count();
     const was = state.call && !state.follow && m.slide !== undefined && m.songId === undefined ? partAt() : -1;
     if ((m.songId && !db.get(m.songId)) || (m.presId && !db.presGet(m.presId)) || (m.mediaId && !db.mediaGet(m.mediaId))) return bcast();   // it has been deleted: what is live stays
     const now = Date.now(), pos = state.vid.pos + (state.vid.play && (state.pres || !state.blank) ? (now - state.vid.since) / 1000 : 0), slide = state.slide; let reset = false;   // pos: where the video is now
     const show = o => {   // something new goes live, from its beginning
-      state.song = state.pres = state.media = null; Object.assign(state, o, { slide: 0, step: 0, blank: false, clear: false, call: null, follow: false, cued: null, swaps: [], vid: { ...state.vid, play: true, rs: state.vid.rs + 1 } }); reset = true;
+      state.song = state.pres = state.media = null; Object.assign(state, o, { slide: 0, step: 0, blank: false, clear: false, call: null, follow: false, cued: null, shift: 0, rise: null, loop: null, count: null, swaps: [], vid: { ...state.vid, play: true, rs: state.vid.rs + 1 } }); reset = true;
       state.part = String(m.part || ''); state.svc = state.part ? db.setGet('service.open', '') : '';   // looking at another service later does not change what is on screen
     };
     if (m.songId !== undefined) { const was = state.song && state.song.id; const p = planned(+m.songId); show({ song: m.songId ? inOrder(+m.songId, m.order === undefined ? p.order : m.order, m.lang === undefined ? p.lang : m.lang) : null }); 
@@ -198,7 +228,7 @@ module.exports = ({ db, fonts, send }) => {
       const v = m.vid, o = state.vid, is = k => v[k] === undefined ? o[k] : !!v[k];
       state.vid = { play: is('play'), loop: is('loop'), mute: is('mute'), rs: v.restart ? o.rs + 1 : o.rs }; if (v.restart) { state.vid.play = true; reset = true; }
     }
-    if (state.song && m.songId === undefined) { if (m.lang !== undefined) state.song = inOrder(state.song.id, state.song.order, m.lang); if (m.order !== undefined) reorder(m.order); else if (m.insert !== undefined) insert(String(m.insert), m.jump); }
+    if (state.song && m.songId === undefined) { if (m.lang !== undefined) state.song = laid(state.song.id, state.song.order, m.lang); if (m.order !== undefined) reorder(m.order); else if (m.insert !== undefined) insert(String(m.insert), m.jump); }
     if (m.slide !== undefined) { state.slide = m.slide; state.step = 0; state.clear = false; }   // a new slide ends Clear
     if (m.step !== undefined) state.step = Math.max(0, Math.round(+m.step) || 0);   // clicks made on an animated slide
     if (m.blank !== undefined) state.blank = m.blank;
@@ -211,6 +241,11 @@ module.exports = ({ db, fonts, send }) => {
     if (m.slide !== undefined) { const n = state.song ? songSlides().length : state.pres ? state.pres.slides.length : 1; state.slide = Math.max(0, Math.min(n - 1, Math.round(+state.slide) || 0)); }   // only slides that exist
     if (was >= 0 && state.call && partAt() !== was) state.call = null;   // large chords are for the moment they were called in: the next section has its own chart
     if (state.cued && (m.order !== undefined || m.insert !== undefined || m.lang !== undefined || nth() !== state.cued.at)) state.cued = null;   // it has begun, or the order was changed at the computer
+    if (own && state.song && (m.slide !== undefined || (m.insert !== undefined && m.jump))) {
+      const at = partAt(); if (at !== sec) state.loop = q && q.loop && !state.cued && songSlides()[at].name === q.name ? { name: q.name } : null;
+      if (state.slide === at && (round || m.again || state.slide !== old)) land();   // a section begins: the new key
+    }
+    if (m.loop !== undefined) loop(!!m.loop); if (m.countin) countIn();
     count(); bcast();
   };
   // the projector reports where its video is, so phones and screens can stay with it
@@ -220,7 +255,7 @@ module.exports = ({ db, fonts, send }) => {
   // edited song: the same slide stays, also when its empty first slide comes or goes
   const songEdited = ids => {
     if (!state.song || !ids.includes(state.song.id)) return; const led = () => +!!(songSlides()[0] || {}).empty, was = led();
-    state.song = inOrder(state.song.id, state.song.order, state.song.lang); if (state.slide) state.slide += led() - was; state.slide = Math.max(0, Math.min(state.slide, songSlides().length - 1)); songTempo(state.song); bcast();
+    state.song = laid(state.song.id, state.song.order, state.song.lang); if (state.slide) state.slide += led() - was; state.slide = Math.max(0, Math.min(state.slide, songSlides().length - 1)); songTempo(state.song); bcast();
   };
   // from: for each slide, its place before the edit, where that is known. The slide on the screens stays there when others are added, moved or taken out
   const presEdited = (id, from) => {
@@ -240,5 +275,5 @@ module.exports = ({ db, fonts, send }) => {
     bcast();
   };
 
-  return { mine, keptSwaps, state, go, cue, call, swap, chart, snap, before, setVoice, setMic, follow, setKeys, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, setlist, phoneList, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
+  return { rise, hold, loop, countIn, calm, section, after, keyOf, mine, keptSwaps, state, go, cue, call, swap, chart, snap, before, setVoice, setMic, follow, setKeys, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, setlist, phoneList, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
 };

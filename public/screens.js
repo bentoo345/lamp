@@ -46,9 +46,9 @@
   const AHEAD = 2.5; let booked = [];
   const hush = () => { for (const x of booked) if (x.at > x.ac.currentTime) x.out.disconnect(); booked = []; };   // forgets the clicks that are booked but not yet heard
   function clicks(get) {
-    let key = '', zero = 0, last = -1, heard = -1;   // zero: when beat 0 falls on the sound clock; last: the last beat booked
+    let busy = false, key = '', zero = 0, last = -1, heard = -1;   // zero: when beat 0 falls on the sound clock; last: the last beat booked
     const pump = () => {
-      const o = get(), m = o && o.m;
+      const o = get(), m = o && o.m; busy = !!(m && m.on);
       if (!m || !m.on) { if (key) hush(); key = ''; return; }
       const { ac } = o; if (ac.state !== 'running') { if (ac.state !== 'closed') ac.resume().catch(() => {}); if (key) hush(); key = ''; return; }
       const len = 60 / m.bpm, t = ac.currentTime, z = t - (o.now - m.t0) / 1000 - (ac.outputLatency || ac.baseLatency || 0), k = [m.t0, m.bpm, m.beats, JSON.stringify(o.snd || '')].join();
@@ -64,7 +64,7 @@
       }
       booked = booked.filter(x => x.at > t - 2);
     };
-    setInterval(pump, 100); return pump;
+    (function run() { pump(); setTimeout(run, busy ? 100 : 500); })(); return pump;   // silent: it only looks twice a second
   }
   // the sound of a click: what it is, its pitch in Hz and its loudness, for the first beat (1) and for the others (2)
   const SOUNDS = ['beep', 'wood', 'tick', 'bell', 'cowbell', 'drum'], CLICK = { s1: 'beep', p1: 1500, v1: 100, s2: 'beep', p2: 1000, v2: 100 };

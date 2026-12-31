@@ -1,5 +1,6 @@
 // The music director (MD): one phone on stage, with its own PIN, that cues sections and songs and calls out chords (public/md.js). It has nothing of the phone remote: no library, no messages, no black screen.
 const { C } = require('../lib/pdf');
+const PC = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11, Cb: 11 };
 const CHORD = /^[A-G][#b]?(m|dim)?(7|sus4|sus2|maj7)?(\/[A-G][#b]?)?$/;
 
 module.exports = ({ db, live, tell: toWindow = () => {} }) => {
@@ -28,12 +29,19 @@ module.exports = ({ db, live, tell: toWindow = () => {} }) => {
       live.cue((b.kind === 'verse' ? all[Math.min(i + 1, all.length - 1)] : all[Math.max(i, 0)]).tok, !!b.now);
     },
     follow: b => live.follow(!!b.on),
-    again: () => { if (!S.song) return; const at = C.sections(C.live(S.song.body, S.lps)).filter(x => x.i <= S.slide).pop(); if (at) live.go({ slide: at.i, step: 0, blank: false }); },
+    // v3.5. key: { by } or { to: 'A' }, { home }, { go }, or nothing to take it back. Only while it is ticked in Settings, Connections
+    key: b => {
+      if (!db.setGet('remote', {}).keys) return { error: 'Key changes are switched off in LAMP, under Settings, Connections.' }; const k = S.song && PC[(/^[A-G][#b]?/.exec(live.keyOf(S.song)) || [])[0]], to = PC[b.to];
+      if (b.to !== undefined) { if (to === undefined) return; if (k === undefined) return live.rise({ by: 1 }); const d = (to - k + 17) % 12 - 5; live.rise({}); return d ? live.rise({ by: d }) : undefined; }
+      if (MD.settle && !b.by) MD.settle(); return live.rise({ by: Math.max(-6, Math.min(6, Math.round(+b.by) || 0)), home: !!b.home, go: !!b.go });
+    },
+    loop: b => live.loop(!!b.on), countin: () => live.countIn(),
+    again: () => { if (!S.song) return; const at = C.sections(C.live(S.song.body, S.lps)).filter(x => x.i <= S.slide).pop(); if (at) live.go({ slide: at.i, step: 0, blank: false, again: true }); },
     // one slide or click on, or back; after the last one, the next item of the service
     step: b => {
       const d = b.d < 0 ? -1 : 1, p = S.pres, clicks = i => p && p.slides[i] ? C.steps(p.slides[i]) : 0, n = S.song ? C.live(S.song.body, S.lps).length : p ? p.slides.length : S.media ? 1 : 0;
       if (d > 0 ? S.step < clicks(S.slide) : S.step > 0) return live.go({ step: S.step + d, blank: false });
-      const to = S.slide + d; if (n && to >= 0 && to < n) return live.go({ slide: to, step: d < 0 ? clicks(to) : 0, blank: false });
+      const to = S.slide + d; if (n && to >= 0 && (to < n || S.loop && !S.cued)) return live.go({ slide: to, step: d < 0 ? clicks(to) : 0, blank: false });
       const s = d > 0 && service(), at = s ? s.items.findIndex(x => x.k === S.part) : -1; if (!s || (n && (at < 0 || S.svc !== s.uid))) return;
       const next = s.items.slice(at + 1).find(x => shown(x) && exists(x)); if (next) item(next);
     },

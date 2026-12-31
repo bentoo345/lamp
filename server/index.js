@@ -3,6 +3,7 @@
 //   server/practice.js a window that practises: a "what is live" of its own
 //   server/files.js    pictures, video, music and PowerPoints beside the library
 //   server/remote.js   the phone remote and its PIN
+//   server/band.js     what musicians answer the music director, and the worship leader
 //   server/api.js      /api/ requests, with the routes in routes-library, routes-service and routes-connect
 //   server/parts.js    the parts of LAMP, each with its own window; server/desks.js: other computers that work with this one
 //   server/pages.js    everything else: LAMP's pages, fonts and uploaded files
@@ -37,20 +38,25 @@ function start(dbFile, base = 8000, more = {}) {   // more.parts: the tests brin
 
   // ---- everyone connected. to: which of them (all, unless given)
   const all = () => [...wss.clients, ...secureLine.clients()];
-  const send = (m, to = () => true) => { const s = JSON.stringify(m); for (const c of all()) if (c.readyState === 1 && to(c) && !(c.practice && m.type === 'state')) c.send(s); }, windows = c => c.local, phones = c => !c.local && !c.remote && !c.desk;   // the phone remote listens too, but is not a musician's phone
+  // what is live goes to everybody at each click. A presentation is most of it, so a page that asked for it (`once`, Chords.deck) gets the slides one time, and after that only their number; the phone remote only hears that something changed
+  let deck = '', deckV = 0; const decks = m => { if (!m.pres) return null; const p = JSON.stringify(m.pres); if (p !== deck) { deck = p; deckV++; } const s = JSON.stringify({ ...m, pres: undefined, presV: deckV }).slice(0, -1); return { full: s + ',"pres":' + p + '}', lean: s + ',"pres":{"same":1}}', v: deckV }; };
+  const tellState = m => { const d = decks(m), s = d ? d.full : JSON.stringify(m); for (const c of all()) { if (c.readyState !== 1 || c.practice) continue; if (c.remote) { c.send(`{"type":"state","build":"${m.build}"}`); continue; } c.send(d && c.keeps && c.deckV === d.v ? d.lean : s); if (d) c.deckV = d.v; } };
+  const send = (m, to = () => true) => { if (m.type === 'state') return tellState(m); const s = JSON.stringify(m); for (const c of all()) if (c.readyState === 1 && to(c)) c.send(s); }, windows = c => c.local, phones = c => !c.local && !c.remote && !c.desk;   // the phone remote listens too, but is not a musician's phone
   const tellPhones = () => send({ type: 'phones', n: all().filter(phones).length });
   const changed = () => send({ type: 'library' }, c => c.local || c.desk);   // the library or the services changed underneath the main window (Google Drive, or something restored)
   // something was saved in one window: the others read it again. by: the joined computer that did it, or nothing for this one
   let due = 0; const others = new Set(), saved = by => { if (!by && !all().some(c => c.desk)) return; others.add(by || ''); clearTimeout(due); due = setTimeout(() => { const l = [...others]; others.clear(); send({ type: 'library' }, c => (c.local || c.desk) && !(l.length === 1 && l[0] === (c.desk ? c.desk.id : ''))); }, 250); }
 
   // nothing is sent while the parts are being put together: the server does not listen yet
-  const live = makeLive({ db, fonts, send }), canva = makeCanva(db, port), md = makeMd({ db, live, tell: m => send(m, windows) }), remote = makeRemote({ db, live, md }), mds = c => c.md && remote.isMd(c.md), voice = makeVoice({ db, live, md, tell: m => send(m, mds) }), midi = makeMidi({ db, live, md, voice: () => voice, tell: m => send(m, windows) }); live.setVoice(voice.on);
+  const live = makeLive({ db, fonts, send }), canva = makeCanva(db, port), md = makeMd({ db, live, tell: m => send(m, windows) }), band = require('./band')({ live, md, to: send, mds: c => mds(c), windows, others: c => !c.remote && !c.screen && !c.desk && !(mds(c) && !c.away), on: () => remote.cfg() }), remote = makeRemote({ db, live, md, lead: band.lead }), mds = c => c.md && remote.isMd(c.md), voice = makeVoice({ db, live, md, tell: m => send(m, mds) }), midi = makeMidi({ db, live, md, voice: () => voice, tell: m => send(m, windows) }); live.setVoice(voice.on); Object.assign(md, band.own, { names: band.names, settle: band.settle }); { const set = remote.setup; remote.setup = b => { const c = set(b); if (!c.md || !c.band) band.clear(); return c; }; } band.here(() => all().some(c => c.readyState === 1 && mds(c)));
   require('../lib/packs').init(path.dirname(dbFile), over => { send({ type: 'extras', ...require('../lib/packs').status() }, windows); if (over) { const l = require('../lib/listen'); send({ type: 'heard', state: l.status() }, windows); voice.sync(); } }); const mic = require('./mic'); mic.init(() => all().filter(c => c.main && c.readyState === 1).pop());
   const ears = require('../lib/listen'), subs = makeSubs({ live, send }); ears.tell(m => { send(m, windows); subs.hear(m, ears.status().subs); });
   // the library changed under what is live: those who practise see it too
   for (const f of ['songEdited', 'presEdited', 'removed']) { const real = live[f]; live[f] = (...a) => { real(...a); for (const c of all()) if (c.practice) c.practice[f](...a); }; }
   const tellDesks = () => setTimeout(() => send({ type: 'desks' }, windows), 60).unref();   // Settings, Connections shows who is here
-  const tellVoice = () => { const l = all().filter(c => c.readyState === 1 && mds(c)); voice.connected(l.length, l.length > 0 && l.every(c => c.mic)); };
+  const tellVoice = () => { const l = all().filter(c => c.readyState === 1 && mds(c) && !c.away); voice.connected(l.length, l.length > 0 && l.every(c => c.mic)); band.push(); };
+  // an iPad that sleeps or loses the Wi-Fi does not say goodbye: without this LAMP went on counting it, and told musicians that the MD had their message (v3.6)
+  setInterval(() => { for (const c of all()) { c.quiet = (c.quiet || 0) + 1; if (c.quiet > (c.ping ? 2 : 4)) c.terminate(); else if (c.ping) c.ping(); } }, 8000).unref();
   const full = req => !isOperator(req) && all().filter(c => c._socket && c._socket.remoteAddress === req.socket.remoteAddress).length >= 150;   // open lines from one device
   const server = http.createServer(), wss = new WebSocketServer({ server, maxPayload: 1e6, verifyClient: ({ req }) => sameOrigin(req) && !full(req) }); wss.on('error', () => {});
   const files = makeFiles({ db, MEDIA, fonts, live }); server.maxConnections = 3000; lock();
@@ -81,19 +87,22 @@ function start(dbFile, base = 8000, more = {}) {   // more.parts: the tests brin
     const local = ws.local = isOperator(req); ws.remote = /[?&]remote\b/.test(req.url || ''); ws.screen = /[?&]screen\b/.test(req.url || ''); ws.desk = local || !/[?&]desk\b/.test(req.url || '') ? null : desks.of(req);
     ws.on('error', () => {});   // a malformed message closes that connection, not LAMP
     if (ws.desk) tellDesks(); ws.on('close', () => { if (ws.desk) tellDesks(); mic.gone(ws); if (ws.md) { if (ws.talks) voice.talk({ drop: true }); tellVoice(); } tellPhones(); }); setTimeout(tellPhones, 50);
-    ws.send(JSON.stringify({ type: 'state', ...live.view() }));
+    { const m = { type: 'state', ...live.view() }, d = decks(m); ws.send(d ? d.full : JSON.stringify(m)); if (d) ws.deckV = d.v; }
     for (const id of parts.running()) if (inPart(ws, id)) ws.send(JSON.stringify(parts.now(id)));
     const pace = local ? () => true : guard.bucket(400, 100);
-    ws.on('message', (data, bin) => { if (!pace(1) || (!local && !bin && data.length > 64e3)) return void (ws.close && ws.close()); hear(data, bin).catch(e => console.error('Message:', e.message)); });   // whatever a phone sends, LAMP carries on
+    ws.on('pong', () => { ws.quiet = 0; }); ws.on('message', (data, bin) => { ws.quiet = 0; if (!pace(1) || (!local && !bin && data.length > 64e3)) return void (ws.close && ws.close()); hear(data, bin).catch(e => console.error('Message:', e.message)); });   // whatever a phone sends, LAMP carries on
     const hear = async (data, bin) => {
       if (bin) { if (ws.main) return mic.from(ws, data); await ws.asked; if (ws.mic && mds(ws)) voice.sound(data); return; }   // the MD's own microphone (public/ear.js)
       let m; try { m = JSON.parse(data); } catch { return; } if (!m || typeof m !== 'object') return;
       if (m.type === 'time') return ws.send(JSON.stringify({ type: 'time', t: m.t, now: Date.now() }));   // any screen may ask the time, to keep the beat
       // the music director's page: signs in with the PIN, then says when the voice button goes down and up. Everything else it asks goes through /api/remote
-      if (m.type === 'md') { ws.asked = (async () => { ws.md = typeof m.pin === 'string' && m.pin && !(await remote.answer({ as: 'md', pin: m.pin, do: 'here' }, req.socket.remoteAddress)).denied ? String(m.pin) : ''; ws.mic = !!m.mic; tellVoice(); })().catch(() => {}); return; }
+      if (m.type === 'md') { ws.asked = (async () => { ws.md = typeof m.pin === 'string' && m.pin && !(await remote.answer({ as: 'md', pin: m.pin, do: 'here' }, req.socket.remoteAddress)).denied ? String(m.pin) : ''; ws.mic = !!m.mic; ws.away = !!m.away; tellVoice(); })().catch(() => {}); return; }
       if (m.type === 'talk') { await ws.asked;   // pressed while the PIN was still being checked
         if (mds(ws)) { ws.talks = !!m.on && !m.tap; voice.talk(m); } return; }
       if (m.type === 'unvoice') { if (mds(ws)) voice.undo(); return; }
+      if (m.type === 'got') { if (mds(ws)) band.got(m.n); return; }   // the MD's device has it
+      if (m.type === 'once') { ws.keeps = true; return; }   // this page keeps the slides of the live presentation
+      if (m.type === 'say' || m.type === 'who') return band.hear(ws, m, req.socket.remoteAddress);   // a musician, to the music director
       if (m.type === 'part') { if (typeof m.part === 'string' && inPart(ws, m.part)) parts.ask(m.part, m.do); return; }
       if (local || ws.desk && ws.desk.parts.includes('slides')) {   // practising: this window's presses go to a stage of its own (practice.js)
         if (m.type === 'practice') { if (!!m.on === !!ws.practice) return; ws.practice = m.on ? require('./practice')({ db, fonts, tell: s => { if (ws.readyState === 1 && ws.practice) ws.send(JSON.stringify(s)); } }) : null; if (ws.practice) ws.practice.bcast(); else ws.send(JSON.stringify({ type: 'state', ...live.view() })); return; }

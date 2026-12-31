@@ -215,7 +215,7 @@ html[data-view=simple] [data-col=live]{overflow-y:auto}
 html[data-away] :is(#v_bg>[data-press],#mnew,#bat,#out,#mse,#sc_add,#qrb,#ask_btn,#lis,#lexp,#lsel,#psub,#mode [data-m=desktop],#rail [data-v=music],#rail [data-v=msg]~#ask_btn,#st_tabs :is([data-t=si],[data-t=nw],[data-t=ai],[data-t=hp]),#sv_bin,[data-col=scr] .acts,#addmenu [data-a=imp],#list [data-a=del],#plist :is([data-a=edit],[data-a=del]),#v_pres>:not(#plist,#psub):not(input),#mgrid [data-a=del],#bgrid [data-a=del],#b_more,#fsug){display:none!important}
 html[data-away] #st_ge>.stc:not(#ax):not(:has(#ap_looks)){display:none}
 html[data-away] #ax_f,html[data-away] label:has(#ax_f){display:none}
-#nw_who{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#nw_who{grid-template-columns:repeat(5,minmax(0,1fr))!important}#nw_who button{font-size:14px;padding:12px 4px}
 /* before and during the service (sunday.js), and folders (folders.js) */
 .ckr{display:flex;gap:10px;align-items:center;padding:9px 2px;border-top:1px solid var(--b)}.ckr:first-child{border-top:0}.ckr p{flex:1;margin:0}.ckr>span{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--a);color:var(--p)}.ckr.ok>span{background:#1b7f3b;color:#fff}
 #cue:not([hidden]){display:grid;gap:4px;margin:0 0 8px}#cue>div{display:flex;gap:9px;align-items:baseline;padding:7px 10px;border-radius:8px;border:1px solid var(--b);border-left:4px solid var(--a);background:var(--s1)}#cue p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}#cue i{font-style:normal;color:var(--m)}#cue .nx b{color:var(--m)}

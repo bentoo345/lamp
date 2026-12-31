@@ -284,6 +284,10 @@
 
       if ((m = /^(?:add|write|make|put) (?:a |the )?(?:private )?note\s*[:,-]\s*(.+)$/i.exec(s))) { const t = H.back(m[1]).trim(); return { do: 'note', item: { it: true }, text: t[0].toUpperCase() + t.slice(1) }; }
 
+      // v3.5: the live song: round and round, counted in, or in another key for the whole band
+      if (/^(?:(?:stop|end|cancel)(?: the)? (?:loop|looping|repeating)|(?:move|carry) on from the loop)$/i.test(s)) return { do: 'loop', on: false }; if (/^(?:loop|keep repeating|keep looping|vamp(?: on)?)(?: (?:this|it|the (?:section|part)|this (?:section|part|one)))?$/i.test(s)) return { do: 'loop', on: true };
+      if (/^(?:count (?:the band|us|them|everyone|everybody|me)? ?in|(?:give (?:the band|us|them) a |start (?:a |the )?)count[- ]?in)$/i.test(s)) return { do: 'countin' };
+      if ((m = /^(?:take|move|bring|put) the (?:whole )?band (up|down)(?: by)? (?:a |an |one |(two|2|three|3) )?(half[- ]?steps?|semi-?tones?|half[- ]?tones?|(?:whole )?steps?|(?:whole )?tones?|keys?)$/i.exec(s))) return { do: 'bandkey', by: (/down/i.test(m[1]) ? -1 : 1) * ({ two: 2, 2: 2, three: 3, 3: 3 }[(m[2] || '').toLowerCase()] || 1) * (/half|semi|key/i.test(m[3]) ? 1 : 2) }; if (/^(?:take|move|bring|put) the (?:whole )?band back to the (?:original|song'?s(?: own)?) key$/i.test(s)) return { do: 'bandkey', home: true };
       // the metronome
       if ((m = rx('^(?:(?:set|change|put|make|turn|have|get|bring|start|slow|speed|move)\\s+)?(?:(?:the|a|it|things|up|down)\\s+)*(?:~M\\s*)?(?:up |down )?(?:(?:to|at|is|on|of)\\s+)?(?:about |around |roughly )?~N\\s*(?:bpm|beats(?: (?:per|a) minute)?)?$').exec(d)) && (rx('\\b~M\\b').test(s) || /\b(slow|speed|beats)\b/i.test(s)) && !rx('min(?:ute)?s\\b').test(s)) return { do: 'metro', bpm: +m[1] };
       if ((m = rx('^(?:(?:set|change|put|make)\\s+)?(?:the\\s+)?(?:~M|time signature|time)\\s*(?:to|in|into)?\\s*(\\d+)\\s*\\/\\s*(\\d+)$').exec(s))) return { do: 'metro', sig: m[1] + '/' + m[2] };

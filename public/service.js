@@ -236,7 +236,7 @@ window.Services = (() => {
     if (l.textContent !== t) l.textContent = t; l.className = !t ? '' : ms < 0 ? 'over' : run && ms <= (talk.secs > 600 ? 300000 : 60000) ? 'soon' : '';
     const c = cur && cur.timer; if (!c || !c.auto || now < c.end) return; const id = c.k + c.end; if (moved === id || !matches(svc[svcAt], cur)) return; moved = id; next();
   }
-  setInterval(tick, 200);
+  (function run() { tick(); setTimeout(run, talk && talk.end || cur && cur.timer ? 200 : 1000); })();
   let first = true;
   function state(m) {
     talk = m.talk; if (first) { first = false; const n = +localStorage.gtalk; if (n > 0 && talk && !talk.end && !talk.left && talk.secs !== n * 60) go({ talk: { mins: n } }); }

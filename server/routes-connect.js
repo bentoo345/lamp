@@ -14,7 +14,7 @@ module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port
     'POST /api/desks': async q => { desks.setup(await q.body()); return desks.show(online()); },   // other computers that work with this one (desks.js)
     'GET /api/midi': () => midi.status(),
     'POST /api/midi': async q => midi.set(await q.body()),   // on or off, learn a pad or pedal for an action, forget one
-    'POST /api/md': async q => { if ((await q.body()).chart) live.chart(); return OK; },   // back to the chart, from the main window
+    'POST /api/md': async q => { const b = await q.body(); if (b.chart) live.calm(); if (b.by || b.home) return live.rise(b) || OK; return OK; },   // back to the chart, from the main window
     'POST /api/remote/setup': async q => { const b = await q.body(), c = remote.setup(b); voice.sync(b.voice || b.get ? (b.get ? 'get' : true) : false); live.bcast(); return { ...c, ears: voice.status() }; },
   };
   let reading = null;

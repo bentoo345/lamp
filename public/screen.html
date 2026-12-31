@@ -95,7 +95,7 @@ function content(){const c=cfg,live=mode==='pres'?st&&(st.pres||st.media):st&&st
   return o}
 // chords called out by the music director, on screens that show chords: over the Next box, or along the bottom
 let cuedT=0,cuedK='';
-function called(c){{const q=st&&!editing&&c.type==='stage'&&st.cued,w=$('cued'),k=q?q.tok+q.at:'';if(k!==cuedK){cuedK=k;clearTimeout(cuedT);w.hidden=!q;if(q){w.style.background=Chords.color(q.name);w.innerHTML=`<small>${I18N.t('Next')}</small><span data-raw>${E(q.name)}</span>`;cuedT=setTimeout(()=>{w.hidden=true},6000)}}}   // the MD's cue, for a moment
+function called(c){{const q=st&&!editing&&c.type==='stage'&&(st.cued||st.rise),w=$('cued'),k=q?(q.tok||q.key)+q.at:'';if(k!==cuedK){cuedK=k;clearTimeout(cuedT);w.hidden=!q;if(q){w.style.background=q.tok?Chords.color(q.name):'#c9b8ff';w.innerHTML=q.tok?`<small>${I18N.t('Next')}</small><span data-raw>${E(q.name)}</span>`:I18N.t('Next part in {}').replace('{}',`<span data-raw>${E(q.key)}</span>`);cuedT=setTimeout(()=>{w.hidden=true},6000)}}}   // the MD's cue, for a moment
   const x=st&&st.call,e=$('call'),on=!!x&&c.chords&&!editing;e.hidden=!on;if(!on)return;const n=c.boxes.next,b=n.on?n:{x:0,y:78,w:100,h:22},count=x.list.length+(x.was?.5:0);
   Object.assign(e.style,{left:b.x+'%',top:b.y+'%',width:b.w+'%',height:b.h+'%',fontSize:Math.min(innerHeight*b.h/100*.72,innerWidth*b.w/100/Math.max(1,count)/2.1)+'px'});e.innerHTML=Screens.callHtml(x,0,!!c.numbers)}
 // live subtitles: on a lower or upper third in the place of its words, elsewhere along the bottom. Two lines; new words push the old ones up. A song keeps its own words
@@ -153,7 +153,7 @@ function render(){
 // the speaker's timer: time left, then how far over in red. Paused time is dimmed; nothing shows before it starts
 function talk(){const t=st&&st.talk,e=$('timer'),ms=!t?0:t.end?t.end-now():t.left,on=!!(t&&(t.end||t.left));const x=on?Chords.left(ms):editing?Chords.left(1500000):'';if(e.textContent!==x)e.textContent=x;
   e.classList.toggle('over',on&&ms<0);e.classList.toggle('soon',on&&ms>=0&&ms<=(t.secs>600?300000:60000));e.classList.toggle('off',on&&!t.end)}
-setInterval(talk,200);
+(function run(){talk();setTimeout(run,st&&st.talk&&st.talk.end?200:1000)})();
 (function clock(){$('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',...(st&&st.gen&&st.gen.clock?{hour12:st.gen.clock==='12'}:{})});setTimeout(clock,1000-Date.now()%1000+5)})();
 addEventListener('resize',()=>{key='';render()});document.fonts.ready.then(()=>{key='';render()});
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.draft){mode=e.data.mode||'song';asMain=!!e.data.main;draft=Screens.clean(e.data.draft);render()}});
@@ -161,11 +161,11 @@ if(editing)parent.postMessage({screenReady:1},location.origin);
 (function conn(){const w=new WebSocket('ws://'+location.host+'/?screen');let best=1e9,timers=[];
   // the time is asked for several times and the quickest answer is used, so Wi-Fi delay does not make the beat late
   const ask=()=>{best+=10;for(let i=0;i<8;i++)timers.push(setTimeout(()=>w.readyState===1&&w.send(JSON.stringify({type:'time',t:Date.now()})),i*150))};
-  w.onopen=()=>{ask();timers.push(setInterval(ask,20000))};
+  w.onopen=()=>{w.send('{"type":"once"}');ask();timers.push(setInterval(ask,20000))};
   w.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.type==='time'){const now=Date.now(),rtt=now-m.t;if(rtt<best){best=rtt;off=m.now+rtt/2-now;synced=true}return}
     if(m.type==='sub'){said=m.l||[];subs();return}
-    if(m.type!=='state')return;if(!synced)off=m.now-Date.now();Chords.off=off;
+    if(m.type!=='state')return;if(!Chords.fresh(m))return;if(!Chords.deck(m))return w.close();if(!synced)off=m.now-Date.now();Chords.off=off;
     st=m;if(m.gen)I18N.set(m.gen.lang);Chords.lps=m.lps||0;showMsg(m.msg&&m.msg.to.includes(new URLSearchParams(location.search).get('id'))?m.msg.text:'',m.msg&&m.msg.color);const fk=m.fontsV+'|'+(m.pres?m.pres.id:'')+'|'+(m.screens||[]).map(s=>s.font+(s.pres?s.pres.font:''));if(m.fontsV&&fk!==fv){fv=fk;$('fcss').href='/fonts.css?v='+encodeURIComponent(fv)}render()};
-  w.onclose=()=>{said=[];subs();timers.forEach(clearTimeout);setTimeout(conn,1000)}})();
+  w.onclose=()=>{said=[];subs();timers.forEach(clearTimeout);setTimeout(conn,1000)};Chords.watch(w)})();
 </script>

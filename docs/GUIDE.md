@@ -263,7 +263,7 @@ Each screen can show beat dots, flash its edge, or both. In a screen's window or
 - **Presentations:** all of them, with search. Live slides show as pictures. An animated slide has one card before clicking and one per click, so you can see what Next will bring (new items are outlined in orange; video slides show the frame each click stops on); tap any card to jump there.
 - **Media:** videos and pictures, with search.
 
-Upwards: **Message**, **Text size**, **Chords** and **Music director**. **Remote**, in the round button there, switches back (PIN needed).
+Upwards: **Message**, then the same as on every page: **Chords**, **Music director**, **Worship leader** and **Remote**, **Text size**, light or dark, and **Sign out**.
 
 The remote is off by default and **New PIN** replaces the old one. The connection is not encrypted, so use a network you trust. After ten wrong PINs a phone has to wait five minutes, and phones that ask too much are slowed down.
 
@@ -287,11 +287,17 @@ In **Settings › Connections**, choose **Music Director**, tick the switch and 
 - **Sections:** tap one to go to it. It waits until the section being sung has finished (**After this**), and every musician sees "Next Chorus" at the top until then. Press **Now** first to go at once; it counts for one press. Tap it again to take it back.
 - **Chords, in the song:** tap a chord of the slide (its word is under it), then the new one. It takes the old chord's place in every musician's chart, on green, for as long as the song is live. **Only this one** changes, unless you choose **Everywhere in this part**. On an iPad you can also tap the chord in the chart itself. **Original chords** puts them back. The song in your library is not changed. To have the changes back on Sunday, press **Keep…** (see Rehearsal).
 - **Chords, on the spot:** for free moments, tap a chord without choosing one first. Everyone sees it large at the top, in their own key, capo or numbers, until **Back to the chart** or the next section. **More** has minor or major, 7, sus, flat, another bass note, **Loop** for several in a row, and **Follow my keyboard**.
+- **Loop:** repeats the part being sung until you press it again, or go to another part. Phones show "Repeating Chorus".
+- **Key for everybody:** first tick **The music director can change the key** in Settings › Connections. Then, under **Chords**, choose the new key. Every phone shows "Next part in A" and the charts change when the next part starts, never in the middle of one. Capo and own keys still work. A musician can press **Not ready**: the change then waits until you press **Change anyway** or **Stay in G**. The song in your library keeps its key.
+- **What the band says:** musicians choose **Tell the MD** in the corner button of their phones and pick a name once (Keys, Drums or their own). You see "Drums: Wait" at the top. Tap it to answer; the answer is large on that phone. The rest of the band sees who said what, and your answer, in small letters for a few seconds. While you look at the chords you are still the MD: tap what somebody said to go back and answer. **Mute** ignores a phone until LAMP is opened again. Untick **Musicians can answer** to switch this off.
+- **Count in**, on the metronome page: every phone shows a large 1, 2, 3, 4 at the song's tempo.
 - **Metronome:** tap the tempo at the top. Turn the ring, tap the beat or press **−** and **+**; the whole band follows. **Song's own tempo** goes back.
 - **Service:** the open service. Tap a song and it goes live.
 - **Lower, Higher, Speed up, Slow down:** one tap tells the band, from any tab.
 - **Rehearsal**, in the corner button: keeps what the band decided, for the song that is live, with this service. The card shows the changed chords, a new tempo, the song's order and notes for the band. Drag a section to move it. Press **Change** to add sections or take them out; whatever has a red minus sign goes when you tap it. A note can be for the whole song or for one part. Then press **Keep**. **As just played** takes over the order you have just played. It all comes back whenever the song goes live in this service. The library and other services keep the song as it was. A copy of the service keeps it too.
-- **The corner button:** back to the chords, Rehearsal, the MD's own key and text size, what a Bluetooth page-turner pedal does, light or dark, and sign out.
+- **The round button** in the corner: at the top Rehearsal, Key and chords, and what a Bluetooth page-turner pedal does. Below that it is the same on every page: **Chords**, **Music director**, **Worship leader** and **Remote** (those that are ticked in Settings › Connections), then **Text size**, light or dark, and **Sign out**.
+
+**Worship leader:** in Settings › Connections choose **Worship Leader**, tick the switch and scan the code. The leader sees the chords, with **Again**, **Next part**, **Last time** and **End** below. They appear on the MD's page as "Leader: Again", and nothing happens until the MD presses **Do it**.
 
 Only a device signed in with the MD's PIN, or the computer, can start, stop or change the metronome. The MD's phone cannot open your library or black the screens. On the computer, whatever the MD called is shown over Live.
 
@@ -303,7 +309,11 @@ You can say:
 
 | | |
 |---|---|
-| Sections | "chorus", "verse two", "bridge now", "chorus after this", "again", "from the top" |
+| Sections | "chorus", "verse two", "bridge now", "chorus after this", "again", "from the top", "chorus twice", "take us back to the bridge" |
+| Repeating | "loop this", "keep going", "loop the bridge"; "move on" or "stop looping" to end it |
+| Key (when ticked) | "up a tone", "down a semitone", "key of A", "original key", "stay in this key" |
+| Counting | "count us in" |
+| Answers | "tell the drummer yes", "answer Ann wait" |
 | Slides | "next", "go back" |
 | Chords | "six minor", "one five six minor four", "E over G sharp", "four to six minor", "original chords"; choose a chord on the page, then say the new one, or "change this chord to six minor"; "change the first D to G", "all the Ds to G", "flat 7", "diminished 2" |
 | The band | "lower" or "play less", "higher" or "play more", "speed up", "slow down", "last time", "wrap up" |

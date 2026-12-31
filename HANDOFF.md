@@ -1,6 +1,6 @@
 # LAMP handover (source of truth)
 
-**Current version: v3.4.0** (2026-12-31, service check, volunteer notes, practice, folders). Still open from 3.2: ready-made slide layouts and restyling. Released before it: v3.3.0 (accessibility, several computers, groundwork for lights and mixing); v3.2.0 (safe presentation editing, song editor); v3.1.0 (Mac menu bar, short README, `lib/`, the assistant doing several steps); v3.0.0 (security); before that v2.16.0 (it holds everything of v2.15.0 to v2.15.3, which had no release of their own); before it v2.14.1. v2.8.2 has no Windows download (see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
+**Current version: v3.6.0, not released yet** (2026-12-31, lighter and smaller). It also holds v3.5.0, which had no release of its own (the band answers, key for everybody, loop, count-in, worship leader). Last release: v3.4.0 (service check, volunteer notes, practice, folders). Still open from 3.2: ready-made slide layouts and restyling. Released before it: v3.3.0 (accessibility, several computers, groundwork for lights and mixing); v3.2.0 (safe presentation editing, song editor); v3.1.0 (Mac menu bar, short README, `lib/`, the assistant doing several steps); v3.0.0 (security); before that v2.16.0 (it holds everything of v2.15.0 to v2.15.3, which had no release of their own); before it v2.14.1. v2.8.2 has no Windows download (see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
 
 ## What it is
 Songs, Bible, presentations, media and backgrounds on a projector and extra screens; chords and remote control on phones. Long-term vision: one hub, later with sound and lighting. Desktop shell is **Tauri** (Rust, `src-tauri/`), which starts a bundled Node running the local server; the windows are web pages in the system web view (WebKit on Mac). Without Rust, `npm start` opens the browser version (library then in `~/lamp.db`).
@@ -150,6 +150,7 @@ Since v3.1.0 the code that lay loose in the main folder is in `lib/` and `server
 | `public/main/simple-edit.js` | Simple: change the words of a song |
 | `server/live.js` | what is live: `state`, `go` (the only function that changes it), backgrounds, song order, countdown, messages |
 | `server/api.js`, `routes-library.js`, `routes-service.js`, `routes-connect.js` | `/api/*`: each routes file is a table `'METHOD /path': q => answer`; the rules are at the top of `api.js` |
+| `public/band.js`, `server/band.js` | what musicians and the worship leader tell the music director, and the answers |
 | `server/md.js`, `voice.js`, `midi.js` | what the music director may ask; the MD's voice; MIDI |
 | `server/secure.js`, `public/line.js`, `public/ear.js` | the secure address, the open line there, and the MD's own microphone |
 | `public/md.js`, `corner.js`, `midi-ui.js` | the MD's page; the corner menu of the musicians' page; MIDI in Settings |
@@ -279,6 +280,32 @@ Lights and mixing are **not built**. This is what they will stand on.
 - **Practice:** the window's open line gets a second `makeLive` of its own (`server/practice.js`) whose state goes only to that window, marked `practice: true`; `send` in `index.js` keeps the real state from it. It reads the real library but writes nothing. Anything new that reaches others without going through `go()` must ask `Sunday.only('…')` first. The assistant, AI control and MIDI in that window follow it where they use `go()`; the phone remote and the MD always work on the real one.
 - **Folders** are the shared setting `folders`: `{ id: { kind, name, items: { number: 1 } } }`. A deleted thing stays in the list unseen, so restoring it puts it back. `merge.js` joins two laptops item by item. A library from an older LAMP does not mention folders, and then ours are kept. `pres` and `media` in the page are still everything; only the lists (`GR[k].list()`) follow the folder.
 - **Not verified:** folders through a real Google Drive; practice with a real projector; the new menu items in the Mac app; the translations.
+
+## The band answers (v3.5)
+- **Key for everybody:** `state.shift` (semitones in force) and `state.rise` (`{ n, key, hold }`, waiting). `laid()` in `live.js` is `inOrder()` in that key: use it for the live song. `land()` changes the key only where a section begins, never in the middle; swaps move with it. Off unless ticked (`remote.keys`), because Ben does not want the band confused by a switch: hence the notice on every phone, and `hold` when a musician says "Not ready" or "Wait". The library is never changed, and a new song starts in its own key.
+- **Loop:** `state.loop = { name }`. `go()` turns "the slide after the last of the section" into its first slide, so pages must send slide + 1 even on the song's last slide while it is on. Another section ends it; a cue may carry `loop` and `times`.
+- **Count-in:** `state.count = { t0, bpm, beats, end }`, one bar, and `metro.t0` moves with it.
+- **Who said what:** `server/band.js` and `public/band.js`. Musicians send `say` over their open line with an id made on that phone and a name; one line for each person, gone after 30 s (Ready) or 3 min. Only signed-in MDs and the computer receive `band`; an `answer` goes to the one phone. The MD's page now says who it is (`greet`) with voice off too: without that, replies never reached it.
+- **Worship leader:** `as: 'lead'` on `/api/remote` with its own PIN reaches `band.lead` and nothing else. Nothing happens until the MD presses Do it.
+- **Not verified:** a real band, real phones (tried in WebKit over the Wi-Fi address), voice with real speech for the new phrases (only the understanding of the words was tested), the translations.
+
+## One menu, and pages that stay up to date (v3.6)
+- **Ben's rule:** the round button opens the same menu on all four pages (chords, music director, worship leader, remote). `public/corner.js` builds it: the page's own tools (`Corner.items`), the four pages, Text size, light or dark, Sign out. He has had to repeat this; do not give a page a menu of its own.
+- **The address says which page it is:** `/stage.html`, `#md`, `#lead`. Until v3.5 this was kept on the device (`lmdo`), so an iPad that had once been the MD stayed the MD: "Tell the MD" and the leader's buttons were missing. Only the PINs are kept now. Pages hear `lamp-page` when it changes.
+- **Old scripts on an iPad:** scripts had no instructions about being kept, so a new page could run with an old menu. Now pages are `no-store`, scripts are named with the build (`server/build.js`) and checked by ETag, and `Chords.fresh(m)` opens a page again when LAMP has another build.
+
+## The band's messages, and lines that die (v3.6)
+- **Old files in the packed copy:** `npm start` (tauri dev) copies `src-tauri/payload` over `src-tauri/target/debug/payload` and removes nothing. A `server.js` of an older LAMP stayed beside the folder `server/`, and `require('../server')` takes the file first: new pages, old server, messages ignored without an error. `prepare.js` now clears the copy, and `lib/` asks for `../server/index.js`. When something works in the tests but not for Ben, compare the packed copy first.
+- **Lines:** `Chords.watch(w)` on the pages (no answer in 5 s: connect again) and a ping in `server/index.js` (no answer in about 24 s: closed). The MD's page answers `got`, and only then a musician reads "Sent to the music director".
+- **The MD on another page of the same tab** stays the MD (`away`); without the panel open, the voice does not listen for it. `said` goes to every musician's page except the sender's and an open MD panel.
+- PIN pages: `Corner.pin` (corner.js) with the looks in `md.js`, for the MD and the leader.
+
+## Lighter (v3.6)
+- **A presentation is sent once:** a page sends `{"type":"once"}` when its line opens; `tellState` in `server/index.js` then sends `pres: { same: 1 }` while `presV` has not changed, and `Chords.deck(m)` puts the slides back (false: connect again). A page that does not ask still gets everything. Never name a flag on a connection `once`, `on` or `emit`: those are functions there already. The remote gets only `{ type: 'state' }`. Practice has no `presV`.
+- **Resting:** the timers for the click, countdowns, the speaker's timer and the video copy run fast only while there is something to do.
+- **Packing:** `scripts/prepare.js` keeps one file of each font family; a new font file must be named there.
+- **Measured** (12 phones, 120 slides, WebKit without a window, v3.4.0 against v3.6.0): per click 1111 KB to 21 KB in all, server 5.8 to 1.5 ms of processor; main window at rest 2.0 to 1.4%. Songs were light already (2.8 KB, 1 ms). Packed `node_modules` 8.7 MB to 3.8 MB compressed. About 86 of the 141 MB installed is Node.
+- **Not measured:** the real Mac app, video backgrounds and their GPU use, old or slow computers.
 
 ## General settings, languages, metronome (v2.7)
 - `general` setting = `{ lang, clock, click }`, cleaned by `genCfg()`, sent to every screen as `gen`. Appearance and "play on this computer" (`gclick`) are per computer.

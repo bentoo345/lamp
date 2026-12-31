@@ -9,7 +9,7 @@ function chordOf(notes, key) {
   for (const r of pcs) for (const [q, shape] of SHAPES) if (shape.every(x => pcs.includes((r + x) % 12)) && (!q.startsWith('sus') || pcs.length === 3)) { const s = shape.length * 10 - (pcs.length - shape.length) * 3 + (r === low ? 15 : 0) - (q.startsWith('sus') ? 2 : 0); if (s > top) { top = s; best = [r, q]; } }
   const N = C.useFlat(key, 0) ? F : S; return best ? N[best[0]] + best[1] + (best[0] === low ? '' : '/' + N[low]) : '';
 }
-const ACTIONS = [['next', 'Next slide'], ['prev', 'Previous slide'], ['again', 'This section again'], ['verse', 'Verse'], ['pre', 'Pre-Chorus'], ['chorus', 'Chorus'], ['bridge', 'Bridge'], ['black', 'Black'], ['talk', 'Voice command'], ['follow', 'Follow my keyboard'], ['chart', 'Back to the chart']];
+const ACTIONS = [['next', 'Next slide'], ['prev', 'Previous slide'], ['again', 'This section again'], ['verse', 'Verse'], ['pre', 'Pre-Chorus'], ['chorus', 'Chorus'], ['bridge', 'Bridge'], ['black', 'Black'], ['talk', 'Voice command'], ['follow', 'Follow my keyboard'], ['chart', 'Back to the chart'], ['loop', 'Loop this section'], ['countin', 'Count in']];
 
 module.exports = ({ db, live, md, voice, tell }) => {
   const cfg = () => ({ on: false, map: {}, ...db.setGet('midi', {}) }), st = live.state, held = new Set(), was = {}; let conf = cfg(), learn = '', timer = 0;
@@ -17,7 +17,7 @@ module.exports = ({ db, live, md, voice, tell }) => {
   const news = () => { tell({ type: 'midi', ...status() }); live.setKeys(midi.devices().length); };
   const key = () => { const s = st.song; return s && (s.key || C.guessKey(s.body)) || (st.call && st.call.key) || 'C'; };
   function act(id) {
-    if (['next', 'prev'].includes(id)) md.step({ d: id === 'next' ? 1 : -1 }); else if (id === 'again') md.again(); else if (id === 'chart') live.call(null);
+    if (['next', 'prev'].includes(id)) md.step({ d: id === 'next' ? 1 : -1 }); else if (id === 'again') md.again(); else if (id === 'chart') live.call(null); else if (id === 'loop') md.loop({ on: !st.loop }); else if (id === 'countin') md.countin();
     else if (id === 'black') live.go({ blank: !st.blank }); else if (id === 'talk') voice().talk({ on: true, tap: true, later: true }); else if (id === 'follow') live.follow(!st.follow); else md.section({ kind: id, now: true });
   }
   function hear(m) {
