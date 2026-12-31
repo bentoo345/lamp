@@ -76,7 +76,7 @@ module.exports = ({ db, fonts, send }) => {
     const o = {}, s = state.song, want = s ? [...new Set(screens().map(x => x.lang).filter(Boolean))] : []; if (!want.length) return o; const L = db.langs(s.id);
     for (const l of want) if (l === 'orig' || l === L.on || (L.t || {})[l]) { const x = laid(s.id, s.order, l); if (x) o[l] = x.body; } return o;
   };
-  const BUILD = require('./build'), mdCfg = () => { const c = db.setGet('remote', {}), on = !!c.md; return { md: on, asks: on && c.band !== false, lead: on && !!c.lead, tune: on && !!c.keys, rm: !!c.on, build: BUILD }; };   // asks: musicians may answer; tune: the MD may change the key
+  const BUILD = require('./build'), mdCfg = () => { const c = db.setGet('remote', {}), on = !!c.md; return { md: on, asks: c.band !== false, tune: on && !!c.keys, rm: !!c.on, build: BUILD }; };   // asks: team messages are on; tune: the MD may change the key
   const view = () => ({ ...state, ...(state.song ? { song: { ...state.song, alt: otherWords() } } : {}), metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), gen: genCfg(), ...mdCfg(), voice: voiceOn(), mic: micAt(), keys, ...kept(), main: mainCfg(), fontsV: fonts.v, ...bgNow(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
   // files on screen now: the slide (and the next one, for "Next slide"), and the background or media item
   const liveFiles = () => {
@@ -151,6 +151,7 @@ module.exports = ({ db, fonts, send }) => {
   const hold = who => { if (state.rise && !state.rise.hold) { state.rise.hold = who; bcast(); } };
   // the section that is live goes round until it is let go, or another one is cued
   const section = () => { const x = state.song && songSlides()[partAt()]; return x && !x.empty ? C.parts(state.song.src || state.song.body).find(p => p.name === x.name) : null; };
+  const nextName = () => (C.sections(songSlides()).find(s => s.i > state.slide && !s.empty) || {}).name || '';
   const after = () => (C.sections(songSlides()).find(s => s.i > state.slide && !s.empty) || {}).i;
   const loop = on => { if (!on) { state.loop = null; if (state.cued) delete state.cued.loop; return bcast(); } const s = section(); if (!s) return { error: state.song ? 'The song has not begun yet.' : 'No song is live.' }; if (state.cued) cue(state.cued.tok); state.loop = { name: s.name }; bcast(); };   // the last press counts: what was waiting is taken back
   // one bar counted on every phone, 1 2 3 4, and the song's beat goes on from there
@@ -275,5 +276,5 @@ module.exports = ({ db, fonts, send }) => {
     bcast();
   };
 
-  return { rise, hold, loop, countIn, calm, section, after, keyOf, mine, keptSwaps, state, go, cue, call, swap, chart, snap, before, setVoice, setMic, follow, setKeys, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, setlist, phoneList, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
+  return { rise, hold, loop, countIn, calm, section, after, nextName, keyOf, mine, keptSwaps, state, go, cue, call, swap, chart, snap, before, setVoice, setMic, follow, setKeys, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, setlist, phoneList, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
 };

@@ -19,7 +19,7 @@ const R = {
   '/api/general': obj({ lang: text(20), clock: any, click: some, calm: flag }), 'POST /api/phone': some, 'POST /api/main': obj(screen), 'POST /api/screens': obj({ screens: list(100, obj(screen)) }),
   'POST /api/join': obj({ pin: text(20), name: text(200), leave: flag }), 'POST /api/desks': obj({ on: flag, newPin: flag, remove: text(20), seat: text(20), parts: list(20, text(20)) }),
   'POST /api/folders': obj({ id: text(64), kind: text(10), name: text(300), add: list(1e5, num), drop: list(1e5, num), remove: flag }),
-  'POST /api/midi': some, 'POST /api/md': obj({ chart: flag, by: num, home: flag }), 'POST /api/remote/setup': obj({ on: flag, md: flag, voice: flag, keys: flag, band: flag, lead: flag, newLeadPin: flag, newPin: flag, newMdPin: flag, get: flag }),
+  'POST /api/midi': some, 'POST /api/md': obj({ chart: flag, by: num, home: flag }), 'POST /api/remote/setup': obj({ on: flag, md: flag, voice: flag, keys: flag, band: flag, newPin: flag, newMdPin: flag, get: flag }),
   '/api/battery': none, '/api/facets': none, '/api/youtube/status': none, '/api/youtube/search': none,
   'POST /api/listen/ahead': obj({ now: text(5000), next: text(5000), said: text(5000) }), 'POST /api/extras': obj({ add: text(20), remove: text(20), cancel: flag }), 'POST /api/listen': obj({ words: list(5000, text(500)), follow: flag, subs: flag, lang: text(20), get: flag }),
   'POST /api/shell': obj({ cmd: text(40), arg: text(20000) }), 'POST /api/net/own': obj({ do: text(20) }),

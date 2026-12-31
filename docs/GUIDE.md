@@ -263,7 +263,7 @@ Each screen can show beat dots, flash its edge, or both. In a screen's window or
 - **Presentations:** all of them, with search. Live slides show as pictures. An animated slide has one card before clicking and one per click, so you can see what Next will bring (new items are outlined in orange; video slides show the frame each click stops on); tap any card to jump there.
 - **Media:** videos and pictures, with search.
 
-Upwards: **Message**, then the same as on every page: **Chords**, **Music director**, **Worship leader** and **Remote**, **Text size**, light or dark, and **Sign out**.
+Upwards: **Message**, then the same as on every page: **Chords**, **Music director** and **Remote**, **Text size**, light or dark, and **Sign out**.
 
 The remote is off by default and **New PIN** replaces the old one. The connection is not encrypted, so use a network you trust. After ten wrong PINs a phone has to wait five minutes, and phones that ask too much are slowed down.
 
@@ -289,38 +289,30 @@ In **Settings › Connections**, choose **Music Director**, tick the switch and 
 - **Chords, on the spot:** for free moments, tap a chord without choosing one first. Everyone sees it large at the top, in their own key, capo or numbers, until **Back to the chart** or the next section. **More** has minor or major, 7, sus, flat, another bass note, **Loop** for several in a row, and **Follow my keyboard**.
 - **Loop:** repeats the part being sung until you press it again, or go to another part. Phones show "Repeating Chorus".
 - **Key for everybody:** first tick **The music director can change the key** in Settings › Connections. Then, under **Chords**, choose the new key. Every phone shows "Next part in A" and the charts change when the next part starts, never in the middle of one. Capo and own keys still work. A musician can press **Not ready**: the change then waits until you press **Change anyway** or **Stay in G**. The song in your library keeps its key.
-- **What the band says:** musicians choose **Tell the MD** in the corner button of their phones and pick a name once (Keys, Drums or their own). You see "Drums: Wait" at the top. Tap it to answer; the answer is large on that phone. The rest of the band sees who said what, and your answer, in small letters for a few seconds. While you look at the chords you are still the MD: tap what somebody said to go back and answer. **Mute** ignores a phone until LAMP is opened again. Untick **Musicians can answer** to switch this off.
+- **What the team says:** see Team messages below. While you look at the chords you are still the MD, and your answers carry that name.
 - **Count in**, on the metronome page: every phone shows a large 1, 2, 3, 4 at the song's tempo.
 - **Metronome:** tap the tempo at the top. Turn the ring, tap the beat or press **−** and **+**; the whole band follows. **Song's own tempo** goes back.
 - **Service:** the open service. Tap a song and it goes live.
 - **Lower, Higher, Speed up, Slow down:** one tap tells the band, from any tab.
 - **Rehearsal**, in the corner button: keeps what the band decided, for the song that is live, with this service. The card shows the changed chords, a new tempo, the song's order and notes for the band. Drag a section to move it. Press **Change** to add sections or take them out; whatever has a red minus sign goes when you tap it. A note can be for the whole song or for one part. Then press **Keep**. **As just played** takes over the order you have just played. It all comes back whenever the song goes live in this service. The library and other services keep the song as it was. A copy of the service keeps it too.
-- **The round button** in the corner: at the top Rehearsal, Key and chords, and what a Bluetooth page-turner pedal does. Below that it is the same on every page: **Chords**, **Music director**, **Worship leader** and **Remote** (those that are ticked in Settings › Connections), then **Text size**, light or dark, and **Sign out**.
+- **The round button** in the corner: at the top Rehearsal, Key and chords, and what a Bluetooth page-turner pedal does. Below that it is the same on every page: **Chords**, **Music director** and **Remote** (those that are ticked in Settings › Connections), then **Text size**, light or dark, and **Sign out**.
 
-**Worship leader:** in Settings › Connections choose **Worship Leader**, tick the switch and scan the code. The leader sees the chords, with **Again**, **Next part**, **Last time** and **End** below. They appear on the MD's page as "Leader: Again", and nothing happens until the MD presses **Do it**.
+**Worship leader:** signs in on the same page with the same PIN; several people can direct at once. Press the speech button, then **Change**, and choose **Leader** (or type a name), so that the team knows who is speaking.
 
-Only a device signed in with the MD's PIN, or the computer, can start, stop or change the metronome. The MD's phone cannot open your library or black the screens. On the computer, whatever the MD called is shown over Live.
+## Team messages
+The musicians, the music director, the worship leader, the remote and the person at the computer share one chat. Nothing in it shows on the projector or any other screen.
 
-**Voice commands** (on Windows, Linux and older Macs, first add Listening in Settings › AI): tick **Voice commands** under **Music Director** in Settings › Connections. On the MD's page, hold the button, speak and let go; a short tap also works, and LAMP then listens for about two seconds. Slide your finger off the button to cancel. LAMP shows what it understood, with **Undo**. Say a song's name ("can we do Amazing Grace") and it goes live, also when it is only in the library; "next song" works too. English only.
+**On a phone or tablet:** press the **speech button** beside the round button. You see what was said, by whom and when. Tap a ready message (**Ready**, **Wait**, **What song?**, **Which part?**, **Which key?**, **Say that again**, **I can't hear**, **Yes**, **No**): it goes to the whole team at once and the chat closes, so two taps are enough. Or type your own words. A number on the button counts what you have not read.
 
-**Which microphone:** the computer's (the one chosen in System Settings › Sound), or the MD's own phone or tablet. For the second, open the corner button on the MD's page, choose **Use this device's microphone** and press **Continue**. The browser warns that it does not know the certificate, because your own computer made it: on an iPhone or iPad press **Show Details**, then **visit this website**; on Android press **Advanced**, then **Proceed**. Do this only on your own Wi-Fi. Then tap the voice button once and allow the microphone.
+**On the computer:** open **Messages** and choose **Team chat**. **On screens**, beside it, is for messages the congregation or the band's screens show. Whatever tab is open, what the team says appears in colour across the top of the window, with the answers beside it; click it to open the chat. A number on **Messages** counts what is new. In the Simple layout you can read and answer at the top, but there is no chat.
 
-You can say:
-
-| | |
-|---|---|
-| Sections | "chorus", "verse two", "bridge now", "chorus after this", "again", "from the top", "chorus twice", "take us back to the bridge" |
-| Repeating | "loop this", "keep going", "loop the bridge"; "move on" or "stop looping" to end it |
-| Key (when ticked) | "up a tone", "down a semitone", "key of A", "original key", "stay in this key" |
-| Counting | "count us in" |
-| Answers | "tell the drummer yes", "answer Ann wait" |
-| Slides | "next", "go back" |
-| Chords | "six minor", "one five six minor four", "E over G sharp", "four to six minor", "original chords"; choose a chord on the page, then say the new one, or "change this chord to six minor"; "change the first D to G", "all the Ds to G", "flat 7", "diminished 2" |
-| The band | "lower" or "play less", "higher" or "play more", "speed up", "slow down", "last time", "wrap up" |
-| Songs | "go to Morning Light", then "go" or tap **Go** |
-| Others | "stop the metronome", "undo" |
-
-The microphone is open while an MD's page is connected (only the MD's own, if every MD uses their own), but what it hears is thrown away except while the button is held. No sound is kept or sent anywhere.
+- **Your name:** a musician picks one once (Keys, Drums or their own). **Change** picks another. The computer and the remote can be Projection, Sound or a name.
+- **Questions** stay at the top of everyone's page, large and in colour, until somebody answers or five minutes have passed. The music director and the computer see the answers as buttons; a musician taps the question first. Words typed in the chat answer the question that is waiting, unless they end with a question mark. The first answer ends it for everyone, and is large on the phone of the person who asked. The **✕** hides it on your own phone; for the music director and the computer it takes the question away for everyone.
+- **What song?** asks the team what comes next, also when it is not planned. LAMP shows the next song in the service as "In the plan"; that is only a hint. To answer with another song, press **Another song…** and type it. The music director and the computer get matching titles from the library. Answering only tells the team: the screens do not change until somebody sends the song live.
+- **History:** the last 80 messages, for up to 12 hours, until LAMP is closed. They are never saved. People who join later can read them.
+- **Foot pedal:** a musician with a Bluetooth page-turner pedal can choose one message for it, under **Change**, **A foot pedal sends**.
+- **Mute**, beside a message in the computer's chat, ignores that phone until LAMP is opened again.
+- **Switch it off:** Settings › Connections, **Musicians**, untick **Team messages**. It works without a music director too.
 
 ## MIDI (Mac)
 Connect a pedal, pad or keyboard to the Mac by USB or Bluetooth, then tick **Use MIDI pedals, pads and keyboards** in **Settings › Hotkeys**. Click an action (next slide, verse, chorus, bridge, black and others), then press the pad: from then on the pad does it, at once. In Ableton Live, choose the MIDI output called **LAMP**.

@@ -1,6 +1,6 @@
 # LAMP handover (source of truth)
 
-**Current version: v3.6.0, not released yet** (2026-12-31, lighter and smaller). It also holds v3.5.0, which had no release of its own (the band answers, key for everybody, loop, count-in, worship leader). Last release: v3.4.0 (service check, volunteer notes, practice, folders). Still open from 3.2: ready-made slide layouts and restyling. Released before it: v3.3.0 (accessibility, several computers, groundwork for lights and mixing); v3.2.0 (safe presentation editing, song editor); v3.1.0 (Mac menu bar, short README, `lib/`, the assistant doing several steps); v3.0.0 (security); before that v2.16.0 (it holds everything of v2.15.0 to v2.15.3, which had no release of their own); before it v2.14.1. v2.8.2 has no Windows download (see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
+**Current version: v3.6.2** (2026-12-31, team chat). It also holds v3.6.1 (team messages; the worship leader is another MD), which had no release of its own. v3.6.0 (lighter and smaller) is on GitHub without a release; it holds v3.5.0 (the band answers, key for everybody, loop, count-in), which had none either. Last release: v3.4.0 (service check, volunteer notes, practice, folders). Still open from 3.2: ready-made slide layouts and restyling. Released before it: v3.3.0 (accessibility, several computers, groundwork for lights and mixing); v3.2.0 (safe presentation editing, song editor); v3.1.0 (Mac menu bar, short README, `lib/`, the assistant doing several steps); v3.0.0 (security); before that v2.16.0 (it holds everything of v2.15.0 to v2.15.3, which had no release of their own); before it v2.14.1. v2.8.2 has no Windows download (see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
 
 ## What it is
 Songs, Bible, presentations, media and backgrounds on a projector and extra screens; chords and remote control on phones. Long-term vision: one hub, later with sound and lighting. Desktop shell is **Tauri** (Rust, `src-tauri/`), which starts a bundled Node running the local server; the windows are web pages in the system web view (WebKit on Mac). Without Rust, `npm start` opens the browser version (library then in `~/lamp.db`).
@@ -150,7 +150,8 @@ Since v3.1.0 the code that lay loose in the main folder is in `lib/` and `server
 | `public/main/simple-edit.js` | Simple: change the words of a song |
 | `server/live.js` | what is live: `state`, `go` (the only function that changes it), backgrounds, song order, countdown, messages |
 | `server/api.js`, `routes-library.js`, `routes-service.js`, `routes-connect.js` | `/api/*`: each routes file is a table `'METHOD /path': q => answer`; the rules are at the top of `api.js` |
-| `public/band.js`, `server/band.js` | what musicians and the worship leader tell the music director, and the answers |
+| `public/team.js`, `server/band.js` | team messages: the speech button, the banner, the answers |
+| `public/band.js` | what the band sees: next key, the loop, the count-in |
 | `server/md.js`, `voice.js`, `midi.js` | what the music director may ask; the MD's voice; MIDI |
 | `server/secure.js`, `public/line.js`, `public/ear.js` | the secure address, the open line there, and the MD's own microphone |
 | `public/md.js`, `corner.js`, `midi-ui.js` | the MD's page; the corner menu of the musicians' page; MIDI in Settings |
@@ -285,20 +286,29 @@ Lights and mixing are **not built**. This is what they will stand on.
 - **Key for everybody:** `state.shift` (semitones in force) and `state.rise` (`{ n, key, hold }`, waiting). `laid()` in `live.js` is `inOrder()` in that key: use it for the live song. `land()` changes the key only where a section begins, never in the middle; swaps move with it. Off unless ticked (`remote.keys`), because Ben does not want the band confused by a switch: hence the notice on every phone, and `hold` when a musician says "Not ready" or "Wait". The library is never changed, and a new song starts in its own key.
 - **Loop:** `state.loop = { name }`. `go()` turns "the slide after the last of the section" into its first slide, so pages must send slide + 1 even on the song's last slide while it is on. Another section ends it; a cue may carry `loop` and `times`.
 - **Count-in:** `state.count = { t0, bpm, beats, end }`, one bar, and `metro.t0` moves with it.
-- **Who said what:** `server/band.js` and `public/band.js`. Musicians send `say` over their open line with an id made on that phone and a name; one line for each person, gone after 30 s (Ready) or 3 min. Only signed-in MDs and the computer receive `band`; an `answer` goes to the one phone. The MD's page now says who it is (`greet`) with voice off too: without that, replies never reached it.
-- **Worship leader:** `as: 'lead'` on `/api/remote` with its own PIN reaches `band.lead` and nothing else. Nothing happens until the MD presses Do it.
+- **Who said what:** now team messages, see v3.6.1 below.
+- **Worship leader:** had a page and PIN of their own in v3.5 and 3.6.0; gone in v3.6.1.
 - **Not verified:** a real band, real phones (tried in WebKit over the Wi-Fi address), voice with real speech for the new phrases (only the understanding of the words was tested), the translations.
 
+## Team messages (v3.6.1)
+- **Why:** Ben found "Tell the MD" too slow and easy to miss, and wanted the whole team in it, the person at the computer too, with very few presses because hands are on instruments. He chose this design. The look must stay minimal.
+- **How:** pages send `say`, `reply` or `who` over their open line; `server/band.js` sends `band` (the questions), `said` (passes by), `answer` (to the one who asked) and `told` to every page except screens (`c.screen`). `lid` is a phone's secret id and is never sent to others; `ltag` is public. A missing id must be refused: the word "undefined" once passed the check.
+- **Who may what:** anyone answers. Only the MD and the computer (`bosses`) take a question away for all, mute, or search titles (`find`). Only a signed-in MD is called "MD"; others get “MD” in quotation marks. "Leader" is just a name and is not checked.
+- **"What song?" (Ben):** means "what are we going into next?", often on the spur of the moment. The plan is only a hint; people answer. An answer does not send the song live.
+- **The chat (v3.6.2, Ben):** messages went by too fast, and the computer's button over Live was hard to find in a crowded window. `log` in `server/band.js` (80 entries, 12 h, memory only, without the secret ids) goes to a page when it says `who`, then one entry at a time. `lseen` on the device is the time of the last one read. On the computer the chat is the first half of Messages, kept apart from "On screens" so that private words are never sent to the congregation; the banner takes the place of the tips in the header, so nothing moves. Do not add a button over Live again.
+- **Pages:** `Team.start({ send, role, host, sheet, … })` in stage.html, remote.html and phones.js (main window). `--cnw` is the width the two corner buttons need. No button in the Simple layout; it still shows questions. Do not use the class `rs` on the chords page (it is taken).
+- **Not verified:** a real band, real pedals, the translations.
+
 ## One menu, and pages that stay up to date (v3.6)
-- **Ben's rule:** the round button opens the same menu on all four pages (chords, music director, worship leader, remote). `public/corner.js` builds it: the page's own tools (`Corner.items`), the four pages, Text size, light or dark, Sign out. He has had to repeat this; do not give a page a menu of its own.
-- **The address says which page it is:** `/stage.html`, `#md`, `#lead`. Until v3.5 this was kept on the device (`lmdo`), so an iPad that had once been the MD stayed the MD: "Tell the MD" and the leader's buttons were missing. Only the PINs are kept now. Pages hear `lamp-page` when it changes.
+- **Ben's rule:** the round button opens the same menu on all three pages (chords, music director, remote), with the speech button beside it. `public/corner.js` builds it: the page's own tools (`Corner.items`), the three pages, Text size, light or dark, Sign out. He has had to repeat this; do not give a page a menu of its own.
+- **The address says which page it is:** `/stage.html`, `#md` (an old `#lead` becomes `#md`). Until v3.5 this was kept on the device (`lmdo`), so an iPad that had once been the MD stayed the MD: "Tell the MD" and the leader's buttons were missing. Only the PINs are kept now. Pages hear `lamp-page` when it changes.
 - **Old scripts on an iPad:** scripts had no instructions about being kept, so a new page could run with an old menu. Now pages are `no-store`, scripts are named with the build (`server/build.js`) and checked by ETag, and `Chords.fresh(m)` opens a page again when LAMP has another build.
 
 ## The band's messages, and lines that die (v3.6)
 - **Old files in the packed copy:** `npm start` (tauri dev) copies `src-tauri/payload` over `src-tauri/target/debug/payload` and removes nothing. A `server.js` of an older LAMP stayed beside the folder `server/`, and `require('../server')` takes the file first: new pages, old server, messages ignored without an error. `prepare.js` now clears the copy, and `lib/` asks for `../server/index.js`. When something works in the tests but not for Ben, compare the packed copy first.
-- **Lines:** `Chords.watch(w)` on the pages (no answer in 5 s: connect again) and a ping in `server/index.js` (no answer in about 24 s: closed). The MD's page answers `got`, and only then a musician reads "Sent to the music director".
+- **Lines:** `Chords.watch(w)` on the pages (no answer in 5 s: connect again) and a ping in `server/index.js` (no answer in about 24 s: closed). The MD's page answers `got`, and only then a musician is not told that no music director is connected.
 - **The MD on another page of the same tab** stays the MD (`away`); without the panel open, the voice does not listen for it. `said` goes to every musician's page except the sender's and an open MD panel.
-- PIN pages: `Corner.pin` (corner.js) with the looks in `md.js`, for the MD and the leader.
+- PIN pages: `Corner.pin` (corner.js) with the looks in `md.js`.
 
 ## Lighter (v3.6)
 - **A presentation is sent once:** a page sends `{"type":"once"}` when its line opens; `tellState` in `server/index.js` then sends `pres: { same: 1 }` while `presV` has not changed, and `Chords.deck(m)` puts the slides back (false: connect again). A page that does not ask still gets everything. Never name a flag on a connection `once`, `on` or `emit`: those are functions there already. The remote gets only `{ type: 'state' }`. Practice has no `presV`.

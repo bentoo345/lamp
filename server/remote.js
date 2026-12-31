@@ -1,13 +1,12 @@
 // The phone remote (/remote.html): off until the operator turns it on. Every request carries the PIN; ten wrong ones lock that phone out for five minutes.
 const { randomInt, randomBytes, createHash } = require('crypto'), bible = require('../lib/bible'), guard = require('./guard');
 
-module.exports = ({ db, live, md: MD, lead = () => {} }) => {
-  const cfg = () => ({ on: false, pin: '', md: false, mdPin: '', voice: false, keys: false, band: true, lead: false, leadPin: '', ...db.setGet('remote', {}) }), tries = guard.pins(), newPin = (...other) => { let p; do p = String(randomInt(100000, 1000000)); while (other.includes(p)); return p; };
-  const setup = b => { const c = cfg(); if (b.newPin || b.newMdPin || b.newLeadPin) tries.forget(); if ('on' in b) c.on = !!b.on; if (b.newPin || (c.on && !c.pin)) c.pin = newPin(c.mdPin, c.leadPin);
-    if ('md' in b) c.md = !!b.md; if (b.newMdPin || (c.md && !c.mdPin)) c.mdPin = newPin(c.pin, c.leadPin);   // the music director's phone, see md.js
-    if ('voice' in b) c.voice = !!b.voice; if ('keys' in b) c.keys = !!b.keys; if ('band' in b) c.band = !!b.band;   // the MD may change the key; the band may answer the MD (band.js)
-    if ('lead' in b) c.lead = !!b.lead; if (b.newLeadPin || (c.lead && !c.leadPin)) c.leadPin = newPin(c.pin, c.mdPin);   // the worship leader's phone
-    db.setSet('remote', c); if (['md', 'voice', 'keys', 'band', 'lead', 'newMdPin'].some(k => k in b)) { if (!c.md || 'keys' in b && !c.keys) live.calm(); else live.bcast(); } return c; };
+module.exports = ({ db, live, md: MD }) => {
+  const cfg = () => ({ on: false, pin: '', md: false, mdPin: '', voice: false, keys: false, band: true, ...(({ lead, leadPin, ...c }) => c)(db.setGet('remote', {})) }), tries = guard.pins(), newPin = (...other) => { let p; do p = String(randomInt(100000, 1000000)); while (other.includes(p)); return p; };
+  const setup = b => { const c = cfg(); if (b.newPin || b.newMdPin) tries.forget(); if ('on' in b) c.on = !!b.on; if (b.newPin || (c.on && !c.pin)) c.pin = newPin(c.mdPin);
+    if ('md' in b) c.md = !!b.md; if (b.newMdPin || (c.md && !c.mdPin)) c.mdPin = newPin(c.pin);   // the music director's phone, see md.js
+    if ('voice' in b) c.voice = !!b.voice; if ('keys' in b) c.keys = !!b.keys; if ('band' in b) c.band = !!b.band;   // the MD may change the key; team messages (band.js). Until v3.6.1 the worship leader had a page and a PIN of their own (lead, leadPin); now they sign in as another MD
+    db.setSet('remote', c); if (['md', 'voice', 'keys', 'band', 'newMdPin'].some(k => k in b)) { if (!c.md || 'keys' in b && !c.keys) live.calm(); else live.bcast(); } return c; };
   const salt = randomBytes(16).toString('hex');   // lets a phone with the PIN load slide pictures; changes with the PIN
   const key = () => createHash('sha256').update(salt + cfg().pin).digest('hex').slice(0, 24);
   const shown = p => ({ slides: p.slides.map(live.withPic), files: live.presFiles(p) });
@@ -32,17 +31,16 @@ module.exports = ({ db, live, md: MD, lead = () => {} }) => {
   };
   const now = () => {
     const { song, pres, media, slide, step, blank, lps } = live.state;
-    return { now: Date.now(), md: cfg().md, lead: cfg().md && cfg().lead, lang: live.genCfg().lang, loop: !!(live.state.loop && !live.state.cued), slide, step, blank, lps, k: key(), part: live.state.part || '', title: (song || pres || {}).title || (media || {}).name || '', song: song && { body: song.body }, media: media && { type: media.type, file: media.file }, pres: pres && shown(pres) };   // with pictures, or image slides are blank
+    return { now: Date.now(), md: cfg().md, asks: cfg().band, lang: live.genCfg().lang, loop: !!(live.state.loop && !live.state.cued), slide, step, blank, lps, k: key(), part: live.state.part || '', title: (song || pres || {}).title || (media || {}).name || '', song: song && { body: song.body }, media: media && { type: media.type, file: media.file }, pres: pres && shown(pres) };   // with pictures, or image slides are blank
   };
 
   async function answer(b, ip) {
-    const md = b.as === 'md', ld = b.as === 'lead', who = ip + (md ? ' md' : ld ? ' lead' : ''), c = cfg(), pin = ['string', 'number'].includes(typeof b.pin) ? String(b.pin) : '', real = md ? c.mdPin : ld ? c.leadPin : c.pin, no = error => ({ denied: true, error });
+    const md = b.as === 'md', who = ip + (md ? ' md' : ''), c = cfg(), pin = ['string', 'number'].includes(typeof b.pin) ? String(b.pin) : '', real = md ? c.mdPin : c.pin, no = error => ({ denied: true, error });
     if (md && !c.md) return no('MD mode is switched off in LAMP, under Settings, Connections.');
-    if (ld && !(c.md && c.lead)) return no('The worship leader’s page is switched off in LAMP, under Settings, Connections.');
-    if (!md && !ld && !c.on) return no('The phone remote is switched off in LAMP, under Settings, Connections.');
+    if (!md && !c.on) return no('The phone remote is switched off in LAMP, under Settings, Connections.');
     if (tries.wait(who)) return no('Too many wrong PINs. Try again in a few minutes.');
     if (!real || !guard.same(pin, real)) { tries.wrong(who); return no('Wrong PIN.'); }
-    tries.right(who); if (ld) return (b.do === 'lead' && await lead(b)) || { ok: 1 };
+    tries.right(who);
     if (md) return (Object.hasOwn(MD, b.do) && !['tell', 'names', 'settle'].includes(b.do) && MD[b.do](b)) || { ok: 1 };
     return (Object.hasOwn(DO, b.do) && await DO[b.do](b)) || now();
   }

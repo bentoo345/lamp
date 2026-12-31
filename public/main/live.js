@@ -611,7 +611,7 @@ const offline = on => {
 };
 function connect() {
   ws = new WebSocket('ws://' + location.host + (AWAY ? '/?desk' : ''));
-  ws.onopen = () => { offline(false); ws.send('{"type":"once"}'); if (window.Sunday) Sunday.tell(); if (AWAY) return api('/api/info').then(i => { if (!(i.desk && i.desk.parts.includes('slides'))) location.replace('/join.html') }, () => {});   // its own fade and lines do not count
+  ws.onopen = () => { offline(false); ws.send('{"type":"once"}'); if (window.Team) Team.hello(); if (window.Sunday) Sunday.tell(); if (AWAY) return api('/api/info').then(i => { if (!(i.desk && i.desk.parts.includes('slides'))) location.replace('/join.html') }, () => {});   // its own fade and lines do not count
     ws.send('{"type":"main"}'); go({ fade: +(localStorage.gfade || 0), lps: LPS() }) };
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
@@ -624,7 +624,7 @@ function connect() {
       if (window.Services) Services.state(m);
       if (window.ScreensUI) ScreensUI.state(m);
       if (window.General) General.state(m);
-      round = !!(m.loop && !m.cued && m.song); if (window.MDLine) MDLine(m);
+      round = !!(m.loop && !m.cued && m.song); window.lastState = m; if (window.MDLine) MDLine(m);
       const ch = Chords.lps !== (m.lps || 0);
       Chords.lps = m.lps || 0;
       $('#lps').value = String(Chords.lps);
@@ -645,7 +645,7 @@ function connect() {
       if (document.activeElement !== $('#fade')) $('#fade').value = m.fade || 0;
       renderLive();
       if (window.Listen) { Listen.screens(m.screens || []); Listen.state() }
-    } else if (m.type === 'band') { if (window.BandLine) BandLine(m.list);
+    } else if (window.Team && Team.hear(m)) {
     } else if (m.type === 'phones') { phones = m.n; renderOut() } else if (m.type === 'net') {
       info.ips = m.ips;
       renderOut();

@@ -84,7 +84,7 @@ html[data-view=openlp] #rail .glide{display:none}
 html[data-view=openlp]:root #rail button{order:2;flex:none;display:flex;flex-direction:row;align-items:center;gap:9px;padding:6px 10px;margin:0 0 3px!important;font-size:12.5px;text-align:left;color:var(--t);background:var(--s1);border:1px solid var(--b);border-radius:6px}
 html[data-view=openlp]:root #rail button.on{color:var(--a);font-weight:600}
 html[data-view=openlp] #rail button>i{display:inline-block;width:16px;text-align:center;font-size:14px}
-html[data-view=openlp]:root #rail :is(#ask_btn,[data-v=music],[data-v=msg],[data-v=bg],[data-v=serv]){display:none}
+html[data-view=openlp]:root:not([data-team]) #rail [data-v=msg],html[data-view=openlp]:root #rail :is(#ask_btn,[data-v=music],[data-v=bg],[data-v=serv]){display:none}
 html[data-view=openlp] [data-col=pv]{display:flex;flex-direction:column;overflow:hidden}
 html[data-view=openlp] #pvgrid{flex:1;min-height:0;overflow:auto}
 html[data-view=openlp] #vw_pic,html[data-view=openlp] [data-id=main]{flex:none;margin:8px 0 0}
@@ -108,6 +108,7 @@ html[data-view=openlp]:root #rail [data-v=songs]{order:10}html[data-view=openlp]
 html[data-view=openlp]:root #rail [data-v=bible]{order:20}html[data-view=openlp] #lib>#v_bible{order:21}
 html[data-view=openlp]:root #rail [data-v=pres]{order:30}html[data-view=openlp] #lib>#v_pres{order:31}
 html[data-view=openlp]:root #rail [data-v=media]{order:40}html[data-view=openlp] #lib>#v_media{order:41}
+html[data-view=openlp]:root #rail [data-v=msg]{order:50}html[data-view=openlp] #lib>#v_msg{order:51}
 html[data-view=openlp]:root #rail [data-v=settings]{order:90}
 /* the first words of the slides before and after, and a mark on the next one */
 .big small{display:none}
@@ -130,7 +131,7 @@ html[data-view=simple] main{grid-template:"say say" auto "left live" minmax(0,1f
 html[data-view=simple] :is([data-col=pv],[data-col=scr],#vw_top){display:none}
 html[data-view=simple] :is(#vw_serv,[data-col=lib]){grid-area:left;padding:14px}
 html[data-view=simple][data-left=lib] #vw_serv,html[data-view=simple]:not([data-left=lib]) [data-col=lib]{display:none}
-html[data-view=simple] :is(#vw_serv>h3,#vw_lib,header>.m,header button){display:none}
+html[data-view=simple] :is(#vw_serv>h3,#vw_lib,header>.m,header button:not(#tmb button),#tmb [data-song]){display:none}
 html[data-view=simple] #vw_say{grid-area:say;display:flex;align-items:center;gap:10px;padding:14px 18px;overflow:visible}
 html[data-view=simple] #vw_tip{flex:1;margin:0;font-size:21px;font-weight:600;line-height:1.3}
 html[data-view=simple] #vw_say button{font-size:16px;padding:10px 16px;white-space:nowrap}

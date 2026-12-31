@@ -1,5 +1,22 @@
 # Changelog
 
+## v3.6.2 - 2026-12-31
+- Team chat: the speech button now opens the whole conversation, with the time and who said it. Tap a ready message, or type; a number on the button counts what you have not read
+- On the computer the chat has its own place in Messages: Team chat for the team, On screens for what the congregation sees. A number on the Messages tab counts what is new
+- What the team says shows in colour across the top of the computer's window, whatever is open, with the answers beside it. A question moves again every 15 seconds until somebody answers
+- What you type answers the question that is waiting, and "Yes" and "No" are ready messages
+- People who join later can read what was said. The conversation is kept until LAMP is closed, for up to 12 hours, and is never saved
+- A phone without a name can answer, and messages without a proper sender are refused
+- Fixed: on a slow phone the speech button could stay hidden, and someone who joined while a question was open did not see it
+
+## v3.6.1 - 2026-12-31
+- Team messages: a speech button beside the round button on every phone and tablet, and above Live on the computer. Two taps tell the whole team "What song?", "Which part?", "Wait" or "Ready", with your name. Nothing shows on the projector
+- A question stays, large and in colour, on everyone's page until somebody answers it. Anyone can answer with one tap; the person who asked sees the answer large
+- "What song?" asks the team what comes next. LAMP shows the song in the plan as a hint; Another song… answers with any other, and finds titles in the library for the MD and the computer
+- The worship leader is now another music director: the same page and PIN, with the name Leader. The separate leader's page and PIN are gone; an old code opens the music director's page
+- A foot pedal on a musician's phone or tablet can send one message, such as "Ready"
+- Team messages also work without a music director. Switch them off in Settings, Connections, Musicians
+
 ## v3.6.0 - 2026-12-31
 - Fixed: what musicians said did not reach the music director when LAMP was run from source: files of an older LAMP were left in the packed copy and ran in place of the new ones
 - Fixed: "no music director is connected" while the MD looked at the chords. The MD stays the MD, and taps what somebody said to go back and answer

@@ -10,7 +10,7 @@ LAMP (Lights, Audio, Media and Projection) is a worship presentation app (ProPre
 - Plain JavaScript, no build step, few dependencies. Ask before adding one (app size matters: see HANDOFF).
 - Reproduce a bug before saying it is fixed. Say plainly what you have not tested.
 - Verify editor changes against the real editor (`npm run test:editor`), not a stand-in.
-- **One corner menu:** the round button opens the same menu on the chords, music director, worship leader and remote pages (same names, order and icons). It is built only in `public/corner.js`. Ben has asked for this several times: compare all four pages whenever one changes.
+- **One corner menu:** the round button opens the same menu on the chords, music director and remote pages (same names, order and icons), with the speech button for team messages beside it. It is built only in `public/corner.js`. Ben has asked for this several times: compare all three pages whenever one changes.
 
 ## Commands
 | Command | What it does |
