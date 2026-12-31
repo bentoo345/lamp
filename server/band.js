@@ -19,7 +19,7 @@ module.exports = ({ live, md, to, mds, bosses, on, find = () => [] }) => {
     const s = live.state.song, a = t === 'Which part?' && s ? [(live.state.cued || {}).name || live.nextName(), (live.section() || {}).name] : t === 'Which key?' && s ? [s.key || C.guessKey(s.body)] : t === 'What song?' ? [planned()] : [];
     const l = [...new Set(a.filter(Boolean).map(x => clean(x, 80)))]; return l.length ? [...l, 'Wait'] : ['Yes', 'No', 'Wait', 'OK'].slice(/^(Wait|I can’t hear|Say that again)$/.test(t) ? 2 : 0);
   };
-  const named = (ws, m) => { const n = clean(m.name, 20); return /^md$/i.test(n) && !mds(ws) ? '“MD”' : n; };   // only who typed the PIN speaks as the MD
+  const named = (ws, m) => { const n = clean(m.name, 20); return /^md$/i.test(n) && (!mds(ws) || ws.lead) ? '“MD”' : n; };   // only who typed the PIN speaks as the MD
   const slow = (ws, m, ip) => { if (pace.size > 500) pace.clear(); if (!pace.has(ip)) pace.set(ip, guard.bucket(8, .5)); if (pace.get(ip)(1)) return false; reply(m.id, '', ''); return true; };   // a phone that keeps tapping
   // the MD, the leader or the computer types a song that is not in the plan
   const look = (ws, m) => { const q = clean(m.q, 60); if (bosses(ws) && on().band && q.length > 1) ws.send(JSON.stringify({ type: 'found', q, l: find(q).map(t => clean(t, 80)).slice(0, 4) })); };
@@ -36,7 +36,7 @@ module.exports = ({ live, md, to, mds, bosses, on, find = () => [] }) => {
     note(m.id, tag, name, '', t, own);
     if (!own && PASS.includes(t)) { if (t === 'Ready') list = list.filter(x => x.k !== m.id); last++; push(); pass({ name, t, tag }, () => false); }
     else { last++; list = [{ i: last, tag, k: m.id, name, t, own, r: answers(own && !/\?$/.test(t) ? 'Wait' : t), until: Date.now() + (t === 'Wait' ? 30000 : own && !/\?$/.test(t) ? 45000 : KEEP) }, ...list.filter(y => y.k !== m.id)].slice(0, MOST); push(); if (t === 'Wait') live.hold(name); }   // one for each person: the last thing they said
-    const plan = t === 'What song?' ? planned() : ''; if (!on().md || mds(ws)) told({ md: true, plan }); else arrived().then(md => told({ md, plan }));
+    const plan = t === 'What song?' ? planned() : ''; if (!on().md || mds(ws) && !ws.lead) told({ md: true, plan }); else arrived().then(md => told({ md, plan }));
   }
   // the MD's voice ("tell the drums yes") answers one person
   const own = { answer: b => { const x = list.find(x => x.k === b.k), t = b.yes ? 'Yes' : clean(b.text, 80); if (!x) return; drop(x.i); if (t) { reply(x.k, 'MD', t); note('', '', 'MD', x.name, t); pass({ name: 'MD', to: x.name, t }, c => c.sayId === x.k); } } };

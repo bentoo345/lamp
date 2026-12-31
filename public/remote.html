@@ -122,7 +122,8 @@ let vk='';async function service(){const r=await call({do:'list'});if(r.error)re
 async function show(o){const r=await call(o);if(!r.error){draw(r);Corner.close()}}
 let seq=0;
 async function songs(){const k=++seq,r=await call({do:'search',q:$('sq').value.trim()});if(k!==seq||r.error)return;$('slist').textContent='';$('slist').append(el('small',r.songs.length+' songs'));for(const s of r.songs){const b=el('button','','row it',()=>show({do:'live',id:s.id})),n=el('span',s.title);if(s.author)n.append(el('small',s.author));b.append(n);if(s.key)b.append(el('i',s.key));$('slist').append(b)}}
-function drawPres(){const q=$('pq').value.toLowerCase();$('plist').textContent='';for(const p of pres.filter(p=>p.title.toLowerCase().includes(q))){
+function drawPres(){const q=$('pq').value.toLowerCase();$('plist').textContent='';let was;for(const p of pres.filter(p=>p.title.toLowerCase().includes(q))){
+  if(p.pin!==was&&(p.pin||was))$('plist').append(el('h4',p.pin?'Pinned':'Others'));was=p.pin;
   const b=row('plist',p.title,p.n+' slides',()=>openPres(p.id,sub));if(p.slides&&p.slides[0])b.append(thumbOf(p.slides[0],{k:pk,files:p.files}));
   const sub=el('div','','sub');$('plist').append(sub)}
   if(!$('plist').children.length)$('plist').append(el('small','No presentations found'))}
@@ -177,7 +178,7 @@ $('pin').onselect=$('pin').onclick=()=>{const n=$('pin').value.length;$('pin').s
 $('prev').onclick=()=>{if(st.step>0&&clicks())go({step:st.step-1});else if(st.slide>0)go({slide:st.slide-1})};$('next').onclick=()=>{if(st.step<clicks())go({step:st.step+1});else if(st.slide<n-1||st.loop)go({slide:st.slide+1})};$('black').onclick=()=>go({blank:!st.blank});
 // the round button: to the left what can be shown, upwards the other pages and tools
 Corner.side(()=>$('app').hidden?[]:[['serv','Service','list'],['songs','Songs','song'],['bible','Bible','bible'],['pres','Presentations','pres'],['media','Media','media']].map(x=>[...x,()=>view(x[0])]));
-Corner.items(()=>$('app').hidden?[]:[['msg','Message','msg',()=>view('msg')]]);Corner.places(()=>({md:st.md}));const speak=()=>Corner.speech(!$('app').hidden&&st.asks?Team.open:null);new MutationObserver(speak).observe($('app'),{attributes:true,attributeFilter:['hidden']});Team.start({send:o=>{if(!line||line.readyState!==1)return false;line.send(JSON.stringify(o));return true},role:()=>'rm',host:()=>$('tmh'),sheet:Corner.sheet,badge:Corner.unread,sure:()=>line.sure&&line.sure()});Corner.out(()=>$('app').hidden?null:()=>{try{localStorage.removeItem('lpin')}catch{}location.reload()});
+Corner.items(()=>$('app').hidden?[]:[['msg','Message','msg',()=>view('msg')]]);Corner.places(()=>({md:st.md,lead:st.ld}));const speak=()=>Corner.speech(!$('app').hidden&&st.asks?Team.open:null);new MutationObserver(speak).observe($('app'),{attributes:true,attributeFilter:['hidden']});Team.start({send:o=>{if(!line||line.readyState!==1)return false;line.send(JSON.stringify(o));return true},role:()=>'rm',host:()=>$('tmh'),sheet:Corner.sheet,badge:Corner.unread,sure:()=>line.sure&&line.sure()});Corner.out(()=>$('app').hidden?null:()=>{try{localStorage.removeItem('lpin')}catch{}location.reload()});
 let tz=1;try{tz=+localStorage.ltz||1}catch{}const size=z=>{tz=z;try{localStorage.ltz=tz}catch{}document.body.style.setProperty('--tz',tz)};size(tz);Corner.size({get:()=>tz,set:size});
 // the open line says that something changed; what it is comes with the PIN. Without the line it asks every second and a half, with it every six seconds
 let line=null,tk=0,asking=false,again=false;

@@ -132,7 +132,7 @@ function bgOpts(sel, mode = 'song') {
 }
 const bgVal = v => v === '' ? null : v === 'none' ? 'none' : +v;
 // ---- multi-select (shift-click a range, ctrl/cmd-click to add, right-click for the menu) shared by Media, Backgrounds and Presentations
-const GR = { songs: { el: '#list', item: '.row', list: () => songs }, media: { el: '#mgrid', item: '.mc', list: () => window.Folders ? Folders.only('media', media) : media }, bg: { el: '#bgrid', item: '.mc', list: () => bgs }, pres: { el: '#plist', item: '.row', list: () => window.Folders ? Folders.only('pres', pres) : pres } };
+const GR = { songs: { el: '#list', item: '.row', list: () => songs }, media: { el: '#mgrid', item: '.mc', list: () => window.Folders ? Folders.only('media', media) : media }, bg: { el: '#bgrid', item: '.mc', list: () => bgs }, pres: { el: '#plist', item: '.row', list: () => window.Folders ? Folders.first(Folders.only('pres', pres)) : pres } };
 const S = { songs: { set: new Set(), a: null, mode: false }, media: { set: new Set(), a: null }, bg: { set: new Set(), a: null }, pres: { set: new Set(), a: null } };
 const paintSel = k => {
   $$(GR[k].el + ' ' + GR[k].item).forEach(c => c.classList.toggle('sel2', S[k].set.has(+c.dataset.id) && (k !== 'songs' || S[k].mode || S[k].set.size > 1)));
@@ -300,8 +300,9 @@ function selMenu(k, e) {
   }
   const ids = [...s.set], n = ids.length, cm = $('#cm');
   const FO = k === 'bg' || AWAY || View.now === 'simple' ? [] : [['Folders…', 'fo']];
+  const pinned = k === 'pres' && window.Folders && ids.every(i => Folders.pins().has(i)), PI = k !== 'pres' || AWAY ? [] : [[pinned ? 'Unpin' : 'Pin to the top', 'pin']];
   const items = k === 'songs' ? (n > 1 ? [[`Edit ${n} songs`, 'r'], [`Export ${n} songs`, 'x'], [`Add ${n} to service`, 'a'], ...FO, ['Clear selection', 'c'], [`Delete ${n} songs`, 'd']] : [['Preview', 'p'], ['Send live', 'l'], ['Add to service', 'a'], ['Edit', 'r'], ...(songs.find(y => y.id === id && y.more) ? [['Languages', 'y']] : []), ['Background', 'g'], ...FO, ['Export', 'x'], ['Delete', 'd']]) : n > 1 ? [[`Delete ${n} items`, 'd'], ...(k === 'bg' ? [] : [[`Add ${n} to service`, 'a']]), ['Clear selection', 'c']]
-    : [['Preview', 'p'], ...(k === 'bg' ? [['Default for songs', 'b'], ['Default for the Bible', 'bb'], ['Default for presentations', 'bp'], ...(Services.open ? [['Behind this service', 'bs']] : [])] : [['Send live', 'l'], ['Add to service', 'a']]), [k === 'pres' ? 'Edit' : 'Rename', 'r'], ...(k === 'pres' ? [['Slide order and backgrounds', 's']] : []), ...FO, ['Delete', 'd']];
+    : [['Preview', 'p'], ...(k === 'bg' ? [['Default for songs', 'b'], ['Default for the Bible', 'bb'], ['Default for presentations', 'bp'], ...(Services.open ? [['Behind this service', 'bs']] : [])] : [['Send live', 'l'], ['Add to service', 'a']]), [k === 'pres' ? 'Edit' : 'Rename', 'r'], ...(k === 'pres' ? [['Slide order and backgrounds', 's']] : []), ...PI, ...FO, ['Delete', 'd']];
   cm.innerHTML = items.map(([t, a]) => `<button data-a="${a}"${a==='d'?' class="danger"':''}>${a==='d'?TRASH+' ':''}${t}</button>`).join('');
   cm.hidden = false;
   cm.style.left = Math.min(e.clientX, innerWidth - 210) + 'px';
@@ -310,6 +311,7 @@ function selMenu(k, e) {
     const a = ev.target.dataset.a;
     cm.hidden = true;
     if (!a) return;
+    if (a === 'pin') return Folders.pin(ids, !pinned);
     if (a === 'fo') { const x = n === 1 && GR[k].list().find(y => y.id === id); return Folders.put(k, ids, x ? '“' + (x.title || x.name) + '”' : '') }
     if (k === 'songs') {
       const x = songs.find(y => y.id === id);

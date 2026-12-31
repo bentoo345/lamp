@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.6.3 - 2026-12-31
+- A pad: a soft chord that goes on under the music, from the LAMP computer. It follows the song's key, or stays in a key you choose. The computer and the music director start it and set its volume
+- Pinned presentations: press the pin, and a presentation you use every week stays at the top, on the remote too
+- Folders are easier to find under Presentations: + New has New folder…, and folders are rows in the list
+- Team chat: each instrument and role has one colour, the same on every page. Every message carries the sender's name in that colour, and your own messages are on the right
+- Your name in the chat is now one coloured button, such as Guitar. Press it to change it
+- The worship leader has a page, a QR code and a PIN of their own, in Settings, Connections: sections, order, Lower, Higher, Speed up, Slow down, loop, service and voice. Chords, key, metronome and pad stay with the music director
+- Music director: the tempo button opens Metronome and Pad, side by side
+- Team chat on the computer: names and times no longer break in the middle when the column is narrow
+- Fixed: the flame on the loading window was a darker orange than the name below it and the app's icon
+- Fixed: after a voice command, some explanations were shown as "Not understood"
+
 ## v3.6.2 - 2026-12-31
 - Team chat: the speech button now opens the whole conversation, with the time and who said it. Tap a ready message, or type; a number on the button counts what you have not read
 - On the computer the chat has its own place in Messages: Team chat for the team, On screens for what the congregation sees. A number on the Messages tab counts what is new

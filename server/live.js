@@ -1,6 +1,7 @@
 // What is live: one state object, the only function that changes it (go), and what every screen is told about it (view).
 const Screens = require('../public/screens'), { C } = require('../lib/pdf');   // C = public/chords.js
 
+const PADS = C.PADS;   // the keys that the pad can play
 const LEAD = 200;   // ms before beat one, so that every screen and phone hears of a new song in time to play its first click
 const LANGS = ['', 'zh-Hans', 'zh-Hant', 'ms', 'id', 'ta', 'vi', 'km'];
 
@@ -19,7 +20,7 @@ module.exports = ({ db, fonts, send }) => {
     loop: null, count: null,   // the section that goes round, { name }; the bar that is counted before a song, { t0, bpm, beats, end }
     call: null, cued: null,   // from the music director (md.js): the chords called out, and the section that comes after this one
   };
-  const bcast = () => send({ type: 'state', ...view() });
+  const bcast = () => { send({ type: 'state', ...view() }); const p = padNow(), k = [p.on, p.at, p.vol].join(); if (k !== padWas) { padWas = k; send({ type: 'pad', ...p }); } };
   const today = () => new Date().toLocaleDateString('en-CA');
 
   // ---- settings that the screens follow
@@ -50,6 +51,12 @@ module.exports = ({ db, fonts, send }) => {
     if (bpm !== o.bpm) state.metro = { ...o, bpm, t0: now - (now - o.t0) * o.bpm / bpm };   // carries on from the same point in the bar
   };
 
+  // ---- the pad (v3.6.3, public/pad.js): a soft chord that never stops, played by LAMP's main window. It has the key of the live song, and keeps it when no song is live, unless a key was chosen. Only the computer and the MD's page can start it
+  const drone = { on: false, key: '', last: 'C', wait: false }; let padWas = '';
+  const padNow = () => { const k = PADS.indexOf((/^[A-G][#b]?/.exec(keyOf(state.song)) || [''])[0].replace(/^(C#|D#|Gb|G#|A#|Cb|E#|Fb|B#)$/, x => ({ 'C#': 'Db', 'D#': 'Eb', Gb: 'F#', 'G#': 'Ab', 'A#': 'Bb', Cb: 'B', 'E#': 'F', Fb: 'E', 'B#': 'C' })[x])); if (k >= 0) drone.last = PADS[k]; return { on: drone.on, key: drone.key, at: drone.key || drone.last, vol: Math.max(5, Math.min(100, +db.setGet('padVol', 40) || 40)), wait: drone.wait }; };
+  const pad = o => { if (typeof o.on === 'boolean') drone.on = o.on; if (o.key === '' || PADS.includes(o.key)) drone.key = o.key; if (Number.isFinite(o.vol)) db.setSet('padVol', Math.max(5, Math.min(100, Math.round(o.vol)))); bcast(); };
+  const padHeard = ok => { if (drone.wait === !ok) return; drone.wait = !ok; bcast(); };   // false: that window may not play sound until somebody clicks in it
+
   // ---- pictures and backgrounds
   const mediaOf = id => id && id !== 'none' ? db.mediaGet(+id) || null : null;
   const sent = new Set();   // fonts of slides that phones and screens have been shown
@@ -76,8 +83,8 @@ module.exports = ({ db, fonts, send }) => {
     const o = {}, s = state.song, want = s ? [...new Set(screens().map(x => x.lang).filter(Boolean))] : []; if (!want.length) return o; const L = db.langs(s.id);
     for (const l of want) if (l === 'orig' || l === L.on || (L.t || {})[l]) { const x = laid(s.id, s.order, l); if (x) o[l] = x.body; } return o;
   };
-  const BUILD = require('./build'), mdCfg = () => { const c = db.setGet('remote', {}), on = !!c.md; return { md: on, asks: c.band !== false, tune: on && !!c.keys, rm: !!c.on, build: BUILD }; };   // asks: team messages are on; tune: the MD may change the key
-  const view = () => ({ ...state, ...(state.song ? { song: { ...state.song, alt: otherWords() } } : {}), metro: metroNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), gen: genCfg(), ...mdCfg(), voice: voiceOn(), mic: micAt(), keys, ...kept(), main: mainCfg(), fontsV: fonts.v, ...bgNow(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
+  const BUILD = require('./build'), mdCfg = () => { const c = db.setGet('remote', {}), on = !!c.md; return { md: on, ld: !!c.lead, asks: c.band !== false, tune: on && !!c.keys, rm: !!c.on, build: BUILD }; };   // asks: team messages are on; tune: the MD may change the key
+  const view = () => ({ ...state, ...(state.song ? { song: { ...state.song, alt: otherWords() } } : {}), metro: metroNow(), pad: padNow(), now: Date.now(), screens: screens(), phone: phoneCfg(), gen: genCfg(), ...mdCfg(), voice: voiceOn(), mic: micAt(), keys, ...kept(), main: mainCfg(), fontsV: fonts.v, ...bgNow(), style: styleNow(), pres: state.pres && { ...state.pres, files: presFiles(state.pres), slides: state.pres.slides.map(withPic) } });
   // files on screen now: the slide (and the next one, for "Next slide"), and the background or media item
   const liveFiles = () => {
     const v = view(), slides = new Set(), other = new Set();
@@ -238,6 +245,7 @@ module.exports = ({ db, fonts, send }) => {
     state.vid.pos = reset ? 0 : pos; state.vid.since = now;
     if (m.fade !== undefined) state.fade = Math.max(0, Math.min(10, +m.fade || 0));
     if (m.metro && typeof m.metro === 'object') goMetro(m.metro);
+    if (m.pad && typeof m.pad === 'object') pad(m.pad);
     if (m.lps !== undefined) state.lps = Math.max(0, Math.min(8, Math.round(+m.lps) || 0));
     if (m.slide !== undefined) { const n = state.song ? songSlides().length : state.pres ? state.pres.slides.length : 1; state.slide = Math.max(0, Math.min(n - 1, Math.round(+state.slide) || 0)); }   // only slides that exist
     if (was >= 0 && state.call && partAt() !== was) state.call = null;   // large chords are for the moment they were called in: the next section has its own chart
@@ -276,5 +284,5 @@ module.exports = ({ db, fonts, send }) => {
     bcast();
   };
 
-  return { rise, hold, loop, countIn, calm, section, after, nextName, keyOf, mine, keptSwaps, state, go, cue, call, swap, chart, snap, before, setVoice, setMic, follow, setKeys, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, setlist, phoneList, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
+  return { pad, padNow, padHeard, rise, hold, loop, countIn, calm, section, after, nextName, keyOf, mine, keptSwaps, state, go, cue, call, swap, chart, snap, before, setVoice, setMic, follow, setKeys, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, setlist, phoneList, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
 };

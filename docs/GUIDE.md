@@ -6,7 +6,7 @@ Everything LAMP does, and how. New here? Start with [Using LAMP](#using-lamp). T
 
 **Services and songs:** [Services](#services) · [Search and Bibles](#search-and-bibles) · [Themes for songs](#themes-for-songs) · [Text style](#text-style) · [Two languages on one slide](#two-languages-on-one-slide) · [Adding songs from the web](#adding-songs-from-the-web) · [YouTube videos](#youtube-videos) · [Animated Canva slides](#animated-canva-slides)
 
-**Screens and phones:** [Layouts](#layouts) · [Added screens](#added-screens) · [The main screen and slide fonts](#the-main-screen-and-slide-fonts) · [Musicians' phones](#musicians-phones) · [Metronome](#metronome) · [Phone remote and messages](#phone-remote-and-messages) · [Another computer](#another-computer) · [Music director (MD mode)](#music-director-md-mode) · [MIDI (Mac)](#midi-mac) · [Without a router: your own network for the band](#without-a-router-your-own-network-for-the-band)
+**Screens and phones:** [Layouts](#layouts) · [Added screens](#added-screens) · [The main screen and slide fonts](#the-main-screen-and-slide-fonts) · [Musicians' phones](#musicians-phones) · [Pad](#pad) · [Metronome](#metronome) · [Phone remote and messages](#phone-remote-and-messages) · [Another computer](#another-computer) · [Music director (MD mode)](#music-director-md-mode) · [MIDI (Mac)](#midi-mac) · [Without a router: your own network for the band](#without-a-router-your-own-network-for-the-band)
 
 **AI and assistants:** [LAMP AI (the built-in assistant)](#lamp-ai-the-built-in-assistant) · [Listening](#listening) · [AI assistants (MCP)](#ai-assistants-mcp)
 
@@ -74,7 +74,7 @@ Everything LAMP does, and how. New here? Start with [Using LAMP](#using-lamp). T
 
 Section hotkeys act on the live song and are ignored while you type or a window is open. Turn them (or the navigation keys) off, or change any key, under **Settings**.
 
-**Presentations** imports PowerPoint, PDF or picture files. **+ New › Write with AI** turns your notes into slides, in one of four looks, and opens them in the slide editor. It needs the AI under Settings › AI. Check the facts before you use them. **Backgrounds** holds backgrounds, mainly for songs. **Media** holds videos and photos. MP4 (H.264) is the safest video format.
+**Presentations** imports PowerPoint, PDF or picture files. **+ New › Write with AI** turns your notes into slides, in one of four looks, and opens them in the slide editor. It needs the AI under Settings › AI. Check the facts before you use them. **Pinned:** press the pin beside a presentation you use every week (or right-click it, **Pin to the top**), and it stays at the top of the list, also on the phone remote. Press it again to unpin. **Backgrounds** holds backgrounds, mainly for songs. **Media** holds videos and photos. MP4 (H.264) is the safest video format.
 
 **Editing slides.** Press the pencil beside a presentation, or right-click a slide in Preview or Live and choose **Edit this slide**. **Done** saves and closes. Cmd + S (Ctrl + S) saves and stays. **Cancel** drops what you changed since the last save, and asks first. Slides you do not touch stay exactly as they were. To move, copy or delete slides without the editor, right-click the presentation and choose **Slide order and backgrounds**; the PowerPoint inside LAMP is changed too, so SmartArt, charts and notes stay.
 
@@ -110,7 +110,7 @@ Use **+ Add song** on the Songs tab, then **Import from files** (pick as many as
 
 ### Editing and finding songs
 
-- **Folders:** press **All songs** above the list to open a folder, or to make, rename or delete one. To fill it, right-click a song (or several you have selected) and choose **Folders…**. A song can be in several folders. What you make while a folder is open goes into it. Deleting a folder leaves everything in it in LAMP. Presentations and Media have folders of their own. The Simple layout always shows everything.
+- **Folders:** press **All songs** above the list to open a folder, or to make, rename or delete one. To fill it, right-click a song (or several you have selected) and choose **Folders…**. A song can be in several folders. What you make while a folder is open goes into it. Deleting a folder leaves everything in it in LAMP. Media has folders of its own, and so has Presentations, where they are also rows in the list and **+ New › New folder…** makes one. The Simple layout always shows everything.
 - **Moving about:** click a line in the preview to go to its words. Drag a section by its heading to move it. After you delete or move a section, or change the key, **Undo** appears at the bottom until you type again. Cmd + S (Ctrl + S) saves and keeps the editor open.
 - **By section or Whole song:** the switch at the top of the song editor changes between a box for each section and the whole song as one text. In one text, `[Verse 1]` on its own line starts a section, a blank line starts a new slide, and `[G]` in the words is a chord.
 - **Keep stanzas apart:** if the end of one stanza shares a slide with the start of the next, click between those two lines in the editor's preview. A new slide starts there, whatever number of lines you show, and verses of the same length follow (untick the box above the preview to change only one). **Join with the slide above** undoes it.
@@ -246,6 +246,9 @@ Press **Edit** on the **Musicians' phones** tile to choose what every phone show
 
 Phones can also flash the edge of the screen on the beat (tick **Flash the screen edge on the beat** in the same window), which makes a phone work like another confidence monitor. When the live song has a metronome, phones show the beat with a speaker button for the click sound. **Start/Stop** is only on the computer and on devices signed in with the music director's PIN, and applies to everyone.
 
+## Pad
+A soft chord that goes on under the music, for prayer or between songs. It comes from the loudspeakers of the LAMP computer. Press **Start** on the **Pad** tile, under Metronome. It has the key of the live song, and glides to the next key when another song goes live; press the key to choose another and keep it there. The slider is its volume. It has only the root and the fifth, so it fits major and minor. The music director has the same: press the tempo at the top of their page, then **Pad**. Musicians, the worship leader and the phone remote do not have it.
+
 ## Metronome
 The metronome follows the live song's **tempo and time signature** (the song's **Details** tab; SongSelect PDFs fill both in). A song without both, a presentation or a media item has no metronome. **Stop** turns it off until you press **Start**. **−**, **+** and **Tap** adjust the tempo for the moment without changing the song.
 
@@ -295,9 +298,9 @@ In **Settings › Connections**, choose **Music Director**, tick the switch and 
 - **Service:** the open service. Tap a song and it goes live.
 - **Lower, Higher, Speed up, Slow down:** one tap tells the band, from any tab.
 - **Rehearsal**, in the corner button: keeps what the band decided, for the song that is live, with this service. The card shows the changed chords, a new tempo, the song's order and notes for the band. Drag a section to move it. Press **Change** to add sections or take them out; whatever has a red minus sign goes when you tap it. A note can be for the whole song or for one part. Then press **Keep**. **As just played** takes over the order you have just played. It all comes back whenever the song goes live in this service. The library and other services keep the song as it was. A copy of the service keeps it too.
-- **The round button** in the corner: at the top Rehearsal, Key and chords, and what a Bluetooth page-turner pedal does. Below that it is the same on every page: **Chords**, **Music director** and **Remote** (those that are ticked in Settings › Connections), then **Text size**, light or dark, and **Sign out**.
+- **The round button** in the corner: at the top Rehearsal, Key and chords, and what a Bluetooth page-turner pedal does. Below that it is the same on every page: **Chords**, **Music director**, **Worship leader** and **Remote** (those that are ticked in Settings › Connections), then **Text size**, light or dark, and **Sign out**.
 
-**Worship leader:** signs in on the same page with the same PIN; several people can direct at once. Press the speech button, then **Change**, and choose **Leader** (or type a name), so that the team knows who is speaking.
+**Worship leader:** has a page, a QR code and a PIN of their own. Open **Settings › Connections**, choose **Worship Leader**, tick **Allow a worship leader**, then scan the code and type the PIN. The page looks like the music director's, in pink, with the sections, Loop, Next, the service, the voice button and **Lower, Higher, Speed up, Slow down**. **Order** adds, moves and takes out sections of the live song, for this service only. It shows the tempo but cannot change it, and it has no chords, key changes, metronome or pad: LAMP refuses those from the leader's PIN.
 
 ## Team messages
 The musicians, the music director, the worship leader, the remote and the person at the computer share one chat. Nothing in it shows on the projector or any other screen.
@@ -306,11 +309,11 @@ The musicians, the music director, the worship leader, the remote and the person
 
 **On the computer:** open **Messages** and choose **Team chat**. **On screens**, beside it, is for messages the congregation or the band's screens show. Whatever tab is open, what the team says appears in colour across the top of the window, with the answers beside it; click it to open the chat. A number on **Messages** counts what is new. In the Simple layout you can read and answer at the top, but there is no chat.
 
-- **Your name:** a musician picks one once (Keys, Drums or their own). **Change** picks another. The computer and the remote can be Projection, Sound or a name.
+- **Your name:** a musician picks one once (Keys, Drums or their own). It is the coloured button at the top of the chat, such as **Guitar**: press it to pick another. Each instrument and role has its own colour, the same for everybody. The computer and the remote can be Projection, Sound or a name.
 - **Questions** stay at the top of everyone's page, large and in colour, until somebody answers or five minutes have passed. The music director and the computer see the answers as buttons; a musician taps the question first. Words typed in the chat answer the question that is waiting, unless they end with a question mark. The first answer ends it for everyone, and is large on the phone of the person who asked. The **✕** hides it on your own phone; for the music director and the computer it takes the question away for everyone.
 - **What song?** asks the team what comes next, also when it is not planned. LAMP shows the next song in the service as "In the plan"; that is only a hint. To answer with another song, press **Another song…** and type it. The music director and the computer get matching titles from the library. Answering only tells the team: the screens do not change until somebody sends the song live.
 - **History:** the last 80 messages, for up to 12 hours, until LAMP is closed. They are never saved. People who join later can read them.
-- **Foot pedal:** a musician with a Bluetooth page-turner pedal can choose one message for it, under **Change**, **A foot pedal sends**.
+- **Foot pedal:** a musician with a Bluetooth page-turner pedal can choose one message for it: press your name, then **A foot pedal sends**.
 - **Mute**, beside a message in the computer's chat, ignores that phone until LAMP is opened again.
 - **Switch it off:** Settings › Connections, **Musicians**, untick **Team messages**. It works without a music director too.
 

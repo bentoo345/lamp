@@ -616,13 +616,14 @@ function connect() {
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.type === 'mic') return window.Mic && Mic.heard(m, ws); if (m.type === 'extras') return window.Extras && Extras.draw(m);
+    if (m.type === 'pad') return window.Pad && Pad.play(m);
     if (m.type === 'part') return window.Parts && Parts.hear(m); if (m.type === 'desks') return window.Join && Join.load();
     if (m.type === 'midi') { if (window.Midi) Midi.draw(m) } else if (m.type === 'heard') { if (window.Listen) Listen.heard(m) } else if (m.type === 'library') { if (window.Services) Services.library() } else if (m.type === 'kept') { if (window.Services) Services.kept(m) } else if (m.type === 'state') {
       if (!Chords.deck(m)) return ws.close();   // the slides that this window already has
       if (!!m.practice !== !!(window.Sunday && Sunday.practising)) return;   // sent just before practice began or ended
       Chords.off = m.now - Date.now();
       if (window.Services) Services.state(m);
-      if (window.ScreensUI) ScreensUI.state(m);
+      if (window.ScreensUI) ScreensUI.state(m); if (window.Pad) Pad.state(m);
       if (window.General) General.state(m);
       round = !!(m.loop && !m.cued && m.song); window.lastState = m; if (window.MDLine) MDLine(m);
       const ch = Chords.lps !== (m.lps || 0);

@@ -3,15 +3,20 @@
 // ---- presentations (a presentation is its own set of slides; its pictures belong to it and never appear in Media)
 async function loadPres() { pres = await api('/api/pres'); renderPres() }
 function renderPres() {
-  setHtml($('#plist'), GR.pres.list().map(p => `<div class="row rt" data-id="${p.id}">${presThumb(p.id)}<div><b>${E(p.title)}</b><small>${p.n} slide${p.n===1?'':'s'}${p.draft?' · '+E(I18N.t('Unfinished changes')):''}</small></div><span><button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button> <button data-a="del" title="Delete">${TRASH}</button></span></div>`).join('') || (window.Folders && Folders.at('pres') ? '<p class="m">This folder is empty.</p>' : '') || '<p class="m">No presentations yet. Create one, or import a PowerPoint, a PDF, a folder of PNGs or a single picture.</p>');
+  const F = window.Folders, pins = F ? F.pins() : new Set(), l = GR.pres.list(), n = l.filter(p => pins.has(p.id)).length, open = F && F.at('pres'), PIN = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 3h8l-1.200 6.500L18 13v2h-5v6l-1 1-1-1v-6H6v-2l3.200-3.500z" fill="currentColor"/></svg>';
+  // pinned ones first, then the folders as rows of their own, then the rest (v3.6.3)
+  const mid = open ? `<button class="fdr" data-f="">‹ <span>All presentations</span></button>` : F && !(window.View && View.now === 'simple') ? F.of('pres').map(f => `<button class="fdr" data-f="${E(f.id)}">${F.ICON}<span data-raw>${E(f.name)}</span><small data-raw>${f.ids.length}</small></button>`).join('') : '';
+  setHtml($('#plist'), (open ? mid : '') + (n ? '<h5 class="pnh">Pinned</h5>' : '') + l.map((p, i) => (i === n && !open ? (n && !mid ? '<h5 class="pnh">Others</h5>' : '') + mid : i === n && n ? '<h5 class="pnh">Others</h5>' : '') + `<div class="row rt${pins.has(p.id) ? ' pnd' : ''}" data-id="${p.id}">${presThumb(p.id)}<div><b>${E(p.title)}</b><small>${p.n} slide${p.n===1?'':'s'}${p.draft?' · '+E(I18N.t('Unfinished changes')):''}</small></div><span>${AWAY || !F ? '' : `<button data-a="pin" class="pnb" aria-pressed="${pins.has(p.id)}" title="${pins.has(p.id) ? 'Unpin' : 'Pin to the top'}">${PIN}</button> `}<button data-a="add" title="Add to service">+</button> <button data-a="edit" title="Edit">✎</button> <button data-a="del" title="Delete">${TRASH}</button></span></div>`).join('') + (!open && l.length === n ? mid : '') || (window.Folders && Folders.at('pres') ? '<p class="m">This folder is empty.</p>' : '') || '<p class="m">No presentations yet. Create one, or import a PowerPoint, a PDF, a folder of PNGs or a single picture.</p>');
   $$('#plist .row').forEach(r => r.classList.toggle('on', isK(pv, 'pres', +r.dataset.id) || isK(cur, 'pres', +r.dataset.id)));   // only the mark moves: see markSongs
   paintSel('pres')
 }
 $('#plist').onclick = e => {
+  const f = e.target.closest('.fdr'); if (f) return Folders.show('pres', f.dataset.f);
   const r = e.target.closest('.row');
   if (!r) return;
   const id = +r.dataset.id, a = e.target.dataset.a;
-  if (a === 'add') addSvc('pres', [id]);
+  if (e.target.closest('[data-a=pin]')) Folders.pin([id], !Folders.pins().has(id));
+  else if (a === 'add') addSvc('pres', [id]);
   else if (a === 'edit') editPres(id);
   else if (a === 'del') bulkDelete('pres', S.pres.set.has(id) && S.pres.set.size > 1 ? [...S.pres.set] : [id]);
   else if (selClick('pres', id, e)) {} else if (dbl('r' + id)) livePres(id); else previewPres(id)
@@ -290,7 +295,7 @@ $('#pdel').onclick = async() => {
   if (!pres.some(p => p.id === id)) pd.close()
 };
 $('#pnew').onclick = e => { e.stopPropagation(); $('#pnmenu').hidden = !$('#pnmenu').hidden };
-$('#pnmenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#pnmenu').hidden = true; b.dataset.a === 'ai' ? SlideWriter.open() : editPres(0) };
+$('#pnmenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#pnmenu').hidden = true; b.dataset.a === 'ai' ? SlideWriter.open() : b.dataset.a === 'fold' ? Folders.make('pres') : editPres(0) };
 addEventListener('click', () => { $('#pnmenu').hidden = true });
 addEventListener('keydown', e => { if (e.key === 'Escape') $('#pnmenu').hidden = true });
 // ---- designed slides (the slide editor itself is in deckhost.js)

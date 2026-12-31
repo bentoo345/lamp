@@ -10,13 +10,13 @@ LAMP (Lights, Audio, Media and Projection) is a worship presentation app (ProPre
 - Plain JavaScript, no build step, few dependencies. Ask before adding one (app size matters: see HANDOFF).
 - Reproduce a bug before saying it is fixed. Say plainly what you have not tested.
 - Verify editor changes against the real editor (`npm run test:editor`), not a stand-in.
-- **One corner menu:** the round button opens the same menu on the chords, music director and remote pages (same names, order and icons), with the speech button for team messages beside it. It is built only in `public/corner.js`. Ben has asked for this several times: compare all three pages whenever one changes.
+- **One corner menu:** the round button opens the same menu on the chords, music director, worship leader and remote pages (same names, order and icons), with the speech button for team messages beside it. It is built only in `public/corner.js`. Ben has asked for this several times: compare all four pages whenever one changes.
 
 ## Commands
 | Command | What it does |
 |---|---|
 | `npm install` | dependencies |
-| `npm test` | quick offline checks, and the server on a temporary library: run after every change |
+| `npm test` | quick offline checks, and the server on a temporary library: run after a change to the server, sign-in or helpers |
 | `npm run deckcraft` | downloads the slide editor into `public/deckcraft/` (once) |
 | `npm run test:editor` | real main window + editor + server, temporary library (needs Playwright: see `test/editor.js`) |
 | `LAMP_NO_AUTOPUBLISH=1 npm start` | run the app from source |
@@ -29,7 +29,7 @@ LAMP (Lights, Audio, Media and Projection) is a worship presentation app (ProPre
 - Do not work around site blocks or paid restrictions (Canva Pro, song sites, YouTube). Offer a legitimate fallback.
 
 ## Finishing a change
-1. `npm test` (and `npm run test:editor` if the editor, fonts, server or themes changed). A new route needs a rule in `server/shapes.js`.
+1. Run the tests for what you touched, not everything each time (Ben, 2026-12-31): `npm test` for the server, sign-in or helpers; `LAMP_ONLY=words` or `LAMP_PART=n` with `node test/window.js` for pages; `npm run test:editor` in full now and then, and whenever the editor, fonts, themes or other delicate parts changed. A new route needs a rule in `server/shapes.js`.
 2. Bump `version` in `package.json`; add `## vX.Y.Z - YYYY-MM-DD` and short plain bullets at the top of `CHANGELOG.md` (the first bullet becomes the commit summary).
 3. Update `HANDOFF.md`, and `docs/GUIDE.md` if users would notice (the assistant answers from it). Keep `README.md` short.
 4. Commit only when Ben asks. To release, Ben double-clicks `mac-release.command` (it may prompt for input).

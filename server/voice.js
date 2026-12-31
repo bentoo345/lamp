@@ -116,7 +116,7 @@ function best(list, at) {
 // ---- the button. tell(message): to every device that is signed in as the MD
 function make({ db, live, md, tell }) {
   const S = live.state; let child = null, ready = false, why = '', here = 0, away = false, alone = false, idle = 0, cur = null, back = null, ask = null, choose = null;
-  const wanted = () => { const c = db.setGet('remote', {}); return !!(ears.canHold && c.md && c.voice); }, status = () => ({ can: ears.canHold, add: ears.status().add, ready, why });
+  const wanted = () => { const c = db.setGet('remote', {}); return !!(ears.canHold && (c.md || c.lead) && c.voice); }, status = () => ({ can: ears.canHold, add: ears.status().add, ready, why });
   const write = o => { try { child.stdin.write(JSON.stringify(o) + '\n'); } catch {} };
   const at = later => {
     const s = S.song, sl = s ? C.live(s.body, S.lps) : [], sung = sl.slice(0, S.slide + 1).filter(x => !x.empty).map(x => x.name).reverse();
@@ -153,7 +153,7 @@ function make({ db, live, md, tell }) {
   }
   function open() { const o = cur; if (o.opened) return; o.opened = true; const s = at(); write({ words: ['chorus', 'pre-chorus', 'verse', 'verse two', 'bridge', 'tag', 'intro', 'outro', 'turnaround', 'one', 'four', 'five', 'six minor', 'two minor', 'four to six minor', 'chorus again', 'last chorus', 'again', 'slow down', 'undo', 'change this chord', 'first', 'second', 'last', 'all', 'flat seven', 'flat six', 'two diminished', 'play more', 'play less', 'loop this', 'keep going', 'move on', 'count us in', 'key change', 'up a tone', 'up a semitone', 'original key', 'chorus twice', ...s.names.map(x => 'tell the ' + x.name), ...(s.key ? NOTES(s.key) : []), ...s.parts.map(p => p.name), 'can we do', 'next song', ...s.songs.map(x => x.title), ...s.library.slice(0, 60).map(x => x.title)] }); write({ open: true, ...(o.far ? { far: true } : {}) }); for (const m of o.snd) write(m); o.snd = []; tell({ type: 'voice', on: true, text: '' }); if (o.tap) o.t = setTimeout(() => cur === o && close(), 2600); }
   function close() { const o = cur; if (!o || o.shut) return; if (!o.opened) { cur = null; return tell({ type: 'voice', on: false }); } o.shut = true; clearTimeout(o.t); write({ open: false }); o.t = setTimeout(() => cur === o && act(), 1200); }
-  const fresh = b => ({ sure: '', soft: '', kept: '', two: [], more: [], snd: [], far: !!b.far, pick: b.pick && typeof b.pick === 'object' ? { sec: String(b.pick.sec || ''), from: String(b.pick.from || ''), ...(Number.isInteger(b.pick.at) ? { at: b.pick.at } : {}) } : null, later: !!b.later, tap: !!b.tap });
+  const fresh = b => ({ sure: '', soft: '', kept: '', two: [], more: [], snd: [], far: !!b.far, pick: b.pick && typeof b.pick === 'object' ? { sec: String(b.pick.sec || ''), from: String(b.pick.from || ''), ...(Number.isInteger(b.pick.at) ? { at: b.pick.at } : {}) } : null, later: !!b.later, tap: !!b.tap, lead: !!b.lead });
   // on: the button goes down (tap: it was only touched, so listen for a moment and stop by itself); !on: it is let go; drop: the finger slid away
   function talk(b) {
     if (!wanted()) return; if (b.drop) { const o = cur; cur = null; if (o) { clearTimeout(o.t); if (o.opened && !o.shut) write({ open: false }); } return tell({ type: 'voice', on: false }); }
@@ -161,9 +161,10 @@ function make({ db, live, md, tell }) {
     if (!b.on) return close(); if (cur) return cur.tap ? close() : undefined;
     cur = fresh(b); if (why || (alone && !b.far)) { if (alone && !b.far) away = false; stop(); cur = fresh(b); } start(); if (ready) open(); else tell({ type: 'voice', on: true, wait: true, text: '' });
   }
-  function act() { const o = cur; cur = null; if (!o) return; clearTimeout(o.t); done(words(o), o.later, [...o.two.map((x, i) => [x, i ? .8 : 2.5]), ...(o.alt ? [[o.alt, 1]] : []), ...o.more.map(x => [x, .5])], o.pick); }
-  function done(text, later, others = [], pick = null) {
+  function act() { const o = cur; cur = null; if (!o) return; clearTimeout(o.t); done(words(o), o.later, [...o.two.map((x, i) => [x, i ? .8 : 2.5]), ...(o.alt ? [[o.alt, 1]] : []), ...o.more.map(x => [x, .5])], o.pick, o.lead); }
+  function done(text, later, others = [], pick = null, lead = false) {
     let p = best([...(text ? [[text, 3]] : []), ...others], at(later)); if (!text && others.length) text = others[0][0]; const say = (a, b, x = {}) => tell({ type: 'voice', on: false, text, a, b, ...x }); if (!p) return say(text ? 'Not understood' : 'Nothing was heard', '', { miss: true });
+    if (lead && ['chords', 'chart', 'swap', 'this', 'which', 'nth', 'key', 'metro', 'countin'].includes(p.do)) return say('Chords, key and tempo are the MD’s', '', { miss: true });   // the worship leader's page has none
     if (pick && p.do === 'chords' && !p.row) p = { do: 'this', to: p.list[0] };   // a chord is chosen on the page: the one that is said takes its place
     if (p.do === 'nth') { p = { ...choose, ...p, do: 'swap' }; }
     if (p.do === 'swap' && S.song) {   // the same chord may be there several times: only the one that is meant changes, and LAMP asks when it cannot tell

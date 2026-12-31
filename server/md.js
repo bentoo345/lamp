@@ -19,6 +19,7 @@ module.exports = ({ db, live, tell: toWindow = () => {} }) => {
     tell, say: b => { const t = QUICK[+b.n]; if (t) tell(t); },
     // start, stop, or another tempo for this song until the next one; the song in the library keeps its own
     metro: b => live.go({ metro: { ...(typeof b.on === 'boolean' ? { on: b.on } : {}), ...(+b.bpm ? { bpm: +b.bpm, give: true } : {}) } }),
+    pad: b => live.pad({ on: b.on, key: b.key, vol: b.n }),   // v3.6.3
     item: b => { const own = /^id(\d+)$/.exec(b.k || ''); if (own) return db.get(+own[1]) ? void live.go({ songId: +own[1], slide: 0, blank: false }) : { error: 'That song is no longer in the library.' };   // named aloud, not in the service
       const s = service(), x = s && s.items.find(x => x.k === b.k && shown(x)); if (!x || !exists(x)) return { error: 'That is no longer in the service.' }; item(x); },
     cue: b => { if (S.song) live.cue(String(b.tok || ''), !!b.now); },
