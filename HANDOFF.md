@@ -1,6 +1,6 @@
 # LAMP handover (source of truth)
 
-**Current version: v3.2.0** (2026-12-31, safe presentation editing and a better song editor). Next in 3.2.x: ready-made slide layouts and restyling. Released before it: v3.1.0 (Mac menu bar, short README, `lib/`, the assistant doing several steps); v3.0.0 (security); before that v2.16.0 (it holds everything of v2.15.0 to v2.15.3, which had no release of their own); before it v2.14.1. v2.8.2 has no Windows download (see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
+**Current version: v3.3.0** (2026-12-31, accessibility, several computers, and the groundwork for lights and mixing). Still open from 3.2: ready-made slide layouts and restyling. Released before it: v3.2.0 (safe presentation editing, song editor); v3.1.0 (Mac menu bar, short README, `lib/`, the assistant doing several steps); v3.0.0 (security); before that v2.16.0 (it holds everything of v2.15.0 to v2.15.3, which had no release of their own); before it v2.14.1. v2.8.2 has no Windows download (see Status). Repository: github.com/bentoo345/lamp (local: `~/Downloads/LAMP_Project/lamp`). The name is LAMP everywhere.
 
 ## What it is
 Songs, Bible, presentations, media and backgrounds on a projector and extra screens; chords and remote control on phones. Long-term vision: one hub, later with sound and lighting. Desktop shell is **Tauri** (Rust, `src-tauri/`), which starts a bundled Node running the local server; the windows are web pages in the system web view (WebKit on Mac). Without Rust, `npm start` opens the browser version (library then in `~/lamp.db`).
@@ -154,6 +154,7 @@ Since v3.1.0 the code that lay loose in the main folder is in `lib/` and `server
 | `server/secure.js`, `public/line.js`, `public/ear.js` | the secure address, the open line there, and the MD's own microphone |
 | `public/md.js`, `corner.js`, `midi-ui.js` | the MD's page; the corner menu of the musicians' page; MIDI in Settings |
 | `server/files.js`, `pages.js`, `remote.js` | media and PowerPoint files; everything that is not `/api/`; the phone remote and its PIN |
+| `server/parts.js`, `part.js`, `desks.js`, `public/parts.js`, `join.html` | the parts of LAMP, each in its own process and window; other computers that work with this one |
 | `lib/db.js` | SQLite library (songs, presentations, media, Bibles, settings, services, song history, Recently deleted); daily backups |
 | `lib/merge.js` | puts two changed libraries together, against the copy both started from |
 | `public/service.js` | saved services, song order, countdown and speaker's timer, Recently deleted, song history (`window.Services`) |
@@ -165,6 +166,7 @@ Since v3.1.0 the code that lay loose in the main folder is in `lib/` and `server
 | `public/stage.html`, `remote.html`, `phones.js` | musicians' view, phone remote, messages |
 | `public/chords.js` | shared: chords, slides, slide drawing (`picture`: the one function that draws a designed, picture or video slide for the projector, Screens, Live, added screens and phones; `richBox` inside it), animation playback (`build`), transitions |
 | `public/theme.js` | light/dark and colour schemes (`LOOKS`; add a line to add a scheme) |
+| `public/access.js` | Settings › General › Accessibility; the main window with the keyboard and with a screen reader |
 | `public/general.js` | Settings › General (language, clock, metronome sound, updates) and the own Wi-Fi card |
 | `public/menu.js` | the Mac menu bar: the list and what each command does. `main.rs` (`menu`, `chosen`) only draws it and passes on the id. A new command: one line in `LIST`, one in `DO`, and translations. Mac only: on Windows and Linux it would put a bar inside the window |
 | `README.md`, `docs/GUIDE.md`, `docs/DEVELOPING.md` | the GitHub page (keep it short); the full guide, which the assistant also answers from; building and releasing |
@@ -251,6 +253,24 @@ Since v3.1.0 the code that lay loose in the main folder is in `lib/` and `server
 - The hidden slide editor takes the keyboard when it loads; `deckhost.js` gives it back (hotkeys were dead until the next click).
 - Package: `prepare.js` drops unused parts of `node_modules` and Node's debugging names, and packs Node whole if that fails. `beforeDevCommand` has `wait: true`: without it Cargo reads `payload/` while `prepare.js` is still removing files, and `npm start` fails. `mac-release.command` packs the .dmg with LZMA.
 
+## Accessibility (v3.3)
+- **Where:** `access.js`, and the end of `views.css`. Kept on this computer in `localStorage.gaccess`; only "No flashing" is for everybody (`general.calm` on the server, read by `stage.html` and `screen.html`).
+- **Size** is the window's own zoom (`setZoom` in `main.rs`), not CSS, so dragging, menus and the slide editor stay in line. In a browser the row is hidden: a browser has its own zoom. To see a size in a test, make the window smaller by as much. Under 1040 px the window scrolls sideways, except in Simple. Use `inView(el, how)`, not `scrollIntoView`, or it jumps sideways.
+- **High contrast** is a colour scheme (`HIGH` in `theme.js`) that takes the place of the chosen one. `lookNow()` gives the one in use.
+- **Keyboard:** each list is one Tab stop (`BOX`), the arrows move in it, and the place is kept when the list is drawn again. `byKey` says whether the keyboard or the mouse went there: after a click, Enter still sends Preview live. Space and the left and right arrows are never taken: they are the slides.
+- **Contrast is tested:** `test/window.js` measures every text in every scheme (4.5, and 7 in high contrast). A new colour must pass it.
+
+## Parts and several computers (v3.3)
+Lights and mixing are **not built**. This is what they will stand on.
+- **A part** is one line in `LIST` in `server/parts.js`. Only parts with `ready: true` exist for anybody; with one part there is no switcher and no choice to see. To add one: `ready: true`, a page in `public/`, a program (`run`), its requests in `MAY` in `desks.js` if it has routes, and its tests.
+- **Its program** runs in a process of its own (`server/part.js`), started again after a crash (0.25 s, doubling to 10 s) with the last state it told. So everything needed to carry on belongs in that state, and it should be small. `test/security.js` has a stand-in part that crashes. A program started from `run` must be packed in the release: check that when the first one is built.
+- **Talking to it:** `Parts.on('lights', f)` and `Parts.ask('lights', {…})` in `public/parts.js`; `{ type: 'part' }` on the open line, only for windows and computers let into that part. The program must check what it is asked.
+- **Windows:** `lamp.openPart(id, page)` in the app (window `part-<id>`, brought to the front if open), a browser window elsewhere.
+- **Other computers** (`server/desks.js`, `public/join.html`, `/join`): off by default, its own PIN, a pass in an HttpOnly cookie, kept only as a fingerprint in `lamp-keys.json`, 30 days unused. `MAY` is a list of what is allowed; everything else is refused, and `test/security.js` tries every route. **Keep it a list of what is allowed.**
+- In the page `AWAY` is true on a joined computer. Hide what it cannot do at the end of `views.css`. Its own fade and lines on a slide do not count.
+- **After a change** in one window, `saved()` in `index.js` sends `library` to the others. A service is saved with `was` (what the window started from); if it changed meanwhile, `merge.list` puts both together. A song edited on two computers at once: the last one saved wins.
+- **Not verified:** a real second computer, a part's window in the Mac app, the new translations. **Left out:** joining from inside the LAMP app (a browser is used; the app would need `Info.plist` changes for http and the local network), and a start-up page to choose a part, which makes sense when there are two.
+
 ## General settings, languages, metronome (v2.7)
 - `general` setting = `{ lang, clock, click }`, cleaned by `genCfg()`, sent to every screen as `gen`. Appearance and "play on this computer" (`gclick`) are per computer.
 - English stays in the code. `i18n.js` swaps texts as they appear, from `lang/<code>.json` (`{}` = a number or name; `{1}`, `{2}` to change the order). A text that is not in the file stays English. **Anything the user typed must be inside the `SKIP` selectors or `data-raw`**, and a select that lists names needs `data-names`. Setting `window.I18NMISS = new Set()` before loading collects untranslated texts. Not translated on purpose: section names (Verse, Chorus, V1, Pre-C), assistant (MCP) and GitHub set-up steps, most errors from the server. Some texts are built from pieces (`Countdown · 5 min`), so a search for a key that finds nothing does not prove it is unused.
@@ -309,9 +329,9 @@ Checked in a Linux browser with the real editor: open, fonts, type, Done, Cancel
 - A laptop still on v2.7.1 or older does not merge and ignores saved services: update every laptop that shares a library.
 
 ## Backlog (ask Ben for priorities)
-- **After 3.2 (Ben's ideas, 2026-12-31):** 3.3 the groundwork for lights and mixing (below; the parts themselves are not built yet), a start-up page that leads to them, and accessibility settings (for people who see poorly, are colour blind and so on); 3.4 folders inside the app, a check of the service before it starts (missing fonts and media, songs without a key, text too small, no projector; under the service's ⋯) and volunteer notes shown at the right moment (private notes on items exist already); 3.5 more for the music director (MD); 3.6 bug fixes and anything slow.
+- **After 3.2 (Ben's ideas, 2026-12-31):** 3.3 accessibility and the groundwork for lights and mixing (done, v3.3.0; the parts themselves are not built) and a start-up page that leads to them (waits for a second part); 3.4 folders inside the app, a check of the service before it starts (missing fonts and media, songs without a key, text too small, no projector; under the service's ⋯) and volunteer notes shown at the right moment (private notes on items exist already); 3.5 more for the music director (MD); 3.6 bug fixes and anything slow.
   - *One application (Ben decided, 2026-12-31):* presentation, lights and mixing are one download. Of the 142 MB on a Mac about 100 is Node, which three apps would each carry.
-  - *How the parts are used (Ben, 2026-12-31):* each opens in a window of its own, or you switch between them quickly. Several computers can run LAMP at the same time: one controls the lights while another controls the presentation. In 3.3 only the groundwork for this is laid. Suggested: each part runs as its own process, so that one crash does not stop the others.
+  - *How the parts are used (Ben, 2026-12-31):* each opens in a window of its own, or you switch between them quickly. Several computers can run LAMP at the same time: one controls the lights while another controls the presentation. The groundwork is laid: see "Parts and several computers".
 - **v2.15, in steps (Ben chose this, 2026-12-30):** 2.15.0 song search and the translation screen (built); 2.15.1 live transcription with subtitles for the lower third, and the AI presenter (built); 2.15.2 fixes for the presenter (built) and local AI (waiting for Ben's word on the download); 2.15.3 AI control, songs by name for the MD, Write with AI (built). The loading window keeps its 4 s.
   - *Ben, 2026-12-30:* he does not want to download another application. A package that LAMP fetches and manages itself might do; nothing extra is best.
   - *Size, Ben, 2026-12-30:* the app itself must stay under 500 MB (the installer matters less), with lights and mixing still to come. Advice given: keep them in LAMP, they are code and add a few MB.

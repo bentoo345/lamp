@@ -59,10 +59,15 @@
   const I = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, WHO = [
     ['mu', 'Musicians', '', '', I('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>')],
     ['md', 'Music Director', 'stage.html#md', 'Allow a music director', I('<path d="M4 20 16 8"/><circle cx="4.500" cy="19.500" r="1.800" fill="currentColor"/><path d="M14 3.500c2 .2 3.500 1.200 4.300 2.700M18.500 11c1-.8 1.700-2 1.800-3.400"/>')],
-    ['rm', 'Remote', 'remote.html', 'Allow remotes', I('<rect x="7" y="2.500" width="10" height="19" rx="3"/><circle cx="12" cy="8" r="2"/><path d="M12 14h.01M12 17.500h.01"/>')]];
+    ['rm', 'Remote', 'remote.html', 'Allow remotes', I('<rect x="7" y="2.500" width="10" height="19" rx="3"/><circle cx="12" cy="8" r="2"/><path d="M12 14h.01M12 17.500h.01"/>')],
+    ['pc', 'Computer', 'join', 'Allow another computer', I('<rect x="4" y="5" width="16" height="11" rx="1.500"/><path d="M2 19.500h20"/>')]];
+  // the computers that have joined (server/desks.js), and what they may control once there is more than one part
+  const desks = d => '<p class="m" style="margin:12px 0 0">On the other computer, open this address in a browser and type the PIN. It can show slides, plan the service, and add or edit songs. It cannot delete, and it cannot open Settings that belong to this computer.</p>'
+    + (d.all.length > 1 ? `<p style="margin:12px 0 0">New computers may control: ${d.all.map(p => `<label><input type="checkbox" data-part="${esc(p.id)}"${d.parts.includes(p.id) ? ' checked' : ''}> ${esc(p.name)}</label>`).join(' ')}</p>` : '')
+    + (d.seats.length ? `<div style="margin-top:12px">${d.seats.map(s => `<div class="dk" data-seat="${esc(s.id)}"><b data-raw>${esc(s.name)}</b><span class="m">${s.here ? 'Connected' : 'Not connected now'}</span>${d.all.length > 1 ? d.all.map(p => `<label><input type="checkbox" data-part="${esc(p.id)}"${s.parts.includes(p.id) ? ' checked' : ''}> ${esc(p.name)}</label>`).join(' ') : ''}<button data-out="${esc(s.id)}">Remove</button></div>`).join('')}</div>` : '');
   const EARS = { mic: 'LAMP may not use the microphone. Allow it in System Settings › Privacy & Security › Microphone, then tick this again.', device: 'No microphone was found.', old: 'This Mac cannot recognise speech by itself. It needs macOS 26 and an Apple chip.', language: 'This Mac has no English speech recognition.', getting: 'Fetching Apple’s speech file…' };
-  let who = 'mu', base = '', set = { on: false, md: false }, seen = '', earT = 0, asked = false;
-  const joinQ = s => document.querySelector(s), isOn = id => id === 'mu' || !!(id === 'md' ? set.md : set.on);
+  let dk = { on: false, pin: '', parts: [], all: [], seats: [] }, who = 'mu', base = '', set = { on: false, md: false }, seen = '', earT = 0, asked = false;
+  const joinQ = s => document.querySelector(s), isOn = id => id === 'mu' || !!(id === 'pc' ? dk.on : id === 'md' ? set.md : set.on), esc = s => Chords.esc(s);
   // the microphone takes a moment to start, and macOS may ask first
   async function ears(n) {
     clearTimeout(earT); const e = set.ears || {}; if (!set.voice || !set.md || e.ready || n <= 0) return;
@@ -71,20 +76,23 @@
   }
   window.Join = {
     async draw(u) {
-      if (u !== undefined) base = u.replace(/\/?$/, u ? '/' : ''); const [id, name, path, tick] = WHO.find(w => w[0] === who), on = isOn(id), pin = id === 'md' ? set.mdPin : set.pin, url = base && base + path, e = set.ears || {}, k = [who, url, on, pin, set.on, set.md, set.voice, e.ready, e.why].join();
+      if (u !== undefined) base = u.replace(/\/?$/, u ? '/' : ''); const [id, name, path, tick] = WHO.find(w => w[0] === who), on = isOn(id), pin = id === 'pc' ? dk.pin : id === 'md' ? set.mdPin : set.pin, url = base && base + path, e = set.ears || {}, k = [JSON.stringify(dk), who, url, on, pin, set.on, set.md, set.voice, e.ready, e.why].join();
       if (k === seen) return; seen = k;
       joinQ('#nw_who').innerHTML = WHO.map(w => `<button data-w="${w[0]}" class="${w[0] === who ? 'on' : ''}" aria-pressed="${w[0] === who}">${w[4]}<b>${w[1]}</b></button>`).join('');
       joinQ('#nw_one').innerHTML = (tick ? `<label class="tgl" style="margin:0 0 12px"><input type="checkbox" id="${id}_on"${on ? ' checked' : ''}><span><b>${tick}</b></span></label>` : '')
-        + (!on ? '' : !url ? '<p class="m">No network found. Connect the Mac to Wi-Fi or Ethernet, or switch on Internet Sharing, then press Test again.</p>' : `<div class="jn"><div id="nw_qr" role="img" aria-label="QR code"></div><div><b class="jt">Scan with the camera</b><p class="m">On the same Wi-Fi as this computer.</p>${tick ? `<p class="m" style="margin:14px 0 0">PIN</p><div class="pn" data-raw>${pin.slice(0, 3)} ${pin.slice(3)}</div><button id="${id}_new">New PIN</button>` : ''}<p class="m ad" data-raw>${url}</p></div></div>`)
+        + (!on ? '' : !url ? '<p class="m">No network found. Connect the Mac to Wi-Fi or Ethernet, or switch on Internet Sharing, then press Test again.</p>' : `<div class="jn">${id === 'pc' ? '' : '<div id="nw_qr" role="img" aria-label="QR code"></div>'}<div>${id === 'pc' ? '' : '<b class="jt">Scan with the camera</b>'}<p class="m">On the same Wi-Fi as this computer.</p>${tick ? `<p class="m" style="margin:14px 0 0">PIN</p><div class="pn" data-raw>${pin.slice(0, 3)} ${pin.slice(3)}</div><button id="${id}_new">New PIN</button>` : ''}<p class="m ad" data-raw>${url}</p></div></div>`)
+        + (id === 'pc' && on && url ? desks(dk) : '')
         + (id === 'md' && on && e.can ? `<label class="tgl" style="margin:14px 0 0"><input type="checkbox" id="md_voice"${set.voice ? ' checked' : ''}><span><b>Voice commands</b><em>Through this computer’s microphone, or the music director’s own phone or tablet. LAMP only listens to the words while the music director holds the button.</em></span></label>${set.voice && (e.why || e.ready) ? `<p class="m" id="md_ears" style="margin:6px 0 0">${e.ready ? 'The microphone is ready.' : EARS[e.why.split(':')[0]] || EARS.device}</p>` : ''}` : id === 'md' && on && e.add ? '<p class="m" style="margin:14px 0 0">Voice commands need Listening. Add it in Settings, AI.</p>' : '');
-      if (on && url) joinQ('#nw_qr').innerHTML = await fetch('/api/qr?text=' + encodeURIComponent(url)).then(r => r.text());
+      if (on && url && id !== 'pc') joinQ('#nw_qr').innerHTML = await fetch('/api/qr?text=' + encodeURIComponent(url)).then(r => r.text());
     },
-    async load(o) { set = o ? await post('/api/remote/setup', o) : await (await fetch('/api/remote/setup')).json(); ears(o ? 60 : 3); return Join.draw(); },
+    async desk(o) { dk = await post('/api/desks', o); return Join.draw(); },
+    async load(o) { if (AWAY) return; dk = await (await fetch('/api/desks')).json(); set = o ? await post('/api/remote/setup', o) : await (await fetch('/api/remote/setup')).json(); ears(o ? 60 : 3); return Join.draw(); },
     show(id) { who = id; return Join.draw(); },
   };
   joinQ('#nw_who').onclick = e => { const b = e.target.closest('button[data-w]'); if (b) Join.show(b.dataset.w); };
-  joinQ('#nw_one').onchange = e => { if (e.target.id === 'rm_on') Join.load({ on: e.target.checked }); if (e.target.id === 'md_on') Join.load({ md: e.target.checked }); if (e.target.id === 'md_voice') { asked = false; Join.load({ voice: e.target.checked }); } };
-  joinQ('#nw_one').onclick = e => { if (e.target.id === 'rm_new') Join.load({ newPin: true }); if (e.target.id === 'md_new') Join.load({ newMdPin: true }); };
+  joinQ('#nw_one').onchange = e => { const pc = e.target.dataset.part && e.target.closest('[data-seat],#nw_one'); if (pc) return Join.desk({ ...(pc.dataset.seat ? { seat: pc.dataset.seat } : {}), parts: [...pc.querySelectorAll('[data-part]')].filter(x => x.checked && (pc.dataset.seat || !x.closest('[data-seat]'))).map(x => x.dataset.part) });
+    if (e.target.id === 'pc_on') Join.desk({ on: e.target.checked }); if (e.target.id === 'rm_on') Join.load({ on: e.target.checked }); if (e.target.id === 'md_on') Join.load({ md: e.target.checked }); if (e.target.id === 'md_voice') { asked = false; Join.load({ voice: e.target.checked }); } };
+  joinQ('#nw_one').onclick = e => { if (e.target.dataset.out) Join.desk({ remove: e.target.dataset.out }); if (e.target.id === 'pc_new') askYesNo('Make a new PIN?\n\nEvery computer that has joined must type the new one.').then(y => y && Join.desk({ newPin: true })); if (e.target.id === 'rm_new') Join.load({ newPin: true }); if (e.target.id === 'md_new') Join.load({ newMdPin: true }); };
   btn.addEventListener('click', targets);
   for (const x of ['#rail [data-v="settings"]', '#st_tabs [data-t="nw"]', '#st_tabs [data-t="si"]']) document.querySelector(x).addEventListener('click', () => Join.load());
   // what the music director has called, over Live: only while there is something to say

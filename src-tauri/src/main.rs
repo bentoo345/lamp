@@ -60,6 +60,7 @@ fn open(app: &AppHandle, port: u64, label: &str, page: &str, on: Option<&Monitor
         if let WindowEvent::ThemeChanged(t) = e { dock_icon(*t); return; }
         if !matches!(e, WindowEvent::Destroyed) { return; }
         if label == "main" { app.exit(0); return; }
+        if label.starts_with("part-") { return; }
         if let Some(m) = app.get_webview_window("main") {
             let (name, id) = match label.strip_prefix("screen-") { Some(id) => ("screen-closed", id), None => ("output-closed", "") };
             let _ = m.eval(&format!("window.__lamp&&__lamp({},{})", json!(name), json!(id)));
@@ -90,7 +91,7 @@ fn in_space(_: &AppHandle, _: &tauri::WebviewWindow) -> bool { false }
 fn spare(app: &AppHandle) -> Option<Monitor> {
     let mut used: Vec<_> = app.primary_monitor().ok().flatten().map(|m| *m.position()).into_iter().collect();
     for (label, w) in app.webview_windows() {
-        if label != "main" { if let Ok(Some(m)) = w.current_monitor() { used.push(*m.position()); } }
+        if label != "main" && !label.starts_with("part-") { if let Ok(Some(m)) = w.current_monitor() { used.push(*m.position()); } }
     }
     app.available_monitors().ok()?.into_iter().find(|m| !used.contains(m.position()))
 }
@@ -134,6 +135,21 @@ fn run(app: &AppHandle, port: u64, cmd: &str, arg: &Value) -> Value {
             let (a, spec) = (app.clone(), serde_json::from_str::<Value>(arg.as_str().unwrap_or("")).unwrap_or(Value::Null));
             if spec.is_array() { let _ = app.run_on_main_thread(move || { if let Err(e) = menu(&a, &spec) { eprintln!("Menu bar: {e}"); } }); }
             Value::Null
+        }
+        // a part of LAMP (server/parts.js) in a window of its own, or that window in front if it is open
+        "openPart" => {
+            let mut a = arg.as_str().unwrap_or("").split(' ');
+            let (id, page) = (a.next().unwrap_or(""), a.next().unwrap_or(""));
+            let word = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_lowercase());
+            if !word(id) || !page.strip_suffix(".html").is_some_and(word) { return json!(false); }
+            let label = format!("part-{id}");
+            if let Some(w) = app.get_webview_window(&label) { let _ = w.unminimize(); return json!(w.set_focus().is_ok()); }
+            json!(open(app, port, &label, page, None))
+        }
+        // Settings > General > Accessibility: the size of everything in the main window
+        "setZoom" => {
+            let z = arg.as_str().and_then(|s| s.parse::<f64>().ok()).unwrap_or(1.0).clamp(0.5, 2.0);
+            json!(app.get_webview_window("main").map(|w| w.set_zoom(z).is_ok()).unwrap_or(false))
         }
         "checkUpdate" => { tauri::async_runtime::spawn(update(app.clone(), true)); Value::Null }
         "escape" => {

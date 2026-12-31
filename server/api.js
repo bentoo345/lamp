@@ -27,20 +27,28 @@ module.exports = x => {
     for (const path of [p, p.replace(/\/\d+$/, '/:id')]) for (const k of [method + ' ' + path, path]) if (Object.hasOwn(table, k)) return k;
     return open.find(k => p.startsWith(k.slice(0, -1)));
   };
-  return async (req, res, url, local) => {
+  return async (req, res, url, local, seat) => {
     const p = url.pathname, id = /\/(\d+)$/.exec(p);
     if (p === '/api/remote' && req.method === 'POST') {   // phones, with the PIN
       const who = req.socket.remoteAddress; if (!local && !guard.remote(who)) return json(res, 429, { error: 'Too many requests. Wait a moment.' });
       const b = await body(req, PHONE), no = shapes.phone(b); if (no) throw bad(400, no); return json(res, 200, await x.remote.answer(b, who));
     }
     if (p === '/api/setlist' && req.method === 'GET') return json(res, 200, x.live.phoneList(url.searchParams.get('k')));   // musicians' phones: the open service, to read
-    if (!local) return json(res, 403, { error: 'local only' });
+    if (p === '/api/join' && req.method === 'POST' && !local) {   // another computer, with its own PIN (desks.js)
+      const who = req.socket.remoteAddress; if (!guard.remote(who)) return json(res, 429, { error: 'Too many requests. Wait a moment.' });
+      const b = await body(req, PHONE), no = shapes.check('POST /api/join', b); if (no) throw bad(400, no); if (b.leave) { if (seat) x.desks.leave(seat); res.setHeader('Set-Cookie', x.desks.cookie('')); return json(res, 200, { ok: 1 }); }
+      const r = x.desks.join(b, who); if (r.token) res.setHeader('Set-Cookie', x.desks.cookie(r.token)); return json(res, 200, r.error ? r : { ok: 1, parts: r.parts });
+    }
+    if (p === '/api/parts' && req.method === 'GET' && (local || seat)) return json(res, 200, { parts: x.parts.list().filter(y => local || seat.parts.includes(y.id)), ...(seat ? { name: seat.name } : {}) });
+    if (!local && seat && p === '/api/info' && req.method === 'GET') return json(res, 200, { port: x.port(), ips: x.addresses(), version: require('../package.json').version, desk: { name: seat.name, parts: seat.parts } });
+    if (!local && !x.desks.may(seat, req.method, p)) return json(res, 403, { error: 'local only' });
     if (p === '/api/info') return json(res, 200, { port: x.port(), ips: x.addresses(), version: require('../package.json').version });
     const no = refused(req, p); if (no) return json(res, 403, { error: no });
     const key = find(req.method, p); if (!key) return json(res, 404, {});
     if (!guard.outside(p)) return json(res, 429, { error: 'That was asked very often. Wait a moment, then try again.' });   // Gemini, YouTube, Canva and other services
-    const r = await table[key]({ req, res, url, path: p, id: id ? +id[1] : 0, get: n => url.searchParams.get(n), body: async () => { const b = await body(req), no = shapes.check(key, b); if (no) throw bad(400, no); return b; }, raw: () => raw(req, FILES), json: (code, o) => json(res, code, o) });
+    const r = await table[key]({ req, res, url, path: p, id: id ? +id[1] : 0, get: n => url.searchParams.get(n), body: async () => { const b = await body(req, local ? LIMIT : 5e6), no = shapes.check(key, b); if (no) throw bad(400, no); return b; }, raw: () => raw(req, FILES), json: (code, o) => json(res, code, o) });
     if (r !== undefined && !res.headersSent) json(res, 200, r);
+    if (req.method !== 'GET' && res.statusCode < 400 && /^\/api\/(songs|pres|services|settings|media|deleted|bible\/(import|delete))(\/|$)/.test(p)) x.saved(seat && seat.id);
   };
 };
 module.exports.json = json; module.exports.routes = () => names;

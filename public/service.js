@@ -20,10 +20,11 @@ window.Services = (() => {
   async function save() {
     if (!ready) return;   // which service is open has not been read yet: what is here may be an older list (v2.11.2)
     clearTimeout(timer); if (saving) await saving; const now = sig(); if (now === saved || (!open && !svc.length)) return;
-    saving = post('/api/services', { uid: open ? open.uid : '', items: JSON.parse(now), open: true, ...(open ? {} : { name: 'Service', day: sunday() }) }).then(r => { if (r.uid) { open = { ...r, items: undefined }; saved = now; if (sig() === now) delete localStorage.gsvd; head(); } }, () => {}).then(() => { saving = null; });
+    saving = post('/api/services', { uid: open ? open.uid : '', items: JSON.parse(now), open: true, ...(open ? { was: JSON.parse(saved) } : { name: 'Service', day: sunday() }) }).then(r => { if (r.uid) { open = { ...r, items: undefined }; const still = sig() === now; saved = now; if (r.both && still) { const at = svc[svcAt]; svc = r.items; saved = sig(); svcAt = at ? svc.findIndex(x => x.k === at.k) : -1; renderLive(); }   // another window added or moved something at the same moment
+      if (still) delete localStorage.gsvd; head(); } }, () => {}).then(() => { saving = null; });
     await saving; if (sig() !== saved) changed();
   }
-  addEventListener('pagehide', () => { if (localStorage.gsvd && open && sig() !== saved) fetch('/api/services', { method: 'POST', keepalive: true, body: JSON.stringify({ uid: open.uid, items: svc }) }).catch(() => {}); });
+  addEventListener('pagehide', () => { if (localStorage.gsvd && open && sig() !== saved) fetch('/api/services', { method: 'POST', keepalive: true, body: JSON.stringify({ uid: open.uid, items: svc, was: JSON.parse(saved) }) }).catch(() => {}); });
   // take what the library has: at the start, after switching, and when another laptop has changed this service
   function take(d, fresh) {
     list = d.list; templates = d.templates || []; if (localStorage.gsvd && !fresh && d.open && open && d.open.uid === open.uid) return head();   // a change here is still on its way

@@ -37,7 +37,7 @@
     if (a.sv && !(open && open.uid === a.sv.dataset.u)) return Services.put(a.sv.dataset.u, items);   // another service than the open one
     if (!open) return Services.add(items);   // asks which one
     const ks = items.map(x => x.k = Math.random().toString(36).slice(2, 10)), at = Math.min(a.at ?? svc.length, svc.length);
-    svc.splice(at, 0, ...items); if (svcAt >= at) svcAt += items.length; renderLive(); $$('#svc .row').slice(at, at + items.length).forEach(x => x.scrollIntoView({ block: 'nearest' }));
+    svc.splice(at, 0, ...items); if (svcAt >= at) svcAt += items.length; renderLive(); $$('#svc .row').slice(at, at + items.length).forEach(x => inView(x, { block: 'nearest' }));
     Services.told(items.length === 1 ? '“' + items[0].title + '”' : I18N.t(items.length + (items.every(x => x.t === 'song') ? ' songs' : ' items')), Services.label(), () => { svcKeep(s => !ks.includes(s.k)); renderLive(); });
   }
   for (const [box, sel, what] of FROM) $(box).addEventListener('dragstart', e => e.preventDefault());

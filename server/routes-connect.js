@@ -2,7 +2,7 @@
 const path = require('path'), QR = require('qrcode'), Screens = require('../public/screens');
 const shell = require('../lib/shell'), openOS = require('../lib/platform'), net = require('../lib/net'), gemini = require('../lib/gemini'), llm = require('../lib/localllm'), listen = require('../lib/listen'), packs = require('../lib/packs'), { page } = require('./pages');
 
-module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port, phones, BACKUPS }) => {
+module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port, phones, BACKUPS, desks, online }) => {
   const OK = { ok: 1 };
   const screens = {
     '/api/general': async q => { if (q.req.method === 'POST') { db.setSet('general', { ...live.genCfg(), ...(await q.body()) }); db.setSet('general', live.genCfg()); live.bcast(); } return live.genCfg(); },
@@ -10,6 +10,8 @@ module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port
     'POST /api/main': async q => { const c = Screens.clean({ ...(await q.body()), type: 'audience', id: 'main', name: 'Main screen' }); c.boxes.words.on = true; if (c.pres) c.pres.boxes.words.on = true; db.setSet('main', c); live.bcast(); return OK; },
     'POST /api/screens': async q => { const list = (await q.body()).screens; if (!Array.isArray(list) || list.length > 12) return { error: 'LAMP can hold up to 12 added screens.' }; db.setSet('screens', list.map(Screens.clean).filter(s => s.id)); live.bcast(); return OK; },
     'GET /api/remote/setup': () => ({ ...remote.cfg(), ears: voice.status() }),
+    'GET /api/desks': () => desks.show(online()),
+    'POST /api/desks': async q => { desks.setup(await q.body()); return desks.show(online()); },   // other computers that work with this one (desks.js)
     'GET /api/midi': () => midi.status(),
     'POST /api/midi': async q => midi.set(await q.body()),   // on or off, learn a pad or pedal for an action, forget one
     'POST /api/md': async q => { if ((await q.body()).chart) live.chart(); return OK; },   // back to the chart, from the main window

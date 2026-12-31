@@ -48,7 +48,7 @@ $('#svc').onclick = e => {
   if (dbl('v' + svc[i].k)) return liveSvc(i);
   previewSvc(svc[i]);
   const f = $(`#lvgrid .fi[data-s="${i}"]`);
-  if (f) f.scrollIntoView({ block: 'start' })
+  if (f) inView(f, { block: 'start' })
 };
 // Every drag in the window: with a mouse after 6 pixels, with a finger after holding still for a moment, so that lists can still be scrolled. Pointer events, as a web view does not always pass on the browser's own drag and drop.
 // begin() -> what to show beside the pointer (words or a picture), or false for no drag; move(event); end(dropped); scroll() -> a list that scrolls by itself near its top and bottom. Esc gives up
@@ -153,7 +153,7 @@ async function preview(id, useQ, order, at) {
   renderPres();
   renderMedia();
   const c = $('#pvgrid .sel');
-  c && c.scrollIntoView({ block: 'center' })
+  c && inView(c, { block: 'center' })
 }
 async function previewPres(id, at) {
   const r = await api('/api/pres/' + id);
@@ -296,10 +296,11 @@ function renderLive() {
   syncCard();
   screenTags();
   const at = (flow ? svcAt : '') + ':' + (cur ? kind(cur) + cur.id : '') + ':' + idx, a = $('#lvgrid .card.on');
-  if (a && at !== lvAt) a.scrollIntoView({ block: 'nearest' });
+  if (a && at !== lvAt) inView(a, { block: 'nearest' });
   lvAt = at;
   if (window.Services) Services.live();
   if (window.View) View.drawn();
+  if (window.Access) Access.live();
   renderOut();
   syncLive();
   renderSvc();
@@ -479,7 +480,7 @@ function setMon(el, bg, content, blank, full, fd, ly, tr, trd, b, clr) {
     }
       else if (ts && c) Chords.fitLines(el._c, 5.06 * z, .8, 'cqw');
     if (b) Chords.build(el._c, b.s, b.step, !b.step, sec);
-    if (old) Chords.animate(old, el._c, type, sec);
+    if (old) window.Access && Access.still ? old.remove() : Chords.animate(old, el._c, type, sec);
     if ((el.id === 'mon_out' || el.id === 'mon_stage') && cur) monVid(kind(cur))
   })
 }
@@ -606,11 +607,13 @@ const offline = on => {
   }, 1500)
 };
 function connect() {
-  ws = new WebSocket('ws://' + location.host);
-  ws.onopen = () => { offline(false); ws.send('{"type":"main"}'); go({ fade: +(localStorage.gfade || 0), lps: LPS() }) };
+  ws = new WebSocket('ws://' + location.host + (AWAY ? '/?desk' : ''));
+  ws.onopen = () => { offline(false); if (AWAY) return api('/api/info').then(i => { if (!(i.desk && i.desk.parts.includes('slides'))) location.replace('/join.html') }, () => {});   // its own fade and lines do not count
+    ws.send('{"type":"main"}'); go({ fade: +(localStorage.gfade || 0), lps: LPS() }) };
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.type === 'mic') return window.Mic && Mic.heard(m, ws); if (m.type === 'extras') return window.Extras && Extras.draw(m);
+    if (m.type === 'part') return window.Parts && Parts.hear(m); if (m.type === 'desks') return window.Join && Join.load();
     if (m.type === 'midi') { if (window.Midi) Midi.draw(m) } else if (m.type === 'heard') { if (window.Listen) Listen.heard(m) } else if (m.type === 'library') { if (window.Services) Services.library() } else if (m.type === 'kept') { if (window.Services) Services.kept(m) } else if (m.type === 'state') {
       Chords.off = m.now - Date.now();
       if (window.Services) Services.state(m);

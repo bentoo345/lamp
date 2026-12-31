@@ -4,7 +4,7 @@ const dkd = $('#dkd'), dkf = $('#dkf'), dkSay = t => $('#dks').textContent = t;
 let dkTitle = '', dkBusy = false;
 let dkIds = [], dkClean = '', dkTold = '', dkTouched = false, dkAt = 0;   // dkIds: the editor's own number for each slide -> its place when it was opened (null = new); dkClean, dkTold: what was opened or last saved, and the last safety copy, as a short sum; dkTouched: a key or the mouse was used since that copy; dkAt: the slide to open at
 // the editor has LAMP's colour scheme, and is light or dark as LAMP is (Settings > General)
-const dkLook = () => { const l = window.LOOKS.find(x => x.id === (localStorage.glook || '')) || window.LOOKS[0]; return [...l.light, ...l.dark].map(c => c.slice(1)).join('-'); };
+const dkLook = () => { const l = window.lookNow(); return [...l.light, ...l.dark].map(c => c.slice(1)).join('-'); };
 // the editor takes the keyboard when it loads, also when it loads out of sight: give it back, or the hotkeys do nothing until the next click
 let dkHad = null; addEventListener('focusin', e => { if (e.target !== dkf) dkHad = e.target; });
 addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== dkf || dkd.open) return; dkf.blur(); window.focus(); if (dkHad && dkHad.isConnected && /INPUT|TEXTAREA/.test(dkHad.tagName)) dkHad.focus(); }));

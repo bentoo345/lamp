@@ -70,7 +70,7 @@ function fit(){if(!$('body').clientWidth)return;document.body.classList.remove('
 // ---- metronome: beats are worked out from the LAMP computer's clock; Start and Stop apply to everyone
 let mk='';
 const pump=Screens.clicks(()=>sound&&!pr&&ac&&st&&st.metro&&(ph().metro||ph().metroFlash)&&{ac,m:st.metro,now:Date.now()+(off||0)-(+localStorage.metroNudge||0),snd:st.gen&&st.gen.click});
-function metro(){if(bt){bt();bt=0}{const x=st&&st.metro,k=x?[x.t0,x.bpm,x.beats,x.on].join():'';if(k!==mk){mk=k;beatNo=null}}pump();const o=ph(),m=st&&st.metro,ready=m&&m.ready&&!pr,show=o.metro&&ready,fl=o.metroFlash&&ready,eg=$('edge');$('mb').hidden=!show;
+function metro(){if(bt){bt();bt=0}{const x=st&&st.metro,k=x?[x.t0,x.bpm,x.beats,x.on].join():'';if(k!==mk){mk=k;beatNo=null}}pump();const o=ph(),m=st&&st.metro,ready=m&&m.ready&&!pr,show=o.metro&&ready,fl=o.metroFlash&&ready&&!(st.gen&&st.gen.calm),eg=$('edge');$('mb').hidden=!show;
   if(!show&&!fl){beatNo=null;eg.classList.remove('on');return}
   const d=$('md');if(show){$('mon').textContent=m.on?'Stop':'Start';$('mon').hidden=!MD.signed();$('bpm').textContent=m.bpm+' BPM · '+m.sig;if(d.children.length!==m.beats){d.innerHTML='<i></i>'.repeat(m.beats);beatNo=null}}
   if(!m.on){[...d.children].forEach(x=>x.className='');eg.classList.remove('on');beatNo=null;return}

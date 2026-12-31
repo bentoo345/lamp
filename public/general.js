@@ -50,6 +50,6 @@
       say(r.error ? 'That did not work: ' + r.error : r.cancelled ? 'Cancelled. Nothing was changed.' : r.slow ? (what === 'on' ? 'macOS saved the setting, but the Wi-Fi has not started. Wait a moment, or use the steps below.' : 'macOS saved the setting, but the Wi-Fi is still on. Wait a moment, or turn it off in the Mac’s Sharing settings.') : what === 'remove' ? 'Removed.' : ''); nwLoad(true); };
     const on = (id, f) => { const b = $(id); if (b) b.onclick = f; }; on('#ow_on', () => act('on')); on('#ow_off', () => act('off')); on('#ow_del', () => act('remove')); on('#ow_open', () => $('#nw_open').click());
   }
-  window.General = { state(m) { if (!m.gen) return; const old = gen.clock; gen = m.gen; window.genClock = gen.clock; $('#ge_lang').value = gen.lang; $('#ge_clk').value = gen.clock; if (!mk.contains(document.activeElement) || !std.open) show(); I18N.set(gen.lang); if (old !== gen.clock) tick(); }, own };
+  window.General = { state(m) { if (!m.gen) return; if (window.Access) Access.gen(m.gen); const old = gen.clock; gen = m.gen; window.genClock = gen.clock; $('#ge_lang').value = gen.lang; $('#ge_clk').value = gen.clock; if (!mk.contains(document.activeElement) || !std.open) show(); I18N.set(gen.lang); if (old !== gen.clock) tick(); }, own };
   show();
 })();

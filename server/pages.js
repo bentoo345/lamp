@@ -16,7 +16,7 @@ const page = (res, msg) => { res.writeHead(200, { 'Content-Type': MIME['.html'],
 const pdfjsFile = n => { for (const d of [path.join(ROOT, 'node_modules'), ...(require.resolve.paths('pdfjs-dist') || [])]) { const f = path.join(d, 'pdfjs-dist', 'build', n); if (fs.existsSync(f)) return f; } return null; };
 
 module.exports = ({ files, fonts, live, remote, canva }) => {
-  function media(req, res, u, local) {
+  function media(req, res, u, local) {   // local: this computer, or one that has joined it
     const name = path.basename(decodeURIComponent(u.pathname));
     // other devices may fetch only what is live: slides (for phones), and backgrounds / media once an added screen shows them
     if (!local && !remote.allows(u.searchParams.get('k'))) {
@@ -42,9 +42,10 @@ module.exports = ({ files, fonts, live, remote, canva }) => {
     const cut = o => fs.createReadStream(f, o).on('error', () => res.destroy());
     cut({ end: t.from - 1 }).on('end', () => { res.write(t.bytes); cut({ start: t.from + t.bytes.length }).pipe(res); }).pipe(res, { end: false }); return true;
   }
-  return async (req, res, u, local) => {
-    const p = u.pathname; let m;
-    if (p === '/canva/callback' && local) {   // Canva sends the browser back here after sign-in
+  return async (req, res, u, own, seat) => {
+    const p = u.pathname, local = own || !!(seat && seat.parts.includes('slides')); let m;
+    if (p === '/operator.html' && !local) { res.writeHead(302, { Location: '/join.html', 'Cache-Control': 'no-store' }); return res.end(); }   // the main window opens elsewhere only on a computer that has joined (desks.js)
+    if (p === '/canva/callback' && own) {   // Canva sends the browser back here after sign-in
       let msg = 'Signed in to Canva. You can close this tab and go back to LAMP.'; try { await canva.callback(u.searchParams); } catch (e) { msg = String(e.message || e); } return page(res, msg);
     }
     if ((m = /^\/webfonts\/(inter|plus-jakarta-sans|jetbrains-mono|geist|roboto)\.woff2$/.exec(p))) {
@@ -58,7 +59,7 @@ module.exports = ({ files, fonts, live, remote, canva }) => {
       res.writeHead(200, { 'Content-Type': MIME['.mjs'] }); return send(res, f);
     }
     if (p.startsWith('/media/')) return media(req, res, u, local);
-    const f = path.join(PUB, p === '/' ? (local ? 'operator.html' : 'stage.html') : p), look = p.startsWith('/deckcraft/') && ['GET', 'HEAD'].includes(req.method) && u.searchParams.get('look');
+    const f = path.join(PUB, p === '/' ? (own ? 'operator.html' : 'stage.html') : p === '/join' ? 'join.html' : p), look = p.startsWith('/deckcraft/') && ['GET', 'HEAD'].includes(req.method) && u.searchParams.get('look');
     if (!f.startsWith(PUB + path.sep)) return stop(res, 404, 'Not found');
     if (f.endsWith('.wasm') && deckTheme.zip(f)) { const o = deckTheme.unpack(f, look); res.writeHead(200, { 'Content-Type': MIME['.wasm'], 'Content-Length': o.size, 'Cache-Control': FOREVER }); return req.method === 'HEAD' ? res.end() : o.pipe(res); }   // as packed in the app
     if (!isFile(f)) return stop(res, 404, 'Not found');

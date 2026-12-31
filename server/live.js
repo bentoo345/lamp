@@ -25,7 +25,7 @@ module.exports = ({ db, fonts, send }) => {
   const mainCfg = () => Screens.clean(db.setGet('main', null) || { ...Screens.PRESETS.audience, id: 'main', name: 'Main screen' });
   const phoneCfg = () => Screens.phone(db.setGet('phone', null));
   // Settings > General: the language, the clock and the metronome's sound
-  const genCfg = () => { const g = db.setGet('general', null) || {}; return { lang: LANGS.includes(g.lang) ? g.lang : '', clock: ['12', '24'].includes(g.clock) ? g.clock : '', click: Screens.clickCfg(g.click) }; };
+  const genCfg = () => { const g = db.setGet('general', null) || {}; return { lang: LANGS.includes(g.lang) ? g.lang : '', clock: ['12', '24'].includes(g.clock) ? g.clock : '', click: Screens.clickCfg(g.click), calm: !!g.calm }; };   // calm: nothing flashes on the beat
   const styleNow = () => {
     const st = db.setGet('styles', {});
     if (state.song) { const own = (st.songs || {})[state.song.id]; return own && own.on !== false ? { ...st.song, ...own } : st.song || {}; }

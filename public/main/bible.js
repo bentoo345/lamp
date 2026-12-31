@@ -77,7 +77,7 @@ async function bSearch() {
   bRender();
   if (bb.res.kind === 'passage' && bb.sel.size === 1) {
     const el = $('#bres .vr.sel');
-    if (el) el.scrollIntoView({ block: 'center' });
+    if (el) inView(el, { block: 'center' });
     if (wasPick) bMake(r => previewPres(r.id))
   }
 }
@@ -123,7 +123,7 @@ $('#bres').onclick = e => {
     bb.open = bb.open === id ? 0 : id;
     bRender();
     const o = $('#bres .bk.open');
-    if (o) o.scrollIntoView({ block: 'nearest' });
+    if (o) inView(o, { block: 'nearest' });
     return
   }
   const q = e.target.closest('[data-q]');

@@ -169,3 +169,48 @@ html:is([data-view=freeshow],[data-view=churchfront]) #lvgrid>.fi>:not(.card){gr
 #sed_l span{display:block;font-weight:600;font-size:15px;margin-bottom:4px;color:var(--m)}
 #sed_l textarea{width:100%;font-size:20px;line-height:1.45;padding:10px;resize:none;overflow:hidden}
 #sed .foot button{font-size:18px;padding:12px 26px}
+/* Accessibility (access.js). Where the keyboard is: a ring in the colour of the text, never drawn for the mouse */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:is(button,summary,a,.row,.card,.svr):focus-visible,html.mac #st_tabs button:focus-visible{outline:3px solid var(--t)!important;outline-offset:1px}
+:is(.row,.svr,.card):focus-visible{outline-offset:-3px!important;box-shadow:inset 0 0 0 5px var(--bg)}
+:is(.row,.svr,.card):focus:not(:focus-visible){outline-width:0}
+.card:is(.on,.sel):focus:not(:focus-visible){outline-width:2px}
+/* small texts that were too faint on the row that is chosen, and the accent as text on white */
+.row.on :is(.no,.mo),.row.on .m{color:var(--t)!important}
+html[data-theme=light][data-look=""]:root #rail button.on{color:var(--t)}
+html[data-theme=light][data-look=""] :is(.ch,#dlg button.lk,.card>.chip:only-child){--a:#8a5606}
+/* no movement in this window */
+html[data-still] *,html[data-still] ::before,html[data-still] ::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+/* not by colour alone: a word on the live slide, a broken line around the one in Preview, a line under what is chosen */
+html[data-marks]{--ok:#7ab8ff;--bad:#ffab4d}
+html[data-marks][data-theme=light]{--ok:#0b55b5;--bad:#8f4700}
+html[data-marks]:not([data-view=freeshow],[data-view=churchfront]) #lvgrid .card.on::after{content:"● " var(--wlive);position:absolute;right:6px;bottom:5px;z-index:2;padding:0 8px;border-radius:5px;background:var(--t);color:var(--bg);font-size:11px;font-weight:700;line-height:18px}
+html[data-marks] .card.sel{outline:3px dashed var(--t)}
+html[data-marks] :is(.seg,.big,.tabs,#rail,#st_tabs,#vw_tabs,#ctl2) button.on{box-shadow:inset 0 -4px 0 currentColor!important}
+/* high contrast: clear edges, and nothing see-through */
+html[data-look=contrast]{--ok:#6dff9e;--bad:#ffb09a;--b2:var(--t)}
+html[data-look=contrast][data-theme=light]{--ok:#00551f;--bad:#8a1c00}
+html[data-look=contrast] :is(.row.on,.card.on){outline:3px solid var(--a)}
+html[data-look=contrast] :is(button:disabled){opacity:.6}
+html[data-look=contrast].mac #rail{border:1px solid var(--b)}
+html[data-look=contrast].mac .glide{background:var(--s3);box-shadow:inset 0 0 0 2px var(--a)}
+html[data-look=contrast] .fi.cur .fh{background:var(--bg);color:var(--t);outline:2px solid var(--t);outline-offset:-2px}
+.fh small{color:color-mix(in srgb,var(--m) 45%,var(--t))}
+html[data-theme=light][data-view=freeshow] .card>.chip{color:color-mix(in srgb,var(--c) 45%,var(--t))}
+/* large text on a small screen: the window scrolls sideways, so that nothing is out of reach, and the left buttons move closer together */
+html:not([data-view=simple]) body{min-width:1040px}
+#rail{overflow-y:auto;scrollbar-width:none}
+#rail::-webkit-scrollbar{display:none}
+@media (max-height:700px){html:not([data-view]) #rail{gap:1px;padding-top:6px;padding-bottom:6px}html:not([data-view]) #rail button{padding:5px 0;flex:none}html:not([data-view]) #rail button i{font-size:16px}}
+html[data-look=contrast] .tg.lv{background:#9c0000;border-color:#fff}
+html[data-look=contrast] .chip{background:color-mix(in srgb,var(--c,#8b93a1) 60%,#fff);color:#000}
+html[data-view=simple] [data-col=live]{overflow-y:auto}
+.svh{flex-wrap:wrap}
+/* other computers (server/desks.js): in Settings, and what a computer that has joined does not have */
+.dk{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 0;border-top:1px solid var(--b)}
+.dk .m{flex:1}
+#away{display:inline-flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap;color:var(--m)}
+html[data-away] :is(#v_bg>[data-press],#mnew,#bat,#out,#mse,#sc_add,#qrb,#ask_btn,#lis,#lexp,#lsel,#psub,#mode [data-m=desktop],#rail [data-v=music],#rail [data-v=msg]~#ask_btn,#st_tabs :is([data-t=si],[data-t=nw],[data-t=ai],[data-t=hp]),#sv_bin,[data-col=scr] .acts,#addmenu [data-a=imp],#list [data-a=del],#plist :is([data-a=edit],[data-a=del]),#v_pres>:not(#plist,#psub):not(input),#mgrid [data-a=del],#bgrid [data-a=del],#b_more,#fsug){display:none!important}
+html[data-away] #st_ge>.stc:not(#ax):not(:has(#ap_looks)){display:none}
+html[data-away] #ax_f,html[data-away] label:has(#ax_f){display:none}
+#nw_who{grid-template-columns:repeat(4,minmax(0,1fr))!important}

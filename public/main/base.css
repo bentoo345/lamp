@@ -232,9 +232,8 @@ section[data-col=live]>#lvgrid{flex:1;min-height:0;overflow:auto}
 .t-media{--tc:#2fb8a0}
 .t-timer{--tc:#e0a63a}
 .t-track{--tc:#e06a9a}
-.fi.cur .fh{background:var(--tc);color:#fff;border-color:var(--tc)}
+.fi.cur .fh{background:color-mix(in srgb,var(--tc) 66%,#000);color:#fff;border-color:var(--tc)}
 .fi.cur .fh small{color:inherit}
-.fi.cur.t-timer .fh{color:#1f1500}
 #bmain a{color:var(--a)}
 button:disabled{opacity:.38;cursor:not-allowed;filter:saturate(.5)}
 .amenu{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:20;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:4px;box-shadow:0 8px 24px #000a}

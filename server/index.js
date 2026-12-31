@@ -3,6 +3,7 @@
 //   server/files.js    pictures, video, music and PowerPoints beside the library
 //   server/remote.js   the phone remote and its PIN
 //   server/api.js      /api/ requests, with the routes in routes-library, routes-service and routes-connect
+//   server/parts.js    the parts of LAMP, each with its own window; server/desks.js: other computers that work with this one
 //   server/pages.js    everything else: LAMP's pages, fonts and uploaded files
 const http = require('http'), fs = require('fs'), path = require('path'), { WebSocketServer } = require('ws');
 const openDb = require('../lib/db'), makeFonts = require('../lib/fonts'), makeCanva = require('../lib/canva'), makeDrive = require('../lib/drive'), net = require('../lib/net');
@@ -27,7 +28,7 @@ function backUp(db, dir) {
   }).catch(e => console.error('Library backup failed:', e.message));
 }
 
-function start(dbFile, base = 8000) {
+function start(dbFile, base = 8000, more = {}) {   // more.parts: the tests bring a part of their own
   const beside = what => path.join(path.dirname(dbFile), path.basename(dbFile, '.db') + '-' + what), MEDIA = beside('media'), BACKUPS = beside('backups'), FONTS = beside('fonts');
   const db = openDb(dbFile), fonts = makeFonts(FONTS); backUp(db, BACKUPS);
   const lock = () => { for (const [f, mode] of [[dbFile, 0o600], [dbFile + '-wal', 0o600], [dbFile + '-shm', 0o600], [MEDIA, 0o700], [BACKUPS, 0o700], [FONTS, 0o700]]) try { fs.chmodSync(f, mode); } catch {} };   // only this person's account can read the library
@@ -35,14 +36,17 @@ function start(dbFile, base = 8000) {
 
   // ---- everyone connected. to: which of them (all, unless given)
   const all = () => [...wss.clients, ...secureLine.clients()];
-  const send = (m, to = () => true) => { const s = JSON.stringify(m); for (const c of all()) if (c.readyState === 1 && to(c)) c.send(s); }, windows = c => c.local, phones = c => !c.local && !c.remote;   // the phone remote listens too, but is not a musician's phone
+  const send = (m, to = () => true) => { const s = JSON.stringify(m); for (const c of all()) if (c.readyState === 1 && to(c)) c.send(s); }, windows = c => c.local, phones = c => !c.local && !c.remote && !c.desk;   // the phone remote listens too, but is not a musician's phone
   const tellPhones = () => send({ type: 'phones', n: all().filter(phones).length });
-  const changed = () => send({ type: 'library' }, windows);   // the library or the services changed underneath the main window (Google Drive, or something restored)
+  const changed = () => send({ type: 'library' }, c => c.local || c.desk);   // the library or the services changed underneath the main window (Google Drive, or something restored)
+  // something was saved in one window: the others read it again. by: the joined computer that did it, or nothing for this one
+  let due = 0; const others = new Set(), saved = by => { if (!by && !all().some(c => c.desk)) return; others.add(by || ''); clearTimeout(due); due = setTimeout(() => { const l = [...others]; others.clear(); send({ type: 'library' }, c => (c.local || c.desk) && !(l.length === 1 && l[0] === (c.desk ? c.desk.id : ''))); }, 250); }
 
   // nothing is sent while the parts are being put together: the server does not listen yet
   const live = makeLive({ db, fonts, send }), canva = makeCanva(db, port), md = makeMd({ db, live, tell: m => send(m, windows) }), remote = makeRemote({ db, live, md }), mds = c => c.md && remote.isMd(c.md), voice = makeVoice({ db, live, md, tell: m => send(m, mds) }), midi = makeMidi({ db, live, md, voice: () => voice, tell: m => send(m, windows) }); live.setVoice(voice.on);
   require('../lib/packs').init(path.dirname(dbFile), over => { send({ type: 'extras', ...require('../lib/packs').status() }, windows); if (over) { const l = require('../lib/listen'); send({ type: 'heard', state: l.status() }, windows); voice.sync(); } }); const mic = require('./mic'); mic.init(() => all().filter(c => c.main && c.readyState === 1).pop());
   const ears = require('../lib/listen'), subs = makeSubs({ live, send }); ears.tell(m => { send(m, windows); subs.hear(m, ears.status().subs); });
+  const tellDesks = () => setTimeout(() => send({ type: 'desks' }, windows), 60).unref();   // Settings, Connections shows who is here
   const tellVoice = () => { const l = all().filter(c => c.readyState === 1 && mds(c)); voice.connected(l.length, l.length > 0 && l.every(c => c.mic)); };
   const full = req => !isOperator(req) && all().filter(c => c._socket && c._socket.remoteAddress === req.socket.remoteAddress).length >= 150;   // open lines from one device
   const server = http.createServer(), wss = new WebSocketServer({ server, maxPayload: 1e6, verifyClient: ({ req }) => sameOrigin(req) && !full(req) }); wss.on('error', () => {});
@@ -51,7 +55,9 @@ function start(dbFile, base = 8000) {
   setTimeout(() => drive.run({ pull: true }), 8000).unref();   // on start: take a newer library if nothing is live
   setInterval(() => drive.run({}), 120000).unref();   // then check every two minutes; newer libraries wait for the person
 
-  const api = makeApi({ db, live, files, fonts, remote, midi, voice, drive, canva, changed, port, addresses, BACKUPS, phones: () => all().filter(phones).map(c => c._socket.remoteAddress) });
+  const inPart = (c, id) => c.local || !!(c.desk && c.desk.parts.includes(id));
+  const parts = require('./parts')({ tell: m => send(m, c => inPart(c, m.part)), all: more.parts }), desks = require('./desks')({ db, parts, gone: is => { tellDesks(); for (const c of all()) if (c.desk && is(c.desk.id)) c.close(); } });
+  const api = makeApi({ parts, desks, saved, online: () => new Set(all().filter(c => c.desk && c.readyState === 1).map(c => c.desk.id)), db, live, files, fonts, remote, midi, voice, drive, canva, changed, port, addresses, BACKUPS, phones: () => all().filter(phones).map(c => c._socket.remoteAddress) });
   const pages = makePages({ files, fonts, live, remote, canva });
   const handle = async (req, res) => {
     const local = isOperator(req); for (const k in guard.HEADERS) res.setHeader(k, guard.HEADERS[k]);
@@ -61,7 +67,7 @@ function start(dbFile, base = 8000) {
       if (!['GET', 'HEAD'].includes(req.method) && !sameOrigin(req)) return makeApi.json(res, 403, { error: 'Blocked: this request came from another website.' });
       if (url.pathname === '/api/line' && req.socket.encrypted && req.method === 'GET' && full(req)) return makeApi.json(res, 429, {});
       if (url.pathname === '/api/line' && req.socket.encrypted) return secureLine.line(req, res, url, join);
-      await (url.pathname.startsWith('/api/') ? api : pages)(req, res, url, local);
+      await (url.pathname.startsWith('/api/') ? api : pages)(req, res, url, local, local ? null : desks.of(req));
     } catch (e) { if (res.headersSent) return res.destroy(); if (e.code === 413) res.setHeader('Connection', 'close'); const code = [400, 413].includes(e.code) ? e.code : local ? 500 : 400; makeApi.json(res, code, { error: code === e.code ? e.message : local ? String(e) : 'LAMP could not use that request.' }); }   // a reply already begun can only be cut off
   };
   server.on('request', handle);
@@ -69,10 +75,11 @@ function start(dbFile, base = 8000) {
   const secure = secureLine.make({ dir: path.dirname(dbFile), handler: handle, base: 8443, changed: () => live.bcast() }), { sync } = voice; live.setMic(secure.port);
   voice.sync = get => { sync(get); secure.sync(voice.on()); }; server.once('listening', () => secure.sync(voice.on()));
   const join = (ws, req) => {
-    const local = ws.local = isOperator(req); ws.remote = /[?&]remote\b/.test(req.url || ''); ws.screen = /[?&]screen\b/.test(req.url || '');
+    const local = ws.local = isOperator(req); ws.remote = /[?&]remote\b/.test(req.url || ''); ws.screen = /[?&]screen\b/.test(req.url || ''); ws.desk = local || !/[?&]desk\b/.test(req.url || '') ? null : desks.of(req);
     ws.on('error', () => {});   // a malformed message closes that connection, not LAMP
-    ws.on('close', () => { mic.gone(ws); if (ws.md) { if (ws.talks) voice.talk({ drop: true }); tellVoice(); } tellPhones(); }); setTimeout(tellPhones, 50);
+    if (ws.desk) tellDesks(); ws.on('close', () => { if (ws.desk) tellDesks(); mic.gone(ws); if (ws.md) { if (ws.talks) voice.talk({ drop: true }); tellVoice(); } tellPhones(); }); setTimeout(tellPhones, 50);
     ws.send(JSON.stringify({ type: 'state', ...live.view() }));
+    for (const id of parts.running()) if (inPart(ws, id)) ws.send(JSON.stringify(parts.now(id)));
     const pace = local ? () => true : guard.bucket(400, 100);
     ws.on('message', (data, bin) => { if (!pace(1) || (!local && !bin && data.length > 64e3)) return void (ws.close && ws.close()); hear(data, bin).catch(e => console.error('Message:', e.message)); });   // whatever a phone sends, LAMP carries on
     const hear = async (data, bin) => {
@@ -84,6 +91,9 @@ function start(dbFile, base = 8000) {
       if (m.type === 'talk') { await ws.asked;   // pressed while the PIN was still being checked
         if (mds(ws)) { ws.talks = !!m.on && !m.tap; voice.talk(m); } return; }
       if (m.type === 'unvoice') { if (mds(ws)) voice.undo(); return; }
+      if (m.type === 'part') { if (typeof m.part === 'string' && inPart(ws, m.part)) parts.ask(m.part, m.do); return; }
+      if (ws.desk && ws.desk.parts.includes('slides') && !require('./shapes').check('POST /api/go', m)) {   // a joined computer: what is live, and nothing else on this line
+        try { if (m.type === 'go') live.go(m); else if (m.type === 'metro') { live.setMetro(!!m.on); live.bcast(); } } catch (e) { console.error('Go:', e.message); } return; }
       if (!local) return;   // only the host computer can control the slides
       if (m.type === 'main') { ws.main = true; return; } if (m.type === 'mic') return mic.says(ws, m.error);   // LAMP's main window, and its microphone (public/mic.js)
       if (m.type === 'metro') { live.setMetro(!!m.on); live.bcast(); return; }

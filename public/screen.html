@@ -51,7 +51,7 @@ function tick(){if(bt){bt();bt=0}{const x=st&&st.metro,k=x?[x.t0,x.bpm,x.beats,x
   const frame=()=>{const b=Screens.beat(m,Date.now()+off+FRAME-nudge);
     if(b.n!==shown){shown=b.n;
       if(dots)[...met.children].forEach((d,i)=>d.className=i===b.i?(b.accent?'on a':'on'):'');
-      if(c.flash){edge.classList.remove('on');void edge.offsetWidth;edge.classList.add('on');setTimeout(()=>edge.classList.remove('on'),70)}}
+      if(c.flash&&!(st.gen&&st.gen.calm)){edge.classList.remove('on');void edge.offsetWidth;edge.classList.add('on');setTimeout(()=>edge.classList.remove('on'),70)}}
     return b.wait};
   bt=Screens.onBeat(frame)}
 const now=()=>Date.now()+(off||0);

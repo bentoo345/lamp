@@ -96,7 +96,7 @@ window.View = (() => {
   const drawn = () => { if (!split()) return; const k = cur ? kind(cur) + cur.id + ':' + lvPart + ':' + idx : ''; if (k !== liveKey) { liveKey = k; if (cur) mid('live'); } around(); shot(); };
   const look = () => { if (simple()) { if (pv && (pv.part || !pv.bible)) { pvs = 0; sendPv(); } return; }   // a Bible passage goes live with its own button, once the verses are chosen
     if (!one()) return; const n = pv && pv.part && flowOn ? svc.findIndex(s => s.k === pv.part) : -1; if (n < 0) return mid(pv && !isLive() ? 'pv' : 'live');
-    looked = curKey(); renderLive(); mid('live'); const f = $(`#lvgrid .fi[data-s="${n}"]`); if (f) f.scrollIntoView({ block: 'start' }); };   // an item of the service: the whole service, from that item on   // something was clicked in the library or the service
+    looked = curKey(); renderLive(); mid('live'); const f = $(`#lvgrid .fi[data-s="${n}"]`); if (f) inView(f, { block: 'start' }); };   // an item of the service: the whole service, from that item on   // something was clicked in the library or the service
   $('#vw_back').onclick = () => mid('live'); $('#vw_go').onclick = () => sendPv();
   tabs.onclick = e => { const b = e.target.closest('button'); if (b) left(b.dataset.l); };
   // Settings > General

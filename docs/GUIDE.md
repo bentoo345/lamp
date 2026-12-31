@@ -6,7 +6,7 @@ Everything LAMP does, and how. New here? Start with [Using LAMP](#using-lamp). T
 
 **Services and songs:** [Services](#services) · [Search and Bibles](#search-and-bibles) · [Themes for songs](#themes-for-songs) · [Text style](#text-style) · [Two languages on one slide](#two-languages-on-one-slide) · [Adding songs from the web](#adding-songs-from-the-web) · [YouTube videos](#youtube-videos) · [Animated Canva slides](#animated-canva-slides)
 
-**Screens and phones:** [Layouts](#layouts) · [Added screens](#added-screens) · [The main screen and slide fonts](#the-main-screen-and-slide-fonts) · [Musicians' phones](#musicians-phones) · [Metronome](#metronome) · [Phone remote and messages](#phone-remote-and-messages) · [Music director (MD mode)](#music-director-md-mode) · [MIDI (Mac)](#midi-mac) · [Without a router: your own network for the band](#without-a-router-your-own-network-for-the-band)
+**Screens and phones:** [Layouts](#layouts) · [Added screens](#added-screens) · [The main screen and slide fonts](#the-main-screen-and-slide-fonts) · [Musicians' phones](#musicians-phones) · [Metronome](#metronome) · [Phone remote and messages](#phone-remote-and-messages) · [Another computer](#another-computer) · [Music director (MD mode)](#music-director-md-mode) · [MIDI (Mac)](#midi-mac) · [Without a router: your own network for the band](#without-a-router-your-own-network-for-the-band)
 
 **AI and assistants:** [LAMP AI (the built-in assistant)](#lamp-ai-the-built-in-assistant) · [Listening](#listening) · [AI assistants (MCP)](#ai-assistants-mcp)
 
@@ -268,6 +268,16 @@ The remote is off by default and **New PIN** replaces the old one. The connectio
 
 The version you are running is shown at the bottom of **Settings**.
 
+## Another computer
+Two or more computers can work with the same LAMP: one shows the slides while another plans the service or fixes a song.
+
+1. On the main computer, open **Settings › Connections**, choose **Computer** and tick **Allow another computer**.
+2. On the other computer, on the same Wi-Fi, open the address shown there in a browser and type the PIN. Give the computer a name, so that you know it in the list.
+
+It can show slides, clear or black the screens, plan the service, add or edit songs, and send messages. It cannot delete anything from the library, or change screens, accounts, keys, AI or other settings of the main computer. Changes appear on both. If both change the service at once, both changes are kept; if both edit the same song at once, the one saved last stays.
+
+**Remove** beside a name sends that computer out at once, and **New PIN** sends out all of them. **Leave**, at the top of the other computer, does the same from there. The main computer must stay on, with LAMP open. The connection is not encrypted, so use a network you trust. After ten wrong PINs a computer has to wait five minutes.
+
 ## Music director (MD mode)
 In **Settings › Connections**, choose **Music Director**, tick the switch and scan the code on the MD's phone or iPad, then type the PIN. On an iPad the chart stays in view beside or above the buttons; on a phone there are only buttons.
 
@@ -421,6 +431,18 @@ Each laptop keeps its own full copy, so nothing is lost if the Drive copy goes.
 ## Appearance and help
 
 **Settings › General** has six colour schemes, each with a light and a dark side, shown as previews: LAMP Classic, Sunday Coffee, Midnight Mocha, Olive Grove, Still Waters and Rose of Sharon. **Theme** there sets the app to follow your computer's dark or light mode, or to stay dark or light. Screens (the projector, confidence monitors) stay black. The phone remote is always dark. The musician phone view is dark by default and has Light mode and Dark mode in its corner button. The slide editor has the same colours. **Settings › Help** has a guided tour of the window, short step-by-step guides, quick fixes and answers to common problems.
+
+### Accessibility
+
+**Settings › General › Accessibility**:
+
+- **Text and buttons:** 100, 110, 125 or 150%. On a Mac also **View › Bigger Text** (Cmd and +) and **Smaller Text** (Cmd and -); on Windows and Linux, Ctrl with + or -. At 150% on a small screen, the window scrolls sideways; the **Simple** layout has the most room.
+- **Contrast:** High uses black, white and one strong colour. LAMP follows your computer's own setting unless you choose here.
+- **Movement in this window:** None stops sliding and fading in LAMP's own window. The slide changes on the projector stay as you set them.
+- **Do not rely on colour:** the live slide also says Live, and what is chosen has a line under it.
+- **No flashing:** the metronome never flashes the edge of a screen or phone, for everybody.
+
+**Without a mouse:** **Tab** goes to the next list or button, and the up and down arrows move in a list. **Enter** on a song or slide shows it in Preview; **Enter** again puts it live. **Shift + F10** opens its menu. **Space** is always the next slide. On a Mac, first turn on **Keyboard navigation** in System Settings › Keyboard, so that Tab reaches buttons. A screen reader (VoiceOver, Narrator) reads out what goes live.
 
 ## Troubleshooting
 

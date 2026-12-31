@@ -2,7 +2,9 @@
 // These files are plain scripts that share one set of names. Order (operator.html): core, songs, live, settings, song-editor, library, slides, bible, start.
 const $ = s => document.querySelector(s),
   $$ = s => [...document.querySelectorAll(s)],
-  api = (u, o) => fetch(u, o).then(r => r.json()).then(j => {
+  // this window is on another computer, which has joined the one LAMP runs on (server/desks.js): it may show, plan and add, and the rest is hidden (views.css) or refused
+  AWAY = !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname),
+  api = (u, o) => fetch(u, o).then(async r => { const j = await r.json(); if (AWAY && r.status === 403 && o && o.method && o.method !== 'GET') toast('That can only be done on the main computer.', 1); return j; }).then(j => {
     if (o && o.method && /^\/api\/(songs|pres)/.test(u)) { cache.clear(); setTimeout(redraw) }
     return j
   }),
@@ -213,8 +215,10 @@ const secMap = h => {
   return m
 };
 const keyName = k => !k ? '—' : k === '.' ? '.' : k.toUpperCase();
+// brings something into view up and down only: with large text the window can be scrolled sideways, and that is left alone
+const inView = (el, how) => { const w = document.scrollingElement, x = w.scrollLeft; el.scrollIntoView(how); w.scrollLeft = x; };
 // asks whether to carry on with changes that were not saved because LAMP or the computer stopped (the song editor, the slide editor)
-const askLeft = (title, at) => { const v = [title || 'Untitled', new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })]; let n = 0; return askYesNo(I18N.t('There are unfinished changes to “{}” from {}. Carry on with them?\n\nCancel opens it as it was last saved, and the unfinished changes are deleted.').replace(/\{(\d?)\}/g, (_, i) => v[i ? i - 1 : n++])); };
+const askLeft = (title, at) => { const v = [title || 'Untitled', new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })]; let n = 0; return askYesNo(I18N.t('There are unfinished changes to “{}” from {}. Carry on with them?').replace(/\{(\d?)\}/g, (_, i) => v[i ? i - 1 : n++]) + '\n\nCancel opens it as it was last saved, and the unfinished changes are deleted.'); };
 const flats = s => /\[[^\]]*[A-G]b/.test((s.lines || []).join('\n'));   // a chord written Bb is shown as Bb, not A#
 const card = (s, i, cls, show, lab = true, hk = false, x = null) => `<div class="card${cls}${lab?'':' cont'}${s.empty?' mt':''}" data-i="${i}" style="--c:${Chords.color(s.name)}">${lab?`<i class="chip">${E(s.empty?I18N.t(s.name):s.name)}</i>${hk&&tagOf(s.name,hk)?`<b class="hkt2" title="Hotkey">${E(tagOf(s.name,hk))}</b>`:''}`:''}${x&&window.View&&View.one?`<div class="mon">${stillBg(effBgOf(s,x,i))}<div class="in tx"><div>${Chords.html(s,0,show,flats(s),'',true)}</div></div></div>`:`<div class="ly">${Chords.html(s,0,show,flats(s),'',true)}</div>`}</div>`;   // x: the song, for the views that draw each slide as a picture
 

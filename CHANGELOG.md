@@ -1,5 +1,19 @@
 # Changelog
 
+## v3.3.0 - 2026-12-31
+- Accessibility settings, in Settings, General: larger text, high contrast, less movement, no reliance on colour, and no flashing
+- Text and buttons at 100, 110, 125 or 150%. On a Mac also in the View menu (Cmd + and Cmd -); on Windows and Linux, Ctrl + and Ctrl -
+- High contrast and "no movement" follow your computer's own settings unless you choose otherwise
+- "Do not rely on colour" marks the live slide with a word, and what is chosen with a line
+- "No flashing" stops the metronome flashing the edge of every screen and phone
+- LAMP can be used without a mouse: Tab to a list, arrows to move, Enter for Preview, Enter again to go live, Shift + F10 for the menu. Space is still the next slide
+- Enter on a button now presses that button; before, it sent Preview live
+- Screen readers hear what goes live, and the name of every list and button in the main window
+- Small texts that were too faint are clearer in every colour scheme
+- Two computers can work together: Settings, Connections, Computer gives an address and a PIN. The other computer opens it in a browser and can show slides, plan the service, and add or edit songs. It is off until you switch it on, and Remove or New PIN sends a computer out at once
+- If two computers change the same service at the same moment, both changes are kept
+- Groundwork for Lights and Mixer (not built yet): each will have its own window and run by itself, so a fault in one does not stop the slides
+
 ## v3.2.0 - 2026-12-31
 - Editing a presentation no longer loses anything: slides you did not touch stay exactly as they were, and changed slides keep their background, transition and "Points on click"
 - Moving, copying, adding or deleting slides under "Slide order and backgrounds" now changes the PowerPoint itself, so SmartArt, tables, charts and notes stay

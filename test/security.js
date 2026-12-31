@@ -9,7 +9,10 @@ process.on('unhandledRejection', e => { console.error('FAIL  LAMP would have sto
 let n = 0;
 (async () => {
   { const db = openDb(file); db.setSet('gemini', { key: 'old-gemini-key' }); db.close && db.close(); }
-  const port = await require('../server').start(file, 8700), HOST = '127.0.0.1:' + port, PHONE = '192.168.9.9:' + port;
+  // stands in for a part of LAMP that is still to come, such as Lights (server/parts.js)
+  const lights = path.join(home, 'lights.js'); fs.writeFileSync(lights, 'module.exports = ({ state, tell }) => { let s = { level: 0, starts: 0, ...state }; s.starts++; tell(s); return { do(m) { if (m.crash) process.exit(1); if ("level" in m) tell(s = { ...s, level: m.level }); } }; };');
+  const parts = [{ id: 'slides', name: 'Presentation', page: 'operator.html', ready: true }, { id: 'lights', name: 'Lights', page: 'lights.html', ready: true, run: lights }, { id: 'sound', name: 'Mixer', page: 'mixer.html' }];
+  const port = await require('../server').start(file, 8700, { parts }), HOST = '127.0.0.1:' + port, PHONE = '192.168.9.9:' + port;
   // one request, with whatever headers the check wants
   const ask = (p, { method = 'GET', body, host = HOST, ...headers } = {}) => new Promise((ok, no) => {
     const data = body === undefined ? null : Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
@@ -24,6 +27,28 @@ let n = 0;
     for (const p of ['/api/songs', '/api/songs/1', '/api/services', '/api/remote/setup', '/api/gemini', '/api/settings', '/api/drive', '/api/canva/status', '/api/net', '/api/info']) assert.strictEqual((await ask(p, { host: PHONE })).status, 403, p);
     for (const p of ['/api/songs', '/api/shell', '/api/go', '/api/remote/setup', '/api/songs/delete']) assert.strictEqual((await post(p, {}, { host: PHONE })).status, 403, p);
     assert.strictEqual((await ask('/api/songs', { host: 'evil.example:' + port })).status, 403);   // a website that points its own name at this computer
+  });
+  await t('another computer gets in only with its PIN, does only what it is allowed, and can be sent out at once (v3.3.0)', async () => {
+    const join = (b, o) => post('/api/join', b, { host: PHONE, ...o }), desks = async b => (b ? await post('/api/desks', b) : await ask('/api/desks')).j; assert.ok(/switched off/.test((await join({ pin: '123456' })).j.error), 'off until switched on');
+    const { pin } = await desks({ on: true, parts: ['slides'] }); assert.ok(/^\d{6}$/.test(pin)); assert.ok((await join({ pin: pin === '111111' ? '222222' : '111111' })).j.error); for (const x of [{ pin: { a: 1 } }, { pin: null }, {}, { pin: ['1'] }]) assert.ok((await join(x)).status === 400 || (await join(x)).j.error);
+    assert.strictEqual((await join({ pin }, { origin: 'https://evil.example' })).status, 403);
+    const r = await join({ pin, name: '<b>Desk</b>' }), set = String(r.h['set-cookie']); assert.ok(r.j.ok && /HttpOnly/.test(set) && /SameSite=Strict/.test(set)); const cookie = set.split(';')[0], as = { host: PHONE, cookie }, token = cookie.split('=')[1];
+    const saved = JSON.stringify(fs.readdirSync(home).filter(f => /\.(db|json|db-wal)$/.test(f)).map(f => fs.readFileSync(path.join(home, f), 'latin1'))); assert.ok(!saved.includes(token), 'the pass itself is not kept'); assert.ok(!JSON.stringify(await desks()).includes(token));
+    const songId = (await post('/api/songs', { title: 'Desk song', body: 'x' })).j.id; for (const p of ['/api/songs', '/api/songs/' + songId, '/api/services', '/api/settings', '/api/media', '/api/pres', '/api/info', '/api/parts', '/operator.html']) assert.strictEqual((await ask(p, as)).status, 200, p);
+    assert.strictEqual((await post('/api/go', { songId }, as)).status, 200); assert.strictEqual((await post('/api/songs', { title: 'Added', body: 'y' }, as)).status, 200);
+    // every route there is: what is not on the short list is refused
+    const YES = /^(GET |POST |)\/api\/(go|msg|songs|services|services\/(open|add|new|items)|settings|general|facets|media|fonts|pres|deck\/frames|live|history|songs\/(like|index|words|\*)|pres\/(\*|:id)|songs\/:id|bible\/\*)$/;
+    for (const k of require('../server/api').routes()) { const [m, p] = k.includes(' ') ? k.split(' ') : ['POST', k]; if (YES.test(k) && m !== 'DELETE') continue; if (k === 'GET /api/qr') continue; const s = (await ask(p.replace(':id', '1').replace('*', 'x'), { method: m, body: m === 'GET' ? undefined : {}, ...as })).status; assert.strictEqual(s, 403, k + ' gave ' + s); }
+    for (const [m, p] of [['POST', '/api/general'], ['POST', '/api/history'], ['POST', '/api/media'], ['POST', '/api/pres'], ['POST', '/api/bible/import'], ['POST', '/api/bible/delete'], ['DELETE', '/api/songs/' + songId], ['POST', '/api/desks'], ['POST', '/api/msg/quick']]) assert.strictEqual((await ask(p, { method: m, body: {}, ...as })).status, 403, m + ' ' + p);
+    assert.strictEqual((await post('/api/go', { songId }, { ...as, origin: 'https://evil.example' })).status, 403); assert.strictEqual((await ask('/api/songs', { host: PHONE, cookie: 'lamp_desk=' + '0'.repeat(64) })).status, 403); assert.strictEqual((await ask('/operator.html', { host: PHONE })).status, 302);
+    const line = c => new Promise((ok, no) => { const w = new WebSocket('ws://127.0.0.1:' + port + '/?desk', { headers: { host: PHONE, ...(c ? { cookie: c } : {}) } }); w.got = []; w.on('message', d => w.got.push(JSON.parse(d))); w.on('close', () => { w.shut = true; }); w.on('open', () => ok(w)); w.on('error', no); });
+    const w = await line(cookie), bad = await line(); await post('/api/go', { blank: false }); w.send(JSON.stringify({ type: 'go', blank: true })); await wait(150); assert.strictEqual((await ask('/api/live')).j.blank, true, 'its open line shows and hides'); bad.send(JSON.stringify({ type: 'go', blank: false })); w.send(JSON.stringify({ type: 'go', slide: { a: 1 } })); await wait(150); assert.strictEqual((await ask('/api/live')).j.blank, true, 'without the pass it does not');
+    // a part in a process of its own: only those let into it; it comes back after a crash with what it knew, and the slides go on
+    assert.ok(!w.got.some(m => m.type === 'part'), 'not let into Lights yet'); w.send(JSON.stringify({ type: 'part', part: 'lights', do: { level: 9 } })); const seat = (await desks()).seats[0]; assert.strictEqual(seat.name, '<b>Desk</b>'); assert.ok(seat.here); await desks({ seat: seat.id, parts: ['slides', 'lights'] }); await wait(150); assert.ok(w.shut, 'connects again when its parts change');
+    const v = await line(cookie), last = () => v.got.filter(m => m.type === 'part').pop(); await wait(100); assert.strictEqual(last().state.level, 0); v.send(JSON.stringify({ type: 'part', part: 'lights', do: { level: 7 } })); await wait(150); assert.strictEqual(last().state.level, 7);
+    for (const x of [null, 5, 'x', [], { __proto__: 1 }]) v.send(JSON.stringify({ type: 'part', part: 'lights', do: x })); v.send(JSON.stringify({ type: 'part', part: 'nothing', do: {} })); v.send(JSON.stringify({ type: 'part', part: 'lights', do: { crash: 1 } })); await wait(150); assert.strictEqual(last().up, false); for (let i = 0; i < 40 && !last().up; i++) await wait(50); assert.ok(last().up && last().state.level === 7 && last().state.starts === 2, JSON.stringify(last())); await alive();
+    await desks({ remove: seat.id }); await wait(150); assert.ok(v.shut); assert.strictEqual((await ask('/api/songs', as)).status, 403, 'removed'); const again = String((await join({ pin })).h['set-cookie']).split(';')[0]; assert.strictEqual((await ask('/api/songs', { host: PHONE, cookie: again })).status, 200); await desks({ newPin: true }); assert.strictEqual((await ask('/api/songs', { host: PHONE, cookie: again })).status, 403, 'a new PIN'); bad.terminate();
+    let locked; for (let i = 0; i < 11; i++) locked = (await join({ pin: '000000' })).j.error; assert.ok(/Too many/.test(locked)); await desks({ on: false }); await post('/api/go', { blank: false });
   });
   await t('other websites cannot use LAMP through the browser', async () => {
     assert.strictEqual((await post('/api/songs', { title: 'x' }, { origin: 'https://evil.example' })).status, 403);

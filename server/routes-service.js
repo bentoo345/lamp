@@ -1,5 +1,5 @@
 // Services, what is live, messages, Recently deleted, the song history and music. How routes work: see api.js
-const openOS = require('../lib/platform'), spotify = require('../lib/spotify');
+const openOS = require('../lib/platform'), spotify = require('../lib/spotify'), merge = require('../lib/merge');
 // Spotify and other music links: https addresses, or spotify: ones as the app copies them
 const musicLink = s => {
   s = String(s || '').trim().slice(0, 500); if (spotify.uri(s) && s.startsWith('spotify:')) return s;
@@ -13,7 +13,9 @@ module.exports = ({ db, live, files, drive, changed, exported }) => {
   const linkOf = id => { const r = db.mediaGet(+id); return r && r.type === 'link' ? musicLink(r.file) : ''; };
   return {
     'GET /api/services': all,
-    'POST /api/services': async q => save(await q.body()),
+    'POST /api/services': async q => {   // was: the items this window started from. If another window or computer has changed them since, the two are put together, as for Google Drive
+      const { was, ...b } = await q.body(), cur = was && b.items && b.uid && db.service(b.uid), keyed = l => l.every(x => x && x.k); if (!cur || JSON.stringify(cur.items) === JSON.stringify(was) || ![was, cur.items, b.items].every(keyed)) return save(b);
+      return { ...save({ ...b, items: merge.list(was, b.items, cur.items, true) }), both: true }; },
     'GET /api/services/items': q => db.service(q.get('uid')) || GONE,   // one service, without opening it
     'POST /api/services/open': async q => { const b = await q.body(); if (b.uid && !db.service(b.uid)) return GONE; db.setSet('service.open', b.uid || ''); return all(); },
     'POST /api/services/add': async q => { const b = await q.body(), s = db.service(b.uid); return s && Array.isArray(b.items) ? save({ uid: s.uid, items: [...s.items, ...b.items] }) : GONE; },   // to a service that need not be the one that is open
