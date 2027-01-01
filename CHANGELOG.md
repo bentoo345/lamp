@@ -1,5 +1,8 @@
 # Changelog
 
+## v4.2.2 - 2027-01-01
+- Fixed: 4.2.0 and 4.2.1 had no Windows or Linux downloads. This version has them again, with everything from both
+
 ## v4.2.1 - 2027-01-01
 - Fixed: the lamp on the loading window had turned orange all over. It is dark with an orange flame again, like the app's icon (light with an orange flame in dark mode)
 

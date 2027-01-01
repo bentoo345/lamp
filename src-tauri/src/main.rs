@@ -346,13 +346,14 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn main() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+    let b = tauri::Builder::default();
+    #[cfg(target_os = "macos")]   // only the Mac has this: a page that macOS ended, for want of memory or after a fault, starts again by itself
+    let b = b.on_web_content_process_terminate(|w| { let _ = w.reload(); });
+    b.plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(w) = app.get_webview_window("main") { let _ = w.unminimize(); let _ = w.set_focus(); }
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .on_web_content_process_terminate(|w| { let _ = w.reload(); }) // macOS ended a page, for want of memory or after a fault: it starts again by itself
         .on_menu_event(|app, e| chosen(app, e.id().as_ref()))
         .setup(|app| start(app.handle()))
         .build(tauri::generate_context!())
