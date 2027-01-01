@@ -1,5 +1,8 @@
 # Changelog
 
+## v4.2.1 - 2027-01-01
+- Fixed: the lamp on the loading window had turned orange all over. It is dark with an orange flame again, like the app's icon (light with an orange flame in dark mode)
+
 ## v4.2.0 - 2027-01-01
 - A remote for the lights: whoever does them walks round the room with a phone, plays presets, points lights by tapping a plan, and sets levels. It has its own page and PIN, apart from the remote, the music director and the worship leader: neither side can get into the other
 - Settings, Connections shows what belongs to the part in front: Musicians, Music Director, Worship Leader, Remote and Computer in Presentation; Remote and Computer in Lights
