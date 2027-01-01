@@ -47,6 +47,7 @@ module.exports = ({ files, fonts, live, remote, canva }) => {
   return async (req, res, u, own, seat) => {
     const p = u.pathname, local = own || !!(seat && seat.parts.includes('slides')); let m;
     if (p === '/operator.html' && !local) { res.writeHead(302, { Location: '/join.html', 'Cache-Control': 'no-store' }); return res.end(); }   // the main window opens elsewhere only on a computer that has joined (desks.js)
+    if (p === '/lights.html' && !own && !(seat && seat.parts.includes('lights'))) { res.writeHead(302, { Location: '/join.html', 'Cache-Control': 'no-store' }); return res.end(); }
     if (p === '/canva/callback' && own) {   // Canva sends the browser back here after sign-in
       let msg = 'Signed in to Canva. You can close this tab and go back to LAMP.'; try { await canva.callback(u.searchParams); } catch (e) { msg = String(e.message || e); } return page(res, msg);
     }
@@ -60,8 +61,11 @@ module.exports = ({ files, fonts, live, remote, canva }) => {
       const f = /^pdf(\.worker)?\.min\.mjs$/.test(path.basename(p)) && pdfjsFile(path.basename(p)); if (!f) return stop(res, 404, 'pdfjs-dist not installed');
       res.writeHead(200, { 'Content-Type': MIME['.mjs'] }); return send(res, f);
     }
+    if (/^\/vendor\/three\/three\.(module|core)\.js$/.test(p)) {   // the 3D stage of the lights
+      const f = path.join(ROOT, 'node_modules/three/build', path.basename(p)); if (!isFile(f)) return stop(res, 404); res.writeHead(200, { 'Content-Type': MIME['.mjs'], 'Cache-Control': 'max-age=86400' }); return send(res, f);
+    }
     if (p.startsWith('/media/')) return media(req, res, u, local);
-    const f = path.join(PUB, p === '/' ? (own ? 'operator.html' : 'stage.html') : p === '/join' ? 'join.html' : p), look = p.startsWith('/deckcraft/') && ['GET', 'HEAD'].includes(req.method) && u.searchParams.get('look');
+    const f = path.join(PUB, p === '/' ? (own ? 'operator.html' : 'stage.html') : p === '/join' ? 'join.html' : p === '/light' ? 'lights-remote.html' : p), look = p.startsWith('/deckcraft/') && ['GET', 'HEAD'].includes(req.method) && u.searchParams.get('look');
     if (!f.startsWith(PUB + path.sep)) return stop(res, 404, 'Not found');
     if (f.endsWith('.wasm') && deckTheme.zip(f)) { const o = deckTheme.unpack(f, look); res.writeHead(200, { 'Content-Type': MIME['.wasm'], 'Content-Length': o.size, 'Cache-Control': FOREVER }); return req.method === 'HEAD' ? res.end() : o.pipe(res); }   // as packed in the app
     if (!isFile(f)) return stop(res, 404, 'Not found');

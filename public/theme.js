@@ -23,5 +23,9 @@
   let high = false;
   const look = () => { root.dataset.look = high ? HIGH.id : LOOKS.some(l => l.id === localStorage.glook) ? localStorage.glook : ''; };
   window.LOOKS = LOOKS; window.lookNow = () => high ? HIGH : LOOKS.find(l => l.id === (localStorage.glook || '')) || LOOKS[0]; window.setContrast = on => { high = on; look(); }; window.setLook = v => { localStorage.glook = v; look(); };
-  look(); ap(); d.addEventListener('change', ap); window.setTheme = m => { localStorage.gtheme = m; ap(); };
+  // Lights, in the same window or its own, has no access.js: it takes high contrast and "no movement" from here
+  const more = matchMedia('(prefers-contrast: more)'), less = matchMedia('(prefers-reduced-motion: reduce)'), still = () => { if (root.dataset.part !== 'lights') return; let o = {}; try { o = JSON.parse(localStorage.gaccess || '{}') || {}; } catch {} const is = (v, sys) => v ? v === 'on' : sys.matches; high = is(o.contrast, more); root.toggleAttribute('data-still', is(o.move, less)); };
+  const all = () => { still(); look(); ap(); };
+  all(); for (const m of [d, more, less]) m.addEventListener('change', all); window.setTheme = m => { localStorage.gtheme = m; ap(); };
+  addEventListener('storage', e => { if (!e.key || ['gtheme', 'glook', 'gaccess'].includes(e.key)) all(); });   // changed in LAMP's other page or window
 })();

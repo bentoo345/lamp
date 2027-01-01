@@ -62,7 +62,7 @@ body,button,input,select,textarea,#hd h3{font-family:-apple-system,BlinkMacSyste
 <main id="v_pres" hidden><input id="pq" type="search" placeholder="Search presentations"><div id="plist"></div></main>
 <main id="v_media" hidden><input id="mdq" type="search" placeholder="Search media"><div id="mlist"></div></main></div>
 <p id="err" role="alert"></p>
-<script src="/i18n.js"></script><script src="/line.js"></script><script src="/chords.js"></script><script src="/swatch.js"></script><script src="/corner.js"></script><script src="/team.js"></script><script>
+<script src="/i18n.js"></script><script src="/line.js"></script><script src="/chords.js"></script><script src="/swatch.js"></script><script src="/pin.js"></script><script src="/corner.js"></script><script src="/team.js"></script><script>
 const $=id=>document.getElementById(id);
 let at='',pin='',st={},n=0,drawn='',pres=[],pk='',books=null;try{pin=localStorage.getItem('lpin')||''}catch{}
 async function call(o){try{const r=await(await fetch('/api/remote',{method:'POST',body:JSON.stringify({...o,pin})})).json();$('err').textContent=r.error||'';if(r.denied){$('app').hidden=true;$('login').hidden=false;pin=''}return r}catch{$('err').textContent='Cannot reach LAMP. Check the Wi-Fi.';return{error:1}}}

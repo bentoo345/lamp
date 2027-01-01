@@ -1813,6 +1813,7 @@ dependencies = [
 name = "lamp"
 version = "0.0.0"
 dependencies = [
+ "block2",
  "objc2",
  "serde_json",
  "tauri",

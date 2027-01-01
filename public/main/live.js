@@ -606,6 +606,7 @@ const offline = on => {
     d.id = 'offl';
     d.setAttribute('role', 'alert');
     d.textContent = 'Connection to LAMP lost. Trying again…';
+    if (window.Parts && Parts.home) Parts.home(d);
     document.body.append(d)
   }, 1500)
 };
@@ -617,7 +618,7 @@ function connect() {
     const m = JSON.parse(e.data);
     if (m.type === 'mic') return window.Mic && Mic.heard(m, ws); if (m.type === 'extras') return window.Extras && Extras.draw(m);
     if (m.type === 'pad') return window.Pad && Pad.play(m);
-    if (m.type === 'part') return window.Parts && Parts.hear(m); if (m.type === 'desks') return window.Join && Join.load();
+    if (m.type === 'part') return window.Parts ? Parts.hear(m) : (window.early = window.early || []).push(m); if (m.type === 'desks') return window.Join && Join.load();
     if (m.type === 'midi') { if (window.Midi) Midi.draw(m) } else if (m.type === 'heard') { if (window.Listen) Listen.heard(m) } else if (m.type === 'library') { if (window.Services) Services.library() } else if (m.type === 'kept') { if (window.Services) Services.kept(m) } else if (m.type === 'state') {
       if (!Chords.deck(m)) return ws.close();   // the slides that this window already has
       if (!!m.practice !== !!(window.Sunday && Sunday.practising)) return;   // sent just before practice began or ended
@@ -642,6 +643,7 @@ function connect() {
       lvStep = m.step || 0;
       if (cur) svcAt = svcIdx();
       blank = m.blank;
+      if (window.Panic) Panic.heard(blank);
       clr = !!m.clear;
       if (document.activeElement !== $('#fade')) $('#fade').value = m.fade || 0;
       renderLive();

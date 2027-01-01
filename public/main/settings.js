@@ -83,14 +83,15 @@ function openSettings() {
   capKey = null;
   drawMap();
   $('#st_tabs [data-t="ge"]').click();
-  std.showModal()
+  std.showModal();
+  if (window.Parts) Parts.dress()
 }
 std.addEventListener('close', () => { capKey = null });
 $('#st_tabs').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
   $$('#st_tabs button').forEach(x => { x.classList.toggle('on', x === b); $('#st_' + x.dataset.t).hidden = x !== b });
-  if (b.dataset.t === 'nw') nwOpen();
+  if (b.dataset.t === 'nw' && !AWAY) nwOpen();
   if (b.dataset.t === 'ai') aiOpen()
 };
 std.onchange = e => {
@@ -167,7 +168,7 @@ function nwDraw() {
   if (fw && fw.blockAll) warn.push('<b style="color:var(--bad)">The Mac’s firewall is set to “Block all incoming connections”, so no phone can connect.</b> Turn it off in System Settings › Network › Firewall › Options.');
   else if (fw && fw.on) warn.push('The Mac’s firewall is on. If phones cannot connect, open System Settings › Network › Firewall › Options and make sure LAMP is set to “Allow incoming connections”.');
   if (!c.length && onWifi) warn.push('If a phone on this same Wi-Fi cannot open the page, the Wi-Fi is probably blocking devices from reaching each other (see below).');
-  $('#nw_ph').innerHTML = (c.length ? c.length + ' phone' + (c.length > 1 ? 's' : '') + ' connected: ' + c.map(x => E(x.ip) + (x.via ? ' (' + E(x.via) + ')' : '')).join(', ') : 'No phones connected yet. Scan the code on a phone to test.') + warn.map(w => '<div style="margin-top:6px">' + w + '</div>').join('')
+  $('#nw_ph').innerHTML = (Join.lit ? '' : c.length ? c.length + ' phone' + (c.length > 1 ? 's' : '') + ' connected: ' + c.map(x => E(x.ip) + (x.via ? ' (' + E(x.via) + ')' : '')).join(', ') : 'No phones connected yet. Scan the code on a phone to test.') + warn.map(w => '<div style="margin-top:6px">' + w + '</div>').join('')
 }
 function nwNet() {
   const i = nwData && nwData.internet;

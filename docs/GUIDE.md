@@ -6,13 +6,14 @@ Everything LAMP does, and how. New here? Start with [Using LAMP](#using-lamp). T
 
 **Services and songs:** [Services](#services) · [Search and Bibles](#search-and-bibles) · [Themes for songs](#themes-for-songs) · [Text style](#text-style) · [Two languages on one slide](#two-languages-on-one-slide) · [Adding songs from the web](#adding-songs-from-the-web) · [YouTube videos](#youtube-videos) · [Animated Canva slides](#animated-canva-slides)
 
-**Screens and phones:** [Layouts](#layouts) · [Added screens](#added-screens) · [The main screen and slide fonts](#the-main-screen-and-slide-fonts) · [Musicians' phones](#musicians-phones) · [Pad](#pad) · [Metronome](#metronome) · [Phone remote and messages](#phone-remote-and-messages) · [Another computer](#another-computer) · [Music director (MD mode)](#music-director-md-mode) · [MIDI (Mac)](#midi-mac) · [Without a router: your own network for the band](#without-a-router-your-own-network-for-the-band)
+**Screens and phones:** [Layouts](#layouts) · [Added screens](#added-screens) · [Lights (beta)](#lights-beta) · [The main screen and slide fonts](#the-main-screen-and-slide-fonts) · [Musicians' phones](#musicians-phones) · [Pad](#pad) · [Metronome](#metronome) · [Phone remote and messages](#phone-remote-and-messages) · [Another computer](#another-computer) · [Music director (MD mode)](#music-director-md-mode) · [MIDI (Mac)](#midi-mac) · [Without a router: your own network for the band](#without-a-router-your-own-network-for-the-band)
 
 **AI and assistants:** [LAMP AI (the built-in assistant)](#lamp-ai-the-built-in-assistant) · [Listening](#listening) · [AI assistants (MCP)](#ai-assistants-mcp)
 
 **Keeping it all safe:** [Google Drive sync](#google-drive-sync) · [Appearance and help](#appearance-and-help) · [Troubleshooting](#troubleshooting) · [Updating](#updating) · [Your data](#your-data)
 
 ## Features
+- **Lights (beta):** work the stage lights from LAMP, see them in 3D, and let them follow the slides.
 - **Slide editor:** press ✎ on any presentation to edit it in a full PowerPoint-style editor (DeckCraft), then **Done**. Your fonts are loaded for you, and PowerPoint animations and transitions are kept. Tables and charts are drawn for the projector as you save; a few other items (such as SmartArt) stay in the file but do not show. Right-click a presentation for slide order, backgrounds and video-slide settings. The editor is downloaded once, on first start or build (`npm run deckcraft` repeats it). **Done** saves and **Cancel** discards. The editor follows LAMP's light or dark setting.
 - **Appearance:** Settings > General has six colour schemes with previews. The slide editor follows them.
 - **Empty first slide:** a song without an *Intro* section goes live on its background with no words; press **Next** for the first words. Add an Intro section to leave it out. If you searched for words, a double-click still jumps to the slide that has them.
@@ -250,7 +251,7 @@ Phones can also flash the edge of the screen on the beat (tick **Flash the scree
 A soft chord that goes on under the music, for prayer or between songs. It comes from the loudspeakers of the LAMP computer. Press **Start** on the **Pad** tile, under Metronome. It has the key of the live song, and glides to the next key when another song goes live; press the key to choose another and keep it there. The slider is its volume. It has only the root and the fifth, so it fits major and minor. The music director has the same: press the tempo at the top of their page, then **Pad**. Musicians, the worship leader and the phone remote do not have it.
 
 ## Metronome
-The metronome follows the live song's **tempo and time signature** (the song's **Details** tab; SongSelect PDFs fill both in). A song without both, a presentation or a media item has no metronome. **Stop** turns it off until you press **Start**. **−**, **+** and **Tap** adjust the tempo for the moment without changing the song.
+The metronome follows the live song's **tempo and time signature** (the song's **Details** tab; SongSelect PDFs fill both in). A song without both, a presentation or a media item has no metronome. **Stop** turns it off until you press **Start**. While no beat is possible, the button says **Turn off** or **Turn on** instead, for the songs to come, and the note under it says what is missing. **−**, **+** and **Tap** adjust the tempo for the moment without changing the song.
 
 A new song starts on beat one, at its own tempo. **Settings › General** sets the sound, pitch and loudness of the first beat and of the others for every device, and can also play the click on this computer.
 
@@ -274,11 +275,75 @@ The remote is off by default and **New PIN** replaces the old one. The connectio
 
 The version you are running is shown at the bottom of **Settings**.
 
+## Lights (beta)
+LAMP can work the stage lights and show them in 3D, so that you can prepare at home. Open them with **Lights** at the top of the window, or choose **Lights** when LAMP opens. In the Simple layout, choose it in **Settings › General**, **When LAMP opens**.
+
+**New to stage lights?** Most of them listen to a signal called DMX. A *channel* is one number from 0 to 255, for example how much red. A light uses a few channels in a row, and its *address* is the first of them. Its *mode* says how many it uses. You set the address and the mode on the light itself, usually with small buttons at the back. LAMP tells you which.
+
+**Try it first:** press **Try an example room**. Nothing is sent anywhere.
+
+**Your own lights**, under **Set up**:
+1. Press **+ Add lights** and type the maker or name on the label. Choose the mode, how many, and where they hang. Not in the list? Choose a plain light such as *LED par, RGBW*, or press **Mine is not here** and say what each channel does.
+2. Click a light in the list. LAMP shows the address and mode to set on it. **Blink it** helps you find it in the room.
+3. Drag the lights to their places in the picture. The size of your room is under **Virtual room**.
+4. In Lights, open **Settings › Connections** and choose a network box (Art-Net or sACN) or a USB box that works like the ENTTEC DMX USB Pro. A plain USB cable without a box inside does not work.
+5. Press **Send to lights**. Until then everything stays in the picture. LAMP asks for this again each time it opens.
+
+**Which light is which?** A light cannot tell LAMP where it hangs: DMX goes one way, like a radio station. Every light on the cable hears everything and listens only to its own channels. So you match them once, under **Set up**, with **Send to lights** on:
+- **Match the lights…** blinks them one by one. If another light blinks than the one with the ring, click that light in the picture, and the two change places.
+- **Find a light's address…** is for a light whose address nobody knows. LAMP switches parts of the signal on and off and asks what you see, about ten times. Unplug fog machines first; moving heads may turn, and lights may flash.
+- A *universe* is one cable with 512 channels. Most churches need one. **How does this work?** shows it in a picture.
+
+**With another lighting desk** (such as an Avolites): only one may work a light at a time, or the lights flicker. Use one or the other, or let LAMP's signal go into the desk, if the desk can take Art-Net or sACN in.
+
+**Show:** press a preset and the lights go straight to it. The dashed buttons lie on top of a preset; **Big hit** works while you hold it. **Follow the slides** changes the preset by itself with each verse, chorus and bridge. A preset you press yourself stays until the next part. In the list on the right, give one part of one song a preset of its own. **Blackout** makes everything dark; **Freeze** keeps the lights exactly as they are. **Previous slide** and **Next slide** move the slides, so that one person can do both.
+
+**Panic**, at the top beside the clock: plain warm light on the stage, house lights up, and nothing moves, flashes or smokes. **Back to the show** returns to the preset you had. It does not touch the slides; Presentation has a Panic button of its own.
+
+**Remote for the lighting engineer:** in Lights, open **Settings › Connections › Remote**, tick **Allow a lighting remote**, scan the code with a phone on the same Wi-Fi and type the PIN.
+- **Presets:** press one, or hold **Big hit**. **Follow the slides**, **Blackout** and **Freeze** are below.
+- **Lights:** the room from above. Choose lights or a group, then tap the plan where they should shine, for example where you stand. The arrows move that place a little: say whether you face the stage or the seats, so that left is your left. **Where it hangs** moves the light in the picture. **Blink** shows which light it is. Then **Save in** the preset, or **Forget changes**. Only moving heads turn by themselves; for other lights this changes the picture.
+- **Levels:** the master, house lights, haze, fog and each group.
+
+This remote has its own PIN and opens nothing of the slides or the band, and their PINs open nothing here. It cannot press **Send to lights** or change addresses.
+
+**Keys:** 1 to 9 for the presets and B for blackout. To choose your own, open **Settings › Hotkeys** in Lights, press a key and choose what it does: a preset, an effect, Blackout, Freeze, or the next slide. Or press a preset's **⋯**, then **Hotkey**. Each preset shows its key. The left and right arrows move the slides. The keys work while Lights is in front.
+
+**Change a button:** press its **⋯** for the name, the colour, the fade and the parts of a song that bring it. **Change its lights…** opens it in Presets.
+
+**Faders** (beside **Buttons**) set how much of its light a group gives, in every preset, in percent. **Each** opens the single lights. Double-click a fader for 100%. The green bar is what the light gives now.
+
+**Tempo:** the lights first go straight to the next preset. Once they are there, the song's tempo (BPM) moves them. **Gently**: the back lights breathe together. **Fully**: light runs along them, and the heads sweep in the chorus. The front lights keep still, so that faces stay lit. Choose this, or **Not at all**, under **Settings › General** in Lights. Presets with effects of their own are left alone.
+
+**Presets:** press one to start from it, choose lights, and change their brightness and colour. For moving heads, press **Point at a place** and click on the stage. Then **Update** the preset or **Save as new**. The presets LAMP made follow your lights when you add more; one that you have changed stays as you made it. **From the song's background** offers the main colours of what is on the screen.
+
+**Virtual room:**
+- Drag a singer, an instrument or a screen from the list into the picture. There are acoustic, electric and bass guitars, a keyboard, an organ, a piano and drums. Drag anything in the picture to move it, lights too. It lines up with the middle and with other things; hold Alt to place it freely.
+- Turn a thing at its green knob, or press R. Arrow keys move it a little, Cmd+D makes another one, Delete removes it.
+- Click beside everything to see the orange knobs: they make the stage wider, deeper or higher. **Whole room**, **From above** and **From a seat** are in the corner of the picture. For a seat, click a place on the small plan, or choose Front, Middle or Back.
+- **Ready-made stages:** band, acoustic, choir, preaching or empty. Screens, seats and lights stay. **Undo** takes it back.
+- **Screens:** choose how many, and what each one shows: the main screen, a screen you added in Presentation under **Screens**, or nothing. The picture shows what LAMP really shows at this moment. Say whether it is an **LED screen or TV**, which lights the stage in front of it, or a **Projection**, which fades when stage light or house lights fall on it.
+- **House lights:** the slider shows the room brighter or darker. If your house lights are on DMX, add them under **Set up** and tick **This is a house light**: they then follow the slider, and no preset or blackout changes them.
+- **Shadows** come from the strongest lights. With **Quality** on **Light** there are none, and they do not fall on a scan of your room.
+
+**Your real room (beta):** walk round your church with a scanning app such as Scaniverse or Polycam. Save the scan as a Gaussian splat (.ply, .splat or .spz), bring it to this computer, and press **Choose a scan…** under Virtual room. Then turn and move it until the band stands on your stage. **Set the size…**: click both ends of something you know the length of, such as a door, and type its real length. The scan stays on this computer and is not synced. LAMP keeps the 1.2 million most visible spots of a bigger scan. If the picture becomes slow, choose **Light** under **Quality** in the settings.
+
+**Fog, haze and strobe:** a fog machine runs only while you hold its button, for 15 seconds at most. A hazer follows the **Haze** slider. Strobe is off until you allow it in the settings: fast flashing can cause a seizure in some people. The effects never flash faster than twice a second.
+
+**With a Google account**, your lights, presets, keys and virtual room are the same on every computer that signs in. The newest change wins; the one it replaces is kept beside your library. The light box and a scan of the room stay on each computer.
+
+**Settings** is the same window as in Presentation, with the cards for the lights on top. **Help** there has a tutorial.
+
+**MIDI pads** can press presets: see [MIDI](#midi-mac). **An iPad or another computer** can work the lights: see [Another computer](#another-computer), and tick Lights there.
+
+Lights are in beta. Rehearse with them first, and keep your present way of working the lights ready.
+
 ## Another computer
 Two or more computers can work with the same LAMP: one shows the slides while another plans the service or fixes a song.
 
 1. On the main computer, open **Settings › Connections**, choose **Computer** and tick **Allow another computer**.
-2. On the other computer, on the same Wi-Fi, open the address shown there in a browser and type the PIN. Give the computer a name, so that you know it in the list.
+2. On the other computer, on the same Wi-Fi, open LAMP and choose **Work with another computer** on the start page (or in **Settings › Connections**). Pick the main computer, or type its address, then type the PIN. Give the computer a name, so that you know it in the list. A computer or tablet without LAMP can open the address in its browser instead.
+3. Choose Presentation or Lights, if it may control both. **Back to my own LAMP** returns to its own library.
 
 It can show slides, clear or black the screens, plan the service, add or edit songs, and send messages. It cannot delete anything from the library, or change screens, accounts, keys, AI or other settings of the main computer. Changes appear on both. If both change the service at once, both changes are kept; if both edit the same song at once, the one saved last stays.
 
@@ -453,6 +518,8 @@ Each laptop keeps its own full copy, so nothing is lost if the Drive copy goes.
 **Without a mouse:** **Tab** goes to the next list or button, and the up and down arrows move in a list. **Enter** on a song or slide shows it in Preview; **Enter** again puts it live. **Shift + F10** opens its menu. **Space** is always the next slide. On a Mac, first turn on **Keyboard navigation** in System Settings › Keyboard, so that Tab reaches buttons. A screen reader (VoiceOver, Narrator) reads out what goes live.
 
 ## Troubleshooting
+- **Something goes wrong during a service:** press **Panic**, at the top beside the clock. The screens go black, and music, pad, metronome and messages stop. **Back to the show** brings the slide back; start the sound again yourself. In the Simple layout there is no Panic button: use **Black**.
+- **A window looks wrong or does not answer:** press Cmd+R (Ctrl+R on Windows and Linux). You come back to the same part, and the slides, lights and phones go on meanwhile. On a Mac this also works when the window has frozen. On Windows and Linux, close a frozen LAMP and open it again.
 
 - **No GitHub Release appeared (project owner):** open `autopublish.log` in the project folder. The usual reasons are that `gh` is not installed or not signed in (`brew install gh`, then `gh auth login`), or that GitHub has newer changes (click Pull origin in GitHub Desktop).
 - **AI cannot find or read a song on the web:** the computer must be online, and some sites block automated readers. Paste a link to a chord page into the chat, copy the song itself and paste that, or use **Add song**.

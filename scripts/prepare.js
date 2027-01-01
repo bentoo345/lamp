@@ -51,7 +51,8 @@ for (const p of ['@napi-rs', 'better-sqlite3/deps', 'better-sqlite3/src', ...['i
 for (const f of fs.readdirSync(modules, { recursive: true })) if (/\.(map|d\.[mc]?ts)$/.test(f)) drop(f);
 // v3.6: fonts: LAMP opens one file of each family (server/pages.js, lib/export.js); and what other packages carry for programmers
 for (const d of fs.readdirSync(path.join(modules, '@fontsource-variable'))) for (const f of fs.readdirSync(path.join(modules, '@fontsource-variable', d), { recursive: true })) if (/\.(woff2?|css|scss)$/.test(f) && !f.endsWith('-latin-wght-normal.woff2')) drop(path.join('@fontsource-variable', d, f));
-for (const p of ['pdfjs-dist/standard_fonts', 'pako/dist', 'pngjs/coverage', 'pngjs/browser.js', 'pngjs/test', 'node-addon-api', 'qrcode/build', 'argparse/dist']) drop(p);
+for (const f of fs.readdirSync(path.join(modules, 'three/build'))) if (!/^three\.(core|module)\.js$/.test(f)) drop('three/build/' + f);   // v4.0: the 3D stage needs two files
+for (const p of ['three/src', 'three/examples', 'pdfjs-dist/standard_fonts', 'pako/dist', 'pngjs/coverage', 'pngjs/browser.js', 'pngjs/test', 'node-addon-api', 'qrcode/build', 'argparse/dist']) drop(p);
 // Node carries a list of names that is only for finding faults in Node itself: about a quarter of it. If anything goes wrong, Node is packed as it came
 if (process.platform !== 'win32') {
   const slim = node + '.slim', run = (c, a) => execFileSync(c, a, { stdio: 'ignore' });

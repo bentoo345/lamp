@@ -1,5 +1,69 @@
 # Changelog
 
+## v4.2.0 - 2027-01-01
+- A remote for the lights: whoever does them walks round the room with a phone, plays presets, points lights by tapping a plan, and sets levels. It has its own page and PIN, apart from the remote, the music director and the worship leader: neither side can get into the other
+- Settings, Connections shows what belongs to the part in front: Musicians, Music Director, Worship Leader, Remote and Computer in Presentation; Remote and Computer in Lights
+- Panic button in both parts. Presentation: black screens, and music, pad, metronome and messages stop. Lights: plain light on the stage, house lights on, and nothing moves or flashes. Back to the show undoes it
+- Cmd+R (Ctrl+R) starts the window again in Lights too, and you come back to the same part. On a Mac it also works when the window has frozen
+- Lights has the clock at the top, in the same place as in Presentation
+- Virtual room: acoustic, electric and bass guitar, keyboard, organ, drums and piano can be told apart, and the guitars are held the right way round
+- Shadows on the stage, the instruments and the people, from the three strongest lights
+- A screen can be an LED screen or a projection: an LED screen lights the stage in front of it, a projection is washed out by stage light and house lights
+- House lights (they were called Room light), with a slider. Lights on DMX can be marked as house lights, and then no preset, blackout or master changes them
+- From a seat: choose a place on a plan and see the stage from there. The buttons for the view have a new look
+
+## v4.1.3 - 2027-01-01
+- Fixed: Lights kept its old theme, colours, contrast or movement setting when you changed them in Settings while it was already open
+- Fixed: the picture in the editor of the main screen, and of an added screen, was empty while no song was live. It shows the sample verse again, and a live presentation is now shown too
+- Fixed: the boxes for importing a Bible ran past the edge of their column
+- Lights: the list of lights is longer and shows that it scrolls, and the text on "New preset" is no longer cut off
+- No blue outline round the whole Settings window after pressing a key
+- The metronome's button and note agree: without a tempo it says "Turn off" or "Turn on", not "Stop", and the note says what is missing
+
+## v4.1.2 - 2027-01-01
+- Fixed: lights with a colour wheel went through other colours on their way to the next preset, such as blue, turquoise, pink, orange. They now change once, from the old colour to the new one
+- One Settings window for all of LAMP: the gear in Lights opens the same Settings as in Presentation, with the same appearance, Google account, connections, AI and help, and the cards for the lights on top
+- Hotkeys for the lights: a picture of the keyboard shows what every key does. Press a key and choose a preset, Blackout, Freeze or the next slide. Each preset shows its key, and the keys are synced with your presets
+- Changing between Presentation and Lights is calmer and quicker: the top and the left column stay still, and Lights is loaded beforehand
+- Lights uses less power while you are in Presentation
+- A light from the library that can mix any colour is now set to do so at first
+
+## v4.1.1 - 2027-01-01
+- Presentation and Lights in one window: LAMP asks what you are doing today, opens only that, and a switch at the top changes between them at once. Cmd+Shift+L does the same. With two displays, Lights can still have a window of its own
+- Work with another computer from inside LAMP: it finds the main computer on the network, asks for the PIN in six boxes, and opens there. No web browser needed
+- Lights has a left column like Presentation: Show, Presets, Set up, Virtual room, and Settings at the bottom
+- Settings in Lights: General, Account, Hotkeys, Connections, AI and Help, with a tutorial. Every preset can have a key of your choice
+- Looks are now called Presets
+- Virtual room: drag things from the list straight into the picture, and drag anything there without choosing it first, lights too. Turn it at its knob, resize the stage at its edges, look from above, or start from a ready-made stage
+- The 3D screens show what LAMP really shows: songs, Bible, countdowns, presentations and videos. Each side screen can show the main screen, a screen you added, or nothing
+- With a Google account, your lights, presets and virtual room are the same on every computer
+- Fixed: faders lagged behind the hand
+- Fixed: lights went up and down on their way to the next preset. They now go straight there, and the tempo moves them only after they arrive
+- Lights has the same logo as Presentation
+
+## v4.1.0 - 2027-01-01
+- Lights: design your room in 3D. A new Room tab places singers, drums, a piano, screens, truss, platforms and seats, with the size and colours of your walls and floor
+- Your real room (beta): scan your church with a phone app, choose the scan (Gaussian splat: .ply, .splat or .spz), and LAMP's lights fall on your own walls. The scan stays on your computer
+- The screen in the 3D stage shows the song's own background, picture or video, with the words on it. Looks offers the main colours of that background
+- The song's tempo shapes the lights: slow songs fade slowly and breathe, fast ones change quickly and move more in the chorus. Gently, fully or not at all, in Settings
+- Faders for each group of lights, or for each light, beside the buttons
+- Which light is which? Match the lights blinks them one by one. Find a light's address finds an address that nobody knows, with about ten questions. How does this work? explains DMX with a picture
+- Every button has a ⋯: its name, colour, fade, the parts of a song that bring it, and Change its lights
+- Lights has settings of its own (the gear), and each button shows the colours of its look
+- The Lights window opens larger, with its own name
+
+## v4.0.0 - 2027-01-01
+- Lights (beta): LAMP can now work the stage lights, in a window of its own, with a 3D stage that shows every light and its beam. You can try everything without a single light near you
+- Add your lights from a library of over 600, by the name on the label, or describe your own. LAMP gives each one an address and makes a first set of looks: Walk-in, Verse, Chorus, Bridge, Prayer, Preaching and Video
+- The lights follow the slides: verse, chorus and bridge each bring their own look, also when the music director jumps or repeats. One part of one song can have a look of its own
+- Make a look: choose lights, a colour, and click on the stage where they should shine. Effects such as Wave, Sweep and Rainbow keep to the song's tempo
+- Drag the lights to their places in 3D, and set the size of your room and stage
+- Reaches the lights through a network box (Art-Net or sACN) or a USB box like the ENTTEC DMX USB Pro. Nothing is sent until you press Send to lights
+- Safe by design: fog only while you hold the button, no strobe unless you allow it, and Blackout and Freeze always at hand
+- A MIDI pad can press a look, in Settings, Hotkeys
+- When LAMP opens it asks once: Presentation or Lights. Change it in Settings, General
+- Another computer or a tablet can work the lights while this one shows the slides
+
 ## v3.6.3 - 2026-12-31
 - A pad: a soft chord that goes on under the music, from the LAMP computer. It follows the song's key, or stays in a key you choose. The computer and the music director start it and set its volume
 - Pinned presentations: press the pin, and a presentation you use every week stays at the top, on the remote too

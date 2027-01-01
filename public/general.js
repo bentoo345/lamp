@@ -13,7 +13,7 @@
   const row = (n, t) => `<b>${t}</b><select id="mk_s${n}" aria-label="Sound">${Object.entries(NAME).map(([v, x]) => `<option value="${v}">${x}</option>`).join('')}</select><label>Pitch <input type="range" id="mk_p${n}" min="200" max="3000" step="10"></label><label>Loudness <input type="range" id="mk_v${n}" min="0" max="100"></label>`;
   const mk = card(`<h4>Metronome sound</h4><p id="mk_ready">${Object.keys(READY).map(k => `<button data-k="${k}">${k}</button>`).join(' ')}</p><details><summary class="m">Make your own sound</summary><div class="mkg" style="margin-top:10px">${row(1, 'First beat')}${row(2, 'Other beats')}</div></details>
     <p style="margin:10px 0 0"><button id="mk_play">Listen</button></p><label class="tgl"><input type="checkbox" id="mk_here"><span><b>Play the click on this computer</b><em>Phones and added screens each have their own sound button.</em></span></label>`);
-  la.after(mk);
+  la.after(mk); mk.dataset.for = 'slides';
   const F = ['s1', 'p1', 'v1', 's2', 'p2', 'v2'], show = () => { for (const k of F) $('#mk_' + k).value = gen.click[k]; const now = F.map(k => gen.click[k]).join(); $$('#mk_ready button').forEach(b => b.classList.toggle('on', READY[b.dataset.k].join() === now)); };
   const read = () => Screens.clickCfg(Object.fromEntries(F.map(k => [k, $('#mk_' + k).value]))), put = c => { gen.click = c; show(); return save({ click: c }); };
   const audio = () => { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); return ac; };

@@ -8,6 +8,7 @@ iframe{pointer-events:none}.layer.mv{inset:0;text-shadow:none;overflow:hidden}.m
 <link rel="stylesheet" id="fcss" href="/fonts.css"><div id="bg"></div><div id="fg" data-iso><div id="t" class="layer"></div></div><div id="ov"></div><script src="/msg.js"></script>
 <script src="chords.js"></script>
 <script>
+const PIC=/[?&]pic\b/.test(location.search);   // a picture on the 3D stage of the lights: silent, and it reports nothing
 const t=document.getElementById('t'),bgl=document.getElementById('bg');let last='',bgk='',vs=null,fv=0,wasBlank=true,step=0;
 const E=Chords.esc;
 let fitSl=null,fitKey='',sty=null;
@@ -29,7 +30,7 @@ const noCC=()=>{ytCmd('unloadModule',['captions']);ytCmd('unloadModule',['cc'])}
 function ytApply(){const m=ytm,o=(m&&m.vid)||{};if(!m)return;ytCmd(o.mute?'mute':'unMute');clearTimeout(pzT);putVol();noCC();
   if(o.play&&!m.blank)ytCmd('playVideo');else pzT=setTimeout(()=>ytCmd('pauseVideo'),m.blank&&o.play?(m.fade||0)*1000:0);
   if(vs!==o.rs){if(vs!==null)ytCmd('seekTo',[0,true]);vs=o.rs}}
-function applyVid(m){ytm=m.media&&m.media.type==='youtube'?m:null;if(ytm){const x=t.querySelector('iframe');if(x){x.onload=()=>{Chords.ytWatch(x);[500,2000].forEach(ms=>setTimeout(()=>Chords.ytWatch(x),ms));ytApply();setTimeout(ytApply,1000);[500,1500,3000,6000,12000].forEach(ms=>setTimeout(noCC,ms))};ytApply()}return}const v=t.querySelector('video');if(!v||!m.media)return;const o=m.vid||{};v.loop=!!o.loop;v.muted=!!o.mute;
+function applyVid(m){ytm=m.media&&m.media.type==='youtube'?m:null;if(ytm){const x=t.querySelector('iframe');if(x){x.onload=()=>{Chords.ytWatch(x);[500,2000].forEach(ms=>setTimeout(()=>Chords.ytWatch(x),ms));ytApply();setTimeout(ytApply,1000);[500,1500,3000,6000,12000].forEach(ms=>setTimeout(noCC,ms))};ytApply()}return}const v=t.querySelector('video');if(!v||!m.media)return;const o=m.vid||{};v.loop=!!o.loop;v.muted=PIC||!!o.mute;
   if(vs!==o.rs){vs=o.rs;v.currentTime=0}clearTimeout(pzT);v.volume=vol;
   if(o.play&&!m.blank)v.play().catch(()=>{});else if(m.blank&&o.play)pzT=setTimeout(()=>v.pause(),(m.fade||0)*1000);else v.pause()}
 function fill(){const e=t.querySelector(':scope>img,:scope>video,:scope>.rs');if(!e||!presOn)return;
@@ -52,21 +53,21 @@ function overlay(m){const c=cfgFor(m)||m.main;if(!c){$ov.innerHTML='';return}
 const $ov=document.getElementById('ov');setInterval(()=>m0&&overlay(m0),15000);
 // the screens and phones follow this video: its position goes to LAMP every few seconds
 const playsOnce=m=>{const s=m.pres&&m.pres.slides[m.slide];return!!(s&&s.im&&s.im.type==='video'&&!s.hold)};
-setInterval(()=>{if(!sock||sock.readyState!==1||!m0||!(m0.media?!m0.blank&&m0.vid&&m0.vid.play:playsOnce(m0)))return;let p=null;const v=t.querySelector('video'),x=t.querySelector('iframe');
+setInterval(()=>{if(PIC||!sock||sock.readyState!==1||!m0||!(m0.media?!m0.blank&&m0.vid&&m0.vid.play:playsOnce(m0)))return;let p=null;const v=t.querySelector('video'),x=t.querySelector('iframe');
   if(v&&!v.paused)p=v.currentTime;if(x&&x._t!==undefined&&Date.now()-x._at<2500)p=x._t+(x._ps===1?(Date.now()-x._at)/1000:0);if(p!==null)sock.send(JSON.stringify({type:'vpos',t:p}))},4000);
 addEventListener('load',fill,true);addEventListener('loadedmetadata',fill,true);
 function paint(m){
   t.className='layer';let h='';const sl=m.song?Chords.live(m.song.body):[];fitSl=m.song?sl:null;fitKey=m.song?m.song.id+':'+m.song.body.length+':'+m.lps:'';
   {
-    if(m.media)h=m.media.type==='youtube'?`<iframe src="https://www.youtube.com/embed/${encodeURIComponent(m.media.file)}?enablejsapi=1&autoplay=${m.vid&&m.vid.play&&!m.blank?1:0}&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0${m.vid&&m.vid.loop?'&loop=1&playlist='+encodeURIComponent(m.media.file):''}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`:m.media.type==='video'?`<video src="/media/${E(m.media.file)}" playsinline></video>`:`<img src="/media/${E(m.media.file)}">`;
-    else if(m.pres){const s=m.pres.slides[m.slide];if(s)h=Chords.picture(s,Chords.files(m.pres),innerWidth/innerHeight,{sound:true})||`<div class="ln">${Chords.textHtml(s)}</div>`}
+    if(m.media)h=PIC&&m.media.type==='youtube'?`<img src="https://i.ytimg.com/vi/${encodeURIComponent(m.media.file)}/hqdefault.jpg">`:m.media.type==='youtube'?`<iframe src="https://www.youtube.com/embed/${encodeURIComponent(m.media.file)}?enablejsapi=1&autoplay=${m.vid&&m.vid.play&&!m.blank?1:0}&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0${m.vid&&m.vid.loop?'&loop=1&playlist='+encodeURIComponent(m.media.file):''}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`:m.media.type==='video'?`<video src="/media/${E(m.media.file)}" playsinline></video>`:`<img src="/media/${E(m.media.file)}">`;
+    else if(m.pres){const s=m.pres.slides[m.slide];if(s)h=Chords.picture(s,Chords.files(m.pres),innerWidth/innerHeight,{sound:!PIC})||`<div class="ln">${Chords.textHtml(s)}</div>`}
     else if(sl[m.slide]){h=Chords.html(sl[m.slide],0,false,false,'',true);t.classList.add('ly')}
     if(m.media||(m.pres&&m.pres.slides[m.slide]&&(m.pres.slides[m.slide].im||m.pres.slides[m.slide].els)))t.classList.add('mv')}
   t.innerHTML=h;vs=null;m0=m;presOn=!!m.pres;layout(m);fit();fill();applyVid(m);overlay(m);
   const v=m.pres&&!m.blank&&!((m.pres.slides[m.slide]||{}).hold)&&t.querySelector('video');if(v)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}   // animated slide: plays once and holds its last frame
 let sock=null,playing=null;   // null = no video on screen
-addEventListener('click',()=>{const ps=m0&&m0.pres&&m0.pres.slides[m0.slide];if(ps&&!m0.blank&&step<Chords.steps(ps)&&sock.readyState===1)return sock.send(JSON.stringify({type:'go',step:step+1}));if(playing!==null&&sock&&sock.readyState===1)sock.send(JSON.stringify({type:'go',vid:{play:!playing}}))});
-(function conn(){const w=sock=new WebSocket('ws://'+location.host);w.onopen=()=>w.send('{"type":"once"}');
+addEventListener('click',()=>{if(PIC)return;const ps=m0&&m0.pres&&m0.pres.slides[m0.slide];if(ps&&!m0.blank&&step<Chords.steps(ps)&&sock.readyState===1)return sock.send(JSON.stringify({type:'go',step:step+1}));if(playing!==null&&sock&&sock.readyState===1)sock.send(JSON.stringify({type:'go',vid:{play:!playing}}))});
+(function conn(){const w=sock=new WebSocket('ws://'+location.host+(PIC&&!/^(127|localhost)/.test(location.hostname)?'/?desk':''));w.onopen=()=>w.send('{"type":"once"}');
 w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type!=='state')return;if(!Chords.fresh(m))return;if(!Chords.deck(m))return w.close();Chords.off=m.now-Date.now();showMsg(m.msg&&m.msg.to.includes('main')?m.msg.text:'',m.msg&&m.msg.color);ovKey='';Chords.lps=m.lps||0;sty=m.style||null;playing=!m.blank&&m.media&&m.media.type!=='image'?!!(m.vid&&m.vid.play):null;
  if(m.fontsV&&m.fontsV!==fv){fv=m.fontsV;document.getElementById('fcss').href='/fonts.css?v='+fv}
  const fade=m.fade||0;bgl.style.transition='opacity '+fade+'s linear';bgl.style.opacity=m.blank?0:1;setBg(m.bg,fade,m.bgAt);

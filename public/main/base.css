@@ -3,7 +3,7 @@
 :root{--ok:#5fd08a;--bad:#ff8a6a}
 html[data-theme=light]{--ok:#1b7a40;--bad:#b23c17;--bg:#f3f4f6;--p:#fff;--b:#d8dce3;--t:#1c2026;--m:#5d6675;--a:#b9770e;--s1:#e9ecf0;--s2:#eef0f3;--s3:#e3e6eb;--b2:#b8bfca;--l1:#dbe6fb;--l2:#cfdaf0;--l3:#fbefd2;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--t);font:14px system-ui,sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--t);font:14px system-ui,sans-serif;height:100vh;display:grid;grid-template-rows:auto auto auto 1fr;overflow:hidden}body>header{grid-row:1}#prac{grid-row:2}#panicbar{grid-row:3}body>main{grid-row:4}
 html{overflow-x:auto}
 header{display:flex;gap:12px;align-items:center;padding:8px 12px;background:var(--p);border-bottom:1px solid var(--b)}
 header h1{font-size:18px;margin:0;color:var(--a)}
@@ -249,7 +249,7 @@ button:disabled{opacity:.38;cursor:not-allowed;filter:saturate(.5)}
 .car{width:12px;color:var(--m)}
 .bk .bch{padding:2px 8px 10px 28px}
 .bkall{margin-top:8px}
-.bf{display:grid;gap:8px;margin:8px 0}
+.bf{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:8px 0}.bf input{min-width:0;width:100%;box-sizing:border-box}
 .bf label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--m)}
 #bhead{position:sticky;top:-10px;z-index:5;background:var(--bg);margin:-10px -10px 6px;padding:10px;border-bottom:1px solid var(--b);display:flex;flex-direction:column;gap:8px}
 #bhead .btnrow{align-items:center}
@@ -286,7 +286,7 @@ button:disabled{opacity:.38;cursor:not-allowed;filter:saturate(.5)}
 .mon .in.ghost:not(.full):not(.ly):not(.tx){position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .sh .bt{display:flex;gap:6px;margin-left:auto}
 .sh.trl{margin:6px 0 0}
-dialog{background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:10px;width:min(1100px,96vw)}
+dialog{background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:10px;width:min(1100px,96vw)}dialog:focus{outline:none}
 dialog::backdrop{background:#0008}
 .dh{text-transform:none!important;font-size:16px!important;letter-spacing:0!important;color:var(--t)!important}
 #sv_open b,#sv_open small{display:block;overflow:hidden;text-overflow:ellipsis}
@@ -507,3 +507,6 @@ button svg{pointer-events:none}
 /* the song editor: press a line in the preview to go to it; drag a section by its heading */
 #edpv .ln[data-at]{cursor:pointer}#edpv .ln[data-at]:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 #secs .sh{cursor:grab;touch-action:pan-y}#edundo{margin-left:8px;padding:3px 10px}
+/* v4.2: the panic button, the same in Presentation and Lights */
+#panic{flex:none;font-weight:600;color:var(--bad);border-color:color-mix(in srgb,var(--bad) 55%,var(--b));white-space:nowrap}#panic.on{background:var(--bad);border-color:var(--bad);color:#14161a}html[data-theme=light] #panic.on{color:#fff}
+#panicbar{display:flex;align-items:center;gap:12px;padding:9px 14px;background:var(--bad);color:#14161a;font-size:14px}#panicbar[hidden]{display:none}#panicbar span{flex:1;min-width:0}#panicbar button{flex:none;background:#14161a;color:#fff;border-color:#14161a;font-weight:600}html[data-theme=light] #panicbar{color:#fff}

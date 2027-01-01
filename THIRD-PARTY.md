@@ -1,5 +1,13 @@
 # Third-party credits
 
+## Lights (v4.0)
+- **three.js** (MIT) draws the 3D stage. Its licence is in the app, in `node_modules/three/LICENSE`.
+- **Open Fixture Library** (MIT, open-fixture-library.org): the lights in `server/lights/fixtures.json` were made from its files by `scripts/fixtures.js`.
+- **OpenCue** (GPL-3.0, github.com/thecraftedtech/opencue): the idea of drawing all beams in one batch of soft cones, with real light only for some lamps. LAMP's code is its own.
+- **Scans (v4.1):** `public/lights-scan.js` and `lights-splat.js` are LAMP's own code. The file forms are as their makers describe them: 3D Gaussian Splatting (.ply), antimatter15/splat (.splat, MIT) and Niantic's spz (.spz, MIT). None of their code is in LAMP.
+
+Open Fixture Library: MIT License. Copyright (c) 2017 Florian & Felix Edelmann. Permission is granted, free of charge, to any person obtaining a copy of this software to deal in it without restriction, provided that this notice and the permission text (the same as the one at the end of this file) are included. It is provided "as is", without warranty of any kind.
+
 ## The layouts (v2.10)
 Three layouts of the main window (Settings, General, Layout) follow the arrangement of other worship apps, from which we also learnt how an operator works through a service, and that each screen can be told what to show:
 

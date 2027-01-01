@@ -35,7 +35,7 @@ html,body{font-family:Inter,system-ui,sans-serif}
 <script>
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),E=Chords.esc,preview=q.has('preview'),editing=q.has('edit');
 let asMain=false,keys={},seq={},busy={},used=0,shownOnce=false,mode='song',cur=null,cfg=null,draft=null,st=null,off=null,synced=false,shown=null,built={},key='',bgKey='',fv=0,bt=0,ac=null,sound=false;
-const SAMPLE={song:{id:0,title:'Amazing Grace',key:'G',body:'{c: Verse 1}\n[G]Amazing [G7]grace, how [C]sweet the [G]sound\nThat saved a [D]wretch like [D7]me\n{c: Verse 2}\n[G]’Twas grace that [C]taught my [G]heart to fear\nAnd grace my [D]fears re[G]lieved'},slide:0};
+const SAMPLE={song:{id:0,title:'Amazing Grace',key:'G',body:'{c: Verse 1}\n[G]Amazing [G7]grace, how [C]sweet the [G]sound\nThat saved a [D]wretch like [D7]me\n{c: Verse 2}\n[G]’Twas grace that [C]taught my [G]heart to fear\nAnd grace my [D]fears re[G]lieved'},slide:1};   // slide 0 is the empty one before every song
 const SAMPLE_P={pres:{id:0,title:'Announcements',files:{},slides:[{text:'Welcome\nService starts at 10'},{text:'Youth night\nFriday 7.30 pm'}]},slide:0};
 // ---- metronome: every screen works out the beat from the LAMP computer's clock (measured below), so they stay together
 let nudge=0;try{nudge=+localStorage.metroNudge||0}catch{}

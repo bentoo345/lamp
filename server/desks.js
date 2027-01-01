@@ -7,9 +7,10 @@ const MAY = {
     ['GET', /^\/api\/(songs|songs\/(like|index|words)|songs\/\d+|facets|media|settings|fonts|pres|pres\/\d+|deck\/frames|services|services\/items|services\/check|folders|live|msg|history|general|qr|bible\/(status|search))$/],
     ['POST', /^\/api\/(go|msg|songs|services|services\/(open|add|new)|settings|bible\/passage)$/],
   ],
+  lights: [['GET', /^\/api\/lights\/(find|room)$/]],   // everything else goes over the open line, to the part itself
 };
 module.exports = ({ db, parts, gone }) => {
-  const cfg = () => ({ on: false, pin: '', parts: ['slides'], seats: [], ...db.setGet('desks', {}) }), keep = c => db.setSet('desks', c), tries = guard.pins(), hash = t => createHash('sha256').update(t).digest('hex');
+  const cfg = () => ({ on: false, pin: '', parts: ['slides', 'lights'], seats: [], ...db.setGet('desks', {}) }), keep = c => db.setSet('desks', c), tries = guard.pins(), hash = t => createHash('sha256').update(t).digest('hex');
   const known = l => Array.isArray(l) ? [...new Set(l.map(String))].filter(parts.has) : [], fresh = s => Date.now() - s.at < DAYS * 864e5;
   const seatOf = req => { const m = new RegExp(`(?:^|;\\s*)${NAME}=([0-9a-f]{64})(?:;|$)`).exec(req.headers.cookie || ''); if (!m) return null; const c = cfg(), h = hash(m[1]), s = c.on && c.seats.find(s => s.h === h); if (!s || !fresh(s)) return null;
     if (Date.now() - s.at > 864e5) { s.at = Date.now(); keep(c); } return { id: s.id, name: s.name, parts: known(s.parts) }; };

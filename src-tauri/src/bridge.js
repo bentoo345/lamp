@@ -36,14 +36,14 @@
     onScreenClosed: fn => { heard['screen-closed'] = fn; },
     toggleOutput: () => send('toggleOutput'), setDesktop: h => send('setDesktop', h),
     toggleScreen: id => send('toggleScreen', id), closeScreen: id => send('closeScreen', id),
-    openScreens: () => send('openScreens'), openSharing: () => send('openSharing'), openPart: (id, page) => send('openPart', id + ' ' + page), setZoom: z => send('setZoom', String(z)), setMenu: m => send('setMenu', JSON.stringify(m)), onMenu: fn => { heard.menu = fn; }, checkUpdate: () => send('checkUpdate')
+    openScreens: () => send('openScreens'), openSharing: () => send('openSharing'), front: () => send('front'), openPart: (id, page) => send('openPart', id + ' ' + page), setZoom: z => send('setZoom', String(z)), setMenu: m => send('setMenu', JSON.stringify(m)), onMenu: fn => { heard.menu = fn; }, checkUpdate: () => send('checkUpdate')
   };
   const outside = u => { try { const a = new URL(u, location.href); return /^https?:$/.test(a.protocol) && a.host !== location.host ? a.href : null; } catch { return null; } };
   const open = window.open.bind(window);
   window.open = (u, ...r) => outside(u) ? (send('openUrl', outside(u)), null) : open(u, ...r);
   addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'), u = a && outside(a.href); if (u) { e.preventDefault(); send('openUrl', u); } }, true);
   addEventListener('keydown', e => {
-    if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r')) { e.preventDefault(); location.reload(); }
+    if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r')) { e.preventDefault(); if (!e.repeat) window.Parts && Parts.reload ? Parts.reload() : location.reload(); }
     if (e.key === 'Escape') send('escape');
   }, true);
 })();

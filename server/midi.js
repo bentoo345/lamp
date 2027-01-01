@@ -12,11 +12,12 @@ function chordOf(notes, key) {
 const ACTIONS = [['next', 'Next slide'], ['prev', 'Previous slide'], ['again', 'This section again'], ['verse', 'Verse'], ['pre', 'Pre-Chorus'], ['chorus', 'Chorus'], ['bridge', 'Bridge'], ['black', 'Black'], ['talk', 'Voice command'], ['follow', 'Follow my keyboard'], ['chart', 'Back to the chart'], ['loop', 'Loop this section'], ['countin', 'Count in']];
 
 module.exports = ({ db, live, md, voice, tell }) => {
-  const cfg = () => ({ on: false, map: {}, ...db.setGet('midi', {}) }), st = live.state, held = new Set(), was = {}; let conf = cfg(), learn = '', timer = 0;
-  const status = () => ({ can: midi.can, on: conf.on, devices: midi.devices(), map: conf.map, learn, actions: ACTIONS });
+  const cfg = () => ({ on: false, map: {}, ...db.setGet('midi', {}) }), st = live.state, held = new Set(), was = {}; let conf = cfg(), learn = '', timer = 0, looks = () => [], press = () => {};
+  const status = () => ({ can: midi.can, on: conf.on, devices: midi.devices(), map: conf.map, learn, actions: [...ACTIONS, ...looks()] });
   const news = () => { tell({ type: 'midi', ...status() }); live.setKeys(midi.devices().length); };
   const key = () => { const s = st.song; return s && (s.key || C.guessKey(s.body)) || (st.call && st.call.key) || 'C'; };
   function act(id) {
+    if (id.startsWith('look:')) return press(id);   // the lights
     if (['next', 'prev'].includes(id)) md.step({ d: id === 'next' ? 1 : -1 }); else if (id === 'again') md.again(); else if (id === 'chart') live.call(null); else if (id === 'loop') md.loop({ on: !st.loop }); else if (id === 'countin') md.countin();
     else if (id === 'black') live.go({ blank: !st.blank }); else if (id === 'talk') voice().talk({ on: true, tap: true, later: true }); else if (id === 'follow') live.follow(!st.follow); else md.section({ kind: id, now: true });
   }
@@ -30,11 +31,11 @@ module.exports = ({ db, live, md, voice, tell }) => {
   }
   function set(b) {
     if ('on' in b) { conf.on = !!b.on; learn = ''; held.clear(); if (conf.on) midi.start(hear); else { midi.stop(); live.follow(false); } }
-    if ('learn' in b) learn = conf.on && ACTIONS.some(a => a[0] === b.learn) ? b.learn : '';
+    if ('learn' in b) learn = conf.on && [...ACTIONS, ...looks()].some(a => a[0] === b.learn) ? b.learn : '';
     if (b.forget) { for (const k of Object.keys(conf.map)) if (conf.map[k] === b.forget) delete conf.map[k]; learn = ''; }
     db.setSet('midi', conf); news(); return status();
   }
   if (conf.on) midi.start(hear);
-  return { status, set, hear, chordOf };
+  return { status, set, hear, chordOf, more: (l, f) => { looks = l; press = f; } };
 };
 module.exports.chordOf = chordOf;

@@ -117,3 +117,28 @@ body.dragadd :is(#rail [data-v=serv],#vw_tabs [data-l=serv]){outline:2px dashed 
 .tmz{display:flex;gap:8px;align-items:center}
 .tmz input{flex:1}
 .tmz output{min-width:44px;text-align:right;color:var(--m)}
+
+/* v4.1.1: the parts of LAMP in one window. Lights lies over the slides, which carry on underneath */
+#partframe{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:var(--bg)}
+#partframe.gone{visibility:hidden}
+#parts{flex:none;white-space:nowrap;position:relative}#parts button{padding:5px 13px;position:relative;z-index:1}
+#parts.moving button{background:none}#parts.moving::before{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w,0);transform:translateX(var(--x,0));background:var(--a);border-radius:7px;transition:transform .24s cubic-bezier(.2,.8,.3,1),width .24s cubic-bezier(.2,.8,.3,1)}
+#partown{flex:none;padding:5px 8px;display:flex;margin-left:-6px}
+@media (prefers-reduced-motion:reduce){#parts::before{transition:none}}
+header>.m{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#away{flex:none}
+body{grid-template-columns:minmax(0,1fr)}
+/* Settings with Lights in front (lights-settings.js) */
+html:not([data-part=lights]) .lset{display:none}
+html[data-part=lights] :is(#std [data-for=slides],#st_hk>:not(.lset,#mi_box)){display:none}
+html[data-away][data-part=lights] #st_tabs :is([data-t=nw],[data-t=hp]){display:block!important}html[data-away][data-part=lights] :is(#st_nw,#st_hp)>:not(.lset){display:none!important}
+.lset>.stc{margin-bottom:10px}.lsn{margin:0 0 12px}.lset p{line-height:1.45}
+.lf{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,1.1fr);gap:8px 14px;align-items:center;margin-bottom:10px}.lf :is(select,input){min-width:0;width:100%}
+.lch{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.lst{display:flex;align-items:center;gap:8px;margin:0 0 12px}.lst i{width:9px;height:9px;border-radius:50%;background:var(--m);flex:none}.lst.ok i{background:var(--ok)}.lst.bad i{background:var(--bad)}
+.kb{display:flex;flex-direction:column;gap:5px}.kb>div{display:flex;gap:5px;padding-left:calc(var(--i,0)*14px)}
+.kb button{flex:0 0 calc((100% - 59px)/10);height:50px;min-width:0;padding:4px 2px 5px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;border-radius:8px;border:1px solid var(--b);border-bottom-width:3px;background:var(--bg);color:var(--m);overflow:hidden}
+.kb b{font:600 13px 'JetBrains Mono',ui-monospace,monospace}.kb span{font-size:10px;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kb .set{color:var(--t);background:color-mix(in srgb,var(--c) 24%,var(--p));border-color:color-mix(in srgb,var(--c) 70%,var(--b))}.kb .pick{outline:3px solid var(--a);outline-offset:1px}
+.kp{margin-top:14px;padding-top:12px;border-top:1px solid var(--b)}.kp p{margin:0}.kp h5{margin:10px 0 6px;font-size:12px;font-weight:600;color:var(--m)}.kp>div{display:flex;flex-wrap:wrap;gap:6px}
+.kp div button{display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:20px;font-size:13px}.kp i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;border:1px solid #0003}
+.kp kbd,.kl kbd,.pad kbd{font:600 11px 'JetBrains Mono',ui-monospace,monospace;border:1px solid var(--b2);border-bottom-width:2px;border-radius:5px;padding:1px 6px;text-align:center}.kp .on kbd{background:none;color:inherit;border-color:currentColor}
+.kl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;align-items:center;font-size:13px}

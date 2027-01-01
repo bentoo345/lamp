@@ -37,7 +37,7 @@
     ['Control the slides from a phone', ['Open Settings › Connections and tick “Let phones control the slides”.', 'Scan the code shown there and type the PIN.']],
     ['Make or edit a presentation', ['Open Presentations in the left column.', 'Press + New, or Import file to bring in a PowerPoint.', 'Change the slides in the editor, then press Done.']],
   ];
-  const hp = $('#st_hp'), box = document.createElement('div'); box.className = 'stc'; box.style.marginBottom = '10px';
+  const hp = $('#st_hp'), box = document.createElement('div'); box.className = 'stc'; box.dataset.for = 'slides'; box.style.marginBottom = '10px';
   box.innerHTML = `<h4>Learn LAMP</h4><div style="display:flex;gap:14px;align-items:center;margin-bottom:8px"><span class="m" style="flex:1">A two-minute tour of the window, one part at a time.</span><button id="tour_go" class="on">Start the tour</button></div>` +
     GUIDES.map(([t, l]) => `<details style="margin:6px 0"><summary>${t}</summary><ol class="ows">${l.map(x => `<li>${x}</li>`).join('')}</ol></details>`).join('');
   hp.prepend(box);

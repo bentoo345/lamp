@@ -268,7 +268,7 @@ window.Services = (() => {
   q('#his_x').onclick = once(async () => { const r = await post('/api/history', { export: true, since: since() }); q('#his_m').textContent = r.error ? 'Could not export: ' + r.error : '✓ Saved in Downloads: ' + r.path.split(/[\\/]/).pop(); q('#his_show').hidden = !!r.error; });
   q('#his_show').onclick = () => post('/api/songs/reveal', {});
 
-  const card = document.createElement('div'); card.className = 'stc'; card.style.marginBottom = '10px';
+  const card = document.createElement('div'); card.className = 'stc'; card.dataset.for = 'slides'; card.style.marginBottom = '10px';
   card.innerHTML = '<h4>Library</h4><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="lb_his">Song history…</button><button id="lb_bin">Recently deleted…</button></div>';
   const up = q('#up_ver'); (up ? up.closest('.stc') : q('#st_ge').lastElementChild).before(card); q('#lb_his').onclick = openHis; q('#lb_bin').onclick = openBin;
 

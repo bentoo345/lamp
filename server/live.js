@@ -284,5 +284,5 @@ module.exports = ({ db, fonts, send }) => {
     bcast();
   };
 
-  return { pad, padNow, padHeard, rise, hold, loop, countIn, calm, section, after, nextName, keyOf, mine, keptSwaps, state, go, cue, call, swap, chart, snap, before, setVoice, setMic, follow, setKeys, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, setlist, phoneList, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media) };
+  return { pad, padNow, padHeard, rise, hold, loop, countIn, calm, section, after, nextName, keyOf, mine, keptSwaps, state, go, cue, call, swap, chart, snap, before, setVoice, setMic, follow, setKeys, view, bcast, videoAt, setMetro, setMsg, phrases, songEdited, presEdited, removed, liveNow, setlist, phoneList, liveFiles, liveFonts, withPic, presFiles, screens, phoneCfg, genCfg, busy: () => !!(state.song || state.pres || state.media), bg: () => state.media || effBg() };
 };

@@ -1,8 +1,8 @@
 // Settings, screens and phones, and everything outside LAMP: this computer, Google Drive, Canva and the AI assistants. How routes work: see api.js
-const path = require('path'), QR = require('qrcode'), Screens = require('../public/screens');
+const fs = require('fs'), path = require('path'), QR = require('qrcode'), Screens = require('../public/screens');
 const shell = require('../lib/shell'), openOS = require('../lib/platform'), net = require('../lib/net'), gemini = require('../lib/gemini'), llm = require('../lib/localllm'), listen = require('../lib/listen'), packs = require('../lib/packs'), { page } = require('./pages');
 
-module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port, phones, BACKUPS, desks, online }) => {
+module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port, phones, BACKUPS, desks, lamps, online, ROOM }) => {
   const OK = { ok: 1 };
   const screens = {
     '/api/general': async q => { if (q.req.method === 'POST') { db.setSet('general', { ...live.genCfg(), ...(await q.body()) }); db.setSet('general', live.genCfg()); live.bcast(); } return live.genCfg(); },
@@ -12,6 +12,14 @@ module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port
     'GET /api/remote/setup': () => ({ ...remote.cfg(), ears: voice.status() }),
     'GET /api/desks': () => desks.show(online()),
     'POST /api/desks': async q => { desks.setup(await q.body()); return desks.show(online()); },   // other computers that work with this one (desks.js)
+    'POST /api/desks/find': async q => { const b = await q.body(), f = require('./find'); return b.at ? { one: await f.check(b.at) } : { list: await f.look(), me: f.name() }; },   // the other way round: this computer wants to join another
+    'GET /api/lights/remote': () => lamps.show(),
+    'POST /api/lights/remote': async q => lamps.setup(await q.body()),   // the lighting remote: on or off, a new PIN
+    'GET /api/lights/find': q => require('./lights/library').find(String(q.get('q') || '').slice(0, 80)),   // the lights that LAMP knows; the rest goes over the open line (parts.js)
+    // the scan of the room (public/lights-scan.js): one file beside the library, never sent anywhere
+    'GET /api/lights/room': async q => { let size; try { size = fs.statSync(ROOM).size; } catch { return q.json(404, {}); } q.res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': size, 'Cache-Control': 'no-store' }); const s = fs.createReadStream(ROOM); s.on('error', () => q.res.destroy()); s.pipe(q.res); await new Promise(r => q.res.on('close', r)); },
+    'POST /api/lights/room': async q => { const b = await q.raw(); if (!b.length || b.length % 32 || b.length > 64e6) return q.json(400, { error: 'This file could not be read.' }); await fs.promises.writeFile(ROOM + '.new', b); await fs.promises.rename(ROOM + '.new', ROOM); return OK; },
+    'DELETE /api/lights/room': async () => { await fs.promises.rm(ROOM, { force: true }); return OK; },
     'GET /api/midi': () => midi.status(),
     'POST /api/midi': async q => midi.set(await q.body()),   // on or off, learn a pad or pedal for an action, forget one
     'POST /api/md': async q => { const b = await q.body(); if (b.chart) live.calm(); if (b.by || b.home) return live.rise(b) || OK; return OK; },   // back to the chart, from the main window

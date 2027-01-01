@@ -3,7 +3,7 @@ const { randomInt, randomBytes, createHash } = require('crypto'), bible = requir
 
 module.exports = ({ db, live, md: MD }) => {
   const folders = require('./folders')(db);
-  const cfg = () => ({ on: false, pin: '', md: false, mdPin: '', lead: false, leadPin: '', voice: false, keys: false, band: true, ...db.setGet('remote', {}) }), tries = guard.pins(), newPin = (...other) => { let p; do p = String(randomInt(100000, 1000000)); while (other.includes(p)); return p; };
+  const cfg = () => ({ on: false, pin: '', md: false, mdPin: '', lead: false, leadPin: '', voice: false, keys: false, band: true, ...db.setGet('remote', {}) }), tries = guard.pins(), newPin = (...other) => { let p; other.push(db.setGet('lightremote', {}).pin); do p = String(randomInt(100000, 1000000)); while (other.includes(p)); return p; };
   const setup = b => { const c = cfg(); if (b.newPin || b.newMdPin || b.newLeadPin) tries.forget(); if ('on' in b) c.on = !!b.on; if (b.newPin || (c.on && !c.pin)) c.pin = newPin(c.mdPin, c.leadPin);
     if ('md' in b) c.md = !!b.md; if (b.newMdPin || (c.md && !c.mdPin)) c.mdPin = newPin(c.pin, c.leadPin);   // the music director's phone, see md.js
     if ('lead' in b) c.lead = !!b.lead; if (b.newLeadPin || (c.lead && !c.leadPin)) c.leadPin = newPin(c.pin, c.mdPin);   // the worship leader: the same page with fewer powers (LEAD)

@@ -50,6 +50,19 @@ let n = 0;
     await desks({ remove: seat.id }); await wait(150); assert.ok(v.shut); assert.strictEqual((await ask('/api/songs', as)).status, 403, 'removed'); const again = String((await join({ pin })).h['set-cookie']).split(';')[0]; assert.strictEqual((await ask('/api/songs', { host: PHONE, cookie: again })).status, 200); await desks({ newPin: true }); assert.strictEqual((await ask('/api/songs', { host: PHONE, cookie: again })).status, 403, 'a new PIN'); bad.terminate();
     let locked; for (let i = 0; i < 11; i++) locked = (await join({ pin: '000000' })).j.error; assert.ok(/Too many/.test(locked)); await desks({ on: false }); await post('/api/go', { blank: false });
   });
+  await t('the lighting remote and the music side are kept apart, both ways (v4.2)', async () => {
+    for (const m of ['GET', 'POST']) assert.strictEqual((await ask('/api/lights/remote', { method: m, host: PHONE, ...(m === 'POST' ? { body: { on: true } } : {}) })).status, 403); const c = (await post('/api/remote/setup', { on: true, md: true, lead: true })).j, setup = async b => (await post('/api/lights/remote', b)).j;
+    const line = async pin => { const w = await socket({ path: '/?light' }); w.got = []; w.on('message', d => w.got.push(JSON.parse(d))); w.on('close', () => { w.shut = true; }); if (pin !== undefined) w.send(JSON.stringify({ type: 'light', pin })); await wait(120); return w; }, level = () => new Promise((ok, no) => { const w = new WebSocket('ws://' + HOST); setTimeout(() => no(new Error('the lights say nothing')), 2000).unref(); w.on('error', no); w.on('message', d => { const m = JSON.parse(d); if (m.type === 'part') { w.close(); ok(m.state); } }); });
+    const off = await line('123456'); assert.ok(off.got[0].denied && /switched off/.test(off.got[0].error)); off.close(); const { pin } = await setup({ on: true }); assert.ok(/^\d{6}$/.test(pin) && ![c.pin, c.mdPin, c.leadPin].includes(pin));
+    for (const x of [c.pin, c.mdPin, c.leadPin]) { const w = await line(x); assert.ok(w.got.length === 1 && w.got[0].denied, 'a PIN of the music side opens nothing here'); w.close(); } for (const as of [undefined, 'md', 'lead']) assert.ok((await post('/api/remote', { as, pin, do: 'state' }, { host: PHONE })).j.error, 'and the other way round');
+    for (const x of [{ a: 1 }, null, ['1'], 5]) { const w = await line(x); assert.ok(w.got[0].denied); w.close(); }
+    const mute = await line(); mute.send(JSON.stringify({ type: 'light', do: { master: .1 } })); await wait(100); assert.ok(mute.shut, 'nothing without a PIN');
+    const was = await level(), id = (await post('/api/songs', { title: 'Kept apart', body: 'x' })).j.id, w = await line(pin); assert.ok(w.got.length === 1 && w.got[0].s); await post('/api/go', { songId: id, blank: false });
+    for (const m of [{ type: 'go', blank: true }, { type: 'md', pin: c.mdPin }, { type: 'remote', pin: c.pin }, { type: 'team', text: 'x' }, { type: 'part', part: 'lights', do: { level: 9 } }, { type: 'light', do: { level: 9 } }, { type: 'light', do: { crash: 1 } }, { type: 'light', do: { power: true, out: { ip: '1.2.3.4' }, add: {}, remove: ['f1'], room: {}, strobe: true, __proto__: { crash: 1 } } }, { type: 'light', do: 'x' }, { type: 'light' }, 5, null]) w.send(JSON.stringify(m)); w.send('{'); await wait(200);
+    assert.strictEqual((await ask('/api/live')).j.blank, false, 'the slides do not hear it'); assert.ok(!w.got.some(m => m.type !== 'light'), 'and it hears nothing of them'); assert.ok(!JSON.stringify(w.got).includes('"ip"')); const now = await level(); assert.deepStrictEqual([now.level, now.starts], [was.level, was.starts], 'only what is on the list'); assert.ok(!w.shut);
+    w.send(JSON.stringify({ type: 'light', do: { level: { ids: ['f1'], v: .5 } } })); await wait(150); assert.deepStrictEqual((await level()).level, { ids: ['f1'], v: .5 }); assert.strictEqual((await ask('/api/lights/remote')).j.here, 1); const next = await setup({ newPin: true }); await wait(120); assert.ok(w.shut && next.pin !== pin, 'a new PIN sends everybody out');
+    let locked; for (let i = 0; i < 11; i++) { const x = await line(next.pin === '000000' ? '111111' : '000000'); locked = x.got[0].error; x.close(); } assert.ok(/Too many/.test(locked)); await setup({ on: false }); const kept = fs.readdirSync(home).filter(f => /\.db(-wal)?$/.test(f)).map(f => fs.readFileSync(path.join(home, f), 'latin1')).join(''); assert.ok(!kept.includes(next.pin) || !kept.includes('lightremote'), 'the PIN is not in the library'); await post('/api/remote/setup', { on: false, md: false, lead: false });
+  });
   await t('other websites cannot use LAMP through the browser', async () => {
     assert.strictEqual((await post('/api/songs', { title: 'x' }, { origin: 'https://evil.example' })).status, 403);
     assert.strictEqual((await post('/api/songs', { title: 'x' }, { origin: 'null' })).status, 403);
@@ -59,9 +72,9 @@ let n = 0;
     await assert.rejects(socket({ host: HOST, origin: 'https://evil.example' }));
   });
   await t('every page says what it may load, and cannot be framed by another site', async () => {
-    for (const p of ['/', '/stage.html', '/remote.html', '/screen.html', '/output.html']) {
+    for (const p of ['/', '/stage.html', '/remote.html', '/light', '/screen.html', '/output.html']) {
       const h = (await ask(p)).h, c = h['content-security-policy'] || ''; assert.ok(/frame-ancestors 'self'/.test(c) && /object-src 'none'/.test(c) && /base-uri 'none'/.test(c), p + ': ' + c);
-      const s = /script-src ([^;]*)/.exec(c)[1]; assert.ok(/'sha256-/.test(s) && !/'unsafe-inline'|'unsafe-eval'|https?:/.test(s), p + ': ' + s); assert.strictEqual(h['x-content-type-options'], 'nosniff'); assert.strictEqual(h['referrer-policy'] ? 1 : 0, 1);
+      const s = /script-src ([^;]*)/.exec(c)[1]; assert.ok((['/', '/light'].includes(p) || /'sha256-/.test(s)) && !/'unsafe-inline'|'unsafe-eval'|https?:/.test(s), p + ': ' + s); assert.strictEqual(h['x-content-type-options'], 'nosniff'); assert.strictEqual(h['referrer-policy'] ? 1 : 0, 1);
     }
   });
   await t('an uploaded picture or a synced file cannot act as a page of LAMP', async () => {

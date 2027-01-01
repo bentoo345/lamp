@@ -1,7 +1,7 @@
 // LAMP desktop shell: starts the bundled Node server, then opens and places the windows it asks for
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use serde_json::{json, Value};
-use std::{io::{BufRead, BufReader, Write}, process::{Child, Command, Stdio}, sync::{atomic::{AtomicBool, Ordering}, Mutex}, time::Duration};
+use std::{io::{BufRead, BufReader, Write}, process::{Child, Command, Stdio}, sync::{atomic::{AtomicBool, AtomicU64, Ordering}, Mutex}, time::Duration};
 use tauri::{AppHandle, Manager, Monitor, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use tauri_plugin_updater::UpdaterExt;
@@ -42,13 +42,15 @@ fn close_splash(app: &AppHandle) {
 
 fn open(app: &AppHandle, port: u64, label: &str, page: &str, on: Option<&Monitor>) -> bool {
     let Ok(url) = format!("http://127.0.0.1:{port}/{page}").parse() else { return false };
-    let main = label == "main";
+    let (main, lights) = (label == "main", label == "part-lights");
     let mut b = WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
-        .title("LAMP")
+        .title(if lights { "LAMP Lights" } else { "LAMP" })
         .initialization_script(include_str!("bridge.js"))
         .disable_drag_drop_handler() // file drops go to the page
         .accept_first_mouse(true);
-    b = if main { b.inner_size(1400.0, 860.0).min_inner_size(1180.0, 640.0).visible(false) } else { b.inner_size(960.0, 540.0) };
+    b = if main { b.inner_size(1400.0, 860.0).min_inner_size(1180.0, 640.0).visible(false) }
+        else if lights { b.inner_size(1280.0, 800.0).min_inner_size(900.0, 600.0) }
+        else { b.inner_size(960.0, 540.0) };
     if let Some(m) = on {
         let p = m.position().to_logical::<f64>(m.scale_factor());
         b = b.position(p.x, p.y);
@@ -59,7 +61,7 @@ fn open(app: &AppHandle, port: u64, label: &str, page: &str, on: Option<&Monitor
     win.on_window_event(move |e| {
         if let WindowEvent::ThemeChanged(t) = e { dock_icon(*t); return; }
         if !matches!(e, WindowEvent::Destroyed) { return; }
-        if label == "main" { app.exit(0); return; }
+        if label == "main" { if !AGAIN.load(Ordering::Relaxed) { app.exit(0); } return; }
         if label.starts_with("part-") { return; }
         if let Some(m) = app.get_webview_window("main") {
             let (name, id) = match label.strip_prefix("screen-") { Some(id) => ("screen-closed", id), None => ("output-closed", "") };
@@ -67,6 +69,53 @@ fn open(app: &AppHandle, port: u64, label: &str, page: &str, on: Option<&Monitor
         }
     });
     true
+}
+
+// Cmd+R, from the menu bar. A page that answers starts again by itself. One that hangs never would, so its window is closed and opened again; the slides, the lights and the phones go on
+static PORT: AtomicU64 = AtomicU64::new(0);
+static AGAIN: AtomicBool = AtomicBool::new(false);
+#[cfg(target_os = "macos")]
+static ASKED: AtomicBool = AtomicBool::new(false);   // one press at a time
+#[cfg(target_os = "macos")]
+fn again(app: &AppHandle) {
+    let all = app.webview_windows();
+    let ours = |l: &str| l == "main" || l.starts_with("part-");
+    let Some((label, w)) = all.iter().find(|(l, w)| ours(l) && w.is_focused().unwrap_or(false)).or_else(|| all.iter().find(|(l, _)| *l == "main")).map(|(l, w)| (l.clone(), w.clone())) else { return };
+    if ASKED.swap(true, Ordering::Relaxed) { return; }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let _ = w.eval_with_callback("1", move |_| { let _ = tx.send(()); });
+        if rx.recv_timeout(Duration::from_millis(1500)).is_ok() { let _ = w.eval("window.Parts&&Parts.reload?Parts.reload():location.reload()"); ASKED.store(false, Ordering::Relaxed); return; }
+        AGAIN.store(true, Ordering::Relaxed);
+        let (at, size) = (w.outer_position(), w.inner_size());
+        let _ = w.destroy();
+        for _ in 0..40 { if app.get_webview_window(&label).is_none() { break; } std::thread::sleep(Duration::from_millis(50)); }
+        let page = match label.strip_prefix("part-") { Some(id) => format!("{id}.html"), None => "operator.html#back".into() };
+        open(&app, PORT.load(Ordering::Relaxed), &label, &page, None);
+        if let Some(n) = app.get_webview_window(&label) {
+            if let Ok(s) = size { let _ = n.set_size(s); }
+            if let Ok(p) = at { let _ = n.set_position(p); }
+            let _ = n.show(); let _ = n.set_focus();
+        }
+        AGAIN.store(false, Ordering::Relaxed); ASKED.store(false, Ordering::Relaxed);
+    });
+}
+// macOS gives the keys to the page before the menu bar, and a page that hangs never hands them on: so LAMP looks at Cmd+R before the page does
+#[cfg(target_os = "macos")]
+fn watch_keys(app: &AppHandle) {
+    use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
+    let app = app.clone();
+    let seen = block2::RcBlock::new(move |e: *mut AnyObject| -> *mut AnyObject {
+        // only called on the main thread, with a key event
+        let (flags, held, key): (usize, bool, Option<Retained<AnyObject>>) = unsafe { (msg_send![e, modifierFlags], msg_send![e, isARepeat], msg_send![e, charactersIgnoringModifiers]) };
+        let r = key.is_some_and(|k| unsafe { let s: *const std::ffi::c_char = msg_send![&*k, UTF8String]; !s.is_null() && std::ffi::CStr::from_ptr(s).to_bytes() == b"r" });
+        if flags & 0x1E_0000 != 0x10_0000 || !r { return e; }   // Command, without Shift, Control or Option
+        if !held { again(&app); }
+        std::ptr::null_mut()
+    });
+    let kept: Option<Retained<AnyObject>> = unsafe { msg_send![class!(NSEvent), addLocalMonitorForEventsMatchingMask: 1u64 << 10, handler: &*seen] };
+    std::mem::forget(kept);   // for as long as LAMP runs
 }
 
 // The projector window was full screen when Desktop hid it
@@ -146,6 +195,8 @@ fn run(app: &AppHandle, port: u64, cmd: &str, arg: &Value) -> Value {
             if let Some(w) = app.get_webview_window(&label) { let _ = w.unminimize(); return json!(w.set_focus().is_ok()); }
             json!(open(app, port, &label, page, None))
         }
+        // the main window in front, from a part that has a window of its own
+        "front" => json!(app.get_webview_window("main").map(|w| { let _ = w.unminimize(); w.set_focus().is_ok() }).unwrap_or(false)),
         // Settings > General > Accessibility: the size of everything in the main window
         "setZoom" => {
             let z = arg.as_str().and_then(|s| s.parse::<f64>().ok()).unwrap_or(1.0).clamp(0.5, 2.0);
@@ -202,6 +253,8 @@ fn menu(app: &AppHandle, spec: &Value) -> tauri::Result<()> {
 // Something in the menu bar was chosen: the main window does it
 fn chosen(app: &AppHandle, id: &str) {
     if id == "update" { tauri::async_runtime::spawn(update(app.clone(), true)); return; }
+    #[cfg(target_os = "macos")]
+    if id == "reload" { again(app); return; }
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.set_focus();
@@ -266,7 +319,7 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         for line in BufReader::new(out).lines().map_while(Result::ok) {
             let Some(msg) = line.strip_prefix("@@").and_then(|s| serde_json::from_str::<Value>(s).ok()) else { continue };
             match msg["cmd"].as_str().unwrap_or("") {
-                "ready" => { port = msg["arg"].as_u64().unwrap_or(0); open(&app, port, "main", "operator.html", None);
+                "ready" => { port = msg["arg"].as_u64().unwrap_or(0); PORT.store(port, Ordering::Relaxed); open(&app, port, "main", "operator.html", None);
                     let a = app.clone();
                     std::thread::spawn(move || {
                         std::thread::sleep(SPLASH.saturating_sub(began.elapsed()));
@@ -299,14 +352,20 @@ fn main() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .on_web_content_process_terminate(|w| { let _ = w.reload(); }) // macOS ended a page, for want of memory or after a fault: it starts again by itself
         .on_menu_event(|app, e| chosen(app, e.id().as_ref()))
         .setup(|app| start(app.handle()))
         .build(tauri::generate_context!())
         .expect("LAMP could not start")
         .run(|app, e| {
             match e {
-                RunEvent::Ready => match_dock_icon(app), // after Tauri sets its own icon in development
+                RunEvent::Ready => {
+                    match_dock_icon(app); // after Tauri sets its own icon in development
+                    #[cfg(target_os = "macos")]
+                    watch_keys(app);
+                }
                 RunEvent::Exit => stop(app),
+                RunEvent::ExitRequested { api, .. } if AGAIN.load(Ordering::Relaxed) => api.prevent_exit(), // a window that hung is being opened again
                 _ => {}
             }
         });

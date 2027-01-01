@@ -4,6 +4,13 @@
 <dict>
   <key>NSAppleEventsUsageDescription</key>
   <string>LAMP plays your Spotify links in the Spotify app when you press Play.</string>
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsLocalNetworking</key>
+    <true/>
+  </dict>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>LAMP talks to phones, tablets and stage lights on your own network.</string>
   <key>NSMicrophoneUsageDescription</key>
   <string>When you press Listen, LAMP hears the words and suggests the next slide or verse. The sound stays on this Mac and is not kept.</string>
   <key>NSSpeechRecognitionUsageDescription</key>

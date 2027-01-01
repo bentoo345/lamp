@@ -37,11 +37,7 @@ window.Corner = (() => {
   const pages = () => { const on = places(); return PAGES.filter(([p]) => p === 'chords' || p === at() || on[p]).map(([p, n, i]) => [p, n, i, () => go(p), p === at()]); };
   const usual = () => [text && (!text.on || text.on()) && ['size', 'Text size', 'size', () => { show(); sheet(tz); }], mode(), out() && ['out', 'Sign out', 'out', out()]], mode = () => ['theme', light() ? 'Dark mode' : 'Light mode', light() ? 'moon' : 'sun', () => { localStorage.gstage = light() ? 'dark' : 'light'; theme(); }];
   // a PIN page: six boxes over one field, which connects by itself at the sixth number. The MD's (md.js has the looks)
-  const pin = (field, row, ok, typed, done) => {
-    const boxes = () => { const v = field.value = field.value.replace(/\D/g, '').slice(0, 6), on = document.activeElement === field; [...row.querySelectorAll('i')].forEach((b, i) => { b.textContent = v[i] || ''; b.className = on && i === Math.min(v.length, 5) ? 'at' : ''; }); ok.disabled = v.length < 6; return v; };
-    field.oninput = () => { typed(); if (boxes().length === 6) done(); }; field.onfocus = field.onblur = boxes; field.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); done(); } }; field.onclick = () => field.setSelectionRange(6, 6);
-    return { boxes, no() { row.classList.remove('no'); void row.offsetWidth; row.classList.add('no'); field.focus(); } };
-  };
+  const pin = window.PinBoxes;
   let list = [], beside = [], waiting = 0; const count = () => { const i = box.querySelector('#cnq'), n = waiting > 9 ? '9+' : String(waiting); if (!i) return; i.hidden = !waiting; if (i.textContent !== n) i.textContent = n; box.querySelector('#cnt').setAttribute('aria-label', T('Team chat') + (waiting ? ` (${n})` : '')); };
   // the size of the words, the same card on every page. text: { get, set }
   const tz = document.createElement('div'); tz.id = 'tz'; tz.className = 'sheet'; tz.setAttribute('role', 'dialog'); tz.setAttribute('aria-label', 'Text size'); tz.innerHTML = '<span></span><button id="tz_m" aria-label="Text size −">−</button><b id="tz_v" data-raw></b><button id="tz_p" aria-label="Text size +">+</button>'; document.body.append(tz);

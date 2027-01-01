@@ -17,6 +17,7 @@ await api('/api/go',{songId:s});
 const pages=[await open('/output.html'),await open('/stage.html'),await open('/screen.html?id=main')];
 const rem=await open('/remote.html',async g=>{await g.fill('#pin',pin.pin);await g.waitForTimeout(800)});pages.push(rem);
 pages.push(await open('/stage.html#md='+pin.mdPin));
+pages.push(await open('/lights.html',async g=>{await g.click('[data-a=example]');await g.waitForTimeout(400);await g.evaluate(n=>{const w=new WebSocket('ws://'+location.host);w.onopen=()=>{w.send(JSON.stringify({type:'part',part:'lights',do:{add:{lib:'plain/rgb',name:n}}}));w.send(JSON.stringify({type:'part',part:'lights',do:{look:{id:'verse',name:n}}}))}},X('light'));await g.waitForTimeout(400);for(const m of ['looks','show','setup','room']){await g.click('#rail [data-m='+m+']');await g.waitForTimeout(150)}}));
 const op=await open('/operator.html',async g=>{for(const v of await g.$$eval('#rail [data-v]',l=>l.map(x=>x.dataset.v))){await g.evaluate(v=>document.querySelector('#rail [data-v="'+v+'"]').click(),v);await g.waitForTimeout(250)}});pages.push(op);
 for(const o of [{presId:pr},{slide:1},{mediaId:m},{timer:{title:X('tt'),mins:3}},{songId:s}]){await api('/api/go',o);await api('/api/msg',{text:X('msg'),to:['main','phones'],secs:0});await new Promise(r=>setTimeout(r,500))}
 await op.evaluate(id=>edit(id),s);await op.waitForTimeout(500);

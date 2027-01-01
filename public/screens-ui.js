@@ -1,6 +1,6 @@
 // Screens column: added screens (thumbnails, editor, open / link / delete) and the metronome. Uses operator.html's helpers.
 window.ScreensUI = (() => {
-  let mode = 'song', isMain = false, mainCfg = null, phoneCfg = null, list = [], metro = null, draft = null, open = new Set(), bt = 0, taps = [];
+  let mode = 'song', isMain = false, mainCfg = null, phoneCfg = null, list = [], metro = null, draft = null, open = new Set(), bt = 0, taps = [], deck = false;
   const q = s => document.querySelector(s), box = q('#tiles'), dlgS = q('#scd'), frame = q('#sc_frame'), ov = q('#sc_ov');
   const save = async next => { const r = await api('/api/screens', { method: 'POST', body: JSON.stringify({ screens: next }) }); if (r.error) toast(r.error); };
   const stored = (k, d) => { try { return JSON.parse(localStorage[k]) || d; } catch { return d; } };
@@ -114,7 +114,7 @@ window.ScreensUI = (() => {
     for (const n of ['Inter', 'Plus Jakarta Sans', 'Roboto', 'Geist', 'JetBrains Mono']) if (!fn.includes(n)) fn.push(n);
     if (draft.font && !fn.includes(draft.font)) fn.push(draft.font);
     q('[data-k=font]').innerHTML = '<option value="">Standard (Inter)</option>' + fn.map(n => `<option value="${E(n)}">${E(n)}</option>`).join('');
-    mode = 'song'; fill(); q('#sc_title').textContent = isMain ? 'Main screen' : fresh ? 'New screen' : 'Edit screen'; q('#sc_del').hidden = !!fresh;
+    mode = deck && !draft.pres ? 'pres' : 'song'; fill(); q('#sc_title').textContent = isMain ? 'Main screen' : fresh ? 'New screen' : 'Edit screen'; q('#sc_del').hidden = !!fresh;
     frame.src = 'screen.html?preview=1&edit=1'; dlgS.showModal();
   }
   q('#mse').onclick = () => edit('main', Screens.clean(JSON.parse(JSON.stringify(mainCfg || Screens.PRESETS.audience))), true);
@@ -175,14 +175,14 @@ window.ScreensUI = (() => {
     if (taps.length > 1) set({ bpm: Math.round(60000 * (taps.length - 1) / (now - taps[0])), on: true });
   };
   function state(m) {
-    phoneCfg = m.phone; mainCfg = m.main; list = (m.screens || []).map(Screens.clean); metro = m.metro; snd = m.gen && m.gen.click; tiles();
+    deck = !!(m.pres || m.media); phoneCfg = m.phone; mainCfg = m.main; list = (m.screens || []).map(Screens.clean); metro = m.metro; snd = m.gen && m.gen.click; tiles();
     if (!metro) return;
     if (document.activeElement !== bpm) bpm.value = metro.ready ? metro.bpm : '';
     const sg = q('#mt_sig'), cs = metro.ready ? metro.sig : '';
     if (sg.dataset.v !== cs) { sg.dataset.v = cs; sg.innerHTML = [...new Set(['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '9/8', '12/8', cs])].filter(Boolean).map(x => `<option>${E(x)}</option>`).join(''); sg.value = cs; }
-    sg.hidden = !metro.ready; q('#mt_on').textContent = metro.armed ? 'Stop' : 'Start'; q('#mt_on').classList.toggle('on', !!(metro.armed && metro.ready));
+    sg.hidden = !metro.ready; q('#mt_on').textContent = metro.ready ? (metro.armed ? 'Stop' : 'Start') : metro.armed ? 'Turn off' : 'Turn on';   // without a beat there is nothing to stop: it is set for the next song q('#mt_on').classList.toggle('on', !!(metro.armed && metro.ready));
     for (const x of ['#mt_down', '#mt_up', '#mt_tap', '#mt_bpm']) q(x).disabled = !metro.ready;
-    q('#mt_note').textContent = metro.ready ? '' : m.song ? 'Off: add this song’s tempo and time signature in Edit → Details.' : 'Starts with a song that has a tempo and time signature.';
+    q('#mt_note').textContent = metro.ready ? '' : m.song ? 'This song needs a tempo and time signature: add them in Edit → Details.' : metro.armed ? 'Starts with a song that has a tempo and time signature.' : 'Off for every song until you turn it on.';
     if (dots.children.length !== (metro.ready ? metro.beats : 0)) dots.innerHTML = metro.ready ? '<i></i>'.repeat(metro.beats) : '';
     tick();
   }

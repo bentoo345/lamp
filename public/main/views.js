@@ -101,7 +101,7 @@ window.View = (() => {
   tabs.onclick = e => { const b = e.target.closest('button'); if (b) left(b.dataset.l); };
   // Settings > General
   const card = el('div', 'vw_set', '<h4>Layout</h4><div id="vw_l"></div><p class="m" style="margin:10px 0 0">The same songs, slides and services, arranged in another way. What is live stays live when you change it. The FreeShow, OpenLP and Churchfront layouts follow the layouts of FreeShow, OpenLP and Churchfront Screens, with thanks. LAMP is not made by them or connected with them.</p>');
-  card.className = 'stc'; card.style.marginBottom = '10px'; $('#st_ge').firstElementChild.after(card);
+  card.className = 'stc'; card.dataset.for = 'slides'; card.style.marginBottom = '10px'; $('#st_ge').firstElementChild.after(card);
   const draw = () => { $('#vw_l').innerHTML = Object.entries(VIEWS).map(([k, [name, about, , r]]) => `<button data-w="${k}" aria-pressed="${k === now}"${k === now ? ' class="now"' : ''}><svg viewBox="0 0 60 36" aria-hidden="true">${r.map(([x, y, w, h, c]) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5"/>`).join('')}</svg><b data-raw>${name}</b><span class="m">${about}</span></button>`).join(''); };
   card.onclick = e => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.w); if (simple()) { std.close(); if (!localStorage.gsimple) { localStorage.gsimple = 1; Tour.simple(); } } else $(`#vw_l [data-w=${now}]`).focus(); };
   draw(); if (VIEWS[localStorage.gview] && localStorage.gview !== 'lamp') set(localStorage.gview);
