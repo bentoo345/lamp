@@ -1,5 +1,15 @@
 # Changelog
 
+## v4.3.0 - 2027-01-02
+- Presets are easier to change: each group of lights shows its colour and brightness, and opens its own controls when you press it
+- Save is always in view. It says whether everything is saved, and Cmd+S (Ctrl+S) saves too. Another preset or page asks first, instead of throwing your changes away
+- A preset can set the haze, the house lights and its fade. What you do not tick stays as it is
+- Effects that were saved in a preset are shown, and can be changed or taken away. The effect buttons (such as Slow waves) can be changed and saved too
+- While a preset has changes that are not saved, the slides do not change the lights
+- Shadows stay: eight lights throw one instead of three, and a shadow comes and goes softly. The stage throws one as well, and no light shines through it onto the floor in front
+- Faders: Show lights opens a group, and its lights stand in one frame under the group's name
+- Set up and Virtual room say that every change is saved at once
+
 ## v4.2.2 - 2027-01-01
 - Fixed: 4.2.0 and 4.2.1 had no Windows or Linux downloads. This version has them again, with everything from both
 

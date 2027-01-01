@@ -93,10 +93,8 @@ details summary{cursor:pointer;font-size:13px;color:var(--m);margin:14px 0 8px}
 .ptop{display:flex;justify-content:flex-end;margin:-2px 0 10px}.ptop .seg button{padding:4px 13px;font-size:12.5px}
 .board{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
 .fd{flex:none;width:74px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;padding:8px 4px;border-radius:9px}
-.fd.grp{background:var(--p);border:1px solid var(--b)}
 .fd span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fd output{font:600 13px 'JetBrains Mono',ui-monospace,monospace}
-.fd button{font-size:11px;padding:2px 9px}
 .fr{height:132px;display:flex;gap:7px;align-items:stretch}
 .fr input{writing-mode:vertical-lr;direction:rtl;width:26px;height:100%;margin:0;touch-action:none}
 @supports not (writing-mode:vertical-lr){.fr input{-webkit-appearance:slider-vertical}}
@@ -130,3 +128,15 @@ body{min-width:0!important}#rail{width:78px}html.mac #rail{width:90px}#rail butt
 @media(prefers-reduced-motion:reduce){#lt_hole{transition:none}}
 @media(max-height:700px){#rail button{padding:6px 0;flex:none}.fr{height:110px}}
 @media(max-width:860px){#rail,html.mac #rail{order:3;width:auto;margin:0;flex-direction:row;justify-content:space-around;border-radius:0;padding:4px}#rail .bot{margin-top:0}#rail button{padding:5px 8px}}
+
+/* v4.3: one frame for a group of faders and its lights; the preset that is being changed */
+.board{align-items:stretch}.fgr{flex:none;display:flex;flex-direction:column;background:var(--p);border:1px solid var(--b);border-radius:12px;overflow:hidden}.fgr.open{border-color:var(--a)}
+.fhd{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 8px 0;max-width:118px;min-width:84px;box-sizing:border-box;min-height:52px}.fhd b{max-width:100%;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fhd button{font-size:11px;padding:2px 9px;border-radius:10px;white-space:normal;line-height:1.25}
+.fgr.open .fhd{flex-direction:row;justify-content:space-between;max-width:none;min-height:0;padding:7px 8px 7px 12px;background:color-mix(in srgb,var(--a) 20%,var(--p))}
+.fds{display:flex;justify-content:center;flex:1}.fgr.open .fds{justify-content:flex-start}.fin{display:flex;border-left:1px solid var(--b);background:color-mix(in srgb,var(--a) 6%,var(--p))}.fgr .fd span{color:var(--m)}
+.edit{position:relative}.edit .edl{position:absolute;right:6px;top:6px;border:0;background:none;padding:3px 9px;font-size:17px;line-height:1}.edit .sv{margin-top:3px}.edit.dirty{border-color:var(--a)}.edit.dirty .sv{color:var(--t);font-weight:600}.edit.dirty .sv::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--a);margin-right:7px}
+.lrow{display:grid;grid-template-columns:20px 1fr auto 42px;gap:9px;align-items:center;width:100%;box-sizing:border-box;text-align:left;padding:8px 9px;margin:0 0 4px;border:1px solid var(--b);border-radius:9px;background:var(--p);font-size:13.5px}.lrow i{width:20px;height:20px;border-radius:50%;border:1px solid var(--b2);box-sizing:border-box}.lrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lrow small,.lrow output{color:var(--m);font-size:12px}.lrow output{text-align:right;font-variant-numeric:tabular-nums}
+.lrow.on{margin-bottom:0;border-radius:9px 9px 0 0;border-color:var(--a);background:color-mix(in srgb,var(--a) 22%,var(--p));color:var(--t)}
+.ctl{border:1px solid var(--a);border-top:0;border-radius:0 0 9px 9px;padding:6px 11px 4px;margin:0 0 8px}.ctl .sub{margin:12px 0 7px!important;font-size:12.5px;color:var(--m)}
+.wh{display:grid;grid-template-columns:118px 1fr 40px;gap:8px;align-items:center;min-height:32px;font-size:13px}.wh label{display:flex;gap:8px;align-items:center;cursor:pointer}.wh label input{accent-color:var(--a);width:16px;height:16px;flex:none;margin:0}.wh>.m{grid-column:2/4}.wh output{text-align:right;color:var(--m);font-size:12.5px;font-variant-numeric:tabular-nums}.wh input[type=number]{width:84px;box-sizing:border-box}
+#foot .kept{margin:0;line-height:1.45}#foot .kept span{color:var(--ok)}#foot [data-k=update]:disabled{opacity:1;color:var(--m)}
