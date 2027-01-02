@@ -2126,5 +2126,21 @@
 "Only YouTube, Canva and Bible downloads need it.": "只有 YouTube、Canva 和聖經下載需要它。",
 "Microphone off. Tap to turn it on.": "麥克風已關閉。輕觸即可打開。",
 "Then scan this code.": "然後掃描此 QR 碼。",
-"Join the same Wi-Fi as this computer, then scan this code with the phone’s camera.": "加入與這台電腦相同的 Wi-Fi，然後用手機相機掃描此 QR 碼。"
+"Join the same Wi-Fi as this computer, then scan this code with the phone’s camera.": "加入與這台電腦相同的 Wi-Fi，然後用手機相機掃描此 QR 碼。",
+"−1 min": "−1 分鐘",
+"+1 min": "+1 分鐘",
+"One minute less": "減少一分鐘",
+"One minute more": "增加一分鐘",
+"Finish at a time of day, and when it turns orange": "在某個時刻結束，以及何時變為橙色",
+"Finish at": "結束時間",
+"Finishes at {}": "{} 結束",
+"Automatic": "自動",
+"{} min before": "提前 {} 分鐘",
+"That time has passed, or is more than five hours away.": "那個時間已過，或距現在超過五小時。",
+"Pointer": "指示點",
+"Drag a finger on the slide. A red dot shows on the screens until you let go.": "在投影片上拖動手指。螢幕上會顯示紅點，鬆手即消失。",
+"{} min": "{} 分鐘",
+"Name and timer": "名稱和計時器",
+"Starts when the first item under this heading goes live. Leave it empty for no timer.": "此標題下的第一項投放時開始。不需要計時器請留空。",
+"Start the speaker’s timer now. It also starts by itself with the first item under this heading": "立即開始講員計時器。此標題下的第一項投放時也會自動開始"
 }

@@ -21,12 +21,12 @@ function renderSvc() {
   for (const s of svc) if (!s.k) s.k = Math.random().toString(36).slice(2, 10);
   localStorage.gset = JSON.stringify(svc);
   localStorage.gsat = svcAt;
-  if (window.Services) Services.changed();
+  if (window.Services) { Services.changed(); setTimeout(Services.tick); }
   const nx = nextOf();
   let no = 0;
   setHtml($('#svc'), svc.map((s, i) => {
     const t = svcT(s), note = s.note ? `<div class="nt" data-raw title="${E(s.note)}">${E(s.note)}</div>` : '', more = '<button class="mo" data-a="more" title="More" aria-haspopup="true">⋯</button>';
-    if (t === 'head') return `<div class="row rt hd" data-i="${i}"><div class="ti"><b>${E(s.title)}</b>${note}</div>${more}</div>`;
+    if (t === 'head') return `<div class="row rt hd" data-i="${i}"><div class="ti"><b>${E(s.title)}</b>${note}</div>${s.mins ? `<button class="htk" data-tk="${E(s.k)}" data-n="${+s.mins}" data-raw title="${E(I18N.t('Start the speaker’s timer now. It also starts by itself with the first item under this heading'))}"></button>` : ''}${more}</div>`;
     const lv = isLv(i);
     return `<div class="row rt${lv?' on':''}" data-i="${i}"><span class="no">${++no}</span><div class="ti"><b>${E(s.title||'Countdown')}</b><small>${E(svcSub(s))}</small>${note}</div>${lv?'<i class="tg lv">Live</i>':i===nx?'<i class="tg nx">Next</i>':''}${more}</div>`
   }).join('') || '<p class="m">Nothing here yet. Drag songs, Bible verses, presentations, media or music here, or press + beside them.</p>')
@@ -45,6 +45,7 @@ $('#svc').onclick = e => {
   const r = e.target.closest('.row');
   if (!r) return;
   const i = +r.dataset.i;
+  if (e.target.closest('[data-tk]')) return Services.timeHead(svc[i].k);
   if (e.target.closest('button')) return Services.menu(i, e);
   if (dbl('v' + svc[i].k)) return liveSvc(i);
   previewSvc(svc[i]);

@@ -62,8 +62,8 @@ else say "Already up to date on GitHub."; fi
 [ "$GH_OK" = 1 ] || { say "No release made: the GitHub tool 'gh' is missing or not signed in. Run: brew install gh && gh auth login"; tell "No GitHub release yet: run 'gh auth login' in Terminal."; exit 0; }
 if gh release view "$T" >/dev/null 2>&1; then say "$T is already released."; exit 0; fi
 if ! git rev-parse -q --verify "refs/tags/$T" >/dev/null; then
-  git tag -a "$T" -m "$NOTES" -m "To install: download 'Source code (zip)' below, unzip it and double-click start.command (needs Node.js 20 or newer)." || { say "Could not create the tag $T."; exit 0; }
+  git tag -a "$T" -m "$NOTES" || { say "Could not create the tag $T."; exit 0; }
 fi
 gpush -q origin "refs/tags/$T" || { say "Could not push the tag $T (see above)."; exit 0; }
-if gh release create "$T" --title "$T" --notes-from-tag --latest --verify-tag; then say "Released $T on GitHub."; tell "$T is released on GitHub."; else say "The release was not created (see above). It will be tried again next start."; tell "GitHub release failed. See autopublish.log."; fi
+if node scripts/release.js notes "$T" | gh release create "$T" --title "LAMP ${T#v}" --notes-file - --latest --verify-tag; then say "Released $T on GitHub."; tell "$T is released on GitHub."; else say "The release was not created (see above). It will be tried again next start."; tell "GitHub release failed. See autopublish.log."; fi
 exit 0

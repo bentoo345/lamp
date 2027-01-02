@@ -1,5 +1,16 @@
 # Changelog
 
+## v4.5.0 - 2027-01-02
+- A pointer on the phone remote: choose Pointer in the round button's menu and drag a finger on the slide. A red dot shows on the screens until you let go
+- The speaker's timer can be changed while it runs: one minute more or less, a time of day to finish at, and when it turns orange. It is on the phone remote too
+- A heading in the service can have a timer: give Sermon 25 minutes, and the speaker's timer starts when the first item under it goes live. Press ▶ on the heading, or on the phone remote, to start it yourself
+- Voice commands: "verse two" and "verse three" were sometimes taken for chords ("first two", "first three"). They are now the verse when the song has one
+- The download page on GitHub starts with one link for each computer, and says which Mac you have. Files that only LAMP needs are marked
+- LAMP AI understands "give the speaker 5 more minutes" and "finish the speaker's timer at 11:30"
+- Voice commands: you can press the button again straight away. Before, a quick second press was not heard, and the phone showed the last answer, such as "Now Chorus", once more
+- Words left over from one press no longer count for the next
+- Leaving the app closes the microphone, as before. An iPhone may still make its own short sound when that happens
+
 ## v4.4.0 - 2027-01-02
 - LAMP as an app on phones and iPads: put it on the Home Screen and it opens full screen, at the page you used last. Nothing from an app store, and no yearly fee
 - The music director's iPhone can use its own microphone in the app: tap the big button and speak, without a warning and without internet. Set up once, in three steps, under Settings, Connections, Music Director. Other phones need nothing

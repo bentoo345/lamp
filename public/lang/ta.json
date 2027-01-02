@@ -2126,5 +2126,21 @@
 "Only YouTube, Canva and Bible downloads need it.": "YouTube, Canva மற்றும் வேதாகமப் பதிவிறக்கங்களுக்கு மட்டுமே இது தேவை.",
 "Microphone off. Tap to turn it on.": "மைக் அணைக்கப்பட்டுள்ளது. இயக்கத் தட்டவும்.",
 "Then scan this code.": "பிறகு இந்தக் குறியீட்டை ஸ்கேன் செய்யவும்.",
-"Join the same Wi-Fi as this computer, then scan this code with the phone’s camera.": "இந்தக் கணினி உள்ள அதே Wi-Fi-இல் சேர்ந்து, பின் இந்தக் குறியீட்டைப் போன் கேமராவால் ஸ்கேன் செய்யவும்."
+"Join the same Wi-Fi as this computer, then scan this code with the phone’s camera.": "இந்தக் கணினி உள்ள அதே Wi-Fi-இல் சேர்ந்து, பின் இந்தக் குறியீட்டைப் போன் கேமராவால் ஸ்கேன் செய்யவும்.",
+"−1 min": "−1 நிமி",
+"+1 min": "+1 நிமி",
+"One minute less": "ஒரு நிமிடம் குறைவு",
+"One minute more": "ஒரு நிமிடம் கூடுதல்",
+"Finish at a time of day, and when it turns orange": "குறிப்பிட்ட நேரத்தில் முடிவு, எப்போது ஆரஞ்சாக மாறும்",
+"Finish at": "முடியும் நேரம்",
+"Finishes at {}": "{} மணிக்கு முடியும்",
+"Automatic": "தானியங்கி",
+"{} min before": "{} நிமி முன்",
+"That time has passed, or is more than five hours away.": "அந்த நேரம் கடந்துவிட்டது, அல்லது ஐந்து மணி நேரத்துக்கு மேல் உள்ளது.",
+"Pointer": "சுட்டி",
+"Drag a finger on the slide. A red dot shows on the screens until you let go.": "ஸ்லைடில் விரலை இழுக்கவும். விரலை எடுக்கும் வரை திரைகளில் சிவப்புப் புள்ளி தெரியும்.",
+"{} min": "{} நிமி",
+"Name and timer": "பெயரும் நேரங்காட்டியும்",
+"Starts when the first item under this heading goes live. Leave it empty for no timer.": "இந்தத் தலைப்பின் கீழ் முதல் உருப்படி நேரலைக்கு வரும்போது தொடங்கும். நேரங்காட்டி வேண்டாமெனில் காலியாக விடவும்.",
+"Start the speaker’s timer now. It also starts by itself with the first item under this heading": "பேச்சாளர் நேரங்காட்டியை இப்போது தொடங்கவும். இந்தத் தலைப்பின் கீழ் முதல் உருப்படியுடன் தானாகவும் தொடங்கும்"
 }

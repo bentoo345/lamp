@@ -336,6 +336,7 @@ dialog::backdrop{background:#0008}
 .mut input{width:100%;padding:0;margin:2px 0 0;height:14px}
 #mu_left{font-size:12px;font-variant-numeric:tabular-nums}
 #tk_min{width:54px;text-align:center;padding:5px}
+#tk_go{margin-top:6px;gap:6px}#tk_x:not([hidden]){display:grid;gap:6px;margin-top:8px}#tk_x label{display:flex;align-items:center;justify-content:space-between;gap:8px}#tk_x :is(input,select){padding:5px;min-width:0}
 #tk_left{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--t);letter-spacing:0}
 #tk_left.soon{color:var(--a)}
 #tk_left.over{color:var(--bad)}

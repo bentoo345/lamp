@@ -96,4 +96,5 @@ fs.writeFileSync("latest.json", JSON.stringify(j));' "$TAG" "$CPU" "$PACK" "$REP
 upload latest.json
 echo "Added the $CPU Mac download."
 done
+REPO="$REPO" node "$WORK/src/scripts/release.js" label "$TAG" || true   # readable names beside the files
 echo "Done: the Mac downloads are on the $TAG release."

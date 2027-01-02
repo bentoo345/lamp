@@ -33,11 +33,12 @@ module.exports = ({ db, live, md: MD, passes }) => {
     medialist: () => ({ k: key(), list: db.mediaList().filter(m => m.scope === 'media').map(({ id, name, type, file }) => ({ id, name, type, file })) }),
     medialive: b => { if (db.mediaGet(+b.id)) live.go({ mediaId: +b.id }); },
     list: b => MD.list(b), item: b => MD.item(b),   // the open service, as on the MD's page
+    talk: b => { const t = b.talk && typeof b.talk === 'object' ? b.talk : {}; live.go({ talk: { on: t.on, mins: t.mins, add: t.add, until: t.until, reset: t.reset, head: t.head } }); },   // the speaker's timer
     go: b => { const m = {}; if (count(b.slide)) m.slide = b.slide; if (count(b.step)) m.step = b.step; if (typeof b.blank === 'boolean') m.blank = b.blank; live.go(m); },
   };
   const now = () => {
     const { song, pres, media, slide, step, blank, lps } = live.state;
-    return { now: Date.now(), md: cfg().md, ld: cfg().lead, asks: cfg().band, lang: live.genCfg().lang, loop: !!(live.state.loop && !live.state.cued), slide, step, blank, lps, k: key(), part: live.state.part || '', title: (song || pres || {}).title || (media || {}).name || '', song: song && { body: song.body }, media: media && { type: media.type, file: media.file }, pres: pres && shown(pres) };   // with pictures, or image slides are blank
+    return { now: Date.now(), talk: live.state.talk, md: cfg().md, ld: cfg().lead, asks: cfg().band, lang: live.genCfg().lang, loop: !!(live.state.loop && !live.state.cued), slide, step, blank, lps, k: key(), part: live.state.part || '', title: (song || pres || {}).title || (media || {}).name || '', song: song && { body: song.body }, media: media && { type: media.type, file: media.file }, pres: pres && shown(pres) };   // with pictures, or image slides are blank
   };
 
   // the worship leader (v3.6.3): sections, the service, the order and the calls to the band. No chords, no key, no metronome, no pad

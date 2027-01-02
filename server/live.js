@@ -112,7 +112,7 @@ module.exports = ({ db, fonts, send }) => {
   const setlist = (s, notes) => s.items.map(x => {
     const t = x.t || 'song', g = t === 'song' ? db.get(x.id) : null, ps = g && Array.isArray(x.order) && x.order.length ? C.parts(g.body) : [];
     const order = ps.length ? x.order.map(k => (ps.find(p => p.tok === k) || {}).code).filter(Boolean) : g ? C.parts(g.body).map(p => p.code) : [];
-    return { k: x.k, t, title: g ? g.title : x.title || (t === 'timer' ? 'Countdown' : ''), ...(g ? { id: g.id, key: g.key, tempo: x.bpm || g.tempo, order: order.reduce((a, c) => { const l = a[a.length - 1]; if (l && l.c === c) l.n++; else a.push({ c, n: 1 }); return a; }, []).map(o => o.c + (o.n > 1 ? '×' + o.n : '')).join(' ') } : {}), ...(t === 'timer' ? { mins: x.mins, until: x.until } : {}), ...(notes && (x.note || x.band || x.bandIn) ? { note: [x.band, ...Object.entries(x.bandIn || {}).map(([k, v]) => C.short(k) + ': ' + v), x.note].filter(Boolean).join(' · ') } : {}) };
+    return { k: x.k, t, title: g ? g.title : x.title || (t === 'timer' ? 'Countdown' : ''), ...(g ? { id: g.id, key: g.key, tempo: x.bpm || g.tempo, order: order.reduce((a, c) => { const l = a[a.length - 1]; if (l && l.c === c) l.n++; else a.push({ c, n: 1 }); return a; }, []).map(o => o.c + (o.n > 1 ? '×' + o.n : '')).join(' ') } : {}), ...(t === 'timer' ? { mins: x.mins, until: x.until } : t === 'head' && x.mins ? { mins: x.mins } : {}), ...(notes && (x.note || x.band || x.bandIn) ? { note: [x.band, ...Object.entries(x.bandIn || {}).map(([k, v]) => C.short(k) + ': ' + v), x.note].filter(Boolean).join(' · ') } : {}) };
   });
   // what phones may read of the open service: its list, and one of its songs. Nothing else in the library
   const phoneList = k => {
@@ -194,14 +194,30 @@ module.exports = ({ db, fonts, send }) => {
     const look = { font: String(t.font || '').slice(0, 80), size: Math.min(140, Math.max(50, +t.size || 100)), color: /^#[0-9a-f]{6}$/i.test(t.color || '') ? t.color : '#ffffff' };
     return { id: 't' + k, title: title || 'Countdown', timer: { k, end, auto: !!t.auto, ...look }, bg: t.bg || null, tr: '', slides: [C.cdSlide(title, end, '', look)] };
   };
-  // the speaker's timer: runs by itself, whatever is live
+  // the speaker's timer: runs by itself, whatever is live. secs: its length; end: when it is over (0 while it stands still); left: what was left at a pause.
+  // at: it ends at a time of day (until); warn: orange from this many seconds on, if somebody chose it (Chords.talkLook)
   const goTalk = t => {
-    const o = state.talk, now = Date.now();
-    if (+t.mins > 0) { const secs = Math.round(Math.min(300, +t.mins) * 60); state.talk = { secs, end: o.end ? o.end + (secs - o.secs) * 1000 : 0, left: 0 }; }
-    if (t.on === true && !o.end) state.talk = { ...state.talk, end: now + (state.talk.left || state.talk.secs * 1000), left: 0 };
-    else if (t.on === false && o.end) state.talk = { ...state.talk, end: 0, left: o.end - now || 1 };
-    if (t.reset) state.talk = { ...state.talk, end: 0, left: 0 };
+    if (typeof t.head === 'string') { const s = db.service(db.setGet('service.open', '')), h = s && s.items.find(x => x.t === 'head' && x.k === t.head); if (h) begin(h, true); return; }   // started on the heading itself
+    const { at, ...o } = state.talk, now = Date.now(), day = /^(\d{1,2}):(\d\d)$/.exec(typeof t.until === 'string' ? t.until : ''), num = Number.isFinite;
+    if (+t.mins > 0) { const secs = Math.max(1, Math.round(Math.min(300, +t.mins) * 60)); state.talk = { ...o, secs, end: !o.end ? 0 : at ? now + secs * 1000 : o.end + (secs - o.secs) * 1000, left: 0 }; }
+    if (day && day[1] < 24 && day[2] < 60) { const d = new Date(now); d.setHours(+day[1], +day[2], 0, 0); if (+d <= now) d.setDate(d.getDate() + 1); if (d - now <= 300 * 60000) state.talk = { ...state.talk, end: +d, left: 0, at: true }; }   // five hours at most, so a time that has passed is not taken for tomorrow
+    if (num(t.add) && t.add) { const ms = Math.max(-3600, Math.min(3600, t.add)) * 1000, k = state.talk; state.talk = k.end ? { ...k, end: k.end + ms } : k.left ? { ...k, left: k.left + ms || 1 } : { ...k, secs: Math.max(60, Math.min(18000, k.secs + ms / 1000)) }; }
+    if (t.warn === null) delete state.talk.warn; else if (num(t.warn)) state.talk.warn = Math.max(0, Math.min(60, t.warn)) * 60;
+    if (t.on === true && !state.talk.end) state.talk = { ...state.talk, end: now + (state.talk.left || state.talk.secs * 1000), left: 0 };
+    else if (t.on === false && state.talk.end) state.talk = { ...state.talk, end: 0, left: state.talk.end - now || 1 };
+    if (t.reset) { const { at: _, ...k } = state.talk; state.talk = { ...k, end: 0, left: 0 }; }
   };
+
+  // a heading of the service may have minutes: the speaker's timer then starts when the first item under it goes live, and ends when another heading begins. state.talk.head says which heading it belongs to; a timer somebody started by hand is left alone
+  let head = '', usual = 1800; const ran = new Map();   // usual: the length on the tile before; ran: when the timer of a heading would end, for coming back to it
+  const begin = (h, again) => {
+    const k = h ? h.k : '', now = Date.now(); if (k === head && !again) return; head = k;
+    if (state.talk.head) { const { head: was, at, ...o } = state.talk; if (o.end) ran.set(was, o); state.talk = { ...o, secs: usual, end: 0, left: 0 }; }
+    const mins = h ? Math.min(300, +h.mins || 0) : 0; if (!(mins > 0)) return;
+    const { at, ...o } = state.talk, was = ran.get(k); usual = o.secs; ran.delete(k); const back = !again && was && now - was.end < 300000;   // a song in the middle of the sermon: back under its heading, the time has run on. Long over (a rehearsal this morning): it starts again
+    state.talk = { ...o, secs: back ? was.secs : Math.round(mins * 60), end: back ? was.end : now + Math.round(mins * 60) * 1000, left: 0, head: k };
+  };
+  const headOf = () => { const s = db.service(state.svc), i = s ? s.items.findIndex(x => x.k === state.part) : -1; return i < 0 ? undefined : s.items.slice(0, i).reverse().find(x => x.t === 'head') || null; };
 
   // ---- a song counts as used once it has been live for a minute
   let playT = 0, playing = 0;
@@ -212,6 +228,7 @@ module.exports = ({ db, fonts, send }) => {
 
   // ---- everything that changes what is live: the main window (WebSocket), phones with the PIN, and assistants (POST /api/go)
   const go = m => {
+    const partWas = state.part, svcWas = state.svc;
     const own = !!state.song && m.songId === undefined, old = state.slide, sec = own ? partAt() : -1, q = state.cued; let round = false;
     if (own && state.loop && !q && m.slide !== undefined && m.order === undefined && m.insert === undefined && +m.slide === old + 1 && (songSlides().length === old + 1 || after() === old + 1)) { m = { ...m, slide: sec }; round = true; }   // from the last slide of the section back to its first
     if (m.slide !== undefined && state.song && m.songId === undefined) count();
@@ -231,6 +248,7 @@ module.exports = ({ db, fonts, send }) => {
       if (!add) show({ pres: countdown(m.timer) }); else if (on) state.pres = countdown({ ...on, title: state.pres.slides[0].text, bg: state.pres.bg, end: Math.max(Date.now(), on.end) + (+add || 0) * 1000 });
     }
     if (m.mediaId !== undefined) show({ media: m.mediaId ? db.mediaGet(m.mediaId) || null : null });
+    if (state.part && (state.part !== partWas || state.svc !== svcWas)) { const h = headOf(); if (h !== undefined) begin(h); }
     if (m.talk && typeof m.talk === 'object') goTalk(m.talk);
     if (m.vid && typeof m.vid === 'object') {
       const v = m.vid, o = state.vid, is = k => v[k] === undefined ? o[k] : !!v[k];

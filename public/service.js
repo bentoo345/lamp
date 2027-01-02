@@ -136,17 +136,22 @@ window.Services = (() => {
   menu.innerHTML = `<button data-a="head"><b>Heading</b><span>Such as Worship, Sermon or Communion</span></button><button data-a="timer"><b>Countdown</b><span>“Service starts in 5:00” on the main screen</span></button><p class="m" style="font-size:11.5px;margin:6px 10px 4px">From the library: opens that tab. Press + there and choose this service. Your own countdown videos are in Media.</p><div style="display:flex;flex-wrap:wrap;gap:4px;padding:2px 8px 8px">${GO.map(([v, t]) => `<button data-v="${v}" style="width:auto;display:inline-block;padding:4px 10px;border:1px solid var(--b)">${t}</button>`).join('')}</div>`;
   q('#sv_add').onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; }; addEventListener('click', () => { menu.hidden = true; });
   menu.onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v) return q('#rail [data-v=' + b.dataset.v + ']').click();
-    if (b.dataset.a === 'head') { const t = await ask('Heading', ''); if (t && t.trim()) svcAdd({ t: 'head', title: t.trim() }); } else timerForm(null); };
+    if (b.dataset.a === 'head') headForm(null); else timerForm(null); };
+  // a heading: its name, and minutes for the speaker's timer if it needs them (begin in server/live.js starts it)
+  let hdAt = ''; function headForm(s) { hdAt = s ? s.k : ''; q('#hd_t').value = s ? s.title : ''; q('#hd_m').value = s && s.mins || ''; q('#hdd').showModal(); q('#hd_t').select(); }
+  q('#hd_ok').onclick = () => { const t = q('#hd_t').value.trim(), n = Math.min(300, parseFloat(q('#hd_m').value.replace(',', '.')) || 0), s = svc.find(x => x.k === hdAt); if (!t) return q('#hd_t').focus(); q('#hdd').close(); if (!hdAt) return svcAdd({ t: 'head', title: t, ...(n > 0 ? { mins: n } : {}) }); if (!s) return; s.title = t; if (n > 0) s.mins = n; else delete s.mins; renderLive(); };
+  for (const i of ['#hd_t', '#hd_m']) q(i).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); q('#hd_ok').click(); } };
+  const timeHead = async k => { if (talk && talk.head === k && (talk.end || talk.left)) return; await save();   /* running: a stray press must not start it again */ go({ talk: { head: k } }); };
   function itemMenu(i, e) {
     const s = svc[i], t = svcT(s);
-    const items = [...(t === 'head' ? [['Rename', 'r']] : [[t === 'track' ? 'Play' : 'Send live', 'l'], ...(t === 'timer' ? [['Edit', 't']] : [])]), ...(t === 'song' ? [['Song order', 'o'], ...(tonguesOf(itemData('song', s.id)).length ? [['Languages', 'y', s.lang ? langName(s.lang, itemData('song', s.id)) : '']] : [])] : []), ...(hasBg(s) && t !== 'timer' ? [['Background', 'g', bgName(s.bg)]] : []), ['Note', 'n'], ...(t === 'song' ? [['Band note', 'b'], ...(s.swaps || s.bpm ? [['Rehearsal changes', 'h', [s.swaps && s.swaps.l.map(x => x.from + '→' + x.to).join(' '), s.bpm && s.bpm + ' BPM'].filter(Boolean).join(' · ')]] : [])] : []),
+    const items = [...(t === 'head' ? [['Name and timer', 'r', s.mins ? I18N.t('{} min').replace('{}', s.mins) : '']] : [[t === 'track' ? 'Play' : 'Send live', 'l'], ...(t === 'timer' ? [['Edit', 't']] : [])]), ...(t === 'song' ? [['Song order', 'o'], ...(tonguesOf(itemData('song', s.id)).length ? [['Languages', 'y', s.lang ? langName(s.lang, itemData('song', s.id)) : '']] : [])] : []), ...(hasBg(s) && t !== 'timer' ? [['Background', 'g', bgName(s.bg)]] : []), ['Note', 'n'], ...(t === 'song' ? [['Band note', 'b'], ...(s.swaps || s.bpm ? [['Rehearsal changes', 'h', [s.swaps && s.swaps.l.map(x => x.from + '→' + x.to).join(' '), s.bpm && s.bpm + ' BPM'].filter(Boolean).join(' · ')]] : [])] : []),
       ...(i ? [['Move up', 'u']] : []), ...(i < svc.length - 1 ? [['Move down', 'w']] : []), ['Duplicate', 'c'], ['Remove', 'd']];
     pop(e, items, async a => { const j = () => svc.findIndex(x => x.k === s.k), me = () => svc[j()];
       if (a === 'o') order(s); else if (a === 'y') pickLang(itemData('song', s.id), s.lang || '', v => { if (!me()) return; if (v) me().lang = v; else delete me().lang; renderLive(); if (j() === svcAt && matches(s, cur)) go({ lang: v }); if (pv && pv.part === s.k) previewSvc(me()); }, true); else if (a === 'g') pickBg(s); else if (a === 'u' || a === 'w') svcMove(j(), j() + (a === 'u' ? -1 : 1)); else if (a === 'l') goItem(j(), 0); else if (a === 't') timerForm(s);
       else if (a === 'n') { const v = await ask('A note for whoever runs this, such as “Dim the lights”. It shows above Live when this is next, and on the run sheet, never on the screens or phones. Leave it empty to remove it.', s.note || ''); if (v === null || !me()) return; if (v.trim()) me().note = v.trim(); else delete me().note; renderLive(); }
       else if (a === 'b') bandNote(s.k);
       else if (a === 'h') { if (await askYesNo('Remove the chords and the tempo kept at the rehearsal? The song is then played as it is in the library.') && me()) { delete me().swaps; delete me().bpm; renderLive(); } }
-      else if (a === 'r') { const v = await ask('Heading', s.title); if (v && v.trim() && me()) { me().title = v.trim(); renderLive(); } }
+      else if (a === 'r') { if (me()) headForm(me()); }
       else if (a === 'c') { const n = j(); svc.splice(n + 1, 0, { ...JSON.parse(JSON.stringify(s)), k: key() }); if (svcAt > n) svcAt++; renderLive(); }
       else if (a === 'd') { const n = j(); if (n < 0) return; svc.splice(n, 1); svcAt = svcAt === n ? -1 : svcAt > n ? svcAt - 1 : svcAt; renderLive(); } });
   }
@@ -231,16 +236,22 @@ window.Services = (() => {
   const tkOn = q('#tk_on'), tkMin = q('#tk_min');
   tkOn.onclick = () => go({ talk: { on: !(talk && talk.end) } }); q('#tk_rs').onclick = () => go({ talk: { reset: true } });
   tkMin.onchange = () => { const n = parseFloat(tkMin.value.replace(',', '.')); if (n > 0) { localStorage.gtalk = n; go({ talk: { mins: n } }); } else tkMin.value = talk ? talk.secs / 60 : 30; }; tkMin.onkeydown = e => { if (e.key === 'Enter') tkMin.blur(); }; tkMin.onfocus = () => tkMin.select();
+  // one minute more or less while it runs; behind ⋯: a time of day to finish at, and when it turns orange
+  const go1 = n => () => go({ talk: { add: n * 60 } }); q('#tk_d').onclick = go1(-1); q('#tk_u').onclick = go1(1); const tkAt = q('#tk_at'), tkW = q('#tk_w');
+  q('#tk_m').onclick = () => { const x = q('#tk_x'); x.hidden = !x.hidden; q('#tk_m').setAttribute('aria-expanded', !x.hidden); };
+  const until = () => { const v = tkAt.value; if (!v) return; if (!Chords.soonAt(v)) return toast('That time has passed, or is more than five hours away.', true); go({ talk: { until: v } }); }; let atT = 0; tkAt.onchange = () => { clearTimeout(atT); atT = setTimeout(until, 800); }; tkAt.onkeydown = e => { if (e.key === 'Enter') tkAt.blur(); };
+  tkW.onchange = () => { localStorage.gtalkw = tkW.value; go({ talk: { warn: tkW.value === '' ? null : +tkW.value } }); };
   function tick() {
     const now = Date.now() + Chords.off, l = q('#tk_left'), run = !!(talk && talk.end), ms = run ? talk.end - now : talk ? talk.left : 0, t = run || ms ? Chords.left(ms) : '';
-    if (l.textContent !== t) l.textContent = t; l.className = !t ? '' : ms < 0 ? 'over' : run && ms <= (talk.secs > 600 ? 300000 : 60000) ? 'soon' : '';
+    if (l.textContent !== t) l.textContent = t; l.className = !t ? '' : run || ms < 0 ? Chords.talkLook(talk, ms) : '';
+    for (const b of document.querySelectorAll('#svc [data-tk]')) { const mine = !!t && talk.head === b.dataset.tk, x = mine ? t : '▶ ' + I18N.t('{} min').replace('{}', b.dataset.n); if (b.textContent !== x) b.textContent = x; b.className = 'htk' + (mine ? ' on ' + l.className : ''); }
     const c = cur && cur.timer; if (!c || !c.auto || now < c.end) return; const id = c.k + c.end; if (moved === id || !matches(svc[svcAt], cur)) return; moved = id; next();
   }
   (function run() { tick(); setTimeout(run, talk && talk.end || cur && cur.timer ? 200 : 1000); })();
   let first = true;
   function state(m) {
-    talk = m.talk; if (first) { first = false; const n = +localStorage.gtalk; if (n > 0 && talk && !talk.end && !talk.left && talk.secs !== n * 60) go({ talk: { mins: n } }); }
-    if (talk) { tkOn.textContent = talk.end ? 'Pause' : 'Start'; tkOn.classList.toggle('on', !!talk.end); if (document.activeElement !== tkMin) tkMin.value = +(talk.secs / 60).toFixed(1); } tick();
+    talk = m.talk; if (first) { first = false; const n = +localStorage.gtalk; if (n > 0 && talk && !talk.end && !talk.left && talk.secs !== n * 60) go({ talk: { mins: n } }); const w = localStorage.gtalkw; if (w && talk && talk.warn === undefined) go({ talk: { warn: +w } }); }
+    if (talk) { tkOn.textContent = talk.end ? 'Pause' : 'Start'; tkOn.classList.toggle('on', !!talk.end); q('#tk_go').hidden = !(talk.end || talk.left); const f = talk.end ? I18N.t('Finishes at {}').replace('{}', Chords.clockAt(talk.end - Chords.off, m.gen)) : ''; if (q('#tk_f').textContent !== f) q('#tk_f').textContent = f; if (document.activeElement !== tkW) tkW.value = talk.warn === undefined ? '' : String(talk.warn / 60); if (document.activeElement !== tkMin) tkMin.value = +(talk.secs / 60).toFixed(1); } tick();
   }
 
   // ---- Recently deleted
@@ -273,5 +284,5 @@ window.Services = (() => {
   const up = q('#up_ver'); (up ? up.closest('.stc') : q('#st_ge').lastElementChild).before(card); q('#lb_his').onclick = openHis; q('#lb_bin').onclick = openBin;
 
   start();
-  return { flush: save, enter, fresh, unmake, read, relabel, freeSunday, day, get list() { return list; }, tab, dock, put: (uid, items) => { adding = items; return into(uid); }, setServiceBg, sheet: () => open ? sheet(open) : toast('Open a service first.', 1), pop, pick, label, told, add, order, changed, menu: itemMenu, state, library, kept, undo, live() { strip(); if (!q('#v_serv').hidden && !q('#sv_home').hidden) drawList(); q('#tmbar').hidden = !(cur && cur.timer); }, get open() { return open; } };
+  return { flush: save, enter, fresh, unmake, read, relabel, freeSunday, day, get list() { return list; }, tab, dock, put: (uid, items) => { adding = items; return into(uid); }, setServiceBg, sheet: () => open ? sheet(open) : toast('Open a service first.', 1), pop, pick, label, told, add, order, changed, menu: itemMenu, timeHead, tick, state, library, kept, undo, live() { strip(); if (!q('#v_serv').hidden && !q('#sv_home').hidden) drawList(); q('#tmbar').hidden = !(cur && cur.timer); }, get open() { return open; } };
 })();

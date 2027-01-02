@@ -104,7 +104,7 @@ function start(dbFile, base = 8000, more = {}) {   // more.parts: the tests brin
   voice.sync = get => { sync(get); secure.sync(voice.on() || !!trust.real()); }; server.once('listening', () => trust.ready.then(() => secure.sync(voice.on() || !!trust.real())));
   const join = (ws, req) => {
     if (/[?&]light\b/.test(req.url || '')) { ws.light = true; const pace = guard.bucket(200, 60); ws.on('error', () => {}); ws.on('pong', () => { ws.quiet = 0; }); ws.on('close', tellDesks); return ws.on('message', (data, bin) => { ws.quiet = 0; if (bin || data.length > 64e3 || !pace(1)) return void ws.close(); let m; try { m = JSON.parse(data); } catch { return; } if (m && typeof m === 'object') lamps.hear(ws, m, req.socket.remoteAddress); }); }   // a line of its own: it hears nothing of the slides, and nothing it says reaches them
-    const local = ws.local = isOperator(req); ws.code = remote.door.has(req); ws.remote = /[?&]remote\b/.test(req.url || ''); ws.screen = /[?&]screen\b/.test(req.url || ''); ws.desk = local || !/[?&]desk\b/.test(req.url || '') ? null : desks.of(req);
+    const local = ws.local = isOperator(req); ws.code = remote.door.has(req); ws.remote = /[?&]remote\b/.test(req.url || ''); ws.screen = /[?&](screen|out)\b/.test(req.url || ''); ws.desk = local || !/[?&]desk\b/.test(req.url || '') ? null : desks.of(req);
     ws.on('error', () => {});   // a malformed message closes that connection, not LAMP
     if (ws.desk) tellDesks(); ws.on('close', () => { if (ws.desk) tellDesks(); if (ws.main && live.padNow().on) tellPad({ type: 'pad', ...live.padNow() }); mic.gone(ws); if (ws.md) { if (ws.talks) voice.talk({ drop: true }); tellVoice(); } tellPhones(); }); setTimeout(tellPhones, 50);
     { const m = { type: 'state', ...live.view() }, d = decks(m); ws.send(d ? d.full : JSON.stringify(m)); if (d) ws.deckV = d.v; }
@@ -118,6 +118,7 @@ function start(dbFile, base = 8000, more = {}) {   // more.parts: the tests brin
       // the music director's page: signs in with the PIN, then says when the voice button goes down and up. Everything else it asks goes through /api/remote
       if (m.type === 'md') { ws.asked = (async () => { ws.lead = m.lead === true; ws.md = typeof m.pin === 'string' && m.pin && !(await remote.answer({ as: ws.lead ? 'lead' : 'md', pin: m.pin, do: 'here' }, req.socket.remoteAddress)).denied ? String(m.pin) : ''; ws.mic = !!m.mic; ws.away = !!m.away; tellVoice(); tellDesks(); })().catch(() => {}); return; }
       if (m.type === 'rm') { ws.rm = typeof m.pin === 'string' && remote.isRemote(m.pin) ? m.pin : ''; tellDesks(); return; }   // the remote's page says which pass it has
+      if (m.type === 'dot') { const at = v => typeof v === 'number' && v >= 0 && v <= 1; if (ws.rm && remote.isRemote(ws.rm)) send({ type: 'dot', ...(at(m.x) && at(m.y) ? { x: m.x, y: m.y } : {}) }, c => c.screen); return; }   // the remote's pointer; without a place it goes
       if (m.type === 'talk') { await ws.asked;   // pressed while the PIN was still being checked
         if (mds(ws)) { ws.talks = !!m.on && !m.tap; voice.talk({ ...m, lead: ws.lead }); } return; }
       if (m.type === 'unvoice') { if (mds(ws)) voice.undo(); return; }

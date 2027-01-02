@@ -2126,5 +2126,21 @@
 "Only YouTube, Canva and Bible downloads need it.": "មានតែការទាញយក YouTube, Canva និងព្រះគម្ពីរប៉ុណ្ណោះដែលត្រូវការវា។",
 "Microphone off. Tap to turn it on.": "មីក្រូហ្វូនបិទ។ ប៉ះដើម្បីបើក។",
 "Then scan this code.": "បន្ទាប់មក ស្កេនកូដនេះ។",
-"Join the same Wi-Fi as this computer, then scan this code with the phone’s camera.": "ចូល Wi-Fi ដូចគ្នានឹងកុំព្យូទ័រនេះ រួចស្កេនកូដនេះដោយកាមេរ៉ាទូរសព្ទ។"
+"Join the same Wi-Fi as this computer, then scan this code with the phone’s camera.": "ចូល Wi-Fi ដូចគ្នានឹងកុំព្យូទ័រនេះ រួចស្កេនកូដនេះដោយកាមេរ៉ាទូរសព្ទ។",
+"−1 min": "−1 នាទី",
+"+1 min": "+1 នាទី",
+"One minute less": "បន្ថយមួយនាទី",
+"One minute more": "បន្ថែមមួយនាទី",
+"Finish at a time of day, and when it turns orange": "បញ្ចប់នៅម៉ោងកំណត់ និងពេលណាប្រែជាពណ៌ទឹកក្រូច",
+"Finish at": "បញ្ចប់នៅម៉ោង",
+"Finishes at {}": "បញ្ចប់នៅម៉ោង {}",
+"Automatic": "ស្វ័យប្រវត្តិ",
+"{} min before": "{} នាទីមុន",
+"That time has passed, or is more than five hours away.": "ម៉ោងនោះបានកន្លងផុតហើយ ឬនៅឆ្ងាយជាងប្រាំម៉ោងទៀត។",
+"Pointer": "ចង្អុល",
+"Drag a finger on the slide. A red dot shows on the screens until you let go.": "អូសម្រាមដៃលើស្លាយ។ ចំណុចក្រហមបង្ហាញលើអេក្រង់រហូតដល់អ្នកលើកដៃ។",
+"{} min": "{} នាទី",
+"Name and timer": "ឈ្មោះ និងនាឡិកា",
+"Starts when the first item under this heading goes live. Leave it empty for no timer.": "ចាប់ផ្តើមនៅពេលធាតុដំបូងក្រោមចំណងជើងនេះបង្ហាញ។ ទុកទទេប្រសិនបើមិនត្រូវការនាឡិកា។",
+"Start the speaker’s timer now. It also starts by itself with the first item under this heading": "ចាប់ផ្តើមនាឡិកាអ្នកនិយាយឥឡូវនេះ។ វាក៏ចាប់ផ្តើមដោយខ្លួនឯងជាមួយធាតុដំបូងក្រោមចំណងជើងនេះ"
 }

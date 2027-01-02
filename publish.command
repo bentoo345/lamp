@@ -24,7 +24,6 @@ gh release view "$V" >/dev/null 2>&1 && fail "$V is already released on GitHub (
 
 NOTES=$(awk '/^---/{exit} /^## /{n++; next} n==1 && NF' CHANGELOG.md)
 SUMMARY=$(printf '%s\n' "$NOTES" | head -1 | sed 's/^- //')
-HOWTO="To install: download the file for your computer below (.dmg for Mac, .exe for Windows, .AppImage or .deb for Linux)."
 
 # 1. Commit and tag (skipped if an earlier run already did it)
 if git rev-parse -q --verify "refs/tags/$V" >/dev/null; then
@@ -34,7 +33,7 @@ if git rev-parse -q --verify "refs/tags/$V" >/dev/null; then
 else
   git add -A || fail "Could not stage the files."
   if ! git diff --cached --quiet; then git commit -q -m "$V: $SUMMARY" -m "$NOTES" || fail "Commit failed (see above)."; fi
-  git tag -a "$V" -m "$NOTES" -m "$HOWTO" || fail "Could not create the tag."
+  git tag -a "$V" -m "$NOTES" || fail "Could not create the tag."
   echo "Committed and tagged $V: $SUMMARY"
 fi
 
@@ -43,6 +42,7 @@ fi
 echo "Pushed to GitHub."
 
 # 3. Publish the release (GitHub attaches the source code itself)
-gh release create "$V" --title "$V" --notes-from-tag --latest --verify-tag || fail "The release was not created (see above). Run this again."
+BODY=$(node scripts/release.js notes "$V") && [ -n "$BODY" ] || fail "Could not write the release text."
+printf '%s\n' "$BODY" | gh release create "$V" --title "LAMP ${V#v}" --notes-file - --latest --verify-tag || fail "The release was not created (see above). Run this again."
 echo "$V is now the latest release."
 finish 0

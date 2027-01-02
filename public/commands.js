@@ -295,6 +295,10 @@
       if ((m = /^(?:(?:make|set|have|take|get) )?(?:(?:the )?(?:metronome|click|tempo|beat|it|speed) )?(?:(?:a )?(?:bit|little|touch) )?(faster|slower|quicker)(?: by (\d+))?$/i.exec(d)) || (m = /^(speed up|slow down)(?: (?:the )?(?:metronome|click|tempo|beat|it))?(?: (?:a )?(?:bit|little))?(?: by (\d+))?$/i.exec(d)) || (m = /^(speed|slow) (?:the )?(?:metronome|click|tempo|beat|it) (?:up|down)(?: (?:a )?(?:bit|little))?(?: by (\d+))?$/i.exec(d))) return { do: 'metro', by: (/slow/i.test(m[1]) ? -1 : 1) * (+m[2] || 4) };
 
       // the speaker's timer and countdowns
+      if (/\b(?:timer|speaker|preacher|pastor)\b/i.test(d) && !/\b(?:countdown|metronome|slides?|song)\b/i.test(d)) {
+        if ((m = /^(?:add|give|take|remove|subtract)\b.*?\b(\d+) ?(?:(?:more|extra|another) )?min(?:ute)?s?\b(?: (?:more|extra))?/i.exec(d)) && (/^(?:add|take|remove|subtract)\b/i.test(d) || /\b(?:more|extra|another)\b/i.test(d))) return { do: 'talk', add: (/^(?:add|give)/i.test(d) ? 1 : -1) * m[1] };
+        if (/\b(?:finish|finishes|end|ends|stop at|until|till)\b/i.test(d) && /\b\d{1,2}[:.]\d\d\b/.test(d) && !/\?$|^(?:when|what|does|will|is)\b/i.test(s)) { const u = clock(s.replace(/(\d)\.(\d\d)/, '$1:$2')).until; if (u) return { do: 'talk', until: u }; }
+      }
       if (/^(?:add|put|insert|include|have|pop|place|stick|slot|queue|schedule|line up)\s/i.test(s)) { const y = mixed(s.replace(/^\S+\s+(?:up\s+|in\s+|on\s+|me\s+)?/i, '').replace(INTO, '')); if (y) return y; }
       if ((m = /\bcountdown\b/i.exec(s)) && !/^(?:remove|delete|take|move|clear)\b/i.test(s)) {
         const k = clock(s), now = /^(?:start|begin|show|run|play)\b/i.test(s) && !INTO.test(s), p = place(s.replace(INTO, ''));

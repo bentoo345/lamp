@@ -2126,5 +2126,21 @@
 "Only YouTube, Canva and Bible downloads need it.": "Hanya unduhan YouTube, Canva, dan Alkitab yang memerlukannya.",
 "Microphone off. Tap to turn it on.": "Mikrofon mati. Ketuk untuk menyalakannya.",
 "Then scan this code.": "Lalu pindai kode ini.",
-"Join the same Wi-Fi as this computer, then scan this code with the phone’s camera.": "Bergabunglah ke Wi-Fi yang sama dengan komputer ini, lalu pindai kode ini dengan kamera ponsel."
+"Join the same Wi-Fi as this computer, then scan this code with the phone’s camera.": "Bergabunglah ke Wi-Fi yang sama dengan komputer ini, lalu pindai kode ini dengan kamera ponsel.",
+"−1 min": "−1 mnt",
+"+1 min": "+1 mnt",
+"One minute less": "Kurangi satu menit",
+"One minute more": "Tambah satu menit",
+"Finish at a time of day, and when it turns orange": "Selesai pada jam tertentu, dan kapan berubah oranye",
+"Finish at": "Selesai pukul",
+"Finishes at {}": "Selesai pukul {}",
+"Automatic": "Otomatis",
+"{} min before": "{} mnt sebelumnya",
+"That time has passed, or is more than five hours away.": "Waktu itu sudah lewat, atau lebih dari lima jam lagi.",
+"Pointer": "Penunjuk",
+"Drag a finger on the slide. A red dot shows on the screens until you let go.": "Geser jari di slide. Titik merah tampil di layar sampai jari diangkat.",
+"{} min": "{} mnt",
+"Name and timer": "Nama dan pengatur waktu",
+"Starts when the first item under this heading goes live. Leave it empty for no timer.": "Mulai saat item pertama di bawah judul ini tayang. Kosongkan jika tanpa pengatur waktu.",
+"Start the speaker’s timer now. It also starts by itself with the first item under this heading": "Mulai pengatur waktu pembicara sekarang. Juga mulai sendiri dengan item pertama di bawah judul ini"
 }

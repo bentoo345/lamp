@@ -2126,5 +2126,21 @@
 "Only YouTube, Canva and Bible downloads need it.": "Chỉ YouTube, Canva và tải Kinh Thánh cần đến nó.",
 "Microphone off. Tap to turn it on.": "Micrô đã tắt. Chạm để bật.",
 "Then scan this code.": "Sau đó quét mã này.",
-"Join the same Wi-Fi as this computer, then scan this code with the phone’s camera.": "Vào cùng Wi-Fi với máy tính này, rồi quét mã này bằng camera điện thoại."
+"Join the same Wi-Fi as this computer, then scan this code with the phone’s camera.": "Vào cùng Wi-Fi với máy tính này, rồi quét mã này bằng camera điện thoại.",
+"−1 min": "−1 phút",
+"+1 min": "+1 phút",
+"One minute less": "Bớt một phút",
+"One minute more": "Thêm một phút",
+"Finish at a time of day, and when it turns orange": "Kết thúc vào giờ nhất định, và khi nào chuyển sang màu cam",
+"Finish at": "Kết thúc lúc",
+"Finishes at {}": "Kết thúc lúc {}",
+"Automatic": "Tự động",
+"{} min before": "Trước {} phút",
+"That time has passed, or is more than five hours away.": "Giờ đó đã qua, hoặc còn hơn năm tiếng nữa.",
+"Pointer": "Con trỏ",
+"Drag a finger on the slide. A red dot shows on the screens until you let go.": "Kéo ngón tay trên slide. Chấm đỏ hiện trên màn hình cho đến khi bạn nhấc tay.",
+"{} min": "{} phút",
+"Name and timer": "Tên và đồng hồ",
+"Starts when the first item under this heading goes live. Leave it empty for no timer.": "Bắt đầu khi mục đầu tiên dưới tiêu đề này được chiếu. Để trống nếu không cần đồng hồ.",
+"Start the speaker’s timer now. It also starts by itself with the first item under this heading": "Bắt đầu đồng hồ cho diễn giả ngay. Nó cũng tự bắt đầu với mục đầu tiên dưới tiêu đề này"
 }

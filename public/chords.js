@@ -231,6 +231,9 @@
   }
   // ---- time left, on a countdown slide (class cd) and on the speaker's timer. off = how far this device's clock is from the LAMP computer's
   const left = ms => { const over = ms < 0, s = over ? Math.floor(-ms / 1000) : Math.ceil(ms / 1000), h = Math.floor(s / 3600), p = x => String(x).padStart(2, '0'); return (over && s ? '+' : '') + (h ? h + ':' + p(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + p(s % 60); };
+  const talkLook = (t, ms) => ms < 0 ? 'over' : ms <= (t.warn === undefined ? t.secs > 600 ? 300 : 60 : t.warn) * 1000 ? 'soon' : '';   // the speaker's timer: orange near the end, red when over
+  const soonAt = v => { const [h, m] = v.split(':'), now = Date.now() + (r.Chords.off || 0), d = new Date(now); d.setHours(+h, +m, 0, 0); if (+d <= now) d.setDate(d.getDate() + 1); return d - now <= 300 * 60000; };   // may the speaker's timer finish at this time of day? (goTalk in server/live.js)
+  const clockAt = (t, gen) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', ...(gen && gen.clock ? { hour12: gen.clock === '12' } : {}) });
   const cdLeft = end => left(Math.max(0, end - Date.now() - (r.Chords.off || 0)));
   if (r.document) (function run() { const l = r.document.querySelectorAll('.cd'); for (const e of l) { const t = cdLeft(+e.dataset.end); if (e.textContent !== t) e.textContent = t; } setTimeout(run, l.length ? 200 : 1000); })();   // no countdown on the page: it rests
   // a countdown's slide: the words with the time large under them. end: when it reaches zero; now: fixed text, for a preview
@@ -677,6 +680,11 @@
   }
   // the next press of Next: another click on this slide, or else the following slide before any click
   const upNext = (p, i, step) => step < steps(p.slides[i]) ? { s: p.slides[i], i, step: step + 1 } : p.slides[i + 1] ? { s: p.slides[i + 1], i: i + 1, step: 0 } : null;
+  // where a slide or picture really is inside its box, without the black bars beside it. Words have the whole box. For the pointer (showDot in msg.js, and the remote)
+  const slideRect = box => {
+    const b = box.getBoundingClientRect(), e = box.querySelector('.rs') || box.querySelector('img,video'); if (!e) return b; const r = e.getBoundingClientRect(), w = e.naturalWidth || e.videoWidth, h = e.naturalHeight || e.videoHeight;
+    if (!w || !h || e.style.objectFit === 'fill' || !r.width) return r.width ? r : b; const k = Math.min(r.width / w, r.height / h); return { left: r.left + (r.width - w * k) / 2, top: r.top + (r.height - h * k) / 2, width: w * k, height: h * k };
+  };
   const stage = html => { const d = document.createElement('div'); d.innerHTML = html; return d; };
   // null when there is nothing to load, otherwise a promise for when every picture and video frame can be painted
   function ready(box, ms) {
@@ -770,5 +778,5 @@
     const t = setInterval(look, 2500), wake = w.sure = () => { if (r.document.hidden || w.readyState !== 1) return; ask(); setTimeout(() => look(2000), 2100); }; r.document.addEventListener('visibilitychange', wake);
   };
   const PADS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];   // the keys of the pad
-  r.Chords = { PADS, watch, fresh, deck, lent, moved, chordsIn, swap, bare, reword, inLang, langPair, setPair, said, plain, plan, hasTongue, files, picture, joinLoop, whole, live, parts, short, bgOf, slideKey, slideBg, arrange, readOrder, starts, sections, place, findPlace, left, cdHtml, cdSlide, off: 0, HEADING, toWhole, fromWhole, giveSecond, ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
+  r.Chords = { PADS, watch, fresh, deck, lent, moved, chordsIn, swap, bare, reword, inLang, langPair, setPair, said, plain, plan, hasTongue, files, picture, joinLoop, whole, live, parts, short, bgOf, slideKey, slideBg, arrange, readOrder, starts, sections, place, findPlace, left, talkLook, soonAt, clockAt, slideRect, cdHtml, cdSlide, off: 0, HEADING, toWhole, fromWhole, giveSecond, ytTag, ytWatch, stopAt, vid, upNext, stage, whenReady, handover, follow, textStyle, styleSize, sameSong, mergeSongs, normT, fromOpenLyrics, guessKey, joinHyphens, reveal, textHtml, usesNumbers, fromNumbers, dropNotes, steps, build, fitLines, fitSong, TRANS, trans, transTime, ghost, animate, richBox, richText, runCss, paraCss, ptq, fmt, transposeText, nash, TYPES, splitLabel, joinLabel, color, fromSongSelect, parseSections, fromSections, toSections, matchSlide, esc, tr, useFlat, diatonic, variations, isChordLine, toChordPro, parseLine, slides, parseImport, html };
 })(window);

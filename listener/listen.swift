@@ -3,7 +3,7 @@
 //   {"ready":"en_GB"}   {"t":"words so far"} (may still change)   {"t":"words","f":true} (settled)   {"level":0.2} (loudness)   {"error":"mic|language|old|device", "say":"..."}
 // Reads one a line: {"words":["names and lines to expect"]}. When LAMP goes, its input closes and this program ends.
 // listen read <picture> ...: writes the words in each picture, {"read":"file","text":"..."} (Apple's Vision, also on this computer only)
-// listen <language> [langs] [get] [hold] [far] [file <sound file>]: langs = only says which languages this Mac can recognise; hold = for the music director's button (server/voice.js): the microphone is open, but its sound is thrown away except between {"open":true} and {"open":false}; {"done":true} follows once those words are settled; {"d":["other ways","to hear it"]} is a second opinion, with "e" when that part is settled. far = the sound comes from the MD's own phone or tablet, so this computer's microphone stays closed: {"open":true,"far":true}, then {"pcm":"base64"} (16 kHz, 16 bits, one channel). get = may fetch Apple's speech file for that language; file = for tests, in place of the microphone
+// listen <language> [langs] [get] [hold] [far] [file <sound file>]: langs = only says which languages this Mac can recognise; hold = for the music director's button (server/voice.js): the microphone is open, but its sound is thrown away except between {"open":true} and {"open":false}; {"done":true} follows once those words are settled (with the "n" that came with open:false); words from before the button went down are left out; {"d":["other ways","to hear it"]} is a second opinion, with "e" when that part is settled. far = the sound comes from the MD's own phone or tablet, so this computer's microphone stays closed: {"open":true,"far":true}, then {"pcm":"base64"} (16 kHz, 16 bits, one channel). get = may fetch Apple's speech file for that language; file = for tests, in place of the microphone
 import Speech
 import AVFoundation
 import Vision
@@ -18,15 +18,18 @@ func stop(_ error: String, _ say: String = "") -> Never { put(["error": error, "
 final class Feed {   // sound in any format -> the format the recogniser wants
   let to: AVAudioFormat, out: AsyncStream<AnalyzerInput>.Continuation
   var conv: AVAudioConverter?, said = Date.distantPast
+  var sent = 0.0, mark = 0.0   // seconds of sound handed over so far, and where the present press begins
+  func old(_ end: CMTime) -> Bool { gate.lock(); defer { gate.unlock() }; return hold && end.seconds <= mark + 0.3 }   // settled words of the press before come up to 0.15 s late: pressed again at once, "chorus" was heard twice
+  func hand(_ b: AVAudioPCMBuffer) { sent += Double(b.frameLength) / to.sampleRate; out.yield(AnalyzerInput(buffer: b)) }
   let gate = NSLock(); var hold = false, open = false, far = false, before: [AVAudioPCMBuffer] = []   // hold: only the last moment is kept, so that a word begun as the button goes down is whole
-  func pass(_ on: Bool, _ away: Bool = false) { gate.lock(); if on { far = away; if away { before = [] } }; if on && !open { quiet(0.3); for b in before { out.yield(AnalyzerInput(buffer: b)) }; before = [] }; open = on; gate.unlock() }
+  func pass(_ on: Bool, _ away: Bool = false) { gate.lock(); if on { far = away; if away { before = [] } }; if on && !open { mark = sent; quiet(0.3); for b in before { hand(b) }; before = [] }; open = on; gate.unlock() }
   // a little silence first: without it, a single short word ("verse", "bridge") often comes back as nothing at all. It is handed over at once, so nobody waits for it. None after: finalize() then sometimes never returns
   func quiet(_ secs: Double) {
     let n = AVAudioFrameCount(to.sampleRate * secs); guard let b = AVAudioPCMBuffer(pcmFormat: to, frameCapacity: n) else { return }; b.frameLength = n
-    for x in UnsafeMutableAudioBufferListPointer(b.mutableAudioBufferList) { if let d = x.mData { memset(d, 0, Int(x.mDataByteSize)) } }; out.yield(AnalyzerInput(buffer: b))
+    for x in UnsafeMutableAudioBufferListPointer(b.mutableAudioBufferList) { if let d = x.mData { memset(d, 0, Int(x.mDataByteSize)) } }; hand(b)
   }
   func give(_ b: AVAudioPCMBuffer) {
-    gate.lock(); defer { gate.unlock() }; if !hold || open { out.yield(AnalyzerInput(buffer: b)); return }
+    gate.lock(); defer { gate.unlock() }; if !hold || open { hand(b); return }
     before.append(b); var n = before.reduce(0) { $0 + Double($1.frameLength) }; while n > to.sampleRate * 0.4, let f = before.first { n -= Double(f.frameLength); before.removeFirst() }
   }
   func mic(_ b: AVAudioPCMBuffer) { gate.lock(); let skip = open && far; gate.unlock(); if !skip { add(b) } }   // this computer's own microphone: not while the MD's is used
@@ -97,7 +100,7 @@ final class Feed {   // sound in any format -> the format the recogniser wants
         guard let o = try? JSONSerialization.jsonObject(with: Data(l.utf8)) as? [String: Any] else { continue }
         if let on = o["open"] as? Bool, feed.hold {
           if on { feed.pass(true, o["far"] as? Bool ?? false); if let file { Task { try? await play(file) } } }
-          else { Task { if !feed.far { try? await Task.sleep(for: .seconds(0.15)) }; feed.pass(false); try? await an.finalize(through: nil); put(["done": true]) } }   // the end of the last word still counts (the MD's own device waits for it by itself)
+          else { let n = o["n"] as? Int ?? 0; Task { if !feed.far { try? await Task.sleep(for: .seconds(0.15)) }; feed.pass(false); try? await an.finalize(through: nil); put(["done": true, "n": n]) } }   // the end of the last word still counts (the MD's own device waits for it by itself)
           continue
         }
         if let p = o["pcm"] as? String { if let d = Data(base64Encoded: p) { feed.pcm(d) }; continue }
@@ -106,8 +109,8 @@ final class Feed {   // sound in any format -> the format the recogniser wants
       }
       if file == nil || feed.hold { exit(0) }
     }
-    let second = Task { if let d { do { for try await r in d.results { put(["d": r.alternatives.map { String($0.characters) }, "e": r.isFinal]) } } catch {} } }
-    let read = Task { do { for try await r in t.results { var o: [String: Any] = ["t": String(r.text.characters)]; if r.isFinal { o["f"] = true }; if hold && r.alternatives.count > 1 { o["d"] = r.alternatives.map { String($0.characters) } }; put(o) } } catch { stop("device", error.localizedDescription) } }
+    let second = Task { if let d { do { for try await r in d.results where !feed.old(r.range.end) { put(["d": r.alternatives.map { String($0.characters) }, "e": r.isFinal]) } } catch {} } }
+    let read = Task { do { for try await r in t.results where !feed.old(r.range.end) { var o: [String: Any] = ["t": String(r.text.characters)]; if r.isFinal { o["f"] = true }; if hold && r.alternatives.count > 1 { o["d"] = r.alternatives.map { String($0.characters) } }; put(o) } } catch { stop("device", error.localizedDescription) } }
     let engine = AVAudioEngine()
     func open() throws {   // the microphone chosen in System Settings; opened again when another one is plugged in
       let i = engine.inputNode; i.removeTap(onBus: 0); let f = i.outputFormat(forBus: 0)

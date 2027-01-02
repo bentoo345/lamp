@@ -2126,5 +2126,21 @@
 "Only YouTube, Canva and Bible downloads need it.": "只有 YouTube、Canva 和圣经下载需要它。",
 "Microphone off. Tap to turn it on.": "麦克风已关闭。轻点即可打开。",
 "Then scan this code.": "然后扫描此二维码。",
-"Join the same Wi-Fi as this computer, then scan this code with the phone’s camera.": "加入与这台电脑相同的 Wi-Fi，然后用手机相机扫描此二维码。"
+"Join the same Wi-Fi as this computer, then scan this code with the phone’s camera.": "加入与这台电脑相同的 Wi-Fi，然后用手机相机扫描此二维码。",
+"−1 min": "−1 分钟",
+"+1 min": "+1 分钟",
+"One minute less": "减少一分钟",
+"One minute more": "增加一分钟",
+"Finish at a time of day, and when it turns orange": "在某个时刻结束，以及何时变为橙色",
+"Finish at": "结束时间",
+"Finishes at {}": "{} 结束",
+"Automatic": "自动",
+"{} min before": "提前 {} 分钟",
+"That time has passed, or is more than five hours away.": "那个时间已过，或距现在超过五小时。",
+"Pointer": "指示点",
+"Drag a finger on the slide. A red dot shows on the screens until you let go.": "在幻灯片上拖动手指。屏幕上会显示红点，松手即消失。",
+"{} min": "{} 分钟",
+"Name and timer": "名称和计时器",
+"Starts when the first item under this heading goes live. Leave it empty for no timer.": "此标题下的第一项投放时开始。不需要计时器请留空。",
+"Start the speaker’s timer now. It also starts by itself with the first item under this heading": "立即开始讲员计时器。此标题下的第一项投放时也会自动开始"
 }

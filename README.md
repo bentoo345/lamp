@@ -27,14 +27,17 @@ Lighting and sound mixing are planned and not built yet.
 
 ## Download
 
-| Computer | File | The first time |
-|---|---|---|
-| Mac with an Apple chip | `aarch64.dmg` | Drag LAMP to Applications and open it. If macOS blocks it: System Settings, Privacy & Security, **Open Anyway** |
-| Mac with an Intel chip | `x64.dmg` | The same |
-| Windows 10 or 11 | `x64-setup.exe` | If SmartScreen appears: **More info**, **Run anyway** |
-| Linux | `.deb` or `.AppImage` | AppImage: make it executable, then run it |
+**[Open the download page](https://github.com/bentoo345/lamp/releases/latest)** and press **Download** beside your computer, at the top. You need one file only.
 
-All are on the [releases page](https://github.com/bentoo345/lamp/releases/latest). The warnings appear because LAMP is not signed with a paid developer account. Windows and Linux have had little testing.
+| Your computer | The file | The first time |
+|---|---|---|
+| Mac with an Apple chip (most since late 2020) | ends in `aarch64.dmg` | Drag LAMP to Applications and open it. If macOS blocks it: System Settings, Privacy & Security, **Open Anyway** |
+| Mac with an Intel chip | ends in `x64.dmg` | The same |
+| Windows 10 or 11 | ends in `x64-setup.exe` | If SmartScreen appears: **More info**, **Run anyway** |
+| Linux: Ubuntu, Debian or Mint | ends in `.deb` | Open it to install |
+| Linux: any other | ends in `.AppImage` | Make it executable, then run it |
+
+Which Mac? Apple menu, **About This Mac**: it says *Chip: Apple* or *Processor: Intel*. The warnings appear because LAMP is not signed with a paid developer account. Windows and Linux have had little testing.
 
 ## Start in five steps
 

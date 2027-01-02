@@ -152,7 +152,7 @@ function render(){
   $('ctl').hidden=preview||!(c.boxes.metro.on||c.flash);$('nud').textContent=(nudge>0?'+':'')+nudge+' ms';tick()}
 // the speaker's timer: time left, then how far over in red. Paused time is dimmed; nothing shows before it starts
 function talk(){const t=st&&st.talk,e=$('timer'),ms=!t?0:t.end?t.end-now():t.left,on=!!(t&&(t.end||t.left));const x=on?Chords.left(ms):editing?Chords.left(1500000):'';if(e.textContent!==x)e.textContent=x;
-  e.classList.toggle('over',on&&ms<0);e.classList.toggle('soon',on&&ms>=0&&ms<=(t.secs>600?300000:60000));e.classList.toggle('off',on&&!t.end)}
+  const k=on?Chords.talkLook(t,ms):'';e.classList.toggle('over',k==='over');e.classList.toggle('soon',k==='soon');e.classList.toggle('off',on&&!t.end)}
 (function run(){talk();setTimeout(run,st&&st.talk&&st.talk.end?200:1000)})();
 (function clock(){$('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',...(st&&st.gen&&st.gen.clock?{hour12:st.gen.clock==='12'}:{})});setTimeout(clock,1000-Date.now()%1000+5)})();
 addEventListener('resize',()=>{key='';render()});document.fonts.ready.then(()=>{key='';render()});
@@ -164,6 +164,7 @@ if(editing)parent.postMessage({screenReady:1},location.origin);
   w.onopen=()=>{w.send('{"type":"once"}');ask();timers.push(setInterval(ask,20000))};
   w.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.type==='time'){const now=Date.now(),rtt=now-m.t;if(rtt<best){best=rtt;off=m.now+rtt/2-now;synced=true}return}
+    if(m.type==='dot'){const f=$('full'),v=$('words').querySelector('.vis'),b=!f.hidden?f:v;return showDot(st&&!st.blank&&(b||cfg&&cfg.type!=='stage')?m:null,b||document.body)}
     if(m.type==='sub'){said=m.l||[];subs();return}
     if(m.type!=='state')return;if(!Chords.fresh(m))return;if(!Chords.deck(m))return w.close();if(!synced)off=m.now-Date.now();Chords.off=off;
     st=m;if(m.gen)I18N.set(m.gen.lang);Chords.lps=m.lps||0;showMsg(m.msg&&m.msg.to.includes(new URLSearchParams(location.search).get('id'))?m.msg.text:'',m.msg&&m.msg.color);const fk=m.fontsV+'|'+(m.pres?m.pres.id:'')+'|'+(m.screens||[]).map(s=>s.font+(s.pres?s.pres.font:''));if(m.fontsV&&fk!==fv){fv=fk;$('fcss').href='/fonts.css?v='+encodeURIComponent(fv)}render()};

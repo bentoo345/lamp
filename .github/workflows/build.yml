@@ -86,6 +86,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       TAG: ${{ github.event.release.tag_name }}
     steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
       - run: |
           gh release download "$TAG" -p '*.sig' -D sigs || exit 0
           node -e '
@@ -96,3 +97,4 @@ jobs:
           }
           fs.writeFileSync("latest.json", JSON.stringify({ version: tag.slice(1), platforms }));'
           gh release upload "$TAG" latest.json --clobber
+          node scripts/release.js label "$TAG" || true   # readable names beside the files
