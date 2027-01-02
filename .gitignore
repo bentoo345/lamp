@@ -62,3 +62,5 @@ public/deckcraft/
 # Claude Code: personal settings stay on your computer
 .claude/settings.local.json
 CLAUDE.local.md
+# LAMP's own silent, blank film, which keeps a phone's screen on (public/phone.js)
+!/public/awake.mp4

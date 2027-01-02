@@ -1,5 +1,21 @@
 # Changelog
 
+## v4.4.0 - 2027-01-02
+- LAMP as an app on phones and iPads: put it on the Home Screen and it opens full screen, at the page you used last. Nothing from an app store, and no yearly fee
+- The music director's iPhone can use its own microphone in the app: tap the big button and speak, without a warning and without internet. Set up once, in three steps, under Settings, Connections, Music Director. Other phones need nothing
+- Each phone signs in with its PIN once. Settings, Connections shows which phones are signed in, and signs out any one of them
+- The microphone closes the moment you leave the app, without a beep, and the button says so. One tap opens it again
+- Connections has less than half the words: each code says what it opens, with numbered steps. Only one code for the music director is in view; the set-up for the iPhone's microphone is folded away under Set up the iPhone (once)
+- Only people with the code (off until you tick it): without LAMP's QR code, nobody else on the Wi-Fi can read the chords or the service
+- Wi-Fi codes for several places: choose where you are today, and phones join the Wi-Fi and open LAMP with two scans
+- Songs named in team messages can be pressed by whoever does the slides
+- Phones say when they have lost LAMP and come back by themselves, and the screen stays on
+- An iPad on its side shows chords in two columns, and the remote with the service beside the slides
+- Home is in the round button's menu on every phone page
+- Three more colour schemes, nine in all: Lydia's Purple, Burning Bush and Morning Star. All but LAMP Classic now have names from the Bible; the colours you had stay the same
+- Fixed: after the screen had been kept on, an iPhone could say "No microphone was found"
+- Fixed: a page on the secure address could open itself again and land on the browser's warning
+
 ## v4.3.0 - 2027-01-02
 - Presets are easier to change: each group of lights shows its colour and brightness, and opens its own controls when you press it
 - Save is always in view. It says whether everything is saved, and Cmd+S (Ctrl+S) saves too. Another preset or page asks first, instead of throwing your changes away

@@ -1,22 +1,23 @@
 // The parts of LAMP (server/parts.js) in one window (v4.1.1): Presentation is the window itself, and Lights lies over it, so that changing between them is at once and nothing stops. Lights can also have a window of its own, for two screens.
 // Also this window on a computer that has joined another (server/desks.js).
 window.Parts = (() => {
-  const heard = new Map(), now = new Map(); let all = [], at = 'slides', frame = null, late = 0;
+  const heard = new Map(), now = new Map(); let all = [], at = 'slides', from = ''; const frames = new Map();   // one for each part that lies over this page
   const under = () => [$('header'), $('main')], page = id => (all.find(p => p.id === id) || { page: id + '.html' }).page;
-  const root = document.documentElement, inside = () => frame && frame.contentWindow && frame.contentWindow.LightPage, rest = v => { const l = inside(); if (l) l.rest(v); };
+  const root = document.documentElement, inside = (id = at) => { const f = frames.get(id); return f && f.contentWindow && f.contentWindow.LightPage; }, rest = (v, id = at) => { const l = inside(id); if (l) l.rest(v); };
   // made unseen, and drawn only when it is needed; display:none after a minute away also lets go of its screens
-  const make = id => { frame = document.createElement('iframe'); frame.id = 'partframe'; frame.title = 'Lights'; frame.className = 'gone'; frame.src = '/' + page(id); document.body.append(frame); return new Promise(r => { frame.onload = r; setTimeout(r, 1200); }); };
+  const away = id => { const f = frames.get(id); if (!f) return; f.classList.add('gone'); rest(true, id); clearTimeout(f.late); f.late = setTimeout(() => { f.hidden = true; }, 60000); };
+  const make = id => { const frame = document.createElement('iframe'); frames.set(id, frame); frame.id = id === 'lights' ? 'partframe' : 'partframe-' + id; frame.title = (all.find(p => p.id === id) || { name: 'Lights' }).name; frame.className = 'gone'; frame.src = '/' + page(id); document.body.append(frame); return new Promise(r => { frame.onload = r; setTimeout(r, 1200); }); };
   // header and column stay where they are, and only what is in them comes up. Two whole windows through each other looked untidy
   const arrive = doc => { if (doc && !matchMedia('(prefers-reduced-motion: reduce)').matches) for (const x of doc.querySelectorAll('main>:not(#rail),#rail button')) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); };
   async function show(id) {
-    if (id === at) return remember(id); if (id !== 'slides' && $$('dialog').some(d => d.open)) return toast('Close what is open first.', 1); at = id; remember(id); root.dataset.part = id; clearTimeout(late); mark();
-    if (id === 'slides') { if (frame) { frame.classList.add('gone'); rest(true); late = setTimeout(() => { frame.hidden = true; }, 60000); } under().forEach(x => { x.inert = false; }); arrive(document); window.focus(); return; }
-    under().forEach(x => { x.inert = true; }); if (document.activeElement) document.activeElement.blur(); if (!frame) await make(id); if (at !== id) return;
-    frame.hidden = false; const l = inside(); if (l) l.pill('slides', 1); rest(false); frame.classList.remove('gone'); arrive(frame.contentDocument); if (l) l.pill(id); frame.contentWindow.focus();
+    if (id === at) return remember(id); if (id !== 'slides' && $$('dialog').some(d => d.open)) return toast('Close what is open first.', 1); const was = at; at = id; if (id !== 'slides') from = id; remember(id); root.dataset.part = id; mark(); if (was !== 'slides') away(was);
+    if (id === 'slides') { under().forEach(x => { x.inert = false; }); arrive(document); window.focus(); return; }
+    under().forEach(x => { x.inert = true; }); if (document.activeElement) document.activeElement.blur(); if (!frames.has(id)) await make(id); if (at !== id) return;
+    const frame = frames.get(id); clearTimeout(frame.late); frame.hidden = false; const l = inside(); if (l) l.pill(was, 1); rest(false); frame.classList.remove('gone'); arrive(frame.contentDocument); if (l) l.pill(id); frame.contentWindow.focus();
   }
   // a fresh start of this window (Cmd or Ctrl and R, or after a page that hung): it comes back in the same part, without asking what today is for
   const remember = id => { try { sessionStorage.lampAt = localStorage.lampAt = id; } catch {} }, reload = () => { if (!$('#startpage')) remember(at); location.reload(); };
-  const flip = () => show(at === 'slides' ? (all.find(p => p.id !== 'slides') || { id: 'slides' }).id : 'slides');
+  const flip = () => show(at === 'slides' ? (all.find(p => p.id === from) || all.find(p => p.id !== 'slides') || { id: 'slides' }).id : 'slides');
   // a window of its own, for a second screen
   const own = id => { show('slides'); return window.lamp && lamp.openPart ? lamp.openPart(id, page(id)) : window.open('/' + page(id), 'lamp-' + id); };
   const bar = document.createElement('span'); bar.className = 'seg'; bar.id = 'parts'; bar.hidden = true; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Parts of LAMP'); $('header h1').after(bar);
@@ -29,7 +30,7 @@ window.Parts = (() => {
   let back = ''; try { back = location.hash === '#back' ? localStorage.lampAt || 'slides' : sessionStorage.lampAt || ''; } catch {} if (location.hash === '#back') history.replaceState(null, '', location.pathname);
   const ready = load().then(() => { const p = location.hash.slice(1) || back; if (all.some(x => x.id === p)) { history.replaceState(null, '', location.pathname); show(p); }
     // somebody who uses Lights gets it loaded beforehand, when LAMP has nothing else to do: then the first change is at once too
-    else if (all.some(x => x.id === 'lights')) setTimeout(() => { let used = ''; try { used = localStorage.lightsMode; } catch {} if (used && !frame && !(window.cur && cur.id)) make('lights').then(() => { if (at === 'slides') rest(true); }); }, 4000); });
+    else if (all.some(x => x.id === 'lights')) setTimeout(() => { let used = ''; try { used = localStorage.lightsMode; } catch {} if (used && !frames.has('lights') && !(window.cur && cur.id)) make('lights').then(() => { if (at !== 'lights') rest(true, 'lights'); }); }, 4000); });
   // Cmd or Ctrl, Shift and L: in the Mac app the menu bar has it
   const key = e => { if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'l' && !(window.lamp && /Mac/.test(navigator.platform))) { e.preventDefault(); flip(); } }; addEventListener('keydown', key);
   // ---- a computer that has joined another; the way back to its own LAMP, when it came from there (join.html)
@@ -42,8 +43,8 @@ window.Parts = (() => {
   // ---- Settings are the same window in both parts. With Lights in front, its cards come first and what is only for songs is left out (window.css)
   let set = null; const TABS = ['ge', 'si', 'hk', 'nw', 'ai', 'hp'], openTab = () => TABS.find(t => !$('#st_' + t).hidden), state = () => (now.get('lights') || {}).state, drawSet = () => { if (set && std.open && at === 'lights') set.draw(openTab()); };
   function lightCards() { if (set) return; for (const t of TABS) { const d = document.createElement('div'); d.className = 'lset'; d.id = 'ls_' + t; $('#st_' + t).prepend(d); }
-    set = LightSet.make({ state, ask: o => api_.ask('lights', o), box: t => $('#ls_' + t), here: !AWAY, slides: true, shown: () => std.open && at === 'lights', sure: q => askYesNo(q), run: w => { if (w !== 'quality') std.close(); const l = inside(); if (l) l.run(w); } }); for (const t of TABS) set.bind($('#ls_' + t));
-    $('#st_tabs').addEventListener('click', drawSet); std.addEventListener('close', () => { set.rest(); if (at === 'lights' && frame) frame.contentWindow.focus(); }); }
+    set = LightSet.make({ state, ask: o => api_.ask('lights', o), box: t => $('#ls_' + t), here: !AWAY, slides: true, shown: () => std.open && at === 'lights', sure: q => askYesNo(q), run: w => { if (w !== 'quality') std.close(); const l = inside('lights'); if (l) l.run(w); } }); for (const t of TABS) set.bind($('#ls_' + t));
+    $('#st_tabs').addEventListener('click', drawSet); std.addEventListener('close', () => { set.rest(); if (at === 'lights' && frames.has('lights')) frames.get('lights').contentWindow.focus(); }); }
   const dress = () => { if (at === 'lights') { lightCards(); drawSet(); } };
   function settings(tab) { openSettings(); const b = $(`#st_tabs [data-t=${tab}]`); if (b) b.click(); drawSet(); }
   // a Lights window of its own asks for a part of Settings that belongs to all of LAMP

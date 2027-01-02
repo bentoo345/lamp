@@ -2,14 +2,16 @@
 const fs = require('fs'), path = require('path'), QR = require('qrcode'), Screens = require('../public/screens');
 const shell = require('../lib/shell'), openOS = require('../lib/platform'), net = require('../lib/net'), gemini = require('../lib/gemini'), llm = require('../lib/localllm'), listen = require('../lib/listen'), packs = require('../lib/packs'), { page } = require('./pages');
 
-module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port, phones, BACKUPS, desks, lamps, online, ROOM }) => {
+module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port, phones, BACKUPS, desks, lamps, online, ROOM, passes, here, trust }) => {
   const OK = { ok: 1 };
   const screens = {
     '/api/general': async q => { if (q.req.method === 'POST') { db.setSet('general', { ...live.genCfg(), ...(await q.body()) }); db.setSet('general', live.genCfg()); live.bcast(); } return live.genCfg(); },
     'POST /api/phone': async q => { db.setSet('phone', Screens.phone(await q.body())); live.bcast(); return OK; },
     'POST /api/main': async q => { const c = Screens.clean({ ...(await q.body()), type: 'audience', id: 'main', name: 'Main screen' }); c.boxes.words.on = true; if (c.pres) c.pres.boxes.words.on = true; db.setSet('main', c); live.bcast(); return OK; },
     'POST /api/screens': async q => { const list = (await q.body()).screens; if (!Array.isArray(list) || list.length > 12) return { error: 'LAMP can hold up to 12 added screens.' }; db.setSet('screens', list.map(Screens.clean).filter(s => s.id)); live.bcast(); return OK; },
-    'GET /api/remote/setup': () => ({ ...remote.cfg(), ears: voice.status() }),
+    'GET /api/remote/setup': () => ({ ...remote.cfg(), ears: voice.status(), passes: passes.show(here()) }),
+    'GET /api/trust': () => trust.show(),
+    'POST /api/trust': async q => trust.set((await q.body()).on === true),   // the MD's iPhone (trust.js)
     'GET /api/desks': () => desks.show(online()),
     'POST /api/desks': async q => { desks.setup(await q.body()); return desks.show(online()); },   // other computers that work with this one (desks.js)
     'POST /api/desks/find': async q => { const b = await q.body(), f = require('./find'); return b.at ? { one: await f.check(b.at) } : { list: await f.look(), me: f.name() }; },   // the other way round: this computer wants to join another
@@ -23,7 +25,7 @@ module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port
     'GET /api/midi': () => midi.status(),
     'POST /api/midi': async q => midi.set(await q.body()),   // on or off, learn a pad or pedal for an action, forget one
     'POST /api/md': async q => { const b = await q.body(); if (b.chart) live.calm(); if (b.by || b.home) return live.rise(b) || OK; return OK; },   // back to the chart, from the main window
-    'POST /api/remote/setup': async q => { const b = await q.body(), c = remote.setup(b); voice.sync(b.voice || b.get ? (b.get ? 'get' : true) : false); live.bcast(); return { ...c, ears: voice.status() }; },
+    'POST /api/remote/setup': async q => { const b = await q.body(), c = remote.setup(b); voice.sync(b.voice || b.get ? (b.get ? 'get' : true) : false); live.bcast(); return { ...c, ears: voice.status(), passes: passes.show(here()) }; },
   };
   let reading = null;
   const computer = {
@@ -50,6 +52,7 @@ module.exports = ({ db, live, files, remote, midi, voice, drive, canva, ai, port
     'POST /api/shell': async q => { const b = await q.body(); return { r: await shell.call(String(b.cmd), b.arg) }; },   // the desktop app's window controls, confirmations and web links
     'GET /api/net': q => net.report(port(), phones(), q.get('quick') === '1'),   // addresses, internet test and the phones connected
     'POST /api/net/own': async q => net.ownSet((await q.body()).do),   // asks for the Mac's password
+    'POST /api/qr': async q => ({ svg: await QR.toString(String((await q.body()).text || ' '), { type: 'svg', margin: 1 }) }),   // a Wi-Fi password is not written into an address
     'GET /api/qr': async q => { const svg = await QR.toString(q.get('text') || '', { type: 'svg', margin: 1 }); q.res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); q.res.end(svg); },
   };
   const google = {

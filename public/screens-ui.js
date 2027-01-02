@@ -40,7 +40,7 @@ window.ScreensUI = (() => {
     if (id === 'main' || id === 'phones') { names[id] = n.trim(); localStorage.gnames = JSON.stringify(names); tiles(); }
     else save(list.map(s => s.id === id ? { ...s, name: n.trim() } : s));
   });
-  const linkOf = id => url() ? url() + '/screen.html?id=' + id : '';
+  const linkOf = id => url() ? Join.coded(url() + '/screen.html?id=' + id) : '';
   box.onclick = async e => {
     const b = e.target.closest('button[data-a]'); if (!b) return; const id = b.closest('.tile').dataset.id, a = b.dataset.a;
     if (a === 'edit') return edit(id);

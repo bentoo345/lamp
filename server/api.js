@@ -31,7 +31,7 @@ module.exports = x => {
     const p = url.pathname, id = /\/(\d+)$/.exec(p);
     if (p === '/api/remote' && req.method === 'POST') {   // phones, with the PIN
       const who = req.socket.remoteAddress; if (!local && !guard.remote(who)) return json(res, 429, { error: 'Too many requests. Wait a moment.' });
-      const b = await body(req, PHONE), no = shapes.phone(b); if (no) throw bad(400, no); return json(res, 200, await x.remote.answer(b, who));
+      const b = await body(req, PHONE), no = shapes.phone(b); if (no) throw bad(400, no); const r = await x.remote.answer(b, who); if (!r.denied && x.remote.door.on() && !x.remote.door.open(req)) res.setHeader('Set-Cookie', x.remote.door.cookie()); return json(res, 200, r);   // who has a PIN needs no other code
     }
     if (p === '/api/setlist' && req.method === 'GET') return json(res, 200, x.live.phoneList(url.searchParams.get('k')));   // musicians' phones: the open service, to read
     if (p === '/api/join' && req.method === 'POST' && !local) {   // another computer, with its own PIN (desks.js)

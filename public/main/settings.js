@@ -156,6 +156,7 @@ $('#out').onclick = async() => {
 let nwSel = 0, nwData = null, nwTimer = 0;
 const nwUrls = d => [...d.nets.map(n => ({ u: n.url, t: n.label + ' · ' + n.ip })), ...(d.hostUrl ? [{ u: d.hostUrl, t: 'By name · ' + d.host }] : [])];
 async function nwQr(el, u) { el.innerHTML = u ? await fetch('/api/qr?text=' + encodeURIComponent(u)).then(r => r.text()) : '' }
+let nwSaid = '';
 function nwDraw() {
   const d = nwData;
   if (!d) return;
@@ -168,7 +169,8 @@ function nwDraw() {
   if (fw && fw.blockAll) warn.push('<b style="color:var(--bad)">The Mac’s firewall is set to “Block all incoming connections”, so no phone can connect.</b> Turn it off in System Settings › Network › Firewall › Options.');
   else if (fw && fw.on) warn.push('The Mac’s firewall is on. If phones cannot connect, open System Settings › Network › Firewall › Options and make sure LAMP is set to “Allow incoming connections”.');
   if (!c.length && onWifi) warn.push('If a phone on this same Wi-Fi cannot open the page, the Wi-Fi is probably blocking devices from reaching each other (see below).');
-  $('#nw_ph').innerHTML = (Join.lit ? '' : c.length ? c.length + ' phone' + (c.length > 1 ? 's' : '') + ' connected: ' + c.map(x => E(x.ip) + (x.via ? ' (' + E(x.via) + ')' : '')).join(', ') : 'No phones connected yet. Scan the code on a phone to test.') + warn.map(w => '<div style="margin-top:6px">' + w + '</div>').join('')
+  const bad = fw && fw.blockAll ? warn.shift() : '', html = (Join.lit ? '' : c.length ? c.length + ' phone' + (c.length > 1 ? 's' : '') + ' connected' : 'No phones connected yet.') + (bad && '<div style="margin-top:6px">' + bad + '</div>') + (warn.length ? '<details style="margin-top:8px"><summary>A phone cannot connect?</summary>' + warn.map(w => '<div style="margin-top:6px">' + w + '</div>').join('') + '</details>' : '');
+  if (html !== nwSaid) $('#nw_ph').innerHTML = nwSaid = html   // this runs every few seconds: what is folded out stays
 }
 function nwNet() {
   const i = nwData && nwData.internet;
@@ -182,7 +184,7 @@ async function nwLoad(quick) {
     nwNet();
     nwDraw();
     General.own(d.own)
-  } catch (e) { $('#nw_ph').textContent = 'Could not read the network: ' + e.message }
+  } catch (e) { nwSaid = ''; $('#nw_ph').textContent = 'Could not read the network: ' + e.message }
 }
 function nwOpen() {
   $('#nw_win').hidden = $('#nw_win2').hidden = /Mac/.test(navigator.platform);
@@ -244,12 +246,25 @@ async function qrDraw() {
   sel.innerHTML = L.map((x, i) => `<option value="${i}">${E(x.t)}</option>`).join('');
   sel.style.display = L.length > 1 ? '' : 'none';
   const show = async() => {
-    const u = (L[+sel.value] || {}).u || '';
+    const u = Join.coded((L[+sel.value] || {}).u || '');
     $('#qrurl').textContent = u || 'No network found. Connect the Mac to Wi-Fi or Ethernet (or switch on Internet Sharing), then press the QR button again.';
     await nwQr($('#qrimg'), u)
   };
   sel.onchange = show;
-  await show()
+  await show();
+  await qrWifi()
+}
+// the Wi-Fi of this place beside it, once one has been saved in Settings, Connections
+async function qrWifi() {
+  const w = window.General && General.wifi, on = !!w && !!w.at && !!w.names.length, s = $('#qrwfs');
+  $('#qrwf').hidden = $('#qrn').hidden = !on;
+  $('#qrh').textContent = I18N.t(on ? 'Then scan this code.' : 'Join the same Wi-Fi as this computer, then scan this code with the phone’s camera.');
+  $('#qrd').style.width = on ? 'min(640px,94vw)' : '340px';
+  if (!on) return;
+  s.replaceChildren(...w.names.map(n => new Option(n, n)));
+  s.value = w.at;
+  s.onchange = async () => { await w.pick(s.value); qrWifi() };
+  $('#qrwfi').innerHTML = await w.svg()
 }
 $('#qrb').onclick = async() => { await qrDraw(); $('#qrd').showModal() };
 addEventListener('lamp-net', () => {

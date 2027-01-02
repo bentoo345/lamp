@@ -1,0 +1,2 @@
+{ "name": "LAMP", "short_name": "LAMP", "id": "/app", "start_url": "/app", "scope": "/", "display": "standalone", "background_color": "#14161a", "theme_color": "#14161a",
+  "icons": [{ "src": "/app-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }] }

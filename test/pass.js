@@ -1,0 +1,2 @@
+// For the tests: types a PIN once, as a phone does, and gives the pass it got. pass(as, pin): as = 'md', 'lead' or undefined (the remote)
+module.exports = base => { const had = new Map(); return async (as, pin) => { const k = as + pin; if (!had.has(k)) had.set(k, (await (await fetch(base() + '/api/remote', { method: 'POST', body: JSON.stringify({ as, pin, sign: true, dev: 'Test', do: 'here' }) })).json()).pass || pin); return had.get(k); }; };

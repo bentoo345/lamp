@@ -8,6 +8,7 @@ const meaning = require('../lib/meaning'), web = require('../lib/webimport');
 module.exports = ({ db, live, files, fonts, exported }) => {
   const OK = { ok: 1 }, folders = require('./folders')(db);
   const songs = {
+    'POST /api/songs/named': async q => ({ l: require('../lib/named')(db, ((await q.body()).l || []).map(String)) }),   // the songs that team messages name
     'GET /api/songs': q => db.search(q.get('q') || '', { ...Object.fromEntries(['key', 'theme', 'time', 'chords', 'min', 'max', 'all'].map(k => [k, q.get(k)])), ...(q.get('folder') ? { ids: folders.ids(q.get('folder')) } : {}) }),
     'GET /api/folders': () => folders.list(),
     'POST /api/folders': async q => folders.change(await q.body()),

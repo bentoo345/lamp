@@ -13,15 +13,16 @@
   // ---- the line, and the PIN
   const box = PinBoxes($('pin'), $('boxes'), $('ok'), () => { $('err').textContent = ''; }, () => connect());
   const signed = on => { $('login').hidden = on; $('app').hidden = !on; };
-  const connect = () => { const v = box.boxes(); if (v.length < 6 || trying) return; trying = true; pin = v; if (ws && ws.readyState === 1) say({ type: 'light', pin }); else open(); };
+  const connect = () => { const v = box.boxes(); if (v.length < 6 || trying) return; trying = true; pin = v; if (ws && ws.readyState === 1) say({ type: 'light', pin, dev: Phone.dev }); else open(); };
   function open() {
-    clearTimeout(gone); if (ws) { ws.onclose = null; ws.close(); } const w = ws = new WebSocket('ws://' + location.host + '/?light');
-    w.onopen = () => { if (pin) say({ type: 'light', pin }); };
+    clearTimeout(gone); if (ws) { ws.onclose = null; ws.close(); } const w = ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/?light');
+    w.onopen = () => { if (pin) say({ type: 'light', pin, dev: Phone.dev }); };
     w.onmessage = e => {
       let m; try { m = JSON.parse(e.data); } catch { return; } if (m.type !== 'light') return;
-      if (m.denied) { const typed = trying; trying = false; S = null; pin = ''; if (/^Wrong/.test(m.error)) keep('lightpin', ''); signed(false); $('err').textContent = T(m.error); $('pin').value = ''; box.boxes(); if (typed) box.no(); return; }
+      if (m.denied) { const typed = trying; trying = false; S = null; pin = ''; if (/^(Wrong|This phone)/.test(m.error)) keep('lightpin', ''); signed(false); $('err').textContent = T(m.error); $('pin').value = ''; box.boxes(); if (typed) box.no(); return; }
       if (m.f) { F = m.f; if (view === 'lamps') glow(); return; }
-      if (m.s) { const first = !S; S = m.s; if (trying || first) { trying = false; keep('lightpin', pin); signed(true); look(view); } draw(); }
+      if (m.pass) { pin = m.pass; keep('lightpin', pin); return; }   // this phone's own pass, in place of the PIN
+      if (m.s) { const first = !S; S = m.s; if (trying || first) { trying = false; $('pin').value = ''; box.boxes(); keep('lightpin', pin); signed(true); look(view); } draw(); }
     };
     w.onclose = () => { trying = false; if (S) document.body.classList.add('lost'); gone = setTimeout(open, 1200); };
   }
@@ -113,6 +114,7 @@
   // ---- the small menu of this phone
   const zoom = z => { keep('lightsize', z === 1 ? '' : String(z)); document.documentElement.style.setProperty('--tz', z); for (const b of $('size').children) { const on = +b.dataset.z === z; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }, tone = l => { keep('lighttone', l ? 'light' : ''); document.documentElement.classList.toggle('light', l); for (const b of $('tone').children) { const on = (b.dataset.l === '1') === l; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } };
   zoom(+keep('lightsize') || 1); tone(keep('lighttone') === 'light'); $('size').onclick = e => { const b = e.target.closest('button'); if (b) zoom(+b.dataset.z); }; $('tone').onclick = e => { const b = e.target.closest('button'); if (b) tone(b.dataset.l === '1'); };
-  $('dots').onclick = () => { $('undo').disabled = !(S && S.undo); $('more').showModal(); }; $('more').onclick = e => { if (e.target === $('more')) $('more').close(); }; $('out').onclick = () => { keep('lightpin', ''); location.reload(); };
+  $('dots').onclick = () => { $('undo').disabled = !(S && S.undo); $('more').showModal(); }; $('more').onclick = e => { if (e.target === $('more')) $('more').close(); }; $('out').onclick = () => { say({ type: 'light', leave: true }); keep('lightpin', ''); location.reload(); };
   open(); if (!pin) $('pin').focus();
+  Phone.line(() => ws); Phone.at('light'); const h = $('tohome'); h.textContent = T('Home'); h.hidden = !Phone.touch; h.onclick = () => { location.href = '/app#home'; };
 })();

@@ -119,8 +119,8 @@ body.dragadd :is(#rail [data-v=serv],#vw_tabs [data-l=serv]){outline:2px dashed 
 .tmz output{min-width:44px;text-align:right;color:var(--m)}
 
 /* v4.1.1: the parts of LAMP in one window. Lights lies over the slides, which carry on underneath */
-#partframe{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:var(--bg)}
-#partframe.gone{visibility:hidden}
+#partframe,#partframe-sound{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:var(--bg)}
+#partframe.gone,#partframe-sound.gone{visibility:hidden}
 #parts{flex:none;white-space:nowrap;position:relative}#parts button{padding:5px 13px;position:relative;z-index:1}
 #parts.moving button{background:none}#parts.moving::before{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w,0);transform:translateX(var(--x,0));background:var(--a);border-radius:7px;transition:transform .24s cubic-bezier(.2,.8,.3,1),width .24s cubic-bezier(.2,.8,.3,1)}
 #partown{flex:none;padding:5px 8px;display:flex;margin-left:-6px}
@@ -142,3 +142,4 @@ html[data-away][data-part=lights] #st_tabs :is([data-t=nw],[data-t=hp]){display:
 .kp div button{display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:20px;font-size:13px}.kp i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;border:1px solid #0003}
 .kp kbd,.kl kbd,.pad kbd{font:600 11px 'JetBrains Mono',ui-monospace,monospace;border:1px solid var(--b2);border-bottom-width:2px;border-radius:5px;padding:1px 6px;text-align:center}.kp .on kbd{background:none;color:inherit;border-color:currentColor}
 .kl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;align-items:center;font-size:13px}
+#qrtwo{display:flex;gap:24px;align-items:flex-start}#qrtwo>div{flex:1;min-width:0}#qrtwo>div[hidden]{display:none}

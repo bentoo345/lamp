@@ -15,7 +15,7 @@ Everything LAMP does, and how. New here? Start with [Using LAMP](#using-lamp). T
 ## Features
 - **Lights (beta):** work the stage lights from LAMP, see them in 3D, and let them follow the slides.
 - **Slide editor:** press ✎ on any presentation to edit it in a full PowerPoint-style editor (DeckCraft), then **Done**. Your fonts are loaded for you, and PowerPoint animations and transitions are kept. Tables and charts are drawn for the projector as you save; a few other items (such as SmartArt) stay in the file but do not show. Right-click a presentation for slide order, backgrounds and video-slide settings. The editor is downloaded once, on first start or build (`npm run deckcraft` repeats it). **Done** saves and **Cancel** discards. The editor follows LAMP's light or dark setting.
-- **Appearance:** Settings > General has six colour schemes with previews. The slide editor follows them.
+- **Appearance:** Settings > General has nine colour schemes with previews. The slide editor follows them.
 - **Empty first slide:** a song without an *Intro* section goes live on its background with no words; press **Next** for the first words. Add an Intro section to leave it out. If you searched for words, a double-click still jumps to the slide that has them.
 - **Canva:** import a presentation as editable slides, still pictures or animated videos (only editable slides can be changed, and they do not bring Canva's animations).
 - **Drive mirrors your library:** songs are kept in one library file; deleted media and backgrounds are removed from Drive at the next sync (the visible folder’s copies go to the Drive bin).
@@ -247,6 +247,48 @@ Press **Edit** on the **Musicians' phones** tile to choose what every phone show
 
 Phones can also flash the edge of the screen on the beat (tick **Flash the screen edge on the beat** in the same window), which makes a phone work like another confidence monitor. When the live song has a metronome, phones show the beat with a speaker button for the click sound. **Start/Stop** is only on the computer and on devices signed in with the music director's PIN, and applies to everyone.
 
+## Who is signed in, and who may look
+**Who is signed in:** in **Settings › Connections**, choose **Music Director**, **Worship Leader** or **Remote** (and **Remote** in Lights). Under **Signed in** is each phone that has typed the PIN, with when it was last here.
+- **Sign out** sends that phone out at once. The others stay.
+- Somebody who still knows the PIN can type it again. If they should not come back, press **New PIN**: it signs out everybody on that page.
+- A phone types the PIN once. After that it has a pass of its own, and the PIN is not kept on it. A phone that has not been used for 60 days has to type the PIN again.
+
+**Only people with the code:** in **Settings › Connections › Musicians**. Without it, anyone on the same Wi-Fi can read the chords and the service. With it, each phone scans LAMP's QR code once, or types the eight numbers shown there.
+- Switch it on before the service, not during it: phones and added screens that are connected have to scan the code or open their new link.
+- Who signs in with a PIN needs no other code. Joined computers and the lighting remote are not affected.
+- **New code** sends everybody out, and they scan again. After ten wrong codes a phone has to wait five minutes.
+- The connection is still not encrypted, so use a network you trust.
+
+## LAMP on a phone's Home Screen
+LAMP can sit beside the other apps on an iPhone, iPad or Android phone. There is nothing to buy or download, and it never expires: it is LAMP's own page, opened full screen.
+
+1. Scan a QR code from **Settings › Connections**, so that the page opens in the browser.
+2. Press the round button, then **Home** (on the lights remote it is under **⋯**), then **Add LAMP to the Home Screen**.
+3. Follow the three steps: **Share**, **Add to Home Screen**, **Add**.
+
+- The icon asks **What are you doing today?** the first time: play or sing, music director, worship leader, slides, or lights. After that it opens the page you used last. **Home** in the menu goes back to all five, the lights too, and says which computer you are connected to.
+- The app keeps its own memory, so a PIN has to be typed once more.
+- **Android (Samsung and others):** the pages are the same. The icon may open as an ordinary browser tab instead of full screen, because LAMP's address has no certificate that Android trusts.
+- Where the network allows it, the icon uses the computer's name instead of its number, so it goes on working when the number changes.
+- The phone has to be on the same Wi-Fi, and LAMP has to be open on the computer. If the line breaks, the page keeps what it shows, says **Looking for LAMP…** and joins again by itself. If LAMP answers at another of the computer's addresses, **Open** takes you there. If you open the icon while LAMP is closed, the phone shows its own error page: open LAMP, then the icon again.
+- The screen stays on while a page is open, from the first touch.
+- **Voice commands:** in the app, the music director speaks to the computer's microphone, unless the iPhone has been set up as below. On other phones, open Chrome or Safari and scan the music director's code there to use the phone's own microphone; the browser warns about the certificate, because your own computer made it.
+- **The MD's iPhone uses its own microphone in the app, without internet or a warning.** Set it up once: in LAMP on the computer, open **Settings › Connections › Music Director**, tick **Voice commands** and **Use the iPhone's own microphone**, open **Set up the iPhone (once)** and scan that code with the iPhone. Follow its three steps: install LAMP's certificate; switch it on under Settings › General › About › Certificate Trust Settings; press **Open LAMP** and add it to the Home Screen (delete an old LAMP icon first). From then on open LAMP from its icon, and scan nothing. The iPhone may ask for the microphone again when the app is opened anew. The code at the top is for a phone without this set-up. The certificate lasts a little over two years, for this computer's name only: if the computer gets another name, do the steps again. To undo it: iPhone Settings › General › VPN & Device Management › LAMP › Remove Profile.
+- **When is that microphone on?** From your tap on the big button until you leave the app, lock the iPhone or close it. While it is on, the iPhone shows an orange dot at the top. Leaving the app closes the microphone, and the orange dot goes out shortly after. When you come back, the button says **Microphone off. Tap to turn it on.** While it is on, LAMP uses only what you say with the button held.
+- **If LAMP gets another address** (another Wi-Fi, for example), the app says so. Delete the icon, scan LAMP's code and add it again: an icon belongs to one address.
+- On an iPad held sideways, chords show what is sung now and what comes next beside each other in larger words, a full song in two columns, and the remote keeps the service open on the right.
+
+## Wi-Fi in different places
+A web page cannot change a phone's Wi-Fi, but the phone's camera can, from a code.
+
+1. Join the computer to the Wi-Fi of the place.
+2. Open **Settings › Connections › Wi-Fi code**, type that Wi-Fi's name and password, and press **Save**. LAMP remembers each place; **Change** edits it.
+3. In **Live**, press **QR code** beside **Musicians' phones**. Choose the place. Everyone scans **1. Join the Wi-Fi**, then **2. Open LAMP**.
+
+- **Quickest when you move about:** take a small travel router with you. Computer and phones join it once and find it again everywhere.
+- Some guest networks stop devices from reaching each other. Then use your own router, or the Mac's own Wi-Fi (**Without a router**).
+- Names and passwords stay on this computer. They are not in the library, a backup or Google Drive. Anyone who sees the code can join.
+
 ## Pad
 A soft chord that goes on under the music, for prayer or between songs. It comes from the loudspeakers of the LAMP computer. Press **Start** on the **Pad** tile, under Metronome. It has the key of the live song, and glides to the next key when another song goes live; press the key to choose another and keep it there. The slider is its volume. It has only the root and the fifth, so it fits major and minor. The music director has the same: press the tempo at the top of their page, then **Pad**. Musicians, the worship leader and the phone remote do not have it.
 
@@ -267,9 +309,9 @@ Each screen can show beat dots, flash its edge, or both. In a screen's window or
 - **Presentations:** all of them, with search. Live slides show as pictures. An animated slide has one card before clicking and one per click, so you can see what Next will bring (new items are outlined in orange; video slides show the frame each click stops on); tap any card to jump there.
 - **Media:** videos and pictures, with search.
 
-Upwards: **Message**, then the same as on every page: **Chords**, **Music director** and **Remote**, **Text size**, light or dark, and **Sign out**.
+Upwards: **Message**, then the same as on every page: **Chords**, **Music director** and **Remote**, **Text size**, light or dark, and **Sign out**, with **Home** above them for all pages.
 
-The remote is off by default and **New PIN** replaces the old one. The connection is not encrypted, so use a network you trust. After ten wrong PINs a phone has to wait five minutes, and phones that ask too much are slowed down.
+The remote is off by default. **New PIN** replaces the old one and signs out every remote. To send out one phone only, see **Who is signed in** below. The connection is not encrypted, so use a network you trust. After ten wrong PINs a phone has to wait five minutes, and phones that ask too much are slowed down.
 
 **Messages:** open **Messages** in the left column, type and press Enter. Choose where it goes under **Send to** (main screen, musicians' phones, any added screen) and how long it stays (**Clear after**). **Quick phrases** send with one click: press **Edit** to write your own, or **Keep as phrase** to save what you have typed. Phones with the remote can use them but not change them.
 
@@ -382,6 +424,8 @@ The musicians, the music director, the worship leader, the remote and the person
 - **Mute**, beside a message in the computer's chat, ignores that phone until LAMP is opened again.
 - **Switch it off:** Settings › Connections, **Musicians**, untick **Team messages**. It works without a music director too.
 
+**A song in a message:** when somebody names a song of your library (“let's do Amazing Grace next”), the computer and the phone remote show a button with its title. On the computer it opens the words in **Preview**; on the remote it finds the song in **Songs**. Nothing goes on a screen until you send it live.
+
 ## MIDI (Mac)
 Connect a pedal, pad or keyboard to the Mac by USB or Bluetooth, then tick **Use MIDI pedals, pads and keyboards** in **Settings › Hotkeys**. Click an action (next slide, verse, chorus, bridge, black and others), then press the pad: from then on the pad does it, at once. In Ableton Live, choose the MIDI output called **LAMP**.
 
@@ -391,7 +435,7 @@ Connect a pedal, pad or keyboard to the Mac by USB or Bluetooth, then tick **Use
 Phones need to reach the Mac over Wi-Fi. On busy networks (churches, schools, hotels, guest Wi-Fi) that often fails: many have *client isolation* or a firewall, so devices can reach the internet but not each other, and LAMP cannot get past it. The cure is a network only you control. Open **Settings › Connections** for the Mac's addresses, a QR code, the phones connected, and a check of the Mac's firewall (a *Block all incoming connections* setting stops every phone).
 
 1. **A small travel router (most reliable).** About US$25 to 40 (for example GL.iNet or TP-Link). Plug it into power only, then join the Mac and every phone to it. No internet or venue network needed, and it works the same every week. The Mac has no internet on it, so YouTube, Canva and the assistant do not work during the service; songs, slides and phone chords do.
-2. **The Mac makes its own Wi-Fi, with nothing plugged in (experimental).** In **Settings › Connections**, under *No router?*, press **Turn on the Mac’s Wi-Fi**. macOS asks for your password (LAMP never sees it), and a few seconds later the phones can join; the address and QR codes change by themselves. The first time, choose the Wi-Fi’s name and password in the Mac’s Sharing settings: LAMP shows the steps, and will not start a network that has no password. The Mac leaves its present Wi-Fi and has no internet meanwhile. LAMP adds one harmless network entry, *LAMP network*, so that the Mac has something to share from; **Remove what LAMP added** undoes it. If the button does not work on your macOS, the steps to switch it on by hand are below it. Apple does not support this use, so try it well before a service.
+2. **The Mac makes its own Wi-Fi, with nothing plugged in (experimental).** In **Settings › Connections**, open *No router? Use this Mac's own Wi-Fi* and press **Turn on the Mac’s Wi-Fi**. macOS asks for your password (LAMP never sees it), and a few seconds later the phones can join; the address and QR codes change by themselves. The first time, choose the Wi-Fi’s name and password in the Mac’s Sharing settings: LAMP shows the steps, and will not start a network that has no password. The Mac leaves its present Wi-Fi and has no internet meanwhile. LAMP adds one harmless network entry, *LAMP network*, so that the Mac has something to share from; **Remove what LAMP added** undoes it. If the button does not work on your macOS, the steps to switch it on by hand are below it. Apple does not support this use, so try it well before a service.
 3. **The Mac shares another connection.** The Mac shares *from* an iPhone on a USB cable (Personal Hotspot on, tap Trust) or Ethernet through an adapter; it cannot share the Wi-Fi it is itself using. In **System Settings › General › Sharing › Internet Sharing**, share from that connection to computers using *Wi-Fi*, set a name and a WPA2/WPA3 password, and switch it on. Phones join it like any Wi-Fi (their addresses start `192.168.2.`). Some Macs and macOS versions let phones see the network but not join it; try another channel in *Wi-Fi Options*, restart, or use option 1.
 4. **Everyone on one iPhone hotspot.** Join the Mac and all phones to the iPhone's Personal Hotspot (turn on *Maximise Compatibility*). If a phone joins but never appears in the phone count, the hotspot is not letting devices talk to each other.
 
@@ -503,7 +547,7 @@ Each laptop keeps its own full copy, so nothing is lost if the Drive copy goes.
 
 ## Appearance and help
 
-**Settings › General** has six colour schemes, each with a light and a dark side, shown as previews: LAMP Classic, Sunday Coffee, Midnight Mocha, Olive Grove, Still Waters and Rose of Sharon. **Theme** there sets the app to follow your computer's dark or light mode, or to stay dark or light. Screens (the projector, confidence monitors) stay black. The phone remote is always dark. The musician phone view is dark by default and has Light mode and Dark mode in its corner button. The slide editor has the same colours. **Settings › Help** has a guided tour of the window, short step-by-step guides, quick fixes and answers to common problems.
+**Settings › General** has nine colour schemes, each with a light and a dark side, shown as previews: LAMP Classic, Milk and Honey, Cedars of Lebanon, Mount of Olives, Still Waters, Rose of Sharon, Lydia's Purple, Burning Bush and Morning Star. **Theme** there sets the app to follow your computer's dark or light mode, or to stay dark or light. Screens (the projector, confidence monitors) stay black. The phone remote is always dark. The musician phone view is dark by default and has Light mode and Dark mode in its corner button. The slide editor has the same colours. **Settings › Help** has a guided tour of the window, short step-by-step guides, quick fixes and answers to common problems.
 
 ### Accessibility
 

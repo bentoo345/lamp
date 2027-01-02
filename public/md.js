@@ -46,19 +46,19 @@ body.lead{--md:#ff8fc7}body.lead :is(#mdp,#mdl0) .on,body.lead .mdtag{color:#141
   login.innerHTML = `<div><div class="big" aria-hidden="true">MD</div><h2>Music director</h2><p>Type the MD’s PIN. It is in LAMP, under Settings, Connections, Music director.</p><div id="mdx"><i></i><i></i><i></i><i></i><i></i><i></i><input id="md_pin" type="text" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="PIN, six digits"></div><button id="md_ok" disabled>Connect</button><button id="md_no">Back to chords</button><p class="err" role="alert"></p></div>`;
   let role = 'md'; const lead = () => role === 'lead', slot = () => lead() ? 'llp' : 'lmdp'; pin = kept('lmdp'); when = 'next'; const pedal = { r: 'next', l: 'again', ...JSON.parse(kept('lmdf') || '{}') };
   // the address says whose page this is: #md, or #lead for the worship leader, who has the same page and a PIN of their own, without chords, key, metronome and pad (v3.6.3). The server refuses them too (server/remote.js)
-  const take = () => { const at = Corner.at(), m = /^#(?:md|lead)=(\d{6})$/.exec(location.hash); open = at === 'md' || at === 'lead'; if (open && at !== role) { role = at; pin = kept(slot()); ok = been = false; items = null; tab = 'cue'; } if (m) { pin = m[1]; ok = false; history.replaceState(null, '', location.pathname + '#' + at); }
+  const take = () => { const at = Corner.at(), m = /^#(?:md|lead)=(\d{6}|[0-9a-f]{64})$/.exec(location.hash); open = at === 'md' || at === 'lead'; if (open && at !== role) { role = at; pin = kept(slot()); ok = been = false; items = null; tab = 'cue'; } if (m) { pin = m[1]; ok = false; history.replaceState(null, '', location.pathname + '#' + at); }
     if (open) { login.querySelector('.big').textContent = lead() ? '♪' : 'MD'; login.querySelector('h2').textContent = T(lead() ? 'Worship leader' : 'Music director'); login.querySelector('p').textContent = T(lead() ? 'Type the worship leader’s PIN. It is in LAMP, under Settings, Connections.' : 'Type the MD’s PIN. It is in LAMP, under Settings, Connections, Music director.'); } }; let been = false; take();
   const may = () => !!(st && (lead() ? st.ld : st.md));
   const small = () => matchMedia('(max-width:599px),(max-height:499px)').matches;   // a phone: no chart, only buttons
 
   async function call(o) {
     busy++; try {
-      const r = await (await fetch('/api/remote', { method: 'POST', body: JSON.stringify({ ...o, as: role, pin }) })).json();
+      const r = await (await fetch('/api/remote', { method: 'POST', body: JSON.stringify({ ...o, as: role, pin, ...(pin.length === 6 ? { sign: true, dev: Phone.dev } : {}) }) })).json(); if (r.pass) { pin = r.pass; keep(slot(), pin); }   // the PIN signs in; from then on this device has a pass of its own
       err = r.error || ''; if (r.denied) { ok = false; pin = ''; keep(slot(), null); metro(); } return r;
     } catch { err = 'Cannot reach LAMP. Check the Wi-Fi.'; return { error: err }; } finally { busy--; draw(); }
   }
   const act = o => { if (navigator.vibrate) navigator.vibrate(12); return call(o); };
-  async function enter() { const r = await call({ do: 'list' }); if (!r.error) { ok = true; items = r.items; keep(slot(), pin); metro(); } last = ''; draw(); return ok; }
+  async function enter() { const r = await call({ do: 'list' }); if (!r.error) { ok = true; items = r.items; keep(slot(), pin); metro(); trusts(); } last = ''; draw(); return ok; }
 
   // ---- the PIN: six boxes, as on the phone remote
   const P0 = login.querySelector('#md_pin'), X0 = login.querySelector('#mdx');
@@ -113,17 +113,21 @@ body.lead{--md:#ff8fc7}body.lead :is(#mdp,#mdl0) .on,body.lead .mdtag{color:#141
   const line = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
   const greet = () => { if (!box.hidden) been = true; const on = been && ok && may(), k = on ? ws : null, away = box.hidden; if (k === greeted && (!on || away === wasAway)) return; if (ws && ws.readyState === 1) { greeted = k; wasAway = away; line({ type: 'md', pin: on ? pin : '', lead: lead(), mic: Ear.on, away }); } };
   Ear.use(b => { if (ws && ws.readyState === 1) ws.send(b); }, () => { greeted = null; if (st) greet(); say(); });
+  // Has this device been told to trust LAMP's certificate (server/trust.js)? Then the way to the secure address needs no warning and no explanation. Otherwise it stays silent, and all is as before
+  let sec = '', code = '', looked = 0;
+  const move = () => { location.href = sec + '/stage.html' + (code ? '?k=' + code : '') + '#' + role + '=' + pin; };
+  const trusts = async () => { if (Ear.can || !ok || !st || !st.mic || looked === st.mic || Phone.app) return; looked = st.mic; try { const j = await (await fetch('/app.json', { cache: 'no-store' })).json(); if (!j.sec) return; const c = new AbortController(), t = setTimeout(() => c.abort(), 3000); const r = await (await fetch(j.sec + '/app.ok', { cache: 'no-store', signal: c.signal })).text(); clearTimeout(t); if (r === 'LAMP') { sec = j.sec; code = j.k || ''; } } catch {} };
   // the MD's device could use its own microphone, but does not yet: asked at the first press, until the MD chooses the computer's
-  const offer = () => { if (Ear.can || !st || !st.mic || kept('lmdm') === 'pc') return false; tab = 'ear'; pick = null; mark(); $q('#mdg').scrollTop = 0; draw(); return true; };
+  const offer = () => { if (Ear.can || !st || !st.mic || kept('lmdm') === 'pc') return false; if (sec) { move(); return true; } tab = 'ear'; pick = null; mark(); $q('#mdg').scrollTop = 0; draw(); return true; };
   K.onpointerdown = e => { if (e.button) return; if (Ear.can && !Ear.on) { if (Ear.state !== 'ask') { voice = null; say(); } return; } if (offer()) { e.preventDefault(); return; } e.preventDefault(); K.setPointerCapture(e.pointerId); downAt = Date.now(); off = false; if (navigator.vibrate) navigator.vibrate(12); clearTimeout(voiceT); voice = { on: true, wait: true, text: '' }; say(); line({ type: 'talk', on: true, later: when === 'next', far: Ear.on, pick: picked() }); Ear.down(); };
   K.onclick = () => { if (Ear.can && !Ear.on) Ear.start(); };   // a whole tap: browsers do not count a finger that only goes down as permission to start sound
   K.onpointermove = e => { if (!downAt) return; const r = K.getBoundingClientRect(), o = e.clientX < r.left - 40 || e.clientX > r.right + 40 || e.clientY < r.top - 40 || e.clientY > r.bottom + 40; if (o !== off) { off = o; say(); } };
   K.onpointerup = () => { if (!downAt) { if (Ear.can && !Ear.on) Ear.start(); return; }   // lifting the finger counts as permission to ask, however long it was held
     const short = Date.now() - downAt < 350; downAt = 0; if (off) { Ear.up(); line({ type: 'talk', drop: true }); } else if (short) line({ type: 'talk', tap: true }); else if (Ear.on) setTimeout(() => { Ear.up(); line({ type: 'talk', on: false }); }, 150); else line({ type: 'talk', on: false }); off = false; say(); clearTimeout(voiceT); voiceT = setTimeout(() => { if (voice && voice.on) { voice = null; say(); } }, 6000); };   // no answer: the line was broken
-  K.onpointercancel = () => { if (downAt) { downAt = 0; off = false; Ear.up(); line({ type: 'talk', drop: true }); } }; K.oncontextmenu = e => e.preventDefault();
+  K.onpointercancel = () => { if (downAt) { downAt = 0; off = false; Ear.up(); line({ type: 'talk', drop: true }); } }; K.oncontextmenu = e => e.preventDefault(); document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (downAt) K.onpointercancel(); if (Ear.can) { clearTimeout(voiceT); voice = null; say(); } });
   K.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); e.stopPropagation(); ACTS.talk[1](); } };
   U.onclick = () => { const v = voice; voice = null; say(); if (v && v.ask) return act({ do: 'item', k: v.ask }); line({ type: 'unvoice' }); };
-  const EAR = { '': 'Tap to use this device’s microphone', ask: 'One moment…', no: 'The browser does not allow the microphone. Tap to ask again.', none: 'No microphone was found. Tap to try again.' };
+  const EAR = { '': 'Tap to use this device’s microphone', off: 'Microphone off. Tap to turn it on.', ask: 'One moment…', no: 'The browser does not allow the microphone. Tap to ask again.', none: 'No microphone was found. Tap to try again.' };
   const picked = () => pick && { sec: pick.sec, from: pick.from, ...(pick.one ? { at: pick.at } : {}) };
   const WHY = { mic: 'LAMP may not use the microphone. Allow it on the computer.', device: 'No microphone was found on the computer.', old: 'This computer cannot recognise speech.', language: 'The computer needs Apple’s speech file. See Settings, Connections.' };
   function say() {
@@ -201,7 +205,8 @@ body.lead{--md:#ff8fc7}body.lead :is(#mdp,#mdl0) .on,body.lead .mdtag{color:#141
     // the metronome of the whole band: turn the ring, tap the tempo, or one beat at a time
     metro: () => two('metro') + `<div class="mt"><div id="dial"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="arc" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="100 200"/><circle class="halo" cx="50" cy="50" r="44"/></svg><div><b data-raw></b><small data-raw></small><span class="bts"></span></div></div><div class="mc">${b('q:-1', '−', 'f', `aria-label="${T('Slower')}"`)}${b('tap', T('Tap'), 'f')}${b('q:1', '+', 'f', `aria-label="${T('Faster')}"`)}${b('beat', '', 'w')}${song() ? b('countin', T('Count in'), '', 'style="grid-column:1/-1"') : ''}${b('own', '', '', 'style="grid-column:1/-1"')}${ph().metro ? b('click', '', '', 'style="grid-column:1/-1"') : ''}</div></div>`,
     // to the secure address, where the browser lets a page use the microphone
-    ear: () => `<div class="li"><p style="margin:0;font-weight:700">${T('Use this device’s microphone')}</p><p class="m">${T('LAMP opens at a secure address on your computer. The browser warns that it does not know the certificate, because your own computer made it. Go on only if you are on your own Wi-Fi.')}</p><p class="m"><b style="margin:0">iPhone, iPad:</b> ${T('Show Details, then visit this website')}<br><b style="margin:0">Android:</b> ${T('Advanced, then Proceed')}</p><p class="m">${T('Then tap the voice button once and allow the microphone.')}</p>${b('earyes', T('Continue'), 'on', 'style="text-align:center"')}${b('earpc', T('Use the computer’s microphone'), '', 'style="text-align:center"')}</div>`,
+    // in the app there is no way to accept LAMP's own certificate, so the app never goes to the secure address: the computer listens, or the page is opened in the browser
+    ear: () => window.Phone && Phone.app ? `<div class="li"><p style="margin:0;font-weight:700">${T('In the app, the computer listens')}</p><p class="m">${T('Hold the voice button and speak: LAMP hears you through the computer’s microphone.')}</p><p class="m">${T(/^iP/.test(Phone.dev) ? 'To use this iPhone’s own microphone, set it up once. On the computer, open Settings, Connections, Music Director.' : 'To use this device’s microphone, open Safari or Chrome instead and scan the music director’s code there.')}</p>${b('earpc', T('Use the computer’s microphone'), 'on', 'style="text-align:center"')}</div>` : `<div class="li"><p style="margin:0;font-weight:700">${T('Use this device’s microphone')}</p><p class="m">${T('LAMP opens at a secure address on your computer. The browser warns that it does not know the certificate, because your own computer made it. Go on only if you are on your own Wi-Fi.')}</p><p class="m"><b style="margin:0">iPhone, iPad:</b> ${T('Show Details, then visit this website')}<br><b style="margin:0">Android:</b> ${T('Advanced, then Proceed')}</p><p class="m">${T('Then tap the voice button once and allow the microphone.')}</p>${b('earyes', T('Continue'), 'on', 'style="text-align:center"')}${b('earpc', T('Use the computer’s microphone'), '', 'style="text-align:center"')}</div>`,
     // v3.6.3: a soft chord that never stops, from the computer's loudspeakers (pad.js, server/live.js). Volume is filled in by beat(), so that a finger on it is not disturbed
     pad: () => { const p = st.pad || {}, own = song() ? key.replace('m', '') : ''; return two('pad') + `<div class="li">${b('pon', T(p.on ? 'Stop the pad' : 'Start the pad'), p.on ? '' : 'on', 'style="text-align:center;font-size:19px;min-height:62px"')}<p class="m">${p.on && p.wait ? `<b style="margin:0;color:#ffd23f">${T('Click once in the LAMP window on the computer, so that it may play sound.')}</b>` : T('A soft chord that goes on under the music, from the LAMP computer.')}</p>${b('pk:', T('Song’s key') + (own ? ' <b data-raw>' + E(own) + '</b>' : ''), p.key ? '' : 'on', `style="text-align:center" aria-pressed="${!p.key}"`)}</div><div class="pd pk2">${Chords.PADS.map(k => b('pk:' + k, E(Chords.fmt(k)), p.key === k ? 'on' : '', `data-raw aria-pressed="${p.key === k}"`)).join('')}</div><label class="pvl">${T('Volume')}<input type="range" id="mdv" min="5" max="100" step="5"></label>`; },
     pedal: () => `<div class="li"><p class="m">${T('Bluetooth pedal on this device')}</p><label>${T('Right')}<select data-p="r">${opts(pedal.r)}</select></label><label>${T('Left')}<select data-p="l">${opts(pedal.l)}</select></label>${b('tab:cue', T('Done'), 'on', 'style="text-align:center"')}</div>`,
@@ -248,9 +253,9 @@ body.lead{--md:#ff8fc7}body.lead :is(#mdp,#mdl0) .on,body.lead .mdtag{color:#141
   let wide = 0; const room = () => { const side = !box.hidden && box.offsetTop === 0 && box.offsetLeft > 0; document.body.style.paddingBottom = (side ? 16 : box.hidden ? 76 : box.offsetHeight + 16) + 'px'; const w = $q('#body').clientWidth; if (w !== wide) { wide = w; fit(); } };   // the chart keeps clear of the panel
 
   // the corner menu while the panel is open
-  Corner.items(() => box.hidden ? [ph().setlist && ['setlist', 'Service', 'list', setlist], KEYS()] : [!lead() && song() && ['keep', 'Rehearsal', 'keep', rehearsal], KEYS(), !Ear.can && st.voice && st.mic && ['ear', 'Use this device’s microphone', 'mic', () => { tab = 'ear'; draw(); }], ['pedal', 'Pedal', 'pedal', () => { tab = 'pedal'; draw(); }], ]);
+  Corner.items(() => box.hidden ? [ph().setlist && ['setlist', 'Service', 'list', setlist], KEYS()] : [!lead() && song() && ['keep', 'Rehearsal', 'keep', rehearsal], KEYS(), !Ear.can && st.voice && st.mic && ['ear', 'Use this device’s microphone', 'mic', () => { if (sec) return move(); tab = 'ear'; draw(); }], ['pedal', 'Pedal', 'pedal', () => { tab = 'pedal'; draw(); }], ]);
   Corner.size({ on: () => ph().zoom, get: () => P.z, set: z => { P.z = z; save(); last = ''; draw(); } }); Corner.places(() => ({ md: st && st.md, lead: st && st.ld, remote: st && st.rm }));
-  Corner.out(() => box.hidden ? null : () => { pin = ''; ok = been = false; keep(slot(), null); leave(); });
+  Corner.out(() => box.hidden ? null : () => { fetch('/api/remote', { method: 'POST', keepalive: true, body: JSON.stringify({ as: role, pin, do: 'leave' }) }).catch(() => {}); pin = ''; ok = been = false; keep(slot(), null); leave(); });
   box.addEventListener('change', e => { const t = e.target; if (!t.dataset.p) return; pedal[t.dataset.p] = t.value; keep('lmdf', JSON.stringify(pedal)); t.blur(); last = ''; draw(); });
   { let t = 0, at = 0; box.addEventListener('input', e => { const v = e.target; if (v.id !== 'mdv') return; v.dataset.held = 1; clearTimeout(t); const go = () => { at = Date.now(); act({ do: 'pad', n: +v.value }).then(() => setTimeout(() => delete v.dataset.held, 300)); }; if (Date.now() - at > 250) go(); else t = setTimeout(go, 250); }); }
   box.querySelector('#mdm').onclick = () => { tab = tab === 'metro' || tab === 'pad' ? 'cue' : song() ? 'metro' : 'pad'; pick = null; taps = []; mark(); $q('#mdg').scrollTop = 0; draw(); };
@@ -285,6 +290,7 @@ body.lead{--md:#ff8fc7}body.lead :is(#mdp,#mdl0) .on,body.lead .mdtag{color:#141
 
   return {
     show, mark, heard, on: may, lead, signed: () => been && ok && may(), here: () => !box.hidden, metro: on => act({ do: 'metro', on }),
+    out() { if (pin) enter(); },   // signed out at the computer: asking once more brings the PIN page and says why
     state(s) {
       const first = !st, was = st && st.song && secNow(); st = s; if (!s) return;
       if (kp && (!s.song || s.song.id !== kp.id)) { kp = null; if (KP.classList.contains('up')) Corner.close(); }   // the card was about the song before
@@ -292,7 +298,7 @@ body.lead{--md:#ff8fc7}body.lead :is(#mdp,#mdl0) .on,body.lead .mdtag{color:#141
       const k = s.song ? s.song.key || Chords.guessKey(s.song.body) : '', id = s.song ? s.song.id + '/' + k : '-'; if (id !== keyFor) { keyFor = id; const m = /^([A-G][#b]?)(m)?/.exec(k || ''); key = m ? (ALT[m[1]] || m[1]) + (m[2] || '') : key || 'C'; list = []; row = bass = false; pick = done = null; }   // the key is the live song's, also when it is changed on the computer
       if (was && was !== secNow()) { pick = done = want = null; mark(); }
       if (!busy) { if (!s.call) { if (list.length) { list = []; row = bass = false; } } else { list = [...s.call.list]; row = s.call.row; done = null; } }   // what everyone sees, also from the keyboard or another MD's tap
-      if (first && may() && pin) enter(); draw();
+      if (first && may() && pin) enter(); trusts(); draw();
     }, room,
   };
 })();
